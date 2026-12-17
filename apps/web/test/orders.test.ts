@@ -61,7 +61,7 @@ describe('my orders', () => {
   });
 
   it('lets an admin mark an order paid from the order id alone', () => {
-    const page = readFileSync(new URL('../app/admin/orders/page.tsx', import.meta.url), 'utf8');
+    const page = readFileSync(new URL('../../admin/app/admin/orders/page.tsx', import.meta.url), 'utf8');
     const action = readFileSync(new URL('../src/admin/order-actions.ts', import.meta.url), 'utf8');
     const view = readFileSync(new URL('../src/components/AdminOrders.tsx', import.meta.url), 'utf8');
     const shop = readFileSync(new URL('../src/components/AdminShopOrders.tsx', import.meta.url), 'utf8');
@@ -82,7 +82,7 @@ describe('my orders', () => {
     const load = readFileSync(new URL('../src/orders/load.ts', import.meta.url), 'utf8');
     const action = readFileSync(new URL('../src/admin/order-actions.ts', import.meta.url), 'utf8');
     const buyerPage = readFileSync(new URL('../app/my-orders/page.tsx', import.meta.url), 'utf8');
-    const adminPage = readFileSync(new URL('../app/admin/orders/page.tsx', import.meta.url), 'utf8');
+    const adminPage = readFileSync(new URL('../../admin/app/admin/orders/page.tsx', import.meta.url), 'utf8');
     const payUrl = readFileSync(new URL('../../api/src/shop-pay-url.ts', import.meta.url), 'utf8');
     for (const source of [present, load, action, buyerPage, adminPage]) {
       assert.equal(staticallyImportsOrders(source), false);

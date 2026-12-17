@@ -162,6 +162,8 @@ describe('google sign-in cases', () => {
     assert.equal(redirectUriForHost(devCallback, 'www.tropical-nomads.com'), wwwCallback);
     assert.equal(redirectUriForHost(devCallback, 'dev.tropical-nomads.com'), devCallback);
     assert.equal(redirectUriForHost(devCallback, '127.0.0.1:3100'), redirectUri);
+    assert.equal(redirectUriForHost(devCallback, 'admin.tropical-nomads.com'), 'https://admin.tropical-nomads.com/account/callback');
+    assert.equal(redirectUriForHost(devCallback, '127.0.0.1:3200'), 'http://127.0.0.1:3200/account/callback');
     assert.equal(redirectUriForHost(devCallback, 'www.tropical-nomads.com.evil.example'), devCallback);
     assert.equal(googleStartRedirect(wwwCallback, 'www.tropical-nomads.com', ''), undefined);
     assert.equal(googleStartRedirect(wwwCallback, 'dev.tropical-nomads.com', '?next=%2Fshop'), 'https://www.tropical-nomads.com/account/google?next=%2Fshop');

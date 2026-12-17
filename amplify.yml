@@ -1,6 +1,6 @@
 version: 1
-# www.tropical-nomads.com publishes only the one-pager package.
-# dev.tropical-nomads.com publishes the web app from the same repository.
+# www.tropical-nomads.com publishes the public site from apps/web.
+# admin.tropical-nomads.com publishes the admin app from apps/admin.
 # The one-pager publish path stays apps/one-pager/dist.
 applications:
   - appRoot: apps/one-pager
@@ -44,6 +44,32 @@ applications:
             - pnpm --filter tropical-nomads-web build
       artifacts:
         baseDirectory: apps/web/.next
+        files:
+          - "**/*"
+      cache:
+        paths:
+          - node_modules/**/*
+          - .pnpm-store/**/*
+  - appRoot: apps/admin
+    frontend:
+      buildPath: /
+      phases:
+        preBuild:
+          commands:
+            - nvm install 24.22.2 && nvm alias default 24.22.2 && nvm use 24.22.2
+            - node --version
+            - npm install -g pnpm@12.18.0
+            - pnpm --version
+            - pnpm install --frozen-lockfile
+            - node scripts/link-admin-public.mjs
+            - node scripts/ensure-amplify-next.mjs
+        build:
+          commands:
+            - nvm use 24.22.2 && node --version
+            - node scripts/write-session-secret.mjs
+            - pnpm --filter tropical-nomads-admin build
+      artifacts:
+        baseDirectory: apps/admin/.next
         files:
           - "**/*"
       cache:

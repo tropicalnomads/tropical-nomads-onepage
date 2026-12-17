@@ -1050,6 +1050,59 @@ export function commitInvite(
   });
 }
 
+export function commitRevoke(
+  caller: CheckInCaller,
+  inviteId: string,
+  now: string,
+  root?: string,
+): Promise<DoorInvite> {
+  if (usingDatabase(root)) {
+    return queueDatabase(async () => {
+      const changed = revokeDoor(await loadAccounts(), await loadDoorInvites(), caller, inviteId, now);
+      await writeStoredState({
+        accounts: changed.file,
+        collections: { 'door-invites': { schemaVersion: 1, records: changed.invites } },
+      });
+      const invite = (await loadDoorInvites()).find((item) => item.id === inviteId);
+      if (!invite) {
+        throw new Error('invite was not stored');
+      }
+      return invite;
+    });
+  }
+  const directory = root ?? operationalDirectory();
+  return updateOperational(
+    'door-invites',
+    (current) => {
+      const invites = current.records.map((record) => {
+        const parsed = parseDoorInvite(record);
+        if (!parsed.ok) {
+          throw new Error('invite was not stored');
+        }
+        return parsed.value;
+      });
+      const changed = revokeDoor(readAccounts(directory), invites, caller, inviteId, now);
+      writeAccounts(changed.file, directory);
+      return { schemaVersion: 1, records: changed.invites };
+    },
+    directory,
+  ).then((file) => {
+    const invite = file.records
+      .map((record) => {
+        const parsed = parseDoorInvite(record);
+        if (!parsed.ok) {
+          throw new Error('invite was not stored');
+        }
+        return parsed.value;
+      })
+      .find((item) => item.id === inviteId);
+    if (!invite) {
+      throw new Error('invite was not stored');
+    }
+    return invite;
+  });
+}
+
 export function visibleEvents(caller: CheckInCaller, invites: readonly DoorInvite[], publishedPartyIds: readonly string[]): string[] {
   if (caller.role === 'admin') {
     return [...publishedPartyIds];

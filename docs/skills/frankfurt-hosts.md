@@ -2,7 +2,7 @@
 
 The new app's hosts are templates in `infra/frankfurt`. One CloudFormation file per resource. `deploy.sh` applies that directory in `eu-central-1`. Set `EXPECTED_AWS_ACCOUNT` to the account that may change. The script stops if the caller is a different account or is not the user `tropical-nomads`.
 
-The names are the VPC `tropical-nomads`, the database `tropical-nomads-frankfurt`, the user pool and Amplify app `tropical-nomads-web`, and the API cluster, service, image repository, and HTTP API `tropical-nomads-api`. The API reads PostgreSQL when its database settings exist. JSON remains the one-pager store. `amplify.yml` is unchanged. `www.tropical-nomads.com` and the bare domain serve the Amplify dev branch. The bare domain redirects to www. `dev.tropical-nomads.com` stays on that same branch.
+The names are the VPC `tropical-nomads`, the database `tropical-nomads-frankfurt`, the user pool and public Amplify app `tropical-nomads-web`, the admin Amplify app `tropical-nomads-admin`, and the API cluster, service, image repository, and HTTP API `tropical-nomads-api`. The API reads PostgreSQL when its database settings exist. JSON remains the one-pager store. `www.tropical-nomads.com` and the bare domain serve the public Amplify dev branch. The bare domain redirects to www. `dev.tropical-nomads.com` stays on that same branch. `admin.tropical-nomads.com` serves `tropical-nomads-admin` only.
 
 Run `node --test infra/frankfurt/test/templates.test.ts` and `pnpm --filter tropical-nomads-api test`.
 

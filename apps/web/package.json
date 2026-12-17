@@ -22,6 +22,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-easy-crop": "6.2.4",
+    "tropical-nomads-account": "workspace:*",
     "tropical-nomads-api": "workspace:*",
     "tropical-nomads-shared": "workspace:*"
   },

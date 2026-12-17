@@ -6,7 +6,7 @@ import { checkInText, shellCopy } from '../src/i18n/copy.ts';
 
 describe('check-in page', () => {
   it('keeps the scanner off the buyer copy and off the one-pager', () => {
-    const page = readFileSync(new URL('../app/check-in/page.tsx', import.meta.url), 'utf8');
+    const page = readFileSync(new URL('../../admin/app/check-in/page.tsx', import.meta.url), 'utf8');
     const actions = readFileSync(new URL('../src/check-in/actions.ts', import.meta.url), 'utf8');
     const onePager = readFileSync(new URL('../../one-pager/src/components/UpcomingEventsList.tsx', import.meta.url), 'utf8');
     assert.equal(page.includes('secret'), false);

@@ -1,6 +1,9 @@
 import { createHash, createPublicKey, createVerify, type JsonWebKey } from 'node:crypto';
+import { redirectUriForHost } from 'tropical-nomads-account';
 import { splitPersonName, type VerifiedSignIn } from 'tropical-nomads-shared';
 import type { AccountNotice } from '../i18n/copy';
+
+export { redirectUriForHost };
 
 export interface CognitoConfig {
   region: 'eu-central-1';
@@ -117,22 +120,6 @@ export function isCognitoAuthorizeUrl(value: string): boolean {
     );
   } catch {
     return false;
-  }
-}
-
-export function redirectUriForHost(configured: string | undefined, hostHeader: string | null): string | undefined {
-  const host = (hostHeader ?? '').split(',')[0]?.trim().toLowerCase() ?? '';
-  switch (host) {
-    case 'www.tropical-nomads.com':
-    case 'www.tropical-nomads.com:443':
-      return 'https://www.tropical-nomads.com/account/callback';
-    case 'dev.tropical-nomads.com':
-    case 'dev.tropical-nomads.com:443':
-      return 'https://dev.tropical-nomads.com/account/callback';
-    case '127.0.0.1:3100':
-      return 'http://127.0.0.1:3100/account/callback';
-    default:
-      return allowedRedirect(configured ?? '');
   }
 }
 

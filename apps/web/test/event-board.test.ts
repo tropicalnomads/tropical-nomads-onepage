@@ -130,19 +130,22 @@ describe('admin event board', () => {
     assert.equal(shellCopy.pt.admin.ticketCapacity.includes('{count}'), true);
   });
 
-  it('opens events and shop from one admin item', () => {
+  it('opens events and shop from the admin app', () => {
     const header = readFileSync(new URL('../src/components/ShellHeader.tsx', import.meta.url), 'utf8');
-    const page = readFileSync(new URL('../app/admin/page.tsx', import.meta.url), 'utf8');
+    const adminHeader = readFileSync(new URL('../../admin/src/components/AdminHeader.tsx', import.meta.url), 'utf8');
+    const page = readFileSync(new URL('../../admin/app/admin/page.tsx', import.meta.url), 'utf8');
     const frame = readFileSync(new URL('../src/components/AdminFrame.tsx', import.meta.url), 'utf8');
     const hub = readFileSync(new URL('../src/components/AdminHub.tsx', import.meta.url), 'utf8');
-    const events = readFileSync(new URL('../app/admin/events/page.tsx', import.meta.url), 'utf8');
-    const shop = readFileSync(new URL('../app/admin/shop/page.tsx', import.meta.url), 'utf8');
-    const shops = readFileSync(new URL('../app/admin/shops/page.tsx', import.meta.url), 'utf8');
+    const events = readFileSync(new URL('../../admin/app/admin/events/page.tsx', import.meta.url), 'utf8');
+    const shop = readFileSync(new URL('../../admin/app/admin/shop/page.tsx', import.meta.url), 'utf8');
+    const shops = readFileSync(new URL('../../admin/app/admin/shops/page.tsx', import.meta.url), 'utf8');
     const button = readFileSync(new URL('../src/components/ui/Button.tsx', import.meta.url), 'utf8');
     assert.equal(shellCopy.en.navAdmin, 'Admin');
     assert.equal(shellCopy.pt.navAdmin, 'Admin');
-    assert.equal(header.includes('href="/admin/events"'), true);
-    assert.equal(header.includes("shellText(language, 'navAdmin')"), true);
+    assert.equal(header.includes('href="/admin/events"'), false);
+    assert.equal(header.includes("shellText(language, 'navAdmin')"), false);
+    assert.equal(adminHeader.includes("'/admin/events'"), true);
+    assert.equal(adminHeader.includes("shellText(language, 'navAdmin')"), true);
     assert.equal(page.includes("params.tab === 'shop'"), true);
     assert.equal(page.includes("redirect(params.tab === 'shop' ? '/admin/shops' : '/admin/events')"), true);
     assert.equal(events.includes('<AdminHubPage'), true);

@@ -2,7 +2,10 @@ import { realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const target = join(dirname(fileURLToPath(import.meta.url)), '../apps/web/src/account/session-secret.ts');
+const targets = [
+  join(dirname(fileURLToPath(import.meta.url)), '../apps/web/src/account/session-secret.ts'),
+  join(dirname(fileURLToPath(import.meta.url)), '../apps/admin/src/account/session-secret.ts'),
+];
 
 export function sessionSecretModuleSource(secret) {
   const value = typeof secret === 'string' && secret.length >= 32 ? secret : '';
@@ -11,7 +14,10 @@ export function sessionSecretModuleSource(secret) {
 
 function writeSessionSecret() {
   const secret = process.env.ACCOUNT_SESSION_SECRET ?? '';
-  writeFileSync(target, sessionSecretModuleSource(secret));
+  const source = sessionSecretModuleSource(secret);
+  for (const target of targets) {
+    writeFileSync(target, source);
+  }
   console.log(secret.length >= 32 ? 'session secret written for the server build' : 'session secret left empty');
 }
 

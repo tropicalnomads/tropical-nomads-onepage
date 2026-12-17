@@ -29,7 +29,7 @@ const nextConfig: NextConfig = {
   },
   typedRoutes: false,
   poweredByHeader: false,
-  transpilePackages: ['tropical-nomads-shared', 'tropical-nomads-api'],
+  transpilePackages: ['tropical-nomads-shared', 'tropical-nomads-api', 'tropical-nomads-account'],
   serverExternalPackages: ['@aws-sdk/client-cognito-identity-provider', '@aws-sdk/client-sesv2'],
   outputFileTracingRoot: repoRoot,
   outputFileTracingIncludes: {

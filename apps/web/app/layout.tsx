@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { cookies, headers } from 'next/headers';
 import '@fontsource-variable/outfit';
-import { adminActor } from '../src/admin/actions';
 import { readSessionSub, sessionCookieName } from '../src/account/session';
 import { brandStyleText } from '../src/brand';
 import { stripExtensionAttributes } from '../src/browser/strip-extension-attributes';
@@ -25,14 +24,6 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const initialLanguage = urlLanguage ?? 'en';
   const signedIn = readSessionSub(jar.get(sessionCookieName)?.value) !== undefined;
   const cartCount = readShopCartCount(jar.get(shopCartCountCookie)?.value);
-  let admin = false;
-  if (signedIn) {
-    try {
-      admin = (await adminActor()) !== undefined;
-    } catch {
-      admin = false;
-    }
-  }
   return (
     <html lang={initialLanguage} suppressHydrationWarning>
       <head>
@@ -43,7 +34,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <body className="font-sans" suppressHydrationWarning>
         <LanguageProvider initialLanguage={initialLanguage}>
           <div className="flex min-h-dvh flex-col">
-            <ShellHeader signedIn={signedIn} admin={admin} cartCount={cartCount} />
+            <ShellHeader signedIn={signedIn} cartCount={cartCount} />
             {children}
             <ShellFooter />
           </div>

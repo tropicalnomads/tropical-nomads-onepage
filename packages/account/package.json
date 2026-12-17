@@ -1,0 +1,18 @@
+{
+  "name": "tropical-nomads-account",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Session cookie and the Cognito callback hosts shared by the public site and the admin app.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "tsc --noEmit",
+    "test": "node --test test/*.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "typescript": "^6.0.3"
+  }
+}

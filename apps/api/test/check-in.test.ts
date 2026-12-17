@@ -310,8 +310,13 @@ describe('check-in', () => {
     assert.equal(offers.status, 200);
     assert.equal(JSON.stringify(await offers.json()).includes('guests'), false);
     const source = readFileSync(new URL('../src/check-in.ts', import.meta.url), 'utf8');
+    const gateway = readFileSync(new URL('../src/private-api.ts', import.meta.url), 'utf8');
     assert.equal(source.includes('markPaymentConfirmed'), false);
     assert.equal(source.includes('recordRefund'), false);
+    assert.equal(source.includes('export function commitInvite'), true);
+    assert.equal(source.includes('export function commitRevoke'), true);
+    assert.equal(gateway.includes("case 'invite-door'"), true);
+    assert.equal(gateway.includes("case 'revoke-door'"), true);
     const committed = readFileSync(new URL('../../../data/operational/guest-lists.json', import.meta.url), 'utf8');
     assert.equal(JSON.parse(committed).records.length, 0);
     assert.equal(root.includes(`${join('public', 'data')}`), false);

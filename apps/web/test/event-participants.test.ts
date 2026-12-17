@@ -76,8 +76,8 @@ describe('event participants', () => {
 
   it('shows the participants tab on an existing event and not on a new event', () => {
     const form = readFileSync(new URL('../src/components/AdminEventForm.tsx', import.meta.url), 'utf8');
-    const page = readFileSync(new URL('../app/admin/events/[id]/page.tsx', import.meta.url), 'utf8');
-    const fresh = readFileSync(new URL('../app/admin/events/new/page.tsx', import.meta.url), 'utf8');
+    const page = readFileSync(new URL('../../admin/app/admin/events/[id]/page.tsx', import.meta.url), 'utf8');
+    const fresh = readFileSync(new URL('../../admin/app/admin/events/new/page.tsx', import.meta.url), 'utf8');
     assert.ok(form.indexOf("text('dashboardTab')") < form.indexOf("text('participantsTab')"));
     assert.ok(form.indexOf("text('participantsTab')") < form.indexOf("text('detailsTab')"));
     assert.equal(page.includes('participantRows'), true);

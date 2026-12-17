@@ -157,6 +157,8 @@ describe('Frankfurt templates', () => {
     assert.match(onePager, /apps\/one-pager\/dist/);
     assert.match(onePager, /appRoot: apps\/web/);
     assert.match(onePager, /tropical-nomads-web/);
+    assert.match(onePager, /appRoot: apps\/admin/);
+    assert.match(onePager, /tropical-nomads-admin/);
     assert.match(onePager, /ensure-amplify-next\.mjs/);
     assert.match(amplify, /ensure-amplify-next\.mjs/);
     assert.match(amplify, /API_BASE_URL/);
@@ -164,6 +166,17 @@ describe('Frankfurt templates', () => {
     assert.match(amplify, /COGNITO_REDIRECT_URI/);
     assert.match(amplify, /https:\/\/dev\.tropical-nomads\.com\/account\/callback/);
     assert.equal(amplify.includes('ACCOUNT_SESSION_SECRET'), false);
+    const adminAmplify = read(join(frankfurt, 'amplify-admin-app.yaml'));
+    assert.match(adminAmplify, /Name: tropical-nomads-admin/);
+    assert.match(adminAmplify, /pnpm --filter tropical-nomads-admin build/);
+    assert.match(adminAmplify, /https:\/\/admin\.tropical-nomads\.com\/account\/callback/);
+    assert.match(adminAmplify, /https:\/\/api\.tropical-nomads\.com/);
+    assert.equal(adminAmplify.includes('www.tropical-nomads.com'), false);
+    assert.equal(adminAmplify.includes('ACCOUNT_SESSION_SECRET'), false);
+    assert.equal(adminAmplify.includes('Repository:'), false);
+    assert.match(read(join(frankfurt, 'deploy.sh')), /amplify-admin-app\.yaml/);
+    assert.match(read(join(frankfurt, 'cognito-user-pool.yaml')), /https:\/\/admin\.tropical-nomads\.com\/account\/callback/);
+    assert.match(read(join(frankfurt, 'cognito-user-pool.yaml')), /http:\/\/127\.0\.0\.1:3200\/account\/callback/);
     assert.match(read(join(repo, 'pnpm-workspace.yaml')), /nodeLinker: hoisted/);
     assert.equal(onePager.includes('AccessToken'), false);
     assert.equal(onePager.includes('OauthToken'), false);

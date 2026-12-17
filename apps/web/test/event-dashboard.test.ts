@@ -28,8 +28,8 @@ describe('event dashboard', () => {
     assert.equal(initialEventTab(undefined), 'details');
     assert.equal(initialEventTab('  '), 'details');
     const form = readFileSync(new URL('../src/components/AdminEventForm.tsx', import.meta.url), 'utf8');
-    const page = readFileSync(new URL('../app/admin/events/[id]/page.tsx', import.meta.url), 'utf8');
-    const fresh = readFileSync(new URL('../app/admin/events/new/page.tsx', import.meta.url), 'utf8');
+    const page = readFileSync(new URL('../../admin/app/admin/events/[id]/page.tsx', import.meta.url), 'utf8');
+    const fresh = readFileSync(new URL('../../admin/app/admin/events/new/page.tsx', import.meta.url), 'utf8');
     assert.equal(form.includes('initialEventTab(values.id)'), true);
     assert.ok(form.indexOf("text('dashboardTab')") < form.indexOf("text('detailsTab')"));
     assert.equal(form.includes("tab !== 'dashboard'"), true);

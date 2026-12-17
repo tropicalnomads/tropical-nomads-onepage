@@ -1,0 +1,75 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Amplify app for the Tropical Nomads admin at admin.tropical-nomads.com. It does not serve www or the apex.
+
+Parameters:
+  CognitoUserPoolId:
+    Type: String
+    Description: Deployed user pool id. Do not commit the value.
+    NoEcho: true
+  CognitoClientId:
+    Type: String
+    Description: Deployed app client id. The client has no secret.
+    NoEcho: true
+
+Resources:
+  AdminApp:
+    Type: AWS::Amplify::App
+    Properties:
+      Name: tropical-nomads-admin
+      Description: Admin and portaria app. This is not the public site.
+      Platform: WEB_COMPUTE
+      BuildSpec: |
+        version: 1
+        applications:
+          - appRoot: apps/admin
+            frontend:
+              phases:
+                preBuild:
+                  commands:
+                    - nvm install 24.22.2
+                    - nvm use 24.22.2
+                    - node --version
+                    - npm install -g pnpm@12.18.0
+                    - pnpm --version
+                    - cd ../.. && pnpm install --frozen-lockfile && node scripts/link-admin-public.mjs && node scripts/ensure-amplify-next.mjs
+                build:
+                  commands:
+                    - cd ../.. && node scripts/write-session-secret.mjs && pnpm --filter tropical-nomads-admin build
+              artifacts:
+                baseDirectory: .next
+                files:
+                  - "**/*"
+              cache:
+                paths:
+                  - node_modules/**/*
+                  - ../../node_modules/**/*
+      EnvironmentVariables:
+        - Name: AMPLIFY_MONOREPO_APP_ROOT
+          Value: apps/admin
+        - Name: NEXT_TELEMETRY_DISABLED
+          Value: "1"
+        - Name: API_BASE_URL
+          Value: https://api.tropical-nomads.com
+        - Name: COGNITO_REGION
+          Value: eu-central-1
+        - Name: COGNITO_USER_POOL_ID
+          Value: !Ref CognitoUserPoolId
+        - Name: COGNITO_CLIENT_ID
+          Value: !Ref CognitoClientId
+        - Name: COGNITO_HOSTED_DOMAIN
+          Value: tropical-nomads-web
+        - Name: COGNITO_REDIRECT_URI
+          Value: https://admin.tropical-nomads.com/account/callback
+        - Name: COGNITO_GOOGLE
+          Value: "true"
+        - Name: COGNITO_APPLE
+          Value: "false"
+      Tags:
+        - Key: Name
+          Value: tropical-nomads-admin
+
+Outputs:
+  AppId:
+    Value: !GetAtt AdminApp.AppId
+  AppName:
+    Value: !GetAtt AdminApp.AppName

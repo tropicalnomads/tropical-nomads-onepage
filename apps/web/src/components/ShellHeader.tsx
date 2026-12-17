@@ -151,7 +151,7 @@ function AccountControl({ signedIn, onOpen }: { signedIn: boolean; onOpen?: () =
   );
 }
 
-export function ShellHeader({ signedIn, admin = false, cartCount = 0 }: { signedIn: boolean; admin?: boolean; cartCount?: number }) {
+export function ShellHeader({ signedIn, cartCount = 0 }: { signedIn: boolean; cartCount?: number }) {
   const { language } = useLanguage();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -211,11 +211,6 @@ export function ShellHeader({ signedIn, admin = false, cartCount = 0 }: { signed
           ))}
           <BookingsLink />
           <TimetablesLink />
-          {admin ? (
-            <a href="/admin/events" className={navLinkClass}>
-              {shellText(language, 'navAdmin')}
-            </a>
-          ) : null}
         </nav>
 
         <div className="relative z-20 flex items-center gap-2">
@@ -249,15 +244,6 @@ export function ShellHeader({ signedIn, admin = false, cartCount = 0 }: { signed
           ))}
           <BookingsLink menu onClick={closeMenu} />
           <TimetablesLink menu onClick={closeMenu} />
-          {admin ? (
-            <a
-              href="/admin/events"
-              onClick={closeMenu}
-              className="rounded-lg px-3 py-2.5 text-left text-base font-medium text-ozora-cream/80 transition hover:bg-white/10 hover:text-ozora-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ozora-turquoise"
-            >
-              {shellText(language, 'navAdmin')}
-            </a>
-          ) : null}
           <CartLink menu onClick={closeMenu} cartCount={cartCount} />
           <div className="mt-2 border-t border-white/10 px-3 pt-3">
             <LanguageSwitch />

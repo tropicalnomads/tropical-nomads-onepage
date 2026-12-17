@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const rootNext = join(repoRoot, 'node_modules', 'next');
 const appNext = join(repoRoot, 'apps', 'web', 'node_modules', 'next');
+const adminNext = join(repoRoot, 'apps', 'admin', 'node_modules', 'next');
 
 function isRealPackage(path) {
   if (!existsSync(path) || lstatSync(path).isSymbolicLink()) {
@@ -24,6 +25,9 @@ if (!isRealPackage(rootNext)) {
 // is the one the server runs.
 if (existsSync(appNext) && lstatSync(appNext).isSymbolicLink()) {
   rmSync(appNext);
+}
+if (existsSync(adminNext) && lstatSync(adminNext).isSymbolicLink()) {
+  rmSync(adminNext);
 }
 
 const { version } = JSON.parse(readFileSync(join(rootNext, 'package.json'), 'utf8'));

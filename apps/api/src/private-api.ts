@@ -15,7 +15,9 @@ import {
 import {
   commitAddGuest,
   commitEnsureGuestLists,
+  commitInvite,
   commitRemoveGuest,
+  commitRevoke,
   commitUpdateGuest,
   commitGuestCheckIn,
   commitGuestList,
@@ -479,6 +481,25 @@ async function runAction(action: string, input: unknown, sessionSub: string | un
       }
       const removed = await commitRemoveGuest(caller, text(input.listId, 'guest'), text(input.guestId, 'guest'));
       return { participants: guestParticipants(removed) };
+    }
+    case 'invite-door': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input) || !Array.isArray(input.partyIds)) {
+        throw new Error('invite was not stored');
+      }
+      const caller = adminCaller(input.caller, sub);
+      const partyIds = input.partyIds.filter((partyId): partyId is string => typeof partyId === 'string');
+      const invite = await commitInvite(caller, text(input.email, 'invite'), partyIds, await loadPublishedEventIds(), new Date().toISOString());
+      return { id: invite.id, email: invite.email, partyIds: invite.partyIds, revoked: invite.revoked };
+    }
+    case 'revoke-door': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input)) {
+        throw new Error('invite was not stored');
+      }
+      const caller = adminCaller(input.caller, sub);
+      const invite = await commitRevoke(caller, text(input.inviteId, 'invite'), new Date().toISOString());
+      return { id: invite.id, email: invite.email, partyIds: invite.partyIds, revoked: invite.revoked };
     }
     case 'admin-parties': {
       const sub = requireSignedIn(sessionSub);

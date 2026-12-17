@@ -104,6 +104,8 @@ describe('cognito sign-in', () => {
     assert.equal(redirectUriForHost(devCallback, 'www.tropical-nomads.com'), 'https://www.tropical-nomads.com/account/callback');
     assert.equal(redirectUriForHost(devCallback, 'dev.tropical-nomads.com'), devCallback);
     assert.equal(redirectUriForHost(devCallback, '127.0.0.1:3100'), 'http://127.0.0.1:3100/account/callback');
+    assert.equal(redirectUriForHost(devCallback, 'admin.tropical-nomads.com'), 'https://admin.tropical-nomads.com/account/callback');
+    assert.equal(redirectUriForHost(devCallback, '127.0.0.1:3200'), 'http://127.0.0.1:3200/account/callback');
     assert.equal(redirectUriForHost(devCallback, 'www.tropical-nomads.com.evil.example'), devCallback);
     const onWww = { ...config, redirectUri: 'https://www.tropical-nomads.com/account/callback' };
     const wwwUrl = authorizeUrl(onWww, {
