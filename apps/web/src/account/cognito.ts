@@ -120,6 +120,22 @@ export function isCognitoAuthorizeUrl(value: string): boolean {
   }
 }
 
+export function redirectUriForHost(configured: string | undefined, hostHeader: string | null): string | undefined {
+  const host = (hostHeader ?? '').split(',')[0]?.trim().toLowerCase() ?? '';
+  switch (host) {
+    case 'www.tropical-nomads.com':
+    case 'www.tropical-nomads.com:443':
+      return 'https://www.tropical-nomads.com/account/callback';
+    case 'dev.tropical-nomads.com':
+    case 'dev.tropical-nomads.com:443':
+      return 'https://dev.tropical-nomads.com/account/callback';
+    case '127.0.0.1:3100':
+      return 'http://127.0.0.1:3100/account/callback';
+    default:
+      return allowedRedirect(configured ?? '');
+  }
+}
+
 export function browserAccountOrigin(redirectUri: string | undefined, hostHeader: string | null): string {
   if (redirectUri) {
     return new URL(redirectUri).origin;

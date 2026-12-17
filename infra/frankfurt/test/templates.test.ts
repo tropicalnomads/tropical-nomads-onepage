@@ -269,6 +269,8 @@ describe('Frankfurt templates', () => {
     assert.equal(role.includes('s3:'), false);
     assert.equal(role.includes('rds:'), false);
     assert.match(role, /d3rt3rqkclbrw5/);
+    assert.match(role, /ecr:BatchGetImage/);
+    assert.match(role, /ecr:GetDownloadUrlForLayer/);
     assert.match(read(join(frankfurt, 'deploy.sh')), /tn-frankfurt-github-dev-deploy/);
     assert.equal(roll.includes('get-secret-value'), false);
     assert.equal(roll.includes('.env'), false);

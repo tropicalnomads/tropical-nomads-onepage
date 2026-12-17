@@ -27,7 +27,7 @@ import { llmsTxt } from '../src/seo/llms.ts';
 import { publicMetadata, rootMetadata } from '../src/seo/metadata.ts';
 import { robotAgents, robotDisallows, robotsTxt } from '../src/seo/robots.ts';
 import { sitemapEntries, sitemapXml } from '../src/seo/sitemap.ts';
-import { canonicalUrl, isPublicPath, localeFromHeader, localeFromLangParam, publicHref, searchLinks, siteOrigin } from '../src/seo/urls.ts';
+import { apexRedirectTarget, canonicalUrl, isPublicPath, localeFromHeader, localeFromLangParam, publicHref, searchLinks, siteOrigin } from '../src/seo/urls.ts';
 
 const privatePaths = ['/account', '/account/sign-in', '/account/register', '/my-tickets', '/my-orders', '/check-in', '/health', '/admin', '/shop/cart'];
 
@@ -172,7 +172,10 @@ describe('search files', () => {
     assert.equal(text.includes('Bytespider'), false);
     const onePager = readFileSync(new URL('../../one-pager/public/robots.txt', import.meta.url), 'utf8');
     assert.equal(onePager.includes('https://www.tropical-nomads.com/sitemap.xml'), true);
-    assert.equal(onePager.includes(siteOrigin), false);
+    assert.equal(onePager.includes('https://dev.tropical-nomads.com'), false);
+    assert.equal(apexRedirectTarget('tropical-nomads.com', '/upcoming-events', '?lang=pt'), `${siteOrigin}/upcoming-events?lang=pt`);
+    assert.equal(apexRedirectTarget('www.tropical-nomads.com', '/', ''), undefined);
+    assert.equal(apexRedirectTarget('dev.tropical-nomads.com', '/', ''), undefined);
   });
 
   it('lists the public locs and the home fragments', () => {

@@ -6,6 +6,7 @@ import { usernameForSignIn } from 'tropical-nomads-shared';
 import {
   browserAccountOrigin,
   googleStartRedirect,
+  redirectUriForHost,
   hostedCallbackDecision,
   noticeForAccountError,
   readCognitoConfig,
@@ -156,6 +157,14 @@ describe('google sign-in cases', () => {
     assert.equal(browserAccountOrigin(redirectUri, 'localhost:3100'), 'http://127.0.0.1:3100');
     assert.equal(googleStartRedirect(redirectUri, '127.0.0.1:3100', ''), undefined);
     assert.equal(googleStartRedirect(redirectUri, 'localhost:3100', '?next=%2Fshop'), 'http://127.0.0.1:3100/account/google?next=%2Fshop');
+    const devCallback = 'https://dev.tropical-nomads.com/account/callback';
+    const wwwCallback = 'https://www.tropical-nomads.com/account/callback';
+    assert.equal(redirectUriForHost(devCallback, 'www.tropical-nomads.com'), wwwCallback);
+    assert.equal(redirectUriForHost(devCallback, 'dev.tropical-nomads.com'), devCallback);
+    assert.equal(redirectUriForHost(devCallback, '127.0.0.1:3100'), redirectUri);
+    assert.equal(redirectUriForHost(devCallback, 'www.tropical-nomads.com.evil.example'), devCallback);
+    assert.equal(googleStartRedirect(wwwCallback, 'www.tropical-nomads.com', ''), undefined);
+    assert.equal(googleStartRedirect(wwwCallback, 'dev.tropical-nomads.com', '?next=%2Fshop'), 'https://www.tropical-nomads.com/account/google?next=%2Fshop');
     assert.equal(noticeForAccountError('account is disabled'), 'account-disabled');
     assert.equal(noticeForAccountError('provider subject belongs to another profile'), 'account-conflict');
     assert.equal(googlePictureUrl('https://lh3.googleusercontent.com/a/ada'), 'https://lh3.googleusercontent.com/a/ada');

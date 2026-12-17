@@ -1,4 +1,14 @@
-export const siteOrigin = 'https://dev.tropical-nomads.com';
+export const siteOrigin = 'https://www.tropical-nomads.com';
+
+export function apexRedirectTarget(hostHeader: string | null, pathname: string, search: string): string | undefined {
+  const host = (hostHeader ?? '').split(',')[0]?.trim().toLowerCase().replace(/:\d+$/, '') ?? '';
+  if (host !== 'tropical-nomads.com') {
+    return undefined;
+  }
+  const path = pathname.startsWith('/') ? pathname : `/${pathname}`;
+  const query = search === '' || search.startsWith('?') ? search : `?${search}`;
+  return `${siteOrigin}${path}${query}`;
+}
 
 export const publicPaths = ['/', '/upcoming-events', '/shop'] as const;
 

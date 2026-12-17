@@ -2,11 +2,11 @@
 
 The new app's hosts are templates in `infra/frankfurt`. One CloudFormation file per resource. `deploy.sh` applies that directory in `eu-central-1`. Set `EXPECTED_AWS_ACCOUNT` to the account that may change. The script stops if the caller is a different account or is not the user `tropical-nomads`.
 
-The names are the VPC `tropical-nomads`, the database `tropical-nomads-frankfurt`, the user pool and Amplify app `tropical-nomads-web`, and the API cluster, service, image repository, and HTTP API `tropical-nomads-api`. The API reads PostgreSQL when its database settings exist. JSON remains the one-pager store. `amplify.yml` is unchanged. www is not retargeted.
+The names are the VPC `tropical-nomads`, the database `tropical-nomads-frankfurt`, the user pool and Amplify app `tropical-nomads-web`, and the API cluster, service, image repository, and HTTP API `tropical-nomads-api`. The API reads PostgreSQL when its database settings exist. JSON remains the one-pager store. `amplify.yml` is unchanged. `www.tropical-nomads.com` and the bare domain serve the Amplify dev branch. The bare domain redirects to www. `dev.tropical-nomads.com` stays on that same branch.
 
 Run `node --test infra/frankfurt/test/templates.test.ts` and `pnpm --filter tropical-nomads-api test`.
 
-Check the live hosts with the local status page in [host-status.md](host-status.md). The API task is healthy. Its public address is outbound only. `https://api.tropical-nomads.com` answers through the HTTP API, and the Amplify dev branch sets `API_BASE_URL` to that origin. The next change must not open port 5432 to the internet, put the task back behind a NAT gateway or a load balancer, put a password in git, attach www to the new Amplify app, or add Google or Apple without the owner's client ids.
+Check the live hosts with the local status page in [host-status.md](host-status.md). The API task is healthy. Its public address is outbound only. `https://api.tropical-nomads.com` answers through the HTTP API, and the Amplify dev branch sets `API_BASE_URL` to that origin. The next change must not open port 5432 to the internet, put the task back behind a NAT gateway or a load balancer, put a password in git, detach www or the apex from the Amplify dev branch, or add Google or Apple without the owner's client ids.
 
 ## Decisions
 

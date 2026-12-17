@@ -7,6 +7,7 @@ import {
   noticeForAccountError,
   browserAccountOrigin,
   readCognitoConfig,
+  redirectUriForHost,
   readIdToken,
   verifiedSignInFromClaims,
   type PendingNames,
@@ -50,10 +51,13 @@ function noticeLocation(origin: string, next: string | undefined, notice: Accoun
 }
 
 export async function GET(request: Request): Promise<Response> {
+  const host = request.headers.get('host');
   const config = readCognitoConfig();
+  const redirectUri = redirectUriForHost(config?.redirectUri, host);
+  const hostConfig = config && redirectUri ? { ...config, redirectUri } : undefined;
   const here = new URL(request.url);
-  const origin = browserAccountOrigin(config?.redirectUri, request.headers.get('host'));
-  if (!config) {
+  const origin = browserAccountOrigin(hostConfig?.redirectUri, host);
+  if (!hostConfig) {
     return redirect(new URL('/account/sign-in', origin));
   }
   const jar = await cookies();
@@ -76,7 +80,7 @@ export async function GET(request: Request): Promise<Response> {
   const next = await readReturnPath();
   switch (decision.kind) {
     case 'retry-google': {
-      const url = await beginHostedSignIn({ provider: 'google', retry: true });
+      const url = await beginHostedSignIn({ provider: 'google', retry: true, host });
       if (!url) {
         jar.delete({ name: hostedCookies.retry, ...clear });
         return redirect(noticeLocation(origin, next, 'google-failed'));
@@ -98,9 +102,9 @@ export async function GET(request: Request): Promise<Response> {
     return redirect(noticeLocation(origin, next, 'sign-in-expired'));
   }
   const code = here.searchParams.get('code') ?? '';
-  const token = await exchangeAuthCode(config, code, verifier);
-  const jwks = token ? await fetchJwks(config) : undefined;
-  const read = token && jwks ? readIdToken(token, config, jwks, nonce) : { ok: false as const, reason: 'invalid' as const };
+  const token = await exchangeAuthCode(hostConfig, code, verifier);
+  const jwks = token ? await fetchJwks(hostConfig) : undefined;
+  const read = token && jwks ? readIdToken(token, hostConfig, jwks, nonce) : { ok: false as const, reason: 'invalid' as const };
   if (!read.ok) {
     jar.delete({ name: hostedCookies.retry, ...clear });
     const notice = read.reason === 'email-unverified' ? 'google-email-unverified' : 'google-failed';

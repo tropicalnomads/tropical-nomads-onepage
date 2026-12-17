@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { cookies } from 'next/headers';
-import { authorizeUrl, readCognitoConfig, type HostedProvider, type PendingNames } from './cognito';
+import { authorizeUrl, readCognitoConfig, redirectUriForHost, type HostedProvider, type PendingNames } from './cognito';
 import { rememberReturnPath } from './return-cookie';
 import { sealPayload } from './session';
 
@@ -34,11 +34,14 @@ export async function beginHostedSignIn(input: {
   next?: string;
   pending?: PendingNames;
   retry: boolean;
+  host?: string | null;
 }): Promise<string | undefined> {
-  const config = readCognitoConfig();
-  if (!config) {
+  const base = readCognitoConfig();
+  const redirectUri = redirectUriForHost(base?.redirectUri, input.host ?? null);
+  if (!base || !redirectUri) {
     return undefined;
   }
+  const config = { ...base, redirectUri };
   const state = randomBytes(24).toString('base64url');
   const nonce = randomBytes(24).toString('base64url');
   const verifier = randomBytes(32).toString('base64url');

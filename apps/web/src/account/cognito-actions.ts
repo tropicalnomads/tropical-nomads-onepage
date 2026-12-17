@@ -1,6 +1,6 @@
 'use server';
 
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import type { AccountNotice } from '../i18n/copy';
 import { noticeForAccountError, pendingNames, readCognitoConfig, verifiedSignInFromClaims, type HostedProvider, type IdClaims } from './cognito';
 import { establishVerifiedAccount } from './establish';
@@ -60,7 +60,13 @@ export async function startHostedSignIn(formData: FormData): Promise<HostedResul
     givenName: field(formData, 'givenName'),
     familyName: field(formData, 'familyName'),
   });
-  const redirect = await beginHostedSignIn({ provider, next: field(formData, 'next'), pending: names, retry: false });
+  const redirect = await beginHostedSignIn({
+    provider,
+    next: field(formData, 'next'),
+    pending: names,
+    retry: false,
+    host: (await headers()).get('host'),
+  });
   if (!redirect) {
     return { notice: 'provider-not-allowed' };
   }

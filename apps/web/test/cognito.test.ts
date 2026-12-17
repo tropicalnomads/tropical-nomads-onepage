@@ -16,6 +16,7 @@ import {
   isCognitoAuthorizeUrl,
   pendingNames,
   readCognitoConfig,
+  redirectUriForHost,
   signInWithCognito,
   verifiedSignInFromClaims,
   verifyIdToken,
@@ -99,6 +100,19 @@ describe('cognito sign-in', () => {
     assert.equal(url.includes('code_challenge_method=S256'), true);
     assert.equal(url.includes('subject'), false);
     assert.equal(url.includes('password'), false);
+    const devCallback = 'https://dev.tropical-nomads.com/account/callback';
+    assert.equal(redirectUriForHost(devCallback, 'www.tropical-nomads.com'), 'https://www.tropical-nomads.com/account/callback');
+    assert.equal(redirectUriForHost(devCallback, 'dev.tropical-nomads.com'), devCallback);
+    assert.equal(redirectUriForHost(devCallback, '127.0.0.1:3100'), 'http://127.0.0.1:3100/account/callback');
+    assert.equal(redirectUriForHost(devCallback, 'www.tropical-nomads.com.evil.example'), devCallback);
+    const onWww = { ...config, redirectUri: 'https://www.tropical-nomads.com/account/callback' };
+    const wwwUrl = authorizeUrl(onWww, {
+      provider: 'google',
+      state: 'state-value-0123456789abcd',
+      nonce,
+      verifier: 'verifier-value-0123456789abcdefghijklmnopqrstuv',
+    });
+    assert.equal(wwwUrl?.includes('redirect_uri=https%3A%2F%2Fwww.tropical-nomads.com%2Faccount%2Fcallback'), true);
     assert.equal(authorizeUrl(config, { provider: 'apple', state: 'state-value-0123456789abcd', nonce, verifier: 'verifier-value-0123456789abcdefghijklmnopqrstuv' }), undefined);
   });
 
