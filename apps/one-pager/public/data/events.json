@@ -5,7 +5,7 @@
     "provider": "goabase",
     "endpoint": "https://www.goabase.net/api/party/json"
   },
-  "count": 17,
+  "count": 18,
   "events": [
     {
       "id": "118352",
@@ -2527,6 +2527,56 @@
         "status": "Scheduled",
         "dateCreated": "2025-07-07T22:11:37+02:00",
         "dateModified": "2025-07-07T22:25:41+02:00"
+      }
+    },
+    {
+      "id": "118779",
+      "slug": "new-years-revolution-2",
+      "external": true,
+      "title": "New Year's ReVolution 2",
+      "partnerIds": ["pgp"],
+      "type": "Club",
+      "dateStart": "2027-01-15T23:00:00+01:00",
+      "dateEnd": "2027-01-16T05:00:00+01:00",
+      "timezone": "Europe/Amsterdam",
+      "durationHours": 6,
+      "venue": {
+        "id": "de-helling-utrecht",
+        "name": "De Helling",
+        "city": "Utrecht",
+        "country": "Netherlands",
+        "isoCountry": "NL",
+        "address": "Helling 7, Utrecht"
+      },
+      "cardArtists": ["Polzitiv", "Shylodelic", "Sigma Nolak", "Shivaion"],
+      "headliners": ["Polzitiv", "Shylodelic", "Sigma Nolak", "Shivaion"],
+      "stages": [
+        {
+          "name": "Club",
+          "genres": ["Forest", "Full On", "Twilight"],
+          "artists": [
+            { "name": "Polzitiv", "stage": "Club" },
+            { "name": "Shylodelic", "stage": "Club" },
+            { "name": "Sigma Nolak", "stage": "Club" },
+            { "name": "Shivaion", "stage": "Club" }
+          ]
+        }
+      ],
+      "description": "Start 2027 at De Helling in Utrecht with Psychedelic Grateful Punks. Line-up: Polzitiv, Shylodelic, Sigma Nolak and Shivaion.",
+      "organizer": "Psychedelic Grateful Punks",
+      "images": {
+        "full": "/events/media/118779"
+      },
+      "links": {
+        "goabase": "https://www.goabase.net/party/new-years-revolution-2/118779",
+        "tickets": "https://dehelling.stager.co/shop/default/events/111673352",
+        "instagramPost": "https://www.instagram.com/p/DgcLshmkWCM/"
+      },
+      "source": {
+        "provider": "goabase",
+        "id": 118779,
+        "url": "https://www.goabase.net/party/new-years-revolution-2/118779",
+        "status": "external"
       }
     }
   ]
