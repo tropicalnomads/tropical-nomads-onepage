@@ -20,7 +20,15 @@ function keepEnter(event: KeyboardEvent<HTMLInputElement>) {
   }
 }
 
-export function EventParticipants({ rows, eventId }: { rows: readonly ParticipantRow[]; eventId: string }) {
+export function EventParticipants({
+  rows,
+  eventId,
+  embedded = false,
+}: {
+  rows: readonly ParticipantRow[];
+  eventId: string;
+  embedded?: boolean;
+}) {
   const { language } = useLanguage();
   const text = (key: Parameters<typeof adminText>[1]) => adminText(language, key);
   const [query, setQuery] = useState('');
@@ -47,7 +55,7 @@ export function EventParticipants({ rows, eventId }: { rows: readonly Participan
   }
 
   return (
-    <div className="mt-8" role="tabpanel">
+    <div className={embedded ? '' : 'mt-8'} role={embedded ? undefined : 'tabpanel'}>
       <section className="overflow-hidden rounded-[2rem] border border-white/10 bg-ozora-navy/55">
         <div className="p-5 md:p-7">
           <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
@@ -79,10 +87,11 @@ export function EventParticipants({ rows, eventId }: { rows: readonly Participan
             </Button>
           </div>
 
-          <div className="mt-6 grid gap-3 border-t border-white/10 pt-6 md:grid-cols-[minmax(0,1fr)_14rem_14rem]">
+          <div className="mt-6 grid gap-3 border-t border-white/10 pt-6 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,0.8fr)]">
             <label className="block text-[11px] font-bold uppercase tracking-[0.14em] text-ozora-cream/55">
               {text('participantSearch')}
               <input
+                type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 onKeyDown={keepEnter}

@@ -11,17 +11,23 @@ import { loadArtistProfiles } from '@web/artists/load';
 import { loadVenues } from '@web/venues/load';
 import { AdminEventForm } from '@web/components/AdminEventForm';
 import { AdminDenied } from '@web/components/AdminEventList';
-import { EventDashboard } from '@web/components/admin/EventDashboard';
-import { EventParticipants } from '@web/components/admin/EventParticipants';
 import { loadTicketSales } from '@web/events/load';
 import { loadAllOrders } from '@web/orders/load';
 import { adminOrderCards } from '@web/orders/present';
 import { loadSnapshot } from '@web/remote-store';
 import { redirect } from 'next/navigation';
 import { PortariaInvites } from '../../../../src/components/PortariaInvites';
-import { BalancesPanel, CostsPanel, DashboardPanel, LineupPanel, LogisticsPanel, SalesInflows, TasksPanel } from '../../../../src/components/EventPanels';
+import { DoorTakings } from '../../../../src/components/DoorTakings';
+import { DoorBreakEven } from '../../../../src/components/DoorBreakEven';
+import { BalancesPanel, CostsPanel, LineupPanel } from '../../../../src/components/EventPanels';
+import { LogisticsPanel } from '../../../../src/components/LogisticsPanel';
+import { TasksPanel } from '../../../../src/components/TasksPanel';
+import { EventOverview } from '../../../../src/components/EventOverview';
 import { EventWorkspace } from '../../../../src/components/EventWorkspace';
+import { SalesWorkspace } from '../../../../src/components/SalesWorkspace';
 import { eventPart as readEventPart } from '../../../../src/event-parts';
+import { recordedSalesReceipts } from '../../../../src/door-revenue';
+import { doorBreakEvenInput } from '../../../../src/door-break-even-input';
 import { lineupScheduleNames } from '../../../../src/lineup-artists';
 import { ensureEventProduction } from '../../../../src/production-actions';
 import { readStaff } from '../../../../src/staff';
@@ -142,12 +148,6 @@ export default async function EditAdminEventPage({
     id: artistId, name, country, genres, ...(isoCountry ? { isoCountry } : {}), ...(flag ? { flag } : {}),
   }));
   const scheduledArtists = production ? lineupScheduleNames(production.stages, lineupCatalog).join('\n') : '';
-  const onSale = dashboard.tickets.find((ticket) => ticket.status === 'on-sale' && ticket.amount > 0);
-  const soldLots = production?.scenarios.filter((scenario) => scenario.kind === 'actual').flatMap((scenario) => scenario.lots).filter((lot) => !lot.free && lot.quantity > 0 && lot.priceCents > 0) ?? [];
-  const soldLotQuantity = soldLots.reduce((sum, lot) => sum + lot.quantity, 0);
-  const soldLotMoney = soldLots.reduce((sum, lot) => sum + lot.quantity * lot.priceCents, 0);
-  const priceCents = onSale ? Math.round(onSale.amount * 100) : soldLotQuantity > 0 ? Math.round(soldLotMoney / soldLotQuantity) : undefined;
-  const priceName = onSale?.name;
   const form = (
     <AdminEventForm
       values={eventValues(party)}
@@ -165,6 +165,7 @@ export default async function EditAdminEventPage({
       embed={part === 'offers' ? 'offers' : part === 'lists' ? 'lists' : 'details'}
       sharedLineup={production !== undefined}
       scheduledArtists={scheduledArtists}
+      lineupHref={production ? `${base}?part=lineup` : undefined}
     />
   );
   const lineup = production ? (
@@ -189,24 +190,40 @@ export default async function EditAdminEventPage({
       status={party.publication === 'published' ? 'Published' : 'Draft'}
     >
       {part === 'dashboard' && production ? (
-        <DashboardPanel production={production} base={base} sold={soldCount} goal={production.ticketGoal} series={dashboard.series} />
+        <EventOverview production={production} base={base} sold={soldCount} online={dashboard} />
       ) : null}
       {part === 'details' ? form : null}
       {part === 'lineup' ? lineup : null}
       {part === 'offers' ? form : null}
       {part === 'sales' ? (
-        <>
-          {dashboard ? <EventDashboard model={dashboard} slug={publicSlug} when={party.event.dateStart.slice(0, 10)} timeZone={party.event.timezone ?? ''} /> : null}
-          <EventParticipants rows={participants} eventId={party.id} />
-          {production ? <SalesInflows production={production} returnTo={returnTo} {...(priceCents === undefined ? {} : { priceCents })} {...(priceName ? { priceName } : {})} /> : null}
-        </>
+        <SalesWorkspace
+          model={dashboard}
+          participants={participants}
+          eventId={party.id}
+          slug={publicSlug}
+          when={party.event.dateStart.slice(0, 10)}
+          timeZone={party.event.timezone ?? ''}
+          breakEven={production ? (
+            <DoorBreakEven
+              {...doorBreakEvenInput(production, { netSales: dashboard.netSales, tiers: dashboard.tickets })}
+              {...recordedSalesReceipts(production.lines)}
+            />
+          ) : null}
+        />
       ) : null}
       {part === 'lists' ? form : null}
-      {part === 'door' ? <PortariaInvites partyId={party.id} published={party.publication === 'published'} invites={invites} /> : null}
-      {part === 'costs' && production ? <CostsPanel production={production} returnTo={returnTo} /> : null}
-      {part === 'balances' && production ? <BalancesPanel production={production} returnTo={returnTo} /> : null}
-      {part === 'tasks' && production ? <TasksPanel production={production} returnTo={returnTo} /> : null}
-      {part === 'logistics' && production ? <LogisticsPanel production={production} returnTo={returnTo} partyDate={party.event.dateStart} /> : null}
+      {part === 'door' ? (
+        <div className="space-y-6">
+          <PortariaInvites partyId={party.id} published={party.publication === 'published'} invites={invites} />
+          {production ? <DoorTakings production={production} base={base} notice={query.notice} eventDate={
+            (party.event.timezone ? wallClock(party.event.dateStart, party.event.timezone).date : '') || party.event.dateStart.slice(0, 10)
+          } /> : null}
+        </div>
+      ) : null}
+      {part === 'costs' && production ? <CostsPanel key={production.id} production={production} /> : null}
+      {part === 'balances' && production ? <BalancesPanel key={production.id} production={production} /> : null}
+      {part === 'tasks' && production ? <TasksPanel production={production} returnTo={returnTo} notice={query.notice} /> : null}
+      {part === 'logistics' && production ? <LogisticsPanel production={production} returnTo={returnTo} partyDate={(party.event.timezone ? wallClock(party.event.dateStart, party.event.timezone).date : '') || party.event.dateStart} notice={query.notice} artists={lineupCatalog} /> : null}
     </EventWorkspace>
   );
 }

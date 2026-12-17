@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { flyerAfter, uploadedEventFlyer } from '../src/admin/event-image.ts';
 import { eventPhase } from '../src/admin/event-board.ts';
-import { instantFromWall, wallClock } from '../src/admin/event-time.ts';
+import { eventSchedule, instantFromWall, wallClock } from '../src/admin/event-time.ts';
 import { followingMorning, timezoneForCity, venueIdFor } from '../src/admin/place-time.ts';
 import { timeZoneChoices } from '../src/admin/time-zones.ts';
 import { countryCaption, displayedCountryFlag, isoCountryCode } from '../src/artists/flag.ts';
@@ -50,7 +50,9 @@ describe('event editor', () => {
     assert.equal(form.includes('timeZoneChoices'), true);
     assert.equal(form.includes('venueId'), true);
     assert.equal(form.includes("text('saveChanges')"), true);
-    assert.ok(form.indexOf("title={text('place')}") < form.indexOf("title={text('when')}"));
+    const venueSection = form.indexOf("title={text('place')}");
+    const scheduleSection = form.indexOf('title={detail.schedule}');
+    assert.ok(venueSection >= 0 && scheduleSection > venueSection);
     assert.equal(timezoneForCity('Dublin'), 'Europe/Dublin');
     assert.equal(timezoneForCity('Florianópolis'), 'America/Sao_Paulo');
     assert.equal(
@@ -73,6 +75,18 @@ describe('event editor', () => {
   it('converts a wall-clock start in the event timezone', () => {
     assert.equal(instantFromWall('2026-11-20', '19:00', 'Europe/Dublin'), '2026-11-20T19:00:00.000Z');
     assert.deepEqual(wallClock('2026-11-20T19:00:00.000Z', 'Europe/Dublin'), { date: '2026-11-20', time: '19:00' });
+  });
+
+  it('validates overnight and optional closing times in the venue time zone', () => {
+    const start = { date: '2027-07-14', time: '21:00' };
+    const zone = 'Europe/Dublin';
+    assert.deepEqual(eventSchedule(start, { date: '2027-07-15', time: '02:00' }, zone), {
+      startsAt: '2027-07-14T20:00:00.000Z', endsAt: '2027-07-15T01:00:00.000Z', valid: true,
+    });
+    assert.equal(eventSchedule(start, { date: '', time: '' }, zone).valid, true);
+    assert.equal(eventSchedule(start, { date: '', time: '02:00' }, zone).valid, false);
+    assert.equal(eventSchedule(start, { date: start.date, time: '02:00' }, zone).valid, false);
+    assert.equal(eventSchedule({ date: '2027-03-28', time: '01:30' }, { date: '', time: '' }, zone).valid, false);
   });
 
   it('keeps bold and italic and points a lineup name at the artist', () => {

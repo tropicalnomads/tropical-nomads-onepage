@@ -86,11 +86,15 @@ export function EventDashboard({
   slug,
   when,
   timeZone,
+  showOverview = true,
+  embedded = false,
 }: {
   model: EventDashboardModel;
   slug: string;
   when: string;
   timeZone: string;
+  showOverview?: boolean;
+  embedded?: boolean;
 }) {
   const { language } = useLanguage();
   const text = (key: Parameters<typeof adminText>[1]) => adminText(language, key);
@@ -112,7 +116,7 @@ export function EventDashboard({
   }
 
   return (
-    <div className="mt-8 space-y-5" role="tabpanel">
+    <div className={`${embedded ? '' : 'mt-8'} space-y-5`} role={embedded ? undefined : 'tabpanel'}>
       <div className="flex flex-col gap-5 rounded-[2rem] border border-white/10 bg-ozora-navy/55 p-5 shadow-[0_24px_70px_rgba(0,0,0,0.18)] md:flex-row md:items-center md:justify-between md:p-7">
         {when !== '' ? (
           <div className="flex min-w-0 items-center gap-3">
@@ -139,21 +143,23 @@ export function EventDashboard({
         </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <article className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-ozora-navy/55 p-5 shadow-[0_24px_70px_rgba(0,0,0,0.18)] md:p-7">
-          <span className="absolute inset-x-8 top-0 h-px bg-ozora-turquoise/70" />
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-ozora-cream/45">{text('netSales')}</p>
-          <p className="mt-5 font-display text-4xl font-bold tabular-nums tracking-[-0.04em] text-ozora-cream sm:text-5xl">{euro(model.netSales, language)}</p>
-        </article>
-        <article className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-ozora-navy/55 p-5 shadow-[0_24px_70px_rgba(0,0,0,0.18)] md:p-7">
-          <span className="absolute inset-x-8 top-0 h-px bg-ozora-yellow/70" />
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-ozora-cream/45">{text('ticketsSold')}</p>
-          <p className="mt-5 font-display text-4xl font-bold tabular-nums tracking-[-0.04em] text-ozora-cream sm:text-5xl">
-            {model.sold}
-            <span className="ml-1 text-2xl tracking-tight text-ozora-cream/40 sm:text-3xl">/{model.capacity}</span>
-          </p>
-        </article>
-      </div>
+      {showOverview ? (
+        <div className="grid gap-4 md:grid-cols-2">
+          <article className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-ozora-navy/55 p-5 shadow-[0_24px_70px_rgba(0,0,0,0.18)] md:p-7">
+            <span className="absolute inset-x-8 top-0 h-px bg-ozora-turquoise/70" />
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-ozora-cream/45">{text('netSales')}</p>
+            <p className="mt-5 font-display text-4xl font-bold tabular-nums tracking-[-0.04em] text-ozora-cream sm:text-5xl">{euro(model.netSales, language)}</p>
+          </article>
+          <article className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-ozora-navy/55 p-5 shadow-[0_24px_70px_rgba(0,0,0,0.18)] md:p-7">
+            <span className="absolute inset-x-8 top-0 h-px bg-ozora-yellow/70" />
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-ozora-cream/45">{text('ticketsSold')}</p>
+            <p className="mt-5 font-display text-4xl font-bold tabular-nums tracking-[-0.04em] text-ozora-cream sm:text-5xl">
+              {model.sold}
+              <span className="ml-1 text-2xl tracking-tight text-ozora-cream/40 sm:text-3xl">/{model.capacity}</span>
+            </p>
+          </article>
+        </div>
+      ) : null}
 
       <section className="rounded-[2rem] border border-white/10 bg-ozora-navy/55 p-5 shadow-[0_24px_70px_rgba(0,0,0,0.18)] md:p-7">
         <div className="flex flex-wrap items-baseline justify-between gap-2">

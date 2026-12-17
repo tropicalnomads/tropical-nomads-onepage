@@ -93,6 +93,7 @@ export {
 } from './schema/index.ts';
 export {
   costCategories,
+  logisticsKinds,
   debriefTones,
   duplicateShow,
   emptyProduction,
@@ -121,6 +122,8 @@ export {
 } from './schema/index.ts';
 export type {
   ArtistBooking,
+  ArtistLogistics,
+  LogisticsKind,
   ArtistBookingFile,
   CostCategory,
   CrewWallet,

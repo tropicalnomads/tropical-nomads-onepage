@@ -580,14 +580,8 @@ function stageStop(row: readonly string[]): boolean {
   if (clockFrom(first) !== undefined) {
     return false;
   }
-  const folded = row.map((cell) => fold(cell));
-  if (folded.some((cell) => cell === 'CONSOLIDADO' || cell === 'STATUS' || cell.startsWith('PROJE'))) {
-    return true;
-  }
-  if (folded.some((cell) => cell === 'HORA') && folded.some((cell) => cell === 'ORIGEM')) {
-    return true;
-  }
-  return folded.some((cell) => cell === 'LOTE') && folded.some((cell) => cell.startsWith('PRECO'));
+  const foldedFirst = fold(first);
+  return foldedFirst === 'CONSOLIDADO' || foldedFirst === 'STATUS' || foldedFirst === 'HORA' || foldedFirst === 'LOTE' || foldedFirst.startsWith('PROJE');
 }
 
 function headerWord(value: string): boolean {

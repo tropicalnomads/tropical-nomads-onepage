@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from '
 import { dirname, join } from 'node:path';
 import {
   costCategories,
+  logisticsKinds,
   decideAccess,
   debriefTones,
   duplicateShow,
@@ -21,6 +22,7 @@ import {
   taskStatuses,
   type ArtistBookingFile,
   type CostCategory,
+  type LogisticsKind,
   type DebriefTone,
   type MoneyLine,
   type Production,
@@ -171,6 +173,8 @@ type Command =
   | { type: 'header'; patch: HeaderPatch }
   | { type: 'add-line'; line: Omit<MoneyLine, 'id'> }
   | { type: 'remove-line'; lineId: string }
+  | { type: 'set-expense-amount'; lineId: string; field: 'forecast' | 'actual'; cents: number | null }
+  | { type: 'set-expense-detail'; lineId: string; field: 'description' | 'category' | 'walletId' | 'at' | 'hasInvoice'; value: string }
   | { type: 'add-task'; title: string; notes: string; ownerWalletId: string; status: TaskStatus; dueOn: string }
   | { type: 'set-task'; taskId: string; title: string; notes: string; ownerWalletId: string; status: TaskStatus; dueOn: string }
   | { type: 'launch-task'; taskId: string; category: CostCategory; actualCents: number; forecastCents?: number }
@@ -195,6 +199,9 @@ type Command =
   | { type: 'remove-slot'; stageId: string; slotId: string }
   | { type: 'move-slot'; stageId: string; slotId: string; direction: 'up' | 'down' }
   | { type: 'reorder-slot'; stageId: string; slotId: string; toIndex: number }
+  | { type: 'add-logistics'; artistName: string; bookingId: string; kind: LogisticsKind; detail: string; when: string; ownerWalletId: string }
+  | { type: 'set-logistics'; logisticsId: string; artistName: string; bookingId: string; kind: LogisticsKind; detail: string; when: string; ownerWalletId: string }
+  | { type: 'remove-logistics'; logisticsId: string }
   | { type: 'add-travel'; person: string; arrivesAt: string; departsAt: string; fromPlace: string; toPlace: string; stay: string }
   | { type: 'remove-travel'; travelId: string }
   | { type: 'add-run'; at: string; origin: string; destination: string }
@@ -321,6 +328,24 @@ export function readProductionCommand(value: unknown): Command {
       return { type: 'add-line', line: lineFrom(value.line) };
     case 'remove-line':
       return { type: 'remove-line', lineId: text(value.lineId) };
+    case 'set-expense-amount': {
+      const amountField = value.field === 'forecast' || value.field === 'actual' ? value.field : undefined;
+      if (!amountField || text(value.lineId) === '') throw new Error(rejected);
+      return { type: 'set-expense-amount', lineId: text(value.lineId), field: amountField, cents: value.cents === null ? null : must(cents(value.cents)) };
+    }
+    case 'set-expense-detail': {
+      const detailField = value.field === 'description' || value.field === 'category' || value.field === 'walletId' || value.field === 'at' || value.field === 'hasInvoice' ? value.field : undefined;
+      const detail = text(value.value);
+      if (!detailField || text(value.lineId) === '') throw new Error(rejected);
+      if (detailField === 'description' && detail === '') throw new Error(rejected);
+      if (detailField === 'category' && !costCategories.includes(detail as CostCategory)) throw new Error(rejected);
+      if (detailField === 'at' && detail !== '') {
+        const parsed = new Date(`${detail}T00:00:00Z`);
+        if (!/^(?!0000)\d{4}-\d{2}-\d{2}$/.test(detail) || !Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== detail) throw new Error(rejected);
+      }
+      if (detailField === 'hasInvoice' && detail !== 'true' && detail !== 'false') throw new Error(rejected);
+      return { type: 'set-expense-detail', lineId: text(value.lineId), field: detailField, value: detail };
+    }
     case 'add-task':
     case 'set-task': {
       const status = must(oneOf(value.status, taskStatuses));
@@ -395,6 +420,14 @@ export function readProductionCommand(value: unknown): Command {
       }
       return { type: 'reorder-slot', stageId: text(value.stageId), slotId: text(value.slotId), toIndex: value.toIndex };
     }
+    case 'add-logistics':
+    case 'set-logistics':
+      return {
+        ...(value.type === 'set-logistics' ? { type: 'set-logistics' as const, logisticsId: text(value.logisticsId) } : { type: 'add-logistics' as const }),
+        ...logisticsFrom(value),
+      };
+    case 'remove-logistics':
+      return { type: 'remove-logistics', logisticsId: text(value.logisticsId) };
     case 'add-travel':
       return {
         type: 'add-travel',
@@ -450,6 +483,38 @@ export function readProductionCommand(value: unknown): Command {
   }
 }
 
+const logisticsLabels: Record<LogisticsKind, string> = {
+  pickup: 'Pickup', dropoff: 'Drop-off', stay: 'Stay', flight: 'Flight', other: 'Logistics',
+};
+
+function logisticsFrom(value: Record<string, unknown>) {
+  const when = text(value.when);
+  if (when !== '' && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(when)) throw new Error(rejected);
+  const artistName = text(value.artistName);
+  const ownerWalletId = text(value.ownerWalletId);
+  if (artistName === '' || ownerWalletId === '') throw new Error(rejected);
+  return {
+    artistName,
+    bookingId: text(value.bookingId),
+    kind: must(oneOf(value.kind, logisticsKinds)),
+    detail: text(value.detail),
+    when,
+    ownerWalletId,
+  };
+}
+
+function logisticsTask(item: { kind: LogisticsKind; artistName: string; detail: string; when: string; ownerWalletId: string }, id: string) {
+  const dueOn = item.when.slice(0, 10);
+  return {
+    id,
+    title: `${logisticsLabels[item.kind]} · ${item.artistName}`,
+    notes: item.detail,
+    ownerWalletId: item.ownerWalletId,
+    status: 'open' as const,
+    ...(dueOn ? { dueOn } : {}),
+  };
+}
+
 function knownWallet(production: Production, walletId: string): boolean {
   return production.wallets.some((wallet) => wallet.id === walletId);
 }
@@ -463,6 +528,7 @@ export function applyProductionCommand(current: Production, command: Command, no
     tasks: current.tasks.map((task) => ({ ...task })),
     scenarios: current.scenarios.map((scenario) => ({ ...scenario, lots: scenario.lots.map((lot) => ({ ...lot })) })),
     travel: current.travel.map((leg) => ({ ...leg })),
+    logisticsItems: current.logisticsItems?.map((item) => ({ ...item })),
     runs: current.runs.map((run) => ({ ...run })),
     debrief: current.debrief.map((note) => ({ ...note })),
   };
@@ -508,6 +574,45 @@ export function applyProductionCommand(current: Production, command: Command, no
         throw new Error(rejected);
       }
       draft.lines = [...draft.lines, { ...command.line, id: newId() }];
+      break;
+    }
+    case 'set-expense-amount': {
+      let found = false;
+      draft.lines = draft.lines.map((line) => {
+        if (line.id !== command.lineId || line.kind !== 'outflow') return line;
+        found = true;
+        const next = { ...line };
+        if (command.field === 'forecast') {
+          if (command.cents === null) delete next.forecastCents;
+          else next.forecastCents = command.cents;
+        } else if (command.field === 'actual') {
+          if (command.cents === null) delete next.actualCents;
+          else next.actualCents = command.cents;
+        } else {
+          const unexpected: never = command.field;
+          throw new Error(rejected + String(unexpected));
+        }
+        if (next.forecastCents === undefined && next.actualCents === undefined) throw new Error(rejected);
+        return next;
+      });
+      if (!found) throw new Error(rejected);
+      break;
+    }
+    case 'set-expense-detail': {
+      if (command.field === 'walletId' && !knownWallet(draft, command.value)) throw new Error(rejected);
+      let found = false;
+      draft.lines = draft.lines.map((line) => {
+        if (line.id !== command.lineId || line.kind !== 'outflow') return line;
+        found = true;
+        if (command.field === 'description') return { ...line, description: command.value };
+        if (command.field === 'category') return { ...line, category: must(oneOf(command.value, costCategories)) };
+        if (command.field === 'walletId') return { ...line, walletId: command.value };
+        if (command.field === 'at') return { ...line, at: command.value };
+        if (command.field === 'hasInvoice') return { ...line, hasInvoice: command.value === 'true' };
+        const unexpected: never = command.field;
+        throw new Error(rejected + String(unexpected));
+      });
+      if (!found) throw new Error(rejected);
       break;
     }
     case 'remove-line': {
@@ -729,6 +834,36 @@ export function applyProductionCommand(current: Production, command: Command, no
       if (!found) {
         throw new Error(rejected);
       }
+      break;
+    }
+    case 'add-logistics':
+    case 'set-logistics': {
+      if (!knownWallet(draft, command.ownerWalletId)) throw new Error(rejected);
+      const bookingId = command.bookingId;
+      if (bookingId !== '' && !(draft.artistBookings ?? []).some((booking) => booking.id === bookingId)) throw new Error(rejected);
+      const linked = {
+        artistName: command.artistName, kind: command.kind, detail: command.detail, when: command.when, ownerWalletId: command.ownerWalletId,
+        ...(bookingId ? { bookingId } : {}),
+      };
+      if (command.type === 'add-logistics') {
+        const taskId = newId();
+        draft.tasks = [...draft.tasks, logisticsTask(command, taskId)];
+        draft.logisticsItems = [...(draft.logisticsItems ?? []), { ...linked, id: newId(), taskId }];
+        break;
+      }
+      const currentItem = (draft.logisticsItems ?? []).find((item) => item.id === command.logisticsId);
+      const task = draft.tasks.find((item) => item.id === currentItem?.taskId);
+      if (!currentItem || !task) throw new Error(rejected);
+      draft.logisticsItems = (draft.logisticsItems ?? []).map((item) => item.id === currentItem.id ? { ...linked, id: item.id, taskId: item.taskId } : item);
+      draft.tasks = draft.tasks.map((item) => item.id === task.id ? { ...logisticsTask(command, item.id), status: item.status, ...(item.lineId ? { lineId: item.lineId } : {}) } : item);
+      break;
+    }
+    case 'remove-logistics': {
+      const currentItem = (draft.logisticsItems ?? []).find((item) => item.id === command.logisticsId);
+      if (!currentItem) throw new Error(rejected);
+      const task = draft.tasks.find((item) => item.id === currentItem.taskId);
+      draft.logisticsItems = (draft.logisticsItems ?? []).filter((item) => item.id !== currentItem.id);
+      if (task && task.lineId === undefined) draft.tasks = draft.tasks.filter((item) => item.id !== task.id);
       break;
     }
     case 'add-travel': {

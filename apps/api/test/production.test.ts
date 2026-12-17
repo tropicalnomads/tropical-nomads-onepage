@@ -209,4 +209,102 @@ describe('production store', () => {
       assert.equal(settleShow(production).wallets.find((wallet) => wallet.walletId === 'gui')?.balanceCents, gui, show.id);
     }
   });
+
+  it('updates legacy tasks and preserves a launched expense until it is removed', async () => {
+    const directory = root();
+    const event = await commitCreateProduction(admin, {
+      title: 'Task fixture', dateStart: '2027-03-12', city: 'Dublin', venueName: 'Soundhouse', currency: 'EUR', brand: 'tropical-groove',
+    }, directory);
+    const task = { title: 'Venue', notes: 'Deposit', ownerWalletId: 'gui', status: 'open', dueOn: '' } as const;
+    const created = await commitProductionCommand(admin, event.id, event.version, { type: 'add-task', ...task }, directory);
+    const taskId = created.tasks[0]!.id;
+    assert.equal(created.tasks[0]?.dueOn, undefined);
+    const edited = await commitProductionCommand(admin, event.id, created.version, {
+      type: 'set-task', taskId, ...task, ownerWalletId: 'julio', status: 'to_pay', dueOn: '2027-03-10',
+    }, directory);
+    assert.deepEqual(edited.tasks[0], { id: taskId, ...task, ownerWalletId: 'julio', status: 'to_pay', dueOn: '2027-03-10' });
+    const launch = { type: 'launch-task', taskId, category: 'venue', actualCents: 5000 } as const;
+    const launched = await commitProductionCommand(admin, event.id, edited.version, launch, directory);
+    const lineId = launched.tasks[0]!.lineId!;
+    assert.equal(launched.lines.find((line) => line.id === lineId)?.walletId, 'julio');
+    const updated = await commitProductionCommand(admin, event.id, launched.version, {
+      type: 'set-task', taskId, ...task, title: 'Venue updated', status: 'to_pay',
+    }, directory);
+    assert.equal(updated.tasks[0]?.lineId, lineId);
+    assert.equal(updated.tasks[0]?.dueOn, undefined);
+    assert.deepEqual(updated.lines, launched.lines);
+    await assert.rejects(() => commitProductionCommand(admin, event.id, updated.version, launch, directory), /production was not saved/);
+    const removed = await commitProductionCommand(admin, event.id, updated.version, { type: 'remove-line', lineId }, directory);
+    assert.equal(removed.tasks[0]?.lineId, undefined);
+    assert.equal(removed.tasks[0]?.status, 'to_pay');
+  });
+
+  it('links an artist arrangement to a task for the person responsible', async () => {
+    const directory = root();
+    const event = await commitCreateProduction(admin, {
+      title: 'Logistics', dateStart: '2027-03-13', city: 'Dublin', venueName: 'Soundhouse', currency: 'EUR', brand: 'tropical-groove',
+    }, directory);
+    const created = await commitProductionCommand(admin, event.id, event.version, {
+      type: 'add-logistics', artistName: 'Anestetic', bookingId: '', kind: 'pickup', detail: 'Airport', when: '2027-03-12T18:00', ownerWalletId: 'gui',
+    }, directory);
+    const item = created.logisticsItems?.[0];
+    const task = created.tasks.find((entry) => entry.id === item?.taskId);
+    assert.equal(item?.artistName, 'Anestetic');
+    assert.equal(task?.title, 'Pickup · Anestetic');
+    assert.equal(task?.ownerWalletId, 'gui');
+    assert.equal(task?.dueOn, '2027-03-12');
+    const edited = await commitProductionCommand(admin, event.id, created.version, {
+      type: 'set-logistics', logisticsId: item!.id, artistName: 'Anestetic', bookingId: '', kind: 'stay', detail: 'Hotel', when: '', ownerWalletId: 'julio',
+    }, directory);
+    assert.equal(edited.logisticsItems?.[0]?.kind, 'stay');
+    assert.equal(edited.tasks.find((entry) => entry.id === item?.taskId)?.ownerWalletId, 'julio');
+    assert.equal(edited.tasks.find((entry) => entry.id === item?.taskId)?.dueOn, undefined);
+    const removed = await commitProductionCommand(admin, event.id, edited.version, { type: 'remove-logistics', logisticsId: item!.id }, directory);
+    assert.equal(removed.logisticsItems?.length ?? 0, 0);
+    assert.equal(removed.tasks.some((entry) => entry.id === item?.taskId), false);
+  });
+
+  it('changes an expense amount in place and keeps its linked task', async () => {
+    const directory = root();
+    const event = await commitCreateProduction(admin, {
+      title: 'Costs', dateStart: '2027-03-13', city: 'Dublin', venueName: 'Soundhouse', currency: 'EUR', brand: 'tropical-groove',
+    }, directory);
+    const created = await commitProductionCommand(admin, event.id, event.version, {
+      type: 'add-line',
+      line: { kind: 'outflow', walletId: 'gui', category: 'venue', description: 'Deposit', at: '', hasInvoice: false, source: 'app', forecastCents: 39975 },
+    }, directory);
+    const lineId = created.lines[0]!.id;
+    const tasked = await commitProductionCommand(admin, event.id, created.version, {
+      type: 'add-task', title: 'Pay deposit', notes: '', ownerWalletId: 'gui', status: 'to_pay', dueOn: '',
+    }, directory);
+    const updated = await commitProductionCommand(admin, event.id, tasked.version, {
+      type: 'set-expense-amount', lineId, field: 'actual', cents: 40000,
+    }, directory);
+    assert.equal(updated.lines[0]?.id, lineId);
+    assert.equal(updated.lines[0]?.forecastCents, 39975);
+    assert.equal(updated.lines[0]?.actualCents, 40000);
+    assert.deepEqual(updated.tasks, tasked.tasks);
+    const cleared = await commitProductionCommand(admin, event.id, updated.version, {
+      type: 'set-expense-amount', lineId, field: 'forecast', cents: null,
+    }, directory);
+    assert.equal(cleared.lines[0]?.forecastCents, undefined);
+    assert.equal(cleared.lines[0]?.actualCents, 40000);
+    await assert.rejects(() => commitProductionCommand(admin, event.id, cleared.version, {
+      type: 'set-expense-amount', lineId, field: 'actual', cents: null,
+    }, directory), /production was not saved/);
+    const renamed = await commitProductionCommand(admin, event.id, cleared.version, {
+      type: 'set-expense-detail', lineId, field: 'description', value: 'Venue deposit',
+    }, directory);
+    assert.equal(renamed.lines[0]?.id, lineId);
+    assert.equal(renamed.lines[0]?.description, 'Venue deposit');
+    assert.equal(renamed.lines[0]?.actualCents, 40000);
+    assert.deepEqual(renamed.tasks, cleared.tasks);
+    const dated = await commitProductionCommand(admin, event.id, renamed.version, {
+      type: 'set-expense-detail', lineId, field: 'at', value: '',
+    }, directory);
+    assert.equal(dated.lines[0]?.at, '');
+    await assert.rejects(() => commitProductionCommand(admin, event.id, dated.version, {
+      type: 'set-expense-detail', lineId, field: 'description', value: '   ',
+    }, directory), /production was not saved/);
+  });
 });

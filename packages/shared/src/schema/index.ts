@@ -81,6 +81,7 @@ export {
 export { parseArtistOffer, parseEmailSend, parseEmailTemplate, parseMarketingConsent, parseOutsideParty } from './mail.ts';
 export {
   costCategories,
+  logisticsKinds,
   debriefTones,
   duplicateShow,
   emptyProduction,

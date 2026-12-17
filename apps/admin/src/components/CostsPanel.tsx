@@ -1,0 +1,588 @@
+'use client';
+
+import { Plus, ReceiptText, Search, X } from 'lucide-react';
+import { type FormEvent, type KeyboardEvent, type ReactNode, useEffect, useRef, useState, useTransition } from 'react';
+import { costCategories, type CostCategory, type Production } from 'tropical-nomads-shared';
+import { useLanguage } from '@web/i18n/provider';
+import { expenseCategory, expenseLedger, expenseMatches, readExpense, readExpenseAmount, type ExpenseResult } from '../expense-input';
+import { removeExpense, saveExpense, updateExpenseAmount, updateExpenseDetail } from '../production-actions';
+
+const copy = {
+  en: {
+    eyebrow: 'Costs workspace', title: 'Event expenses',
+    intro: 'Plan spending, record actual costs, and see where the event budget goes.',
+    forecast: 'Forecast', actual: 'Actual', difference: 'Actual − forecast',
+    totalsHint: 'Totals cover all expenses. An actual amount counts toward the forecast total when no estimate was entered.',
+    add: 'Add expense', close: 'Close', save: 'Save expense', saving: 'Saving…', description: 'Description',
+    descriptionExample: 'e.g. Stage lighting rental', payer: 'Payer', choosePayer: 'Select a payer',
+    category: 'Category', chooseCategory: 'Select a category', date: 'Expense date (optional)',
+    invoice: 'Invoice received', noInvoice: 'No invoice', amountHint: 'Enter at least one amount. Leave actual blank if it isn’t known yet. Use a decimal point or comma, without thousands separators.',
+    categoriesTitle: 'Category totals', categoriesEmpty: 'Category totals will appear after you add an expense.',
+    records: 'Expense records', editAmount: 'Double-click to change', editHint: 'Double-click a description, category, payer, date, forecast, or actual amount to change it. Click the invoice label to switch it. Press Enter to save.', search: 'Search expenses', searchExample: 'Description, payer, category or date',
+    status: 'Status', allCategories: 'All categories', allStatuses: 'All statuses',
+    forecastOnly: 'Forecast only', actualRecorded: 'Actual recorded', clear: 'Clear filters',
+    empty: 'No expenses yet. Use Add expense to record a forecast or an actual cost.',
+    noMatches: 'No expenses match these filters.', untitled: 'Untitled expense', missingPayer: 'Unknown payer',
+    remove: 'Remove', cancel: 'Cancel', removing: 'Removing…', confirm: 'Remove this expense from the event?',
+    linked: 'This expense came from a task. Removing it will move that task back to “To pay”.',
+    noPayers: 'No payers are configured for this event.',
+    saved: 'Expense saved.', removed: 'Expense removed.',
+    required: 'Enter a description and select a category and payer.',
+    invalidDate: 'Enter a valid date.',
+    amountRequired: 'Enter a forecast amount, an actual amount, or both.',
+    amountFormat: 'Use a non-negative amount with up to two decimal places, without thousands separators.',
+    conflict: 'The event changed while you were working. Review the refreshed expenses before trying again.',
+    failed: 'Could not confirm the change. Refresh and check the expense records before trying again.',
+    categories: {
+      food: 'Food', art: 'Art', audiovisual: 'Audiovisual', decor: 'Decor', lineup: 'Lineup', marketing: 'Marketing',
+      operations: 'Operations', transport: 'Transport', venue: 'Venue', accommodation: 'Accommodation',
+    } satisfies Record<CostCategory, string>,
+  },
+  pt: {
+    eyebrow: 'Área de custos', title: 'Despesas do evento',
+    intro: 'Planeia os gastos, regista os custos reais e vê para onde vai o orçamento do evento.',
+    forecast: 'Previsão', actual: 'Real', difference: 'Real − previsão',
+    totalsHint: 'Os totais incluem todas as despesas. Se não houver estimativa, o valor real também conta no total previsto.',
+    add: 'Adicionar despesa', close: 'Fechar', save: 'Guardar despesa', saving: 'A guardar…', description: 'Descrição',
+    descriptionExample: 'Ex.: aluguer de iluminação do palco', payer: 'Pagador', choosePayer: 'Seleciona um pagador',
+    category: 'Categoria', chooseCategory: 'Seleciona uma categoria', date: 'Data da despesa (opcional)',
+    invoice: 'Fatura recebida', noInvoice: 'Sem fatura', amountHint: 'Indica pelo menos um valor. Deixa o valor real em branco se ainda não o souberes. Usa ponto ou vírgula decimal, sem separadores de milhares.',
+    categoriesTitle: 'Totais por categoria', categoriesEmpty: 'Os totais por categoria aparecem após adicionares uma despesa.',
+    records: 'Registo de despesas', editAmount: 'Clica duas vezes para alterar', editHint: 'Clica duas vezes na descrição, categoria, pagador, data, previsão ou valor real para alterar. Clica na fatura para mudar o estado. Prime Enter para guardar.', search: 'Pesquisar despesas', searchExample: 'Descrição, pagador, categoria ou data',
+    status: 'Estado', allCategories: 'Todas as categorias', allStatuses: 'Todos os estados',
+    forecastOnly: 'Apenas previsão', actualRecorded: 'Valor real registado', clear: 'Limpar filtros',
+    empty: 'Ainda não há despesas. Usa Adicionar despesa para registar uma previsão ou um custo real.',
+    noMatches: 'Nenhuma despesa corresponde aos filtros.', untitled: 'Despesa sem descrição', missingPayer: 'Pagador desconhecido',
+    remove: 'Remover', cancel: 'Cancelar', removing: 'A remover…', confirm: 'Remover esta despesa do evento?',
+    linked: 'Esta despesa veio de uma tarefa. Ao removê-la, a tarefa volta ao estado «A pagar».',
+    noPayers: 'Não há pagadores configurados para este evento.',
+    saved: 'Despesa guardada.', removed: 'Despesa removida.',
+    required: 'Indica uma descrição e seleciona uma categoria e um pagador.',
+    invalidDate: 'Indica uma data válida.',
+    amountRequired: 'Indica um valor previsto, um valor real ou ambos.',
+    amountFormat: 'Usa um valor não negativo com até duas casas decimais, sem separadores de milhares.',
+    conflict: 'O evento foi alterado entretanto. Revê as despesas atualizadas antes de tentares novamente.',
+    failed: 'Não foi possível confirmar a alteração. Atualiza a página e verifica o registo antes de tentares novamente.',
+    categories: {
+      food: 'Alimentação', art: 'Artes', audiovisual: 'Audiovisual', decor: 'Decoração', lineup: 'Lineup', marketing: 'Marketing',
+      operations: 'Operações', transport: 'Transporte', venue: 'Recinto', accommodation: 'Alojamento',
+    } satisfies Record<CostCategory, string>,
+  },
+} as const;
+
+const surface = 'min-w-0 rounded-3xl border border-white/10 bg-ozora-navy/35 p-4 sm:p-5';
+const input = 'mt-1 block w-full min-w-0 rounded-xl border border-white/15 bg-black/25 px-3 py-2.5 text-sm text-ozora-cream [color-scheme:dark] placeholder:text-ozora-cream/45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ozora-turquoise';
+const muted = 'text-sm text-ozora-cream/65';
+const heading = 'font-display text-xl font-bold text-ozora-cream';
+const secondary = 'rounded-full border border-white/20 px-3 py-2 text-xs font-bold text-ozora-cream hover:bg-white/10 disabled:opacity-50';
+const moneyClass = 'break-words font-bold tabular-nums';
+const emptyFilters = { query: '', category: '', status: '' };
+const expenseHash = '#add-expense';
+const categoryColors = {
+  food: '253 186 116',
+  art: '240 171 252',
+  audiovisual: '125 211 252',
+  decor: '249 168 212',
+  lineup: '196 181 253',
+  marketing: '252 165 165',
+  operations: '203 213 225',
+  transport: '94 234 212',
+  venue: '253 224 71',
+  accommodation: '190 242 100',
+} satisfies Record<CostCategory, string>;
+
+function CategoryBadge({ category, label }: { category: CostCategory; label: string }) {
+  const color = categoryColors[category];
+  return (
+    <span
+      className="inline-flex max-w-full items-center gap-1.5 justify-self-start rounded-full border px-2.5 py-1 text-xs font-semibold"
+      style={{ color: `rgb(${color})`, backgroundColor: `rgb(${color} / 0.1)`, borderColor: `rgb(${color} / 0.28)` }}
+    >
+      <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-current" />
+      <span className="min-w-0 break-words">{label}</span>
+    </span>
+  );
+}
+
+function Field({ name, children }: { name: ReactNode; children: ReactNode }) {
+  return <label className="block min-w-0 text-sm font-semibold text-ozora-cream/85">{name}{children}</label>;
+}
+
+function MoneyPair({ forecast, actual }: { forecast: ReactNode; actual: ReactNode }) {
+  return <dl className="grid min-w-0 grid-cols-2 gap-3 text-sm">{forecast}{actual}</dl>;
+}
+
+function EditableAmount({
+  label, cents, display, tone = 'text-ozora-cream', hint, notice, onCommit,
+}: {
+  label: string;
+  cents: number | undefined;
+  display: string;
+  tone?: string;
+  hint: string;
+  notice: (result: ExpenseResult) => string;
+  onCommit: (raw: string) => Promise<ExpenseResult>;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [error, setError] = useState('');
+  const skip = useRef(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  function open() {
+    setDraft(cents === undefined ? '' : (cents / 100).toFixed(2));
+    setError('');
+    setEditing(true);
+  }
+  async function commit(raw: string) {
+    const parsed = readExpenseAmount(raw);
+    if ('error' in parsed) {
+      setError(notice(parsed.error));
+      inputRef.current?.focus();
+      return;
+    }
+    if (parsed.cents === cents) {
+      setEditing(false);
+      return;
+    }
+    const result = await onCommit(raw);
+    if (result === 'saved') setEditing(false);
+    else setError(notice(result));
+  }
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs text-ozora-cream/65">{label}</dt>
+      {editing ? (
+        <dd className="mt-0.5">
+          <input
+            ref={inputRef}
+            autoFocus
+            inputMode="decimal"
+            aria-label={label}
+            aria-invalid={error !== ''}
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                skip.current = true;
+                setEditing(false);
+              }
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                void commit(draft);
+              }
+            }}
+            onBlur={() => {
+              if (skip.current) {
+                skip.current = false;
+                return;
+              }
+              void commit(draft);
+            }}
+            className={`${input} mt-0 px-2 py-1 text-right`}
+          />
+          {error ? <p role="alert" className="mt-1 text-xs font-semibold text-ozora-coral">{error}</p> : null}
+        </dd>
+      ) : (
+        <dd className="mt-0.5">
+          <button type="button" title={hint} aria-label={`${label}: ${display}. ${hint}`} onDoubleClick={open} className={`max-w-full cursor-text rounded underline decoration-dotted decoration-white/30 underline-offset-4 ${moneyClass} ${tone}`}>
+            {display}
+          </button>
+        </dd>
+      )}
+    </div>
+  );
+}
+
+function EditableValue({
+  label, value, display, hint, notice, kind = 'text', options = [], className, quiet = false, onCommit,
+}: {
+  label: string;
+  value: string;
+  display: ReactNode;
+  hint: string;
+  notice: (result: ExpenseResult) => string;
+  kind?: 'text' | 'date' | 'select';
+  options?: readonly { value: string; label: string }[];
+  className: string;
+  quiet?: boolean;
+  onCommit: (raw: string) => Promise<ExpenseResult>;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(value);
+  const [error, setError] = useState('');
+  const skip = useRef(false);
+  async function commit(raw: string) {
+    if (raw.trim() === value) {
+      setEditing(false);
+      return;
+    }
+    const result = await onCommit(raw);
+    if (result === 'saved') setEditing(false);
+    else setError(notice(result));
+  }
+  if (!editing) {
+    return (
+      <button type="button" title={hint} aria-label={`${label}: ${typeof display === 'string' ? display : value}. ${hint}`} onDoubleClick={() => { setDraft(value); setError(''); setEditing(true); }} className={`max-w-full cursor-text rounded text-left ${quiet ? '' : 'underline decoration-dotted decoration-white/30 underline-offset-4'} ${className}`}>
+        {display}
+      </button>
+    );
+  }
+  const keys = {
+    onKeyDown: (event: KeyboardEvent<HTMLInputElement | HTMLSelectElement>) => {
+      if (event.key === 'Escape') {
+        skip.current = true;
+        setEditing(false);
+      }
+      if (event.key === 'Enter' && kind !== 'select') {
+        event.preventDefault();
+        void commit(draft);
+      }
+    },
+    onBlur: () => {
+      if (skip.current || kind === 'select') {
+        skip.current = false;
+        if (kind === 'select') setEditing(false);
+        return;
+      }
+      void commit(draft);
+    },
+  };
+  return (
+    <span className="inline-grid min-w-0">
+      {kind === 'select' ? (
+        <select autoFocus aria-label={label} value={draft} onChange={(event) => { setDraft(event.target.value); void commit(event.target.value); }} {...keys} className={`${input} mt-0 px-2 py-1`}>
+          {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+        </select>
+      ) : (
+        <input autoFocus aria-label={label} aria-invalid={error !== ''} type={kind === 'date' ? 'date' : 'text'} value={draft} onChange={(event) => setDraft(event.target.value)} {...keys} className={`${input} mt-0 px-2 py-1 ${kind === 'date' ? 'appearance-none' : ''}`} />
+      )}
+      {error ? <span role="alert" className="mt-1 text-xs font-semibold text-ozora-coral">{error}</span> : null}
+    </span>
+  );
+}
+
+export function CostsPanel({ production }: { production: Production }) {
+  const { language } = useLanguage();
+  const text = copy[language];
+  const [filters, setFilters] = useState(emptyFilters);
+  const [confirmId, setConfirmId] = useState<string>();
+  const [saving, setSaving] = useState(false);
+  const [addNotice, setAddNotice] = useState<ExpenseResult>();
+  const [removeNotice, setRemoveNotice] = useState<ExpenseResult>();
+  const [pending, startTransition] = useTransition();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const addButton = useRef<HTMLButtonElement>(null);
+  const descriptionInput = useRef<HTMLInputElement>(null);
+  const { rows, payerNames, forecast, actual, categories } = expenseLedger(production);
+  const visible = rows.filter((line) => expenseMatches(line, filters, [payerNames.get(line.walletId) ?? '', text.categories[expenseCategory(line)]]));
+  const difference = actual - forecast;
+  const money = new Intl.NumberFormat(language === 'pt' ? 'pt-PT' : production.currency === 'GBP' ? 'en-GB' : 'en-IE', {
+    style: 'currency', currency: production.currency,
+  });
+  const formatted = (cents: number | undefined) => cents === undefined ? '—' : money.format(cents / 100);
+  const date = new Intl.DateTimeFormat(language === 'pt' ? 'pt-PT' : 'en-GB', { dateStyle: 'medium', timeZone: 'UTC' });
+  const formattedDate = (raw: string) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw || '—';
+    const parsed = new Date(`${raw}T00:00:00Z`);
+    return Number.isNaN(parsed.getTime()) ? raw : date.format(parsed);
+  };
+  const filtered = filters.query.trim() !== '' || filters.category !== '' || filters.status !== '';
+  const linkedCosts = new Set(production.tasks.flatMap((task) => task.lineId ? [task.lineId] : []));
+
+  useEffect(() => {
+    function openFromHash() {
+      if (window.location.hash === expenseHash && dialog.current && !dialog.current.open) {
+        dialog.current.showModal();
+        descriptionInput.current?.focus();
+      }
+    }
+    openFromHash();
+    window.addEventListener('hashchange', openFromHash);
+    return () => window.removeEventListener('hashchange', openFromHash);
+  }, []);
+
+  function closeDialog() {
+    dialog.current?.close();
+    if (window.location.hash === expenseHash) {
+      window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}`);
+    }
+    addButton.current?.focus({ preventScroll: true });
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending) return;
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const parsed = readExpense(data);
+    setAddNotice(parsed.error);
+    if (parsed.error) return;
+    setSaving(true);
+    startTransition(async () => {
+      try {
+        const result = await saveExpense(production.id, production.version, data);
+        if (result === 'saved') {
+          form.reset();
+          setFilters(emptyFilters);
+          closeDialog();
+        }
+        setAddNotice(result);
+      } catch {
+        setAddNotice('failed');
+      } finally {
+        setSaving(false);
+      }
+    });
+  }
+
+  function changeAmount(lineId: string, amountField: 'forecast' | 'actual', raw: string, sibling: number | undefined): Promise<ExpenseResult> {
+    const parsed = readExpenseAmount(raw);
+    if ('error' in parsed) return Promise.resolve(parsed.error);
+    if (parsed.cents === undefined && sibling === undefined) return Promise.resolve('amountRequired');
+    return new Promise((resolve) => {
+      startTransition(async () => {
+        try {
+          resolve(await updateExpenseAmount(production.id, production.version, lineId, amountField, raw));
+        } catch {
+          resolve('failed');
+        }
+      });
+    });
+  }
+
+  function changeDetail(lineId: string, field: 'description' | 'category' | 'walletId' | 'at' | 'hasInvoice', value: string): Promise<ExpenseResult> {
+    return new Promise((resolve) => {
+      startTransition(async () => {
+        try {
+          resolve(await updateExpenseDetail(production.id, production.version, lineId, field, value));
+        } catch {
+          resolve('failed');
+        }
+      });
+    });
+  }
+
+  function remove(lineId: string) {
+    if (pending) return;
+    setRemoveNotice(undefined);
+    startTransition(async () => {
+      try {
+        const result = await removeExpense(production.id, production.version, lineId);
+        if (result === 'removed' || result === 'conflict') setConfirmId(undefined);
+        setRemoveNotice(result);
+      } catch {
+        setRemoveNotice('failed');
+      }
+    });
+  }
+
+  return (
+    <div className="mt-8 min-w-0 space-y-6">
+      <header className="rounded-[2rem] border border-white/10 bg-[linear-gradient(135deg,rgba(17,94,89,0.22),rgba(4,12,24,0.72)_58%)] p-5 shadow-[0_24px_70px_rgba(0,0,0,0.18)] md:p-7">
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-ozora-turquoise">{text.eyebrow}</p>
+        <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <h2 className="font-display text-2xl font-bold tracking-tight text-ozora-cream md:text-3xl">{text.title}</h2>
+            <p className={`mt-1 ${muted}`}>{text.intro}</p>
+          </div>
+          <button ref={addButton} type="button" aria-haspopup="dialog" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-ozora-yellow px-4 py-2 text-sm font-bold text-ozora-ink hover:brightness-110" onClick={() => {
+            setAddNotice(undefined);
+            dialog.current?.showModal();
+            descriptionInput.current?.focus();
+          }}>
+            <Plus size={16} aria-hidden="true" />{text.add}
+          </button>
+        </div>
+        <dl className="mt-5 grid gap-2 sm:grid-cols-3">
+          {[
+            { label: text.forecast, value: formatted(forecast), tone: 'text-ozora-cream' },
+            { label: text.actual, value: formatted(actual), tone: 'text-ozora-turquoise' },
+            { label: text.difference, value: `${difference > 0 ? '+' : ''}${formatted(difference)}`, tone: difference > 0 ? 'text-ozora-coral' : 'text-ozora-cream' },
+          ].map(({ label, value, tone }) => (
+            <div key={label} className="min-w-0 rounded-2xl border border-white/10 bg-black/20 p-3.5">
+              <dt className="text-xs font-bold uppercase tracking-wider text-ozora-cream/65">{label}</dt>
+              <dd className={`mt-1 font-display text-2xl ${moneyClass} ${tone}`}>{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className={`mt-3 ${muted}`}>{text.totalsHint}</p>
+      </header>
+
+      <p role="status" className={addNotice === 'saved' ? 'rounded-xl border border-ozora-turquoise/25 bg-ozora-turquoise/10 px-4 py-3 text-sm font-semibold text-ozora-turquoise' : 'sr-only'}>
+        {addNotice === 'saved' ? text.saved : ''}
+      </p>
+
+        <dialog ref={dialog} id="add-expense" aria-labelledby="add-expense-title" onCancel={(event) => {
+          event.preventDefault();
+          if (!saving) closeDialog();
+        }} className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl overflow-y-auto overscroll-contain rounded-3xl border border-white/15 bg-ozora-navy p-5 text-ozora-cream shadow-2xl backdrop:bg-black/70 backdrop:backdrop-blur-sm sm:p-6">
+          <div className="flex items-center justify-between gap-3">
+            <h3 id="add-expense-title" className={heading}>{text.add}</h3>
+            <button type="button" disabled={saving} aria-label={text.close} onClick={closeDialog} className="grid size-11 shrink-0 place-items-center rounded-full border border-white/15 hover:bg-white/10 disabled:opacity-50">
+              <X size={18} aria-hidden="true" />
+            </button>
+          </div>
+          {!production.wallets.length ? <p className={`mt-2 ${muted}`}>{text.noPayers}</p> : null}
+          <form method="post" onSubmit={submit} className="mt-4">
+            <fieldset disabled={pending || !production.wallets.length} className="grid min-w-0 gap-4 sm:grid-cols-2">
+              <div className="min-w-0 sm:col-span-2">
+                <Field name={text.description}><input ref={descriptionInput} name="description" placeholder={text.descriptionExample} required className={input} /></Field>
+              </div>
+              <Field name={text.category}>
+                <select name="category" required defaultValue="" className={input}>
+                  <option value="" disabled>{text.chooseCategory}</option>
+                  {costCategories.map((category) => <option key={category} value={category}>{text.categories[category]}</option>)}
+                </select>
+              </Field>
+              <Field name={text.payer}>
+                <select name="walletId" required defaultValue={production.wallets.length === 1 ? production.wallets[0].id : ''} className={input}>
+                  <option value="" disabled>{text.choosePayer}</option>
+                  {production.wallets.map((wallet) => <option key={wallet.id} value={wallet.id}>{wallet.name}</option>)}
+                </select>
+              </Field>
+              <div className="grid min-w-0 gap-3 sm:col-span-2 sm:grid-cols-2">
+                <Field name={`${text.forecast} (${production.currency})`}>
+                  <input name="forecast" inputMode="decimal" aria-describedby="expense-amount-hint" className={input} />
+                </Field>
+                <Field name={`${text.actual} (${production.currency})`}>
+                  <input name="actual" inputMode="decimal" aria-describedby="expense-amount-hint" className={input} />
+                </Field>
+                <p id="expense-amount-hint" className={`${muted} sm:col-span-2`}>{text.amountHint}</p>
+              </div>
+              <Field name={text.date}><input name="at" type="date" className={`${input} appearance-none`} /></Field>
+              <label className="flex items-center gap-2 self-end py-2.5 text-sm font-semibold text-ozora-cream/85">
+                <input type="checkbox" name="hasInvoice" className="h-4 w-4 accent-ozora-turquoise" />{text.invoice}
+              </label>
+            </fieldset>
+            {addNotice && addNotice !== 'saved' ? (
+              <p role="alert" className="mt-3 text-sm font-semibold text-ozora-coral">{text[addNotice]}</p>
+            ) : null}
+            <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-white/10 pt-4">
+              <button type="button" disabled={saving} onClick={closeDialog} className={`${secondary} min-h-11 px-4`}>{text.close}</button>
+              <button type="submit" disabled={pending || !production.wallets.length} className="min-h-11 rounded-full bg-ozora-yellow px-5 py-2.5 text-sm font-bold text-ozora-ink disabled:opacity-50">
+                {saving ? text.saving : text.save}
+              </button>
+            </div>
+          </form>
+        </dialog>
+
+        <section className={surface} aria-labelledby="expense-categories-title">
+          <h3 id="expense-categories-title" className={heading}>{text.categoriesTitle}</h3>
+          {categories.length ? (
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full border-collapse text-sm">
+                <thead className="border-b border-white/15 text-xs font-bold uppercase tracking-wide text-ozora-cream/65">
+                  <tr>
+                    <th scope="col" className="py-2 text-left">{text.category}</th>
+                    <th scope="col" className="py-2 pl-2 text-right sm:pl-4">{text.forecast}</th>
+                    <th scope="col" className="py-2 pl-2 text-right sm:pl-4">{text.actual}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/10">
+                  {categories.map((row) => (
+                    <tr key={row.category}>
+                      <th scope="row" className="py-2.5 text-left"><CategoryBadge category={row.category} label={text.categories[row.category]} /></th>
+                      <td className="whitespace-nowrap py-2.5 pl-2 text-right font-bold tabular-nums text-ozora-cream sm:pl-4">{formatted(row.forecast)}</td>
+                      <td className="whitespace-nowrap py-2.5 pl-2 text-right font-bold tabular-nums text-ozora-turquoise sm:pl-4">{formatted(row.actual)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : <p className={`mt-3 ${muted}`}>{text.categoriesEmpty}</p>}
+        </section>
+
+      <section className={surface} aria-labelledby="expense-records-title">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 id="expense-records-title" className={heading}>{text.records}</h3>
+            {rows.length ? <p className={`mt-1 ${muted}`}>{text.editHint}</p> : null}
+          </div>
+          {rows.length ? <p role="status" className={muted}>{visible.length} / {rows.length}</p> : null}
+        </div>
+        {!rows.length ? (
+          <p className={`mt-4 flex items-center gap-2 rounded-2xl border border-dashed border-white/15 p-4 ${muted}`}>
+            <ReceiptText size={18} className="shrink-0" aria-hidden="true" />{text.empty}
+          </p>
+        ) : (
+          <div className="mt-4 grid items-end gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+            <Field name={text.search}>
+              <span className="relative block">
+                <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-3 text-ozora-cream/50" />
+                <input type="search" value={filters.query} onChange={(event) => setFilters({ ...filters, query: event.target.value })} placeholder={text.searchExample} className={`${input} pl-9`} />
+              </span>
+            </Field>
+            <Field name={text.category}>
+              <select value={filters.category} onChange={(event) => setFilters({ ...filters, category: event.target.value })} className={input}>
+                <option value="">{text.allCategories}</option>
+                {costCategories.map((category) => <option key={category} value={category}>{text.categories[category]}</option>)}
+              </select>
+            </Field>
+            <Field name={text.status}>
+              <select value={filters.status} onChange={(event) => setFilters({ ...filters, status: event.target.value })} className={input}>
+                <option value="">{text.allStatuses}</option>
+                <option value="forecast">{text.forecastOnly}</option>
+                <option value="actual">{text.actualRecorded}</option>
+              </select>
+            </Field>
+            {filtered ? <button type="button" className={`${secondary} justify-self-start`} onClick={() => setFilters(emptyFilters)}>{text.clear}</button> : null}
+          </div>
+        )}
+        {removeNotice ? (
+          <p role={removeNotice === 'removed' ? 'status' : 'alert'} className={`mt-3 text-sm font-semibold ${removeNotice === 'removed' ? 'text-ozora-turquoise' : 'text-ozora-coral'}`}>
+            {text[removeNotice]}
+          </p>
+        ) : null}
+        {rows.length && !visible.length ? <p className={`mt-4 rounded-2xl border border-dashed border-white/15 p-4 ${muted}`}>{text.noMatches}</p> : null}
+        {visible.length ? (
+          <ul className="mt-4 divide-y divide-white/10 rounded-2xl border border-white/10 bg-black/15">
+            {visible.map((line) => {
+              const isActual = line.actualCents !== undefined;
+              const category = expenseCategory(line);
+              const description = line.description.trim() || text.untitled;
+              const confirm = line.id === confirmId;
+              return (
+                <li key={line.id} className="grid min-w-0 items-start gap-3 p-3 sm:p-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]">
+                  <div className="min-w-0">
+                    <EditableValue label={text.description} value={line.description} display={description} hint={text.editAmount} notice={(result) => text[result]} onCommit={(raw) => changeDetail(line.id, 'description', raw)} className="break-words font-bold text-ozora-cream" />
+                    <p className={`mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1 break-words ${muted}`}>
+                      <EditableValue label={text.payer} value={line.walletId} display={payerNames.get(line.walletId) || text.missingPayer} hint={text.editAmount} notice={(result) => text[result]} kind="select" options={production.wallets.map((wallet) => ({ value: wallet.id, label: wallet.name }))} onCommit={(raw) => changeDetail(line.id, 'walletId', raw)} className={muted} />
+                      <span aria-hidden="true">·</span>
+                      <EditableValue label={text.date} value={/^\d{4}-\d{2}-\d{2}$/.test(line.at) ? line.at : ''} display={formattedDate(line.at)} hint={text.editAmount} notice={(result) => text[result]} kind="date" onCommit={(raw) => changeDetail(line.id, 'at', raw)} className={muted} />
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-2 text-xs font-semibold">
+                      <EditableValue label={text.category} value={category} display={<CategoryBadge category={category} label={text.categories[category]} />} hint={text.editAmount} notice={(result) => text[result]} kind="select" quiet options={costCategories.map((item) => ({ value: item, label: text.categories[item] }))} onCommit={(raw) => changeDetail(line.id, 'category', raw)} className="border-0 bg-transparent p-0" />
+                      <span className={`rounded-full px-2.5 py-1 ${isActual ? 'bg-ozora-turquoise/15 text-ozora-turquoise' : 'bg-ozora-yellow/15 text-ozora-yellow'}`}>
+                        {isActual ? text.actualRecorded : text.forecastOnly}
+                      </span>
+                      <button type="button" disabled={pending} aria-pressed={line.hasInvoice} title={text.editAmount} onClick={() => void changeDetail(line.id, 'hasInvoice', line.hasInvoice ? 'false' : 'true')} className="rounded-full bg-white/5 px-2.5 py-1 text-ozora-cream/70 hover:bg-white/10 disabled:opacity-50">
+                        {line.hasInvoice ? text.invoice : text.noInvoice}
+                      </button>
+                    </div>
+                  </div>
+                  <MoneyPair
+                    forecast={<EditableAmount label={text.forecast} cents={line.forecastCents} display={formatted(line.forecastCents)} hint={text.editAmount} notice={(result) => text[result]} onCommit={(raw) => changeAmount(line.id, 'forecast', raw, line.actualCents)} />}
+                    actual={<EditableAmount label={text.actual} cents={line.actualCents} display={formatted(line.actualCents)} tone={isActual ? 'text-ozora-turquoise' : 'text-ozora-cream/65'} hint={text.editAmount} notice={(result) => text[result]} onCommit={(raw) => changeAmount(line.id, 'actual', raw, line.forecastCents)} />}
+                  />
+                  {!confirm ? (
+                    <button type="button" aria-label={`${text.remove}: ${description}`} disabled={pending} className={`${secondary} justify-self-start`} onClick={() => { setConfirmId(line.id); setRemoveNotice(undefined); }}>
+                      {text.remove}
+                    </button>
+                  ) : (
+                    <div className="min-w-0 rounded-xl border border-ozora-coral/30 p-3 lg:col-span-3">
+                      <p role="status" className="text-sm text-ozora-cream">{text.confirm} {linkedCosts.has(line.id) ? text.linked : ''}</p>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <button type="button" disabled={pending} className={`${secondary} text-ozora-coral`} onClick={() => remove(line.id)}>{pending ? text.removing : text.remove}</button>
+                        <button type="button" disabled={pending} className={secondary} onClick={() => setConfirmId(undefined)}>{text.cancel}</button>
+                      </div>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
+      </section>
+    </div>
+  );
+}

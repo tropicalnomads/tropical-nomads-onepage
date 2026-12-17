@@ -1,5 +1,6 @@
 'use server';
 
+import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
 import {
   commitCreateProduction,
@@ -18,6 +19,7 @@ import {
   productionBrands,
   productionCurrencies,
   productionMarks,
+  logisticsKinds,
   productionStatuses,
   scenarioKinds,
   taskStatuses,
@@ -29,6 +31,8 @@ import { adminActor } from '@web/admin/actions';
 import { apiOrigin } from '@web/api-origin';
 import { callPrivate } from '@web/remote-store';
 import { loadArtistProfiles } from '@web/artists/load';
+import { readTransfer, type TransferResult } from './balance-transfers';
+import { readExpense, readExpenseAmount, type ExpenseResult } from './expense-input';
 import { lineupActParts, lineupArtist, lineupGenres } from './lineup-artists';
 import { loadAllOrders } from '@web/orders/load';
 
@@ -50,6 +54,9 @@ const intents = [
   'move-slot',
   'reorder-slot',
   'save-artist-booking',
+  'add-logistics',
+  'set-logistics',
+  'remove-logistics',
   'add-travel',
   'remove-travel',
   'add-run',
@@ -238,11 +245,11 @@ export async function productionFormAction(formData: FormData): Promise<void> {
         break;
       case 'add-line':
         await change(current, id, version, { type: 'add-line', line: lineFrom(formData) });
-        next = showPath(formData, id, section === 'sales' ? 'sales' : 'costs');
+        next = section === 'door' ? showPath(formData, id, 'door', 'saved') : showPath(formData, id, section === 'sales' ? 'sales' : 'costs');
         break;
       case 'remove-line':
         await change(current, id, version, { type: 'remove-line', lineId: field(formData, 'lineId') });
-        next = showPath(formData, id, section === 'sales' ? 'sales' : 'costs');
+        next = section === 'door' ? showPath(formData, id, 'door', 'saved') : showPath(formData, id, section === 'sales' ? 'sales' : 'costs');
         break;
       case 'add-task':
         await change(current, id, version, {
@@ -253,7 +260,7 @@ export async function productionFormAction(formData: FormData): Promise<void> {
           status: one(field(formData, 'status'), taskStatuses, 'open'),
           dueOn: field(formData, 'dueOn'),
         });
-        next = showPath(formData, id, 'tasks');
+        next = showPath(formData, id, 'tasks', 'saved');
         break;
       case 'set-task':
         await change(current, id, version, {
@@ -265,7 +272,7 @@ export async function productionFormAction(formData: FormData): Promise<void> {
           status: one(field(formData, 'status'), taskStatuses, 'open'),
           dueOn: field(formData, 'dueOn'),
         });
-        next = showPath(formData, id, 'tasks');
+        next = showPath(formData, id, 'tasks', 'saved');
         break;
       case 'launch-task': {
         const actual = euros(formData, 'actual');
@@ -280,7 +287,7 @@ export async function productionFormAction(formData: FormData): Promise<void> {
           actualCents: actual,
           ...(forecast === undefined ? {} : { forecastCents: forecast }),
         });
-        next = showPath(formData, id, 'tasks');
+        next = showPath(formData, id, 'tasks', 'saved');
         break;
       }
       case 'add-stage':
@@ -372,6 +379,23 @@ export async function productionFormAction(formData: FormData): Promise<void> {
         next = showPath(formData, id, 'lineup', 'saved');
         break;
       }
+      case 'add-logistics':
+      case 'set-logistics':
+        await change(current, id, version, {
+          ...(intent === 'set-logistics' ? { type: 'set-logistics', logisticsId: field(formData, 'logisticsId') } : { type: 'add-logistics' }),
+          artistName: field(formData, 'artistName'),
+          bookingId: field(formData, 'bookingId'),
+          kind: one(field(formData, 'kind'), logisticsKinds, 'other'),
+          detail: field(formData, 'detail'),
+          when: field(formData, 'when'),
+          ownerWalletId: field(formData, 'ownerWalletId'),
+        });
+        next = showPath(formData, id, 'logistics', 'saved');
+        break;
+      case 'remove-logistics':
+        await change(current, id, version, { type: 'remove-logistics', logisticsId: field(formData, 'logisticsId') });
+        next = showPath(formData, id, 'logistics', 'saved');
+        break;
       case 'add-travel':
         await change(current, id, version, {
           type: 'add-travel',
@@ -382,11 +406,11 @@ export async function productionFormAction(formData: FormData): Promise<void> {
           toPlace: field(formData, 'toPlace'),
           stay: field(formData, 'stay'),
         });
-        next = showPath(formData, id, 'logistics');
+        next = showPath(formData, id, 'logistics', 'saved');
         break;
       case 'remove-travel':
         await change(current, id, version, { type: 'remove-travel', travelId: field(formData, 'travelId') });
-        next = showPath(formData, id, 'logistics');
+        next = showPath(formData, id, 'logistics', 'saved');
         break;
       case 'add-run':
         await change(current, id, version, {
@@ -395,11 +419,11 @@ export async function productionFormAction(formData: FormData): Promise<void> {
           origin: field(formData, 'origin'),
           destination: field(formData, 'destination'),
         });
-        next = showPath(formData, id, 'logistics');
+        next = showPath(formData, id, 'logistics', 'saved');
         break;
       case 'remove-run':
         await change(current, id, version, { type: 'remove-run', runId: field(formData, 'runId') });
-        next = showPath(formData, id, 'logistics');
+        next = showPath(formData, id, 'logistics', 'saved');
         break;
       case 'add-scenario':
         await change(current, id, version, {
@@ -525,6 +549,105 @@ async function change(current: { role: 'admin'; actorId: string }, id: string, v
     return;
   }
   await commitProductionCommand(current, id, version, command);
+}
+
+export async function saveTransfer(id: string, version: number, data: FormData): Promise<TransferResult> {
+  const parsed = readTransfer(data);
+  if (parsed.error) return parsed.error;
+  try {
+    await change(await actor(), id, version, { type: 'add-line', line: parsed.line });
+  } catch (error) {
+    if (!(error instanceof Error) || error.message !== 'production was changed') return 'failed';
+    refresh();
+    return 'conflict';
+  }
+  refresh();
+  return 'saved';
+}
+
+export async function saveExpense(id: string, version: number, data: FormData): Promise<ExpenseResult> {
+  const parsed = readExpense(data);
+  if (parsed.error) return parsed.error;
+  try {
+    await change(await actor(), id, version, { type: 'add-line', line: parsed.line });
+  } catch (error) {
+    if (!(error instanceof Error) || error.message !== 'production was changed') return 'failed';
+    refresh();
+    return 'conflict';
+  }
+  refresh();
+  return 'saved';
+}
+
+export async function updateExpenseAmount(
+  id: string,
+  version: number,
+  lineId: string,
+  amountField: 'forecast' | 'actual',
+  raw: string,
+): Promise<ExpenseResult> {
+  const parsed = readExpenseAmount(raw);
+  if ('error' in parsed) return parsed.error;
+  try {
+    await change(await actor(), id, version, {
+      type: 'set-expense-amount',
+      lineId,
+      field: amountField,
+      cents: parsed.cents === undefined ? null : parsed.cents,
+    });
+  } catch (error) {
+    if (!(error instanceof Error) || error.message !== 'production was changed') return 'failed';
+    refresh();
+    return 'conflict';
+  }
+  refresh();
+  return 'saved';
+}
+
+export async function updateExpenseDetail(
+  id: string,
+  version: number,
+  lineId: string,
+  field: 'description' | 'category' | 'walletId' | 'at' | 'hasInvoice',
+  value: string,
+): Promise<ExpenseResult> {
+  const detail = value.trim();
+  if (field === 'description' && detail === '') return 'required';
+  if (field === 'at' && detail !== '') {
+    const parsed = new Date(`${detail}T00:00:00Z`);
+    if (!/^(?!0000)\d{4}-\d{2}-\d{2}$/.test(detail) || !Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== detail) return 'invalidDate';
+  }
+  if (field === 'hasInvoice' && detail !== 'true' && detail !== 'false') return 'failed';
+  try {
+    await change(await actor(), id, version, { type: 'set-expense-detail', lineId, field, value: detail });
+  } catch (error) {
+    if (!(error instanceof Error) || error.message !== 'production was changed') return 'failed';
+    refresh();
+    return 'conflict';
+  }
+  refresh();
+  return 'saved';
+}
+
+export async function removeExpense(id: string, version: number, lineId: string): Promise<ExpenseResult> {
+  try {
+    const current = await actor();
+    const production = apiOrigin()
+      ? await callPrivate<Production>('read-production', { caller: current, id })
+      : await readProduction(current, id);
+    if (production.version !== version) {
+      refresh();
+      return 'conflict';
+    }
+    if (!production.lines.some((line) => line.id === lineId && line.kind === 'outflow')) return 'failed';
+    await change(current, id, version, { type: 'remove-line', lineId });
+  } catch (error) {
+    if (!(error instanceof Error) || error.message !== 'production was changed') return 'failed';
+    refresh();
+    return 'conflict';
+  }
+  refresh();
+  return 'removed';
 }
 
 async function slotArtist(formData: FormData) {

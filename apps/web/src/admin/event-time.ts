@@ -62,3 +62,16 @@ export function instantFromWall(date: string, time: string, timeZone: string): s
     return new Date(wall).toISOString();
   }
 }
+
+export function eventSchedule(start: { date: string; time: string }, end: { date: string; time: string }, timeZone: string) {
+  const startsAt = instantFromWall(start.date, start.time, timeZone);
+  const finishTime = end.time || '00:00';
+  const endsAt = end.date ? instantFromWall(end.date, finishTime, timeZone) : '';
+  const localStart = wallClock(startsAt, timeZone);
+  const localEnd = wallClock(endsAt, timeZone);
+  const validStart = startsAt !== '' && localStart.date === start.date && localStart.time === start.time;
+  const validEnd = end.date
+    ? endsAt !== '' && Date.parse(endsAt) > Date.parse(startsAt) && localEnd.date === end.date && localEnd.time === finishTime
+    : end.time === '';
+  return { startsAt, endsAt, valid: validStart && validEnd };
+}

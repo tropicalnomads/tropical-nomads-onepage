@@ -176,6 +176,21 @@ export interface TravelLeg {
   stay: string;
 }
 
+export const logisticsKinds = ['pickup', 'dropoff', 'stay', 'flight', 'other'] as const;
+export type LogisticsKind = (typeof logisticsKinds)[number];
+
+/** An arrangement for one artist and the task owned by the person responsible. */
+export interface ArtistLogistics {
+  id: string;
+  artistName: string;
+  bookingId?: string;
+  kind: LogisticsKind;
+  detail: string;
+  when: string;
+  ownerWalletId: string;
+  taskId: string;
+}
+
 export interface RunStop {
   id: string;
   at: string;
@@ -212,6 +227,7 @@ export interface Production {
   tasks: ProductionTask[];
   scenarios: TicketScenario[];
   travel: TravelLeg[];
+  logisticsItems?: ArtistLogistics[];
   runs: RunStop[];
   debrief: DebriefNote[];
   createdAt: string;
@@ -666,6 +682,30 @@ function parseScenario(value: unknown): ParseResult<TicketScenario> {
   return ok({ id, name, kind: kind.value, lots });
 }
 
+function parseArtistLogistics(value: unknown): ParseResult<ArtistLogistics> {
+  if (!isRecord(value)) return fail('logistics must be an object');
+  const errors: string[] = [];
+  rejectKeys(value, ['id', 'artistName', 'bookingId', 'kind', 'detail', 'when', 'ownerWalletId', 'taskId'], errors);
+  const id = requiredId(value, errors);
+  const artistName = text(value, 'artistName', errors, true)?.trim();
+  const bookingId = text(value, 'bookingId', errors, false)?.trim();
+  const kind = parseEnum(value.kind, logisticsKinds, 'kind');
+  if (!kind.ok) errors.push(...kind.errors);
+  const detail = text(value, 'detail', errors, false)?.trim();
+  const when = text(value, 'when', errors, false)?.trim();
+  const ownerWalletId = text(value, 'ownerWalletId', errors, true)?.trim();
+  const taskId = text(value, 'taskId', errors, true)?.trim();
+  if (artistName === '') errors.push('artistName is required');
+  if (when && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(when)) errors.push('invalid logistics time');
+  if (errors.length > 0 || !id || !artistName || bookingId === undefined || !kind.ok || detail === undefined || when === undefined || !ownerWalletId || !taskId) {
+    return fail(errors.length > 0 ? errors : 'logistics was not accepted');
+  }
+  return ok({
+    id, artistName, kind: kind.value, detail, when, ownerWalletId, taskId,
+    ...(bookingId ? { bookingId } : {}),
+  });
+}
+
 function parseTravel(value: unknown): ParseResult<TravelLeg> {
   if (!isRecord(value)) {
     return fail('travel must be an object');
@@ -791,6 +831,7 @@ export function parseProduction(value: unknown): ParseResult<Production> {
       'tasks',
       'scenarios',
       'travel',
+      'logisticsItems',
       'runs',
       'debrief',
       'createdAt',
@@ -842,6 +883,8 @@ export function parseProduction(value: unknown): ParseResult<Production> {
   const tasks = parseItems(value.tasks, 'tasks', parseTask, errors);
   const scenarios = parseItems(value.scenarios, 'scenarios', parseScenario, errors);
   const travel = parseItems(value.travel, 'travel', parseTravel, errors);
+  const logisticsItems = value.logisticsItems === undefined ? [] : parseItems(value.logisticsItems, 'logisticsItems', parseArtistLogistics, errors);
+  if (logisticsItems) uniqueIds(logisticsItems.map((item) => item.id), 'logisticsItems', errors);
   const runs = parseItems(value.runs, 'runs', parseRun, errors);
   const debrief = parseItems(value.debrief, 'debrief', parseDebrief, errors);
   if (wallets !== undefined) {
@@ -862,6 +905,18 @@ export function parseProduction(value: unknown): ParseResult<Production> {
       if (!known.has(line.walletId) || (line.counterWalletId !== undefined && !known.has(line.counterWalletId))) {
         errors.push('wallet is unknown');
       }
+    }
+  }
+  if (logisticsItems !== undefined && tasks !== undefined && wallets !== undefined && artistBookings !== undefined) {
+    const walletsKnown = new Set(wallets.map((wallet) => wallet.id));
+    const tasksKnown = new Set(tasks.map((task) => task.id));
+    const bookingsKnown = new Set(artistBookings.map((booking) => booking.id));
+    const linkedTasks = new Set<string>();
+    for (const item of logisticsItems) {
+      if (!walletsKnown.has(item.ownerWalletId)) errors.push('wallet is unknown');
+      if (!tasksKnown.has(item.taskId) || linkedTasks.has(item.taskId)) errors.push('logistics task is unknown');
+      linkedTasks.add(item.taskId);
+      if (item.bookingId !== undefined && !bookingsKnown.has(item.bookingId)) errors.push('artist booking is unknown');
     }
   }
   if (tasks !== undefined && wallets !== undefined) {
@@ -895,6 +950,7 @@ export function parseProduction(value: unknown): ParseResult<Production> {
     tasks === undefined ||
     scenarios === undefined ||
     travel === undefined ||
+    logisticsItems === undefined ||
     runs === undefined ||
     debrief === undefined
   ) {
@@ -923,6 +979,7 @@ export function parseProduction(value: unknown): ParseResult<Production> {
     tasks,
     scenarios,
     travel,
+    ...(logisticsItems.length ? { logisticsItems } : {}),
     runs,
     debrief,
     createdAt,

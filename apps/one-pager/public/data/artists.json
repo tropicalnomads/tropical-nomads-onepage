@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "generatedAt": "2026-11-06T08:17:41.613Z",
-  "count": 116,
+  "count": 143,
   "artists": [
     {
       "name": "+Ripley",
@@ -912,6 +912,195 @@
       "name": "Zintek",
       "genres": [
         "Minimal Deep Tech"
+      ]
+    },
+    {
+      "id": "respectmusic",
+      "name": "Respectmusic",
+      "genres": [
+        "Progressive"
+      ]
+    },
+    {
+      "id": "lorphy",
+      "name": "Lorphy",
+      "genres": [
+        "Progressive"
+      ]
+    },
+    {
+      "id": "android",
+      "name": "Android",
+      "genres": [
+        "Fullon"
+      ]
+    },
+    {
+      "id": "italo",
+      "name": "Italo",
+      "genres": [
+        "Fullon"
+      ]
+    },
+    {
+      "id": "little-hand",
+      "name": "Little Hand",
+      "genres": [
+        "Fullon"
+      ]
+    },
+    {
+      "id": "vini",
+      "name": "Vini",
+      "genres": [
+        "Fullon"
+      ]
+    },
+    {
+      "id": "anestetic",
+      "name": "Anestetic",
+      "genres": [
+        "Night"
+      ]
+    },
+    {
+      "id": "kayara",
+      "name": "Kayara",
+      "genres": [
+        "Progressive / Fullon"
+      ]
+    },
+    {
+      "id": "auroria",
+      "name": "Auroria",
+      "genres": [
+        "Progressive / Fullon"
+      ]
+    },
+    {
+      "id": "krassic",
+      "name": "Krassic",
+      "genres": [
+        "Psytech"
+      ]
+    },
+    {
+      "id": "dharma-das",
+      "name": "Dharma Das",
+      "genres": [
+        "Night"
+      ]
+    },
+    {
+      "id": "batata",
+      "name": "Batata",
+      "genres": [
+        "Progressive"
+      ]
+    },
+    {
+      "id": "mycellium",
+      "name": "Mycellium",
+      "genres": [
+        "Fullon"
+      ]
+    },
+    {
+      "id": "alyverse",
+      "name": "Alyverse",
+      "genres": [
+        "Dark Psy"
+      ]
+    },
+    {
+      "id": "becker",
+      "name": "Becker",
+      "genres": [
+        "Fullon"
+      ]
+    },
+    {
+      "id": "psycho-meiko",
+      "name": "Psycho Meiko",
+      "genres": [
+        "Twilight / Forest"
+      ]
+    },
+    {
+      "id": "valkyria",
+      "name": "Valkyria",
+      "genres": [
+        "Fullon"
+      ]
+    },
+    {
+      "id": "barisessions",
+      "name": "BariSessions",
+      "genres": [
+        "Jam"
+      ]
+    },
+    {
+      "id": "maxx",
+      "name": "MAXX",
+      "genres": [
+        "Brasilidades"
+      ]
+    },
+    {
+      "id": "anry-ioan",
+      "name": "Anry Ioan",
+      "genres": [
+        "Tech House"
+      ]
+    },
+    {
+      "id": "janey",
+      "name": "Janey",
+      "genres": [
+        "Groovy House"
+      ]
+    },
+    {
+      "id": "jamsd",
+      "name": "Jamsd",
+      "genres": [
+        "Tech House"
+      ]
+    },
+    {
+      "id": "filguz",
+      "name": "Filguz",
+      "genres": [
+        "Tech House"
+      ]
+    },
+    {
+      "id": "cosmic-brother-project",
+      "name": "Cosmic Brother Project",
+      "genres": [
+        "PsyTrance"
+      ]
+    },
+    {
+      "id": "doce-vita",
+      "name": "Doce Vita",
+      "genres": [
+        "FullOn"
+      ]
+    },
+    {
+      "id": "roma",
+      "name": "Roma",
+      "genres": [
+        "Techno / Peaktime Roma presskit"
+      ]
+    },
+    {
+      "id": "niahm",
+      "name": "Niahm",
+      "genres": [
+        "Techno / Peaktime Roma presskit"
       ]
     }
   ]

@@ -1,5 +1,10 @@
 import { redirect } from 'next/navigation';
-import { BalancesPanel, CostsPanel, DashboardPanel, LineupPanel, LogisticsPanel, SalesInflows, TasksPanel } from '../../../src/components/EventPanels';
+import { DoorBreakEven } from '../../../src/components/DoorBreakEven';
+import { BalancesPanel, CostsPanel, LineupPanel } from '../../../src/components/EventPanels';
+import { LogisticsPanel } from '../../../src/components/LogisticsPanel';
+import { TasksPanel } from '../../../src/components/TasksPanel';
+import { EventOverview } from '../../../src/components/EventOverview';
+import { doorBreakEvenInput } from '../../../src/door-break-even-input';
 import { EventWorkspace } from '../../../src/components/EventWorkspace';
 import { eventPart as readEventPart } from '../../../src/event-parts';
 import { loadArtistProfiles } from '@web/artists/load';
@@ -36,17 +41,19 @@ export default async function ProductionPage({
   const base = `/production/${production.id}`;
   return (
     <EventWorkspace part={part} base={base} title={production.title} when={production.dateStart.slice(0, 10)} place={[production.venueName, production.city].filter((item) => item !== '').join(', ')} partySections={false}>
-      {part === 'dashboard' ? <DashboardPanel production={production} base={base} sold={0} goal={production.ticketGoal} series={[]} /> : null}
+      {part === 'dashboard' ? <EventOverview production={production} base={base} /> : null}
       {part === 'lineup' ? (
         <LineupPanel production={production} returnTo={base} bookingKey={query.artist} notice={query.notice} artists={artists.map(({ id, name, country, isoCountry, flag, genres }) => ({
           id, name, country, genres, ...(isoCountry ? { isoCountry } : {}), ...(flag ? { flag } : {}),
         }))} />
       ) : null}
-      {part === 'sales' ? <SalesInflows production={production} returnTo={base} /> : null}
-      {part === 'costs' ? <CostsPanel production={production} returnTo={base} /> : null}
-      {part === 'balances' ? <BalancesPanel production={production} returnTo={base} /> : null}
-      {part === 'tasks' ? <TasksPanel production={production} returnTo={base} /> : null}
-      {part === 'logistics' ? <LogisticsPanel production={production} returnTo={base} partyDate={production.dateStart} /> : null}
+      {part === 'sales' ? <DoorBreakEven {...doorBreakEvenInput(production)} /> : null}
+      {part === 'costs' ? <CostsPanel key={production.id} production={production} /> : null}
+      {part === 'balances' ? <BalancesPanel key={production.id} production={production} /> : null}
+      {part === 'tasks' ? <TasksPanel production={production} returnTo={base} notice={query.notice} /> : null}
+      {part === 'logistics' ? <LogisticsPanel production={production} returnTo={base} partyDate={production.dateStart} notice={query.notice} artists={artists.map(({ id: artistId, name, country, isoCountry, flag, genres }) => ({
+        id: artistId, name, country, genres, ...(isoCountry ? { isoCountry } : {}), ...(flag ? { flag } : {}),
+      }))} /> : null}
     </EventWorkspace>
   );
 }
