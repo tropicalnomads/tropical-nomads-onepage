@@ -101,6 +101,7 @@ export interface PublishedEvent {
   partnerIds?: string[];
   media?: unknown;
   offers?: unknown;
+  external?: boolean;
   images?: PublishedEventImages;
   links?: PublishedEventLinks;
   source?: PublishedEventSource;

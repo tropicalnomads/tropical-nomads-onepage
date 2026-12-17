@@ -176,6 +176,7 @@ export interface AdminCopy {
   deniedBody: string;
   newEvent: string;
   editEvent: string;
+  externalNote: string;
   save: string;
   saveChanges: string;
   publish: string;
@@ -917,6 +918,7 @@ export const shellCopy: Record<Locale, ShellCopy> = {
       deniedBody: 'Only an admin can create an event or set its tickets.',
       newEvent: 'New event',
       editEvent: 'Edit event',
+      externalNote: 'This is an external party. Tickets stay on the organizer site, and this record cannot be edited.',
       save: 'Save draft',
       saveChanges: 'Save changes',
       publish: 'Publish',
@@ -1431,6 +1433,7 @@ export const shellCopy: Record<Locale, ShellCopy> = {
       deniedBody: 'Só um admin cria um evento ou define os ingressos.',
       newEvent: 'Novo evento',
       editEvent: 'Editar evento',
+      externalNote: 'Esta é uma festa externa. Os ingressos ficam no site do organizador, e este cadastro não pode ser editado.',
       save: 'Salvar rascunho',
       saveChanges: 'Salvar alterações',
       publish: 'Publicar',

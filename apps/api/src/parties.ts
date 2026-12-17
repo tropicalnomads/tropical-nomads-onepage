@@ -380,7 +380,13 @@ export function saveManagedParty(
   requireAdmin(file, caller);
   const cleaned = cleanInput(input);
   const existing = cleaned.id === undefined ? undefined : managed.find((party) => party.id === cleaned.id);
+  if (existing?.event.external === true) {
+    throw new Error('event was not saved');
+  }
   const catalogEvent = cleaned.id === undefined ? undefined : catalog.find((event) => event.id === cleaned.id);
+  if (catalogEvent?.external === true) {
+    throw new Error('event was not saved');
+  }
   if (cleaned.id !== undefined && !existing && !catalogEvent) {
     throw new Error('event was not saved');
   }

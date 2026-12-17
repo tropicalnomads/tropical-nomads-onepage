@@ -371,12 +371,16 @@ export function AdminEventForm({
           <Button type="button" role="tab" aria-selected={tab === 'details'} tone={tab === 'details' ? 'primary' : 'ghost'} size="sm" onClick={() => setTab('details')}>
             {text('detailsTab')}
           </Button>
-          <Button type="button" role="tab" aria-selected={tab === 'tickets'} tone={tab === 'tickets' ? 'primary' : 'ghost'} size="sm" onClick={() => setTab('tickets')}>
-            {text('ticketsTab')}
-          </Button>
-          <Button type="button" role="tab" aria-selected={tab === 'lists'} tone={tab === 'lists' ? 'primary' : 'ghost'} size="sm" onClick={() => setTab('lists')}>
-            {text('guestListsTitle')}
-          </Button>
+          {values.external ? null : (
+            <>
+              <Button type="button" role="tab" aria-selected={tab === 'tickets'} tone={tab === 'tickets' ? 'primary' : 'ghost'} size="sm" onClick={() => setTab('tickets')}>
+                {text('ticketsTab')}
+              </Button>
+              <Button type="button" role="tab" aria-selected={tab === 'lists'} tone={tab === 'lists' ? 'primary' : 'ghost'} size="sm" onClick={() => setTab('lists')}>
+                {text('guestListsTitle')}
+              </Button>
+            </>
+          )}
         </div>
 
         {tab === 'dashboard' ? (
@@ -687,7 +691,9 @@ export function AdminEventForm({
           </div>
         ) : null}
 
-        {tab !== 'dashboard' && tab !== 'participants' ? (
+        {values.external ? <p className="mt-6 text-sm font-semibold text-ozora-coral">{text('externalNote')}</p> : null}
+
+        {!values.external && tab !== 'dashboard' && tab !== 'participants' ? (
           <div className="mt-8 flex flex-wrap items-center gap-4 rounded-[2rem] border border-white/10 bg-black/15 p-4">
             {alreadyPublished(phase) ? (
               <Button type="submit" name="intent" value="save" disabled={pending} className="min-w-40">

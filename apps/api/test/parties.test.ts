@@ -62,6 +62,17 @@ const venues: Venue[] = [
 ];
 
 describe('admin parties', () => {
+  it('refuses to edit an external party', () => {
+    const file = accounts();
+    const event = { id: '118779', title: "PGP Presents: New Year's ReVolution 2", dateStart: '2027-01-15T23:00:00+01:00', external: true };
+    const managed = [{ id: event.id, origin: 'catalog' as const, publication: 'published' as const, revisions: [], offersManaged: false, event }];
+    assert.throws(
+      () => saveManagedParty(managed, [], input({ id: event.id, title: 'Changed' }), file, { role: 'admin', actorId: 'sub-admin' }, now, venues),
+      /not saved/,
+    );
+    assert.throws(() => saveManagedParty([], [event], input({ id: event.id, title: 'Changed' }), file, { role: 'admin', actorId: 'sub-admin' }, now, venues), /not saved/);
+  });
+
   it('denies door and user, hides a draft, publishes a euro offer, and keeps both actors', async () => {
     const file = accounts();
     const door = { ...file, profiles: file.profiles.map((profile) => (profile.sub === 'sub-ada' ? { ...profile, role: 'door' as const } : profile)) };

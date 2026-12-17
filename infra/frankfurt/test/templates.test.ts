@@ -230,6 +230,8 @@ describe('Frankfurt templates', () => {
     assert.match(bucket, /Prefix: shop\//);
     assert.equal(bucket.includes('Effect: Allow'), false);
     assert.match(iam, /\$\{AssetsBucketArn\}\/shop\/\*/);
+    assert.match(iam, /\$\{AssetsBucketArn\}\/events\/\*/);
+    assert.match(iam, /\$\{AssetsBucketArn\}\/artists\/\*/);
     assert.match(iam, /cognito-idp:AdminDeleteUser/);
     assert.match(iam, /cognito-idp:ListUsers/);
     assert.match(iam, /s3:prefix/);

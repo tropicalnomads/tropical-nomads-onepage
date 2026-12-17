@@ -100,6 +100,7 @@ export interface AdminEventValues {
   artists: string;
   headliners?: string[];
   offers: AdminOfferField[];
+  external?: boolean;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -159,5 +160,6 @@ export function eventValues(party: ManagedParty): AdminEventValues {
     artists: (party.event.cardArtists ?? []).join('\n'),
     ...(party.event.headliners ? { headliners: [...party.event.headliners] } : {}),
     offers,
+    ...(party.event.external === true ? { external: true } : {}),
   };
 }

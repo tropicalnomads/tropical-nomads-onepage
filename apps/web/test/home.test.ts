@@ -101,7 +101,7 @@ describe('homepage catalog', () => {
     const { upcoming, past } = partitionEvents(catalog.events, liveToday);
     assert.deepEqual(
       upcoming.map((event) => event.title),
-      ['Tropical Groove - Kobot, Middle-D & Deutsch', 'Forest Shankara #3 — Sacred Pulse', "New Year's ReVolution 2"],
+      ['Tropical Groove - Kobot, Middle-D & Deutsch', 'Forest Shankara #3 — Sacred Pulse', "PGP Presents: New Year's ReVolution 2"],
     );
     assert.equal(past.length, 15);
     assert.deepEqual(

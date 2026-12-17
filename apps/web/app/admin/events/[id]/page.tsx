@@ -37,7 +37,7 @@ export default async function EditAdminEventPage({ params }: { params: Promise<{
     ).get(party.id) ?? party.id;
   const [sales, lists, artists, venues, orders, snapshot] = await Promise.all([
     loadTicketSales(),
-    ensuredGuestLists(party.id, actor),
+    party.event.external === true ? Promise.resolve([]) : ensuredGuestLists(party.id, actor),
     loadArtistProfiles(),
     loadVenues(),
     loadAllOrders(),

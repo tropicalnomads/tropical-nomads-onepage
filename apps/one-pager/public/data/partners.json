@@ -31,15 +31,11 @@
       "id": "forest-shankara",
       "name": "Forest Shankara",
       "city": "Florianópolis",
-      "handle": "@forest.untd",
-      "instagram": "https://www.instagram.com/forest.untd/",
+      "handle": "@shankarafestivalbr",
+      "instagram": "https://www.instagram.com/shankarafestivalbr/",
       "logo": "/partners/forest-shankara.png",
       "logoFit": "contain",
       "instagrams": [
-        {
-          "handle": "@forest.untd",
-          "url": "https://www.instagram.com/forest.untd/"
-        },
         {
           "handle": "@shankarafestivalbr",
           "url": "https://www.instagram.com/shankarafestivalbr/"
