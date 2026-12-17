@@ -272,6 +272,13 @@ describe('Frankfurt templates', () => {
     assert.equal(roll.includes('.env'), false);
   });
 
+  it('fails the API health check when the database rejects its password', () => {
+    const task = read(join(frankfurt, 'ecs-task.yaml'));
+    const command = task.slice(task.indexOf('HealthCheck:'), task.indexOf('StartPeriod:'));
+    assert.match(command, /8787\/events/);
+    assert.equal(command.includes('8787/health'), false);
+  });
+
   it('keeps operational data and the one-pager build out of the image', () => {
     const dockerfile = read(join(repo, 'apps/api/Dockerfile'));
     const ignore = read(join(repo, '.dockerignore'));

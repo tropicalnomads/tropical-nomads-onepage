@@ -87,14 +87,22 @@ export function parseShopCatalog(body: unknown): ShopCatalogProduct[] {
   return products;
 }
 
+export const loadShopCatalogState = cache(async (): Promise<{ products: ShopCatalogProduct[]; unavailable: boolean }> => {
+  try {
+    const origin = apiOrigin();
+    if (!origin) {
+      return { products: [], unavailable: true };
+    }
+    const response = await fetch(`${origin}/products`, { cache: 'no-store' });
+    if (!response.ok) {
+      return { products: [], unavailable: true };
+    }
+    return { products: parseShopCatalog(await response.json()), unavailable: false };
+  } catch {
+    return { products: [], unavailable: true };
+  }
+});
+
 export const loadShopProducts = cache(async (): Promise<ShopCatalogProduct[]> => {
-  const origin = apiOrigin();
-  if (!origin) {
-    throw new Error('products are unavailable');
-  }
-  const response = await fetch(`${origin}/products`, { cache: 'no-store' });
-  if (!response.ok) {
-    throw new Error('products are unavailable');
-  }
-  return parseShopCatalog(await response.json());
+  return (await loadShopCatalogState()).products;
 });

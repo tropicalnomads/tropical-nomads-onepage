@@ -106,6 +106,7 @@ export interface ShopCopy {
   cartAria: string;
   missingTitle: string;
   missingBody: string;
+  catalogUnavailable: string;
   left: string;
   added: string;
   viewCart: string;
@@ -243,6 +244,7 @@ export const shopCopy: Record<Locale, ShopCopy> = {
     continue: 'Continue shopping',
     cartAria: 'Open cart',
     missingTitle: 'That shirt is not in the shop.',
+    catalogUnavailable: 'The shop cannot be loaded right now. Refresh the page in a moment.',
     missingBody: 'Go back to the shop to see what is available.',
     left: '{count} left',
     added: 'Added to cart',
@@ -379,6 +381,7 @@ export const shopCopy: Record<Locale, ShopCopy> = {
     continue: 'Continuar comprando',
     cartAria: 'Abrir carrinho',
     missingTitle: 'Essa camiseta não está na loja.',
+    catalogUnavailable: 'A loja não pode ser carregada agora. Atualize a página daqui a pouco.',
     missingBody: 'Volte à loja para ver o que está disponível.',
     left: '{count} restantes',
     added: 'Adicionado ao carrinho',

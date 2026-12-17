@@ -16,7 +16,7 @@ export type { ShopImageSources };
 const cardClass =
   'group relative overflow-hidden rounded-3xl border border-white/10 bg-ozora-navy/55 shadow-[0_18px_50px_rgba(0,0,0,0.22)] transition hover:-translate-y-0.5 hover:border-ozora-yellow/40';
 
-export function ShopCatalog({ imageSources }: { imageSources: ShopImageSources }) {
+export function ShopCatalog({ imageSources, unavailable = false }: { imageSources: ShopImageSources; unavailable?: boolean }) {
   const { language } = useLanguage();
   const products = useShopProducts();
 
@@ -26,6 +26,7 @@ export function ShopCatalog({ imageSources }: { imageSources: ShopImageSources }
         <p className="text-xs font-bold uppercase tracking-[0.22em] text-ozora-yellow">{shopText(language, 'title')}</p>
         <h1 className="mt-2 font-display text-4xl font-bold tracking-tight text-ozora-cream md:text-5xl">{shopText(language, 'title')}</h1>
         <p className="mt-3 max-w-2xl text-base leading-relaxed text-ozora-cream/75">{shopText(language, 'subtitle')}</p>
+        {unavailable ? <p className="mt-8 text-sm font-semibold text-ozora-coral">{shopText(language, 'catalogUnavailable')}</p> : null}
         <div className="mt-8 grid gap-5 sm:grid-cols-2">
           {products.map((product) => {
             const pieces = stockCount(product.stock);

@@ -66,6 +66,16 @@ export function usingDatabase(root?: string, env: Record<string, string | undefi
   return root === undefined && databaseSettings(env) !== undefined;
 }
 
+/** A rotated database password is only loaded when the process starts. Exit so the service starts a new task. */
+export function abandonOnDatabaseAuthFailure(error: unknown): void {
+  const code = typeof error === 'object' && error !== null && 'code' in error ? String((error as { code?: unknown }).code) : '';
+  if (code !== '28P01') {
+    return;
+  }
+  process.stdout.write('database password was rejected\n');
+  process.exit(1);
+}
+
 export async function databaseReachable(settings: DatabaseSettings): Promise<boolean> {
   const client = new Client({
     host: settings.host,

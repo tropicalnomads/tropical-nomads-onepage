@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { ShopCatalog } from '../../src/components/ShopCatalog';
 import { publicMetadata } from '../../src/seo/metadata';
 import { loadShopImages } from '../../src/shop/load-images';
-import { loadShopProducts } from '../../src/shop/load-products';
+import { loadShopCatalogState } from '../../src/shop/load-products';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,10 +12,10 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
 }
 
 export default async function ShopPage() {
-  const products = await loadShopProducts();
+  const { products, unavailable } = await loadShopCatalogState();
   return (
     <main>
-      <ShopCatalog imageSources={loadShopImages(products)} />
+      <ShopCatalog imageSources={loadShopImages(products)} unavailable={unavailable} />
     </main>
   );
 }

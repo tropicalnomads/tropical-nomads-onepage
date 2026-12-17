@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { secureHeaders } from 'hono/secure-headers';
 import { validator } from 'hono/validator';
 import { artistsFrom, readArtistCatalog, readPartyCatalog, serveStoredRecords } from './catalog.ts';
-import { databaseSettings } from './database.ts';
+import { abandonOnDatabaseAuthFailure, databaseSettings } from './database.ts';
 import { loadCatalogImages, loadShopProducts } from './s3-load.ts';
 import { apiHealth } from './health.ts';
 import { handlePrivate } from './private-api.ts';
@@ -190,7 +190,10 @@ const routes = new Hono()
     return c.json(result.body, result.status);
   })
   .notFound((c) => c.json({ error: 'not found' } satisfies ApiError, 404))
-  .onError((_error, c) => c.json({ error: 'catalog unavailable' } satisfies ApiError, 500));
+  .onError((error, c) => {
+    abandonOnDatabaseAuthFailure(error);
+    return c.json({ error: 'catalog unavailable' } satisfies ApiError, 500);
+  });
 
 export const api = new Hono()
   .use(
@@ -228,6 +231,9 @@ export const api = new Hono()
   })
   .route('/', routes)
   .notFound((c) => c.json({ error: 'not found' } satisfies ApiError, 404))
-  .onError((_error, c) => c.json({ error: 'catalog unavailable' } satisfies ApiError, 500));
+  .onError((error, c) => {
+    abandonOnDatabaseAuthFailure(error);
+    return c.json({ error: 'catalog unavailable' } satisfies ApiError, 500);
+  });
 
 export type ApiApp = typeof api;
