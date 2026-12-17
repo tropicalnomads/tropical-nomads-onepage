@@ -36,6 +36,7 @@ const nextConfig: NextConfig = {
     return [
       { source: '/catalog-assets/:path*', destination: `${publicOrigin}/catalog-assets/:path*` },
       { source: '/events/media/:path*', destination: `${publicOrigin}/events/media/:path*` },
+      { source: '/shop/media/:path*', destination: `${publicOrigin}/shop/media/:path*` },
     ];
   },
 };
