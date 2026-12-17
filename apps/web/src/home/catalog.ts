@@ -188,6 +188,7 @@ export function readHomeEvent(
     ...(instagramPost ? { instagramPost } : {}),
     ...(goabase ? { goabaseUrl: goabase } : {}),
     partnerIds: readStringList(value.partnerIds),
+    ...(value.external === true ? { external: true } : {}),
     photos: readMedia(media.photos),
     videos: readMedia(media.videos),
     sets: readMedia(media.sets),

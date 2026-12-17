@@ -71,6 +71,7 @@ describe('public event pages', () => {
     assert.equal(checkoutPage.includes('signInHref'), true);
     assert.equal(tickets.includes('type="radio"'), true);
     assert.equal(tickets.includes('inAppNote'), false);
+    assert.equal(details.includes('event.external'), true);
     assert.equal(details.includes('<EventTickets'), true);
     assert.equal(details.includes('lg:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)]'), true);
   });

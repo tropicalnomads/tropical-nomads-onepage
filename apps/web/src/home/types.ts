@@ -42,6 +42,7 @@ export interface HomeEvent {
   instagramPost?: string;
   goabaseUrl?: string;
   partnerIds: string[];
+  external?: boolean;
   photos: HomeMediaLink[];
   videos: HomeMediaLink[];
   sets: HomeMediaLink[];

@@ -112,7 +112,9 @@ export function EventDetails({ event }: { event: HomeEvent }) {
   const heading = (
     <div className="min-w-0">
       {hasTickets ? flyer : null}
-      <p className={`${hasTickets && flyer ? 'mt-6' : ''} text-xs font-bold uppercase tracking-[0.22em] text-ozora-yellow`}>{shellText(language, 'tagline')}</p>
+      {event.external ? null : (
+        <p className={`${hasTickets && flyer ? 'mt-6' : ''} text-xs font-bold uppercase tracking-[0.22em] text-ozora-yellow`}>{shellText(language, 'tagline')}</p>
+      )}
       <h1 className="mt-2 font-display text-4xl font-bold leading-tight text-ozora-cream md:text-6xl">{event.title}</h1>
       <p className="mt-5 text-sm font-semibold text-ozora-cream/75">{formatEventDate(event, homeText(language, 'dateLocale'), 'full')}</p>
       <p className="mt-2 flex items-start gap-2 text-sm text-ozora-cream/70">
