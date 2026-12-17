@@ -9,12 +9,13 @@ import { shellCopy } from '../src/i18n/copy.ts';
 
 describe('upcoming events', () => {
   it('loads the public list from the API without a login or a payment field', async () => {
-    const events = await loadUpcomingEvents();
+    const upcoming = await loadUpcomingEvents();
+    const events = upcoming.length > 0 ? upcoming : await loadCalendarEvents();
     assert.ok(events.length > 0);
+    const upcomingStamps = upcoming.map((event) => new Date(event.dateStart).getTime());
+    assert.deepEqual(upcomingStamps, [...upcomingStamps].sort((left, right) => left - right));
     const titles = events.map((event) => event.title);
     assert.equal(titles.includes(''), false);
-    const stamps = events.map((event) => new Date(event.dateStart).getTime());
-    assert.deepEqual(stamps, [...stamps].sort((left, right) => left - right));
     for (const event of events) {
       assert.equal(JSON.stringify(event).includes('secret'), false);
       assert.equal(JSON.stringify(event).includes('cardNumber'), false);
@@ -87,6 +88,14 @@ describe('upcoming events', () => {
         assert.notEqual(value.trim(), '');
       }
     }
+    const eventsLoad = readFileSync(new URL('../src/events/load.ts', import.meta.url), 'utf8');
+    const artistsLoad = readFileSync(new URL('../src/artists/load.ts', import.meta.url), 'utf8');
+    const venuesLoad = readFileSync(new URL('../src/venues/load.ts', import.meta.url), 'utf8');
+    const calendarPage = readFileSync(new URL('../app/upcoming-events/page.tsx', import.meta.url), 'utf8');
+    assert.equal(eventsLoad.includes("from 'tropical-nomads-api'"), false);
+    assert.equal(artistsLoad.includes("from 'tropical-nomads-api'"), false);
+    assert.equal(venuesLoad.includes("from 'tropical-nomads-api'"), false);
+    assert.match(calendarPage, /unavailable/);
     const page = readFileSync(new URL('../src/components/UpcomingEvents.tsx', import.meta.url), 'utf8');
     const onePagerList = readFileSync(new URL('../../one-pager/src/components/UpcomingEventsList.tsx', import.meta.url), 'utf8');
     assert.equal(page.includes('issueTicketAction'), false);

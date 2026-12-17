@@ -13,11 +13,19 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
 }
 
 export default async function CalendarPage() {
-  const [events, artists] = await Promise.all([loadCalendarEvents(), loadArtistProfiles()]);
-  const artistPreviews = Object.fromEntries(artists.map((artist) => [artist.name.trim().toLowerCase(), artist]));
-  return (
-    <main>
-      <EventCalendar events={events} artistPreviews={artistPreviews} />
-    </main>
-  );
+  try {
+    const [events, artists] = await Promise.all([loadCalendarEvents(), loadArtistProfiles()]);
+    const artistPreviews = Object.fromEntries(artists.map((artist) => [artist.name.trim().toLowerCase(), artist]));
+    return (
+      <main>
+        <EventCalendar events={events} artistPreviews={artistPreviews} />
+      </main>
+    );
+  } catch {
+    return (
+      <main>
+        <EventCalendar events={[]} artistPreviews={{}} unavailable />
+      </main>
+    );
+  }
 }

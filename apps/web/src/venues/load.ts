@@ -1,5 +1,4 @@
-import { api } from 'tropical-nomads-api';
-import { apiOrigin } from '../api-origin.ts';
+import { readPublishedJson } from '../published-json.ts';
 
 export interface VenueChoice {
   id: string;
@@ -48,20 +47,8 @@ export function venueChoicesFrom(value: unknown): VenueChoice[] {
   });
 }
 
-async function readJson(path: string): Promise<unknown> {
-  const origin = apiOrigin();
-  if (origin) {
-    const response = await fetch(`${origin}${path}`, { cache: 'no-store' });
-    if (!response.ok) {
-      throw new Error('catalog is unavailable');
-    }
-    return response.json();
-  }
-  const response = await api.request(path);
-  if (response.status !== 200) {
-    throw new Error('catalog is unavailable');
-  }
-  return response.json();
+function readJson(path: string): Promise<unknown> {
+  return readPublishedJson(path);
 }
 
 export async function loadVenues(): Promise<VenueChoice[]> {

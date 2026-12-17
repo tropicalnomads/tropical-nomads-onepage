@@ -1,8 +1,7 @@
-import { api } from 'tropical-nomads-api';
 import { assignEventSlugs, decideAccess, eventSaleChoice, eventSlug, getEventTimetableUrl, publicHttpsUrl, type SlugEvent } from 'tropical-nomads-shared';
 import { uploadedEventFlyer } from '../admin/event-image.ts';
-import { apiOrigin } from '../api-origin.ts';
 import { readHomeEvent } from '../home/catalog.ts';
+import { readPublishedJson } from '../published-json.ts';
 import type { HomeEvent } from '../home/types.ts';
 import { bannerSrc, partnerLogoSrc } from './assets.ts';
 import { offersWithRemaining } from './offers.ts';
@@ -131,20 +130,8 @@ function readEvent(value: unknown, partners: Map<string, UpcomingPartner>, sold:
   };
 }
 
-async function readCatalogJson(path: string): Promise<unknown> {
-  const origin = apiOrigin();
-  if (origin) {
-    const response = await fetch(`${origin}${path}`, { cache: 'no-store' });
-    if (!response.ok) {
-      throw new Error('upcoming events are unavailable');
-    }
-    return response.json();
-  }
-  const response = await api.request(path);
-  if (response.status !== 200) {
-    throw new Error('upcoming events are unavailable');
-  }
-  return response.json();
+function readCatalogJson(path: string): Promise<unknown> {
+  return readPublishedJson(path);
 }
 
 export interface TicketSaleCount {
@@ -282,6 +269,14 @@ export async function loadCalendarEvents(): Promise<UpcomingEventCard[]> {
 }
 
 export async function loadPublicEvent(id: string): Promise<HomeEvent | undefined> {
+  try {
+    return await readPublicEvent(id);
+  } catch {
+    return undefined;
+  }
+}
+
+async function readPublicEvent(id: string): Promise<HomeEvent | undefined> {
   if (decideAccess({ action: 'read-published' }).effect !== 'allow') {
     return undefined;
   }

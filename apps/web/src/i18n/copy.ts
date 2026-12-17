@@ -471,6 +471,7 @@ export interface EventCopy {
   previousMonth: string;
   nextMonth: string;
   calendarLabel: string;
+  catalogUnavailable: string;
   memories: string;
   nextUp: string;
   buyTickets: string;
@@ -630,6 +631,7 @@ export const shellCopy: Record<Locale, ShellCopy> = {
       previousMonth: 'Previous month',
       nextMonth: 'Next month',
       calendarLabel: 'Event calendar',
+      catalogUnavailable: 'The calendar cannot be loaded right now. Refresh the page in a moment.',
       memories: 'See the night',
       nextUp: 'Next up',
       buyTickets: 'Buy tickets',
@@ -1143,6 +1145,7 @@ export const shellCopy: Record<Locale, ShellCopy> = {
       previousMonth: 'Mês anterior',
       nextMonth: 'Próximo mês',
       calendarLabel: 'Calendário de eventos',
+      catalogUnavailable: 'O calendário não pode ser carregado agora. Atualize a página daqui a pouco.',
       memories: 'Ver a noite',
       nextUp: 'A seguir',
       buyTickets: 'Comprar ingressos',

@@ -52,7 +52,15 @@ function whenLabel(when: CalendarWhen, language: Locale): string {
   }
 }
 
-export function EventCalendar({ events, artistPreviews }: { events: readonly UpcomingEventCard[]; artistPreviews: Readonly<Record<string, ArtistPreview>> }) {
+export function EventCalendar({
+  events,
+  artistPreviews,
+  unavailable = false,
+}: {
+  events: readonly UpcomingEventCard[];
+  artistPreviews: Readonly<Record<string, ArtistPreview>>;
+  unavailable?: boolean;
+}) {
   const { language } = useLanguage();
   const locale = eventText(language, 'dateLocale');
   const initial = events.find((event) => event.when !== 'past') ?? events[0];
@@ -113,6 +121,7 @@ export function EventCalendar({ events, artistPreviews }: { events: readonly Upc
         <p className="text-xs font-bold uppercase tracking-[0.28em] text-ozora-yellow">{shellText(language, 'tagline')}</p>
         <h1 className="mt-2 max-w-3xl font-display text-4xl font-bold tracking-tight text-ozora-cream sm:text-5xl md:text-7xl">{shellText(language, 'calendar')}</h1>
         <p className="mt-3 max-w-2xl text-base leading-relaxed text-ozora-cream/75">{eventText(language, 'subtitle')}</p>
+        {unavailable ? <p className="mt-6 text-sm font-semibold text-ozora-coral">{eventText(language, 'catalogUnavailable')}</p> : null}
         <div className="mt-6 flex flex-wrap gap-2.5">
           <span className="rounded-full border border-ozora-yellow/40 bg-ozora-yellow/10 px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.14em] text-ozora-yellow">
             {upcomingCount} {eventText(language, 'whenUpcoming')}
