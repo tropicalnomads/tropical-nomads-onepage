@@ -143,6 +143,9 @@ export function AdminEventForm({
   dashboard,
   participants = [],
   publicSlug = '',
+  embed,
+  sharedLineup = false,
+  scheduledArtists = '',
 }: {
   values: AdminEventValues;
   artists: ArtistProfile[];
@@ -153,6 +156,9 @@ export function AdminEventForm({
   dashboard?: EventDashboardModel;
   participants?: readonly ParticipantRow[];
   publicSlug?: string;
+  embed?: 'details' | 'offers' | 'lists';
+  sharedLineup?: boolean;
+  scheduledArtists?: string;
 }) {
   const { language } = useLanguage();
   const zones = timeZoneChoices();
@@ -161,7 +167,10 @@ export function AdminEventForm({
   const matchedCity = venues.find((place) => place.id === matchedVenueId)?.city || values.venueCity;
   const start = wallClock(values.dateStart, knownZone);
   const end = wallClock(values.dateEnd, knownZone);
-  const [tab, setTab] = useState<'dashboard' | 'participants' | 'details' | 'tickets' | 'lists'>(initialEventTab(values.id));
+  const [tab, setTab] = useState<'dashboard' | 'participants' | 'details' | 'tickets' | 'lists'>(
+    embed === 'offers' ? 'tickets' : embed === 'lists' ? 'lists' : embed === 'details' ? 'details' : initialEventTab(values.id),
+  );
+  const shown = embed === 'offers' ? 'tickets' : embed === 'lists' ? 'lists' : embed === 'details' ? 'details' : tab;
   const [title, setTitle] = useState(values.title);
   const [description, setDescription] = useState(values.description);
   const [timezone, setTimezone] = useState(knownZone || timezoneForCity(matchedCity) || '');
@@ -297,8 +306,14 @@ export function AdminEventForm({
     data.set('venueId', venueId);
     data.set('dateStart', instantFromWall(startDate, startTime, timezone));
     data.set('dateEnd', endDate === '' ? '' : instantFromWall(endDate, endTime === '' ? '00:00' : endTime, timezone));
-    data.set('artists', lineup.map((entry) => entry.name).join('\n'));
-    data.set('headliners', lineup.filter((entry) => entry.headliner).map((entry) => entry.name).join('\n'));
+    const scheduled = scheduledArtists.split('\n').map((name) => name.trim()).filter((name) => name !== '');
+    const artistNames = sharedLineup && scheduled.length > 0 ? scheduled : lineup.map((entry) => entry.name);
+    const headliners = artistNames.filter((name) => {
+      const known = lineup.find((entry) => entry.name.toLowerCase() === name.toLowerCase());
+      return known ? known.headliner === true : normalizeSearch(title).includes(normalizeSearch(name));
+    });
+    data.set('artists', artistNames.join('\n'));
+    data.set('headliners', headliners.join('\n'));
     data.set('intent', intent);
     data.set('imageAction', imageRemoved ? 'remove' : 'keep');
     if (imageFile) {
@@ -343,8 +358,10 @@ export function AdminEventForm({
   const venueOptions = places.map((place) => ({ value: place.id, label: `${place.name}, ${place.city}` }));
 
   return (
-    <main className="px-5 py-10 md:px-8 md:py-14">
+    <div className={embed ? '' : 'px-5 py-10 md:px-8 md:py-14'}>
       <form onSubmit={onSubmit} className="mx-auto max-w-6xl">
+        {embed ? null : (
+          <>
         <Button href="/admin/events" tone="back" size="sm">
           {text('back')}
         </Button>
@@ -360,34 +377,36 @@ export function AdminEventForm({
         <div className="mt-6 flex flex-wrap gap-2" role="tablist">
           {values.id ? (
             <>
-              <Button type="button" role="tab" aria-selected={tab === 'dashboard'} tone={tab === 'dashboard' ? 'primary' : 'ghost'} size="sm" onClick={() => setTab('dashboard')}>
+              <Button type="button" role="tab" aria-selected={shown === 'dashboard'} tone={shown === 'dashboard' ? 'primary' : 'ghost'} size="sm" onClick={() => setTab('dashboard')}>
                 {text('dashboardTab')}
               </Button>
-              <Button type="button" role="tab" aria-selected={tab === 'participants'} tone={tab === 'participants' ? 'primary' : 'ghost'} size="sm" onClick={() => setTab('participants')}>
+              <Button type="button" role="tab" aria-selected={shown === 'participants'} tone={shown === 'participants' ? 'primary' : 'ghost'} size="sm" onClick={() => setTab('participants')}>
                 {text('participantsTab')}
               </Button>
             </>
           ) : null}
-          <Button type="button" role="tab" aria-selected={tab === 'details'} tone={tab === 'details' ? 'primary' : 'ghost'} size="sm" onClick={() => setTab('details')}>
+          <Button type="button" role="tab" aria-selected={shown === 'details'} tone={shown === 'details' ? 'primary' : 'ghost'} size="sm" onClick={() => setTab('details')}>
             {text('detailsTab')}
           </Button>
           {values.external ? null : (
             <>
-              <Button type="button" role="tab" aria-selected={tab === 'tickets'} tone={tab === 'tickets' ? 'primary' : 'ghost'} size="sm" onClick={() => setTab('tickets')}>
+              <Button type="button" role="tab" aria-selected={shown === 'tickets'} tone={shown === 'tickets' ? 'primary' : 'ghost'} size="sm" onClick={() => setTab('tickets')}>
                 {text('ticketsTab')}
               </Button>
-              <Button type="button" role="tab" aria-selected={tab === 'lists'} tone={tab === 'lists' ? 'primary' : 'ghost'} size="sm" onClick={() => setTab('lists')}>
+              <Button type="button" role="tab" aria-selected={shown === 'lists'} tone={shown === 'lists' ? 'primary' : 'ghost'} size="sm" onClick={() => setTab('lists')}>
                 {text('guestListsTitle')}
               </Button>
             </>
           )}
         </div>
+          </>
+        )}
 
-        {tab === 'dashboard' ? (
+        {shown === 'dashboard' ? (
           dashboard && values.id ? <EventDashboard model={dashboard} slug={publicSlug || values.id} when={whenLabel} timeZone={values.timezone} /> : null
-        ) : tab === 'participants' ? (
+        ) : shown === 'participants' ? (
           values.id ? <EventParticipants rows={participants} eventId={values.id} /> : null
-        ) : tab === 'details' ? (
+        ) : shown === 'details' ? (
           <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(18rem,23rem)_minmax(0,1fr)] lg:items-start">
             <CroppedImageField
               preview={preview}
@@ -502,7 +521,7 @@ export function AdminEventForm({
                   </div>
                 </label>
               </AdminSection>
-              <AdminSection icon={<Music2 size={20} aria-hidden="true" />} title={text('lineup')} help={text('lineupHelp')}>
+              {sharedLineup ? null : <AdminSection icon={<Music2 size={20} aria-hidden="true" />} title={text('lineup')} help={text('lineupHelp')}>
                 <label className="block text-sm font-bold">
                   {text('lineupSearch')}
                   <input value={query} onChange={(event) => setQuery(event.target.value)} className={`${adminFieldClass} mt-2`} />
@@ -581,11 +600,11 @@ export function AdminEventForm({
                     {text('addName')}
                   </Button>
                 </div>
-              </AdminSection>
+              </AdminSection>}
             </div>
           </div>
         ) : null}
-        {tab === 'tickets' ? (
+        {shown === 'tickets' ? (
           <div className="mt-8 space-y-6">
             <AdminSection icon={<Ticket size={20} aria-hidden="true" />} title={text('ticketLadder')} help={text('ticketHelp')}>
               {types.map((type, typeIndex) => (
@@ -665,7 +684,7 @@ export function AdminEventForm({
             </AdminSection>
           </div>
         ) : null}
-        {tab === 'lists' ? (
+        {shown === 'lists' ? (
           <div className="mt-8 space-y-6">
             <AdminSection icon={<Ticket size={20} aria-hidden="true" />} title={text('guestListsTitle')} help={text('guestListHelp')}>
               <GuestListRows
@@ -693,7 +712,7 @@ export function AdminEventForm({
 
         {values.external ? <p className="mt-6 text-sm font-semibold text-ozora-coral">{text('externalNote')}</p> : null}
 
-        {!values.external && tab !== 'dashboard' && tab !== 'participants' ? (
+        {!values.external && shown !== 'dashboard' && shown !== 'participants' ? (
           <div className="mt-8 flex flex-wrap items-center gap-4 rounded-[2rem] border border-white/10 bg-black/15 p-4">
             {alreadyPublished(phase) ? (
               <Button type="submit" name="intent" value="save" disabled={pending} className="min-w-40">
@@ -747,7 +766,7 @@ export function AdminEventForm({
           chooseVenue(venue.id, venue.city);
         }}
       />
-    </main>
+    </div>
   );
 }
 

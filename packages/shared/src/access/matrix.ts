@@ -20,6 +20,7 @@ export const accessActions = [
   'add-guest',
   'read-event-roster',
   'read-published',
+  'manage-production',
 ] as const;
 
 export type AccessAction = (typeof accessActions)[number];
@@ -49,7 +50,8 @@ type AdminAction =
   | 'invite-door'
   | 'revoke-door'
   | 'create-guest-list'
-  | 'add-guest';
+  | 'add-guest'
+  | 'manage-production';
 
 export type AccessRequest =
   | { action: AdminAction; role: Role; actorId: string }
@@ -98,6 +100,7 @@ export function roleAllows(role: Role, action: AccessAction): boolean {
     case 'revoke-door':
     case 'create-guest-list':
     case 'add-guest':
+    case 'manage-production':
       return known === 'admin';
     case 'scan-ticket':
     case 'read-event-roster':
@@ -177,6 +180,7 @@ export function decideAccess(request: AccessRequest): AccessDecision {
     case 'revoke-door':
     case 'create-guest-list':
     case 'add-guest':
+    case 'manage-production':
       return allow(actorId);
     case 'scan-ticket':
     case 'read-event-roster':

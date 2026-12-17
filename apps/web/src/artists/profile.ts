@@ -5,6 +5,7 @@ export interface ArtistProfile {
   id: string;
   name: string;
   country: string;
+  livesIn?: string;
   isoCountry?: string;
   flag?: string;
   genres: string[];
@@ -87,6 +88,7 @@ export function artistProfilesFrom(body: unknown): ArtistProfile[] {
     const id = text(item.id) || artistIdFromName(name);
     const photo = publishedArtistPhoto(text(item.photo), id);
     const isoCountry = text(item.isoCountry);
+    const livesIn = text(item.livesIn);
     const flag = displayedCountryFlag(isoCountry, text(item.countryFlag));
     const agencies = nameList(item.agencies);
     const bioPt = text(item.bioPt);
@@ -94,6 +96,7 @@ export function artistProfilesFrom(body: unknown): ArtistProfile[] {
       id,
       name,
       country: text(item.country) || isoCountry,
+      ...(livesIn ? { livesIn } : {}),
       ...(isoCountry ? { isoCountry } : {}),
       ...(flag ? { flag } : {}),
       genres: nameList(item.genres),

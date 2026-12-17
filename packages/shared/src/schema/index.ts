@@ -1,4 +1,5 @@
 import { partyFields } from './catalog.ts';
+import { productionFields } from './production.ts';
 
 export const schemas = {
   party: partyFields,
@@ -55,6 +56,7 @@ export const schemas = {
   emailSend: ['id', 'templateId', 'recipient', 'language', 'purpose', 'at'],
   outsideParty: ['id', 'name'],
   artistOffer: ['id', 'outsidePartyId', 'artistId', 'sendId'],
+  production: productionFields,
 } as const;
 
 export const publishedSchemas = ['party', 'artist', 'venue', 'partner', 'label', 'agency', 'socialLink'] as const;
@@ -77,6 +79,30 @@ export {
   ticketSecretMatches,
 } from './commerce.ts';
 export { parseArtistOffer, parseEmailSend, parseEmailTemplate, parseMarketingConsent, parseOutsideParty } from './mail.ts';
+export {
+  costCategories,
+  debriefTones,
+  duplicateShow,
+  emptyProduction,
+  formatMoney,
+  moneyChannels,
+  parseArtistBooking,
+  parseMoneyToCents,
+  parseProduction,
+  prefillActualQuantities,
+  productionBrands,
+  productionCurrencies,
+  productionFields,
+  productionMarks,
+  productionStatuses,
+  scenarioKinds,
+  scenarioTotals,
+  seedWallets,
+  settleShow,
+  ticketsToCover,
+  taskStatuses,
+} from './production.ts';
+export { mergeSheetProductions, parsePartyWorkbook, productionFromOverview, productionsFromWorkbook, splitCsvLine } from './production-import.ts';
 export { declareLookup, lookups } from './lookups.ts';
 export { containsCardNumber } from './result.ts';
 export { parseConsents, parseProfiles, parseStockCounts } from './unique.ts';

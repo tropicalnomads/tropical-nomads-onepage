@@ -31,6 +31,17 @@ import {
 import { commitPayment, commitPaymentMethod, loadTraces, type PaymentCaller, type PaymentDraft } from './payments.ts';
 import { openSealed, sessionFromCookie } from './session-token.ts';
 import { commitPartySave, loadAdminParties, type PartyOfferInput, type PartySaveInput } from './parties.ts';
+import {
+  commitCreateProduction,
+  commitDuplicateProduction,
+  commitImportOverview,
+  commitImportWorkbook,
+  commitProductionCommand,
+  listProductions,
+  readArtistBookingFile,
+  readProduction,
+  saveArtistBooking,
+} from './production.ts';
 import { listAdminOrders, listOwnOrders } from './order-views.ts';
 import { placeShopOrder, readShopPurchase } from './shop-orders.ts';
 import { markOrderPaid } from './shop-stock.ts';
@@ -534,6 +545,80 @@ async function runAction(action: string, input: unknown, sessionSub: string | un
       }
       adminCaller(input.caller, sub);
       return saveVenue(input.venue);
+    }
+    case 'list-productions': {
+      const sub = requireSignedIn(sessionSub);
+      const caller = adminCaller(isRecord(input) ? input.caller : undefined, sub);
+      return listProductions(caller);
+    }
+    case 'read-production': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input)) {
+        throw new Error('production was not saved');
+      }
+      const caller = adminCaller(input.caller, sub);
+      return readProduction(caller, text(input.id, 'production'));
+    }
+    case 'create-production': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input) || !isRecord(input.production)) {
+        throw new Error('production was not saved');
+      }
+      const caller = adminCaller(input.caller, sub);
+      const production = input.production;
+      const currency = production.currency === 'GBP' ? 'GBP' : 'EUR';
+      const brand = production.brand === 'tropical-nomads' || production.brand === 'other' ? production.brand : 'tropical-groove';
+      return commitCreateProduction(caller, {
+        title: text(production.title, 'production'),
+        dateStart: text(production.dateStart, 'production'),
+        city: typeof production.city === 'string' ? production.city : '',
+        venueName: typeof production.venueName === 'string' ? production.venueName : '',
+        currency,
+        brand,
+        ...(typeof production.partyId === 'string' ? { partyId: production.partyId } : {}),
+      });
+    }
+    case 'change-production': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input) || typeof input.version !== 'number') {
+        throw new Error('production was not saved');
+      }
+      const caller = adminCaller(input.caller, sub);
+      return commitProductionCommand(caller, text(input.id, 'production'), input.version, input.command);
+    }
+    case 'save-artist-booking': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input) || typeof input.version !== 'number') throw new Error('production was not saved');
+      const caller = adminCaller(input.caller, sub);
+      await saveArtistBooking(caller, text(input.id, 'production'), input.version, input.change);
+      return { ok: true };
+    }
+    case 'read-artist-booking-file': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input)) throw new Error('production was not found');
+      const caller = adminCaller(input.caller, sub);
+      return (await readArtistBookingFile(caller, text(input.id, 'production'), text(input.fileId, 'file'))) ?? null;
+    }
+    case 'duplicate-production': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input)) {
+        throw new Error('production was not saved');
+      }
+      const caller = adminCaller(input.caller, sub);
+      return commitDuplicateProduction(caller, text(input.id, 'production'));
+    }
+    case 'import-productions': {
+      const sub = requireSignedIn(sessionSub);
+      const caller = adminCaller(isRecord(input) ? input.caller : undefined, sub);
+      return commitImportOverview(caller);
+    }
+    case 'import-workbook': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input)) {
+        throw new Error('production was not saved');
+      }
+      const caller = adminCaller(input.caller, sub);
+      return commitImportWorkbook(caller, text(input.csv, 'production'));
     }
     case 'avatar': {
       const sub = requireSignedIn(sessionSub);

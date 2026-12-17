@@ -279,6 +279,7 @@ export interface AdminCopy {
   editArtist: string;
   artistProfile: string;
   artistBio: string;
+  livesIn: string;
   soundcloud: string;
   instagram: string;
   website: string;
@@ -1023,6 +1024,7 @@ export const shellCopy: Record<Locale, ShellCopy> = {
       editArtist: 'Edit profile',
       artistProfile: 'Artist profile',
       artistBio: 'Bio',
+      livesIn: 'Where they live',
       soundcloud: 'SoundCloud',
       instagram: 'Instagram',
       website: 'Website',
@@ -1540,6 +1542,7 @@ export const shellCopy: Record<Locale, ShellCopy> = {
       editArtist: 'Editar perfil',
       artistProfile: 'Perfil do artista',
       artistBio: 'Bio',
+      livesIn: 'Onde mora',
       soundcloud: 'SoundCloud',
       instagram: 'Instagram',
       website: 'Site',

@@ -7,6 +7,7 @@ export interface ArtistSaveInput {
   id: string;
   name: string;
   country: string;
+  livesIn?: string;
   isoCountry?: string;
   genres: string[];
   bio: string;
@@ -76,6 +77,7 @@ export function readArtistSave(value: unknown): ArtistSaveInput {
     throw new Error('artist was not saved');
   }
   const country = typeof value.country === 'string' ? cleanLine(value.country, 80) : '';
+  const livesIn = typeof value.livesIn === 'string' ? cleanLine(value.livesIn, 120) : undefined;
   const isoCountry = readIsoCountry(value);
   const bio = typeof value.bio === 'string' ? value.bio : '';
   if (bio.length > 4000 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(bio)) {
@@ -99,6 +101,7 @@ export function readArtistSave(value: unknown): ArtistSaveInput {
     id: requestedId,
     name,
     country,
+    ...(livesIn === undefined ? {} : { livesIn }),
     ...(isoCountry === undefined ? {} : { isoCountry }),
     genres: stringList(value.genres),
     bio: bio.trim(),
@@ -115,6 +118,11 @@ export function withProfile(existing: Record<string, unknown>, input: ArtistSave
     delete next.country;
   } else {
     next.country = input.country;
+  }
+  if (input.livesIn === '') {
+    delete next.livesIn;
+  } else if (input.livesIn !== undefined) {
+    next.livesIn = input.livesIn;
   }
   if (input.isoCountry === '') {
     delete next.isoCountry;

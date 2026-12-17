@@ -6,6 +6,8 @@ import { loadAdminEventList } from '@web/admin/actions';
 import { loadCalendarEvents } from '@web/events/load';
 import { loadAllOrders } from '@web/orders/load';
 import { loadSnapshot } from '@web/remote-store';
+import { formatMoney, settleShow, type Production } from 'tropical-nomads-shared';
+import { loadProductionList } from '../src/production-actions';
 import { DeniedScreen } from '../src/components/DeniedScreen';
 import { PortariaHome } from '../src/components/PortariaHome';
 import { YearHome, type YearPartyRow } from '../src/components/YearHome';
@@ -22,6 +24,34 @@ function requestedYear(value: string | string[] | undefined): number | undefined
   return Number(text);
 }
 
+function cityOf(venue: unknown): string {
+  if (typeof venue !== 'object' || venue === null || Array.isArray(venue)) {
+    return '';
+  }
+  const city = (venue as { city?: unknown }).city;
+  return typeof city === 'string' ? city : '';
+}
+
+function moneyOf(production: Production): { result: string; short: string } {
+  const settled = settleShow(production);
+  return {
+    result: formatMoney(settled.realResultCents, production.currency),
+    short: settled.wallets
+      .filter((wallet) => wallet.balanceCents < 0)
+      .map((wallet) => `${wallet.name} ${formatMoney(wallet.balanceCents, production.currency)}`)
+      .join(' · '),
+  };
+}
+
+function matchProduction(productions: readonly Production[], partyId: string, dateStart: string, city: string): Production | undefined {
+  const linked = productions.find((item) => item.partyId === partyId);
+  if (linked) {
+    return linked;
+  }
+  return productions.find(
+    (item) => item.partyId === undefined && item.dateStart.slice(0, 10) === dateStart.slice(0, 10) && item.city.toLowerCase() === city.toLowerCase(),
+  );
+}
 function ticketSales(orders: readonly AdminOrderView[]): YearSaleFact[] {
   const facts: YearSaleFact[] = [];
   for (const order of orders) {
@@ -73,7 +103,12 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   }
   const params = await searchParams;
   const now = new Date();
-  const [parties, orders, snapshot] = await Promise.all([loadAdminEventList(), loadAllOrders(), loadSnapshot()]);
+  const [parties, orders, snapshot, productions] = await Promise.all([
+    loadAdminEventList(),
+    loadAllOrders(),
+    loadSnapshot(),
+    loadProductionList(),
+  ]);
   const facts = parties.flatMap((party) => {
     if (party.event.external === true) {
       return [];
@@ -81,12 +116,16 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     const year = startYear(party.event.dateStart);
     return year === undefined ? [] : [{ id: party.id, year, phase: eventPhase(party, now) }];
   });
-  const years = yearsOf(
-    parties.flatMap((party) => {
+  const years = yearsOf([
+    ...parties.flatMap((party) => {
       const year = startYear(party.event.dateStart);
       return year === undefined ? [] : [year];
     }),
-  );
+    ...productions.flatMap((production) => {
+      const year = startYear(production.dateStart);
+      return year === undefined ? [] : [year];
+    }),
+  ]);
   const year = chooseYear(years, requestedYear(params.year), now.getUTCFullYear());
   const shownYears = years.length === 0 ? [year] : years;
   const totals = summarizeYear(
@@ -108,6 +147,9 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     const details = eventBoardDetails(party, 'en', now);
     const summary = eventTicketSummary(party.event.offers);
     const tickets = summary === undefined ? '' : `${summary.typeCount} · €${summary.lowestEuro}`;
+    const city = cityOf(party.event.venue);
+    const production = party.event.external === true ? undefined : matchProduction(productions, party.id, party.event.dateStart, city);
+    const money = production ? moneyOf(production) : undefined;
     return [
       {
         id: party.id,
@@ -121,8 +163,46 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         tickets,
         lists: (lists.get(party.id) ?? []).join(', '),
         external: party.event.external === true,
+        ...(production ? { productionHref: `/production/${production.id}`, result: money?.result, short: money?.short } : {}),
       },
     ];
   });
-  return <YearHome years={shownYears} year={year} totals={totals} rows={rows} />;
+  const used = new Set(
+    rows.flatMap((row) => {
+      const href = row.productionHref;
+      return href ? [href.replace('/production/', '')] : [];
+    }),
+  );
+  const loose: YearPartyRow[] = productions.flatMap((production) => {
+    if (startYear(production.dateStart) !== year || used.has(production.id)) {
+      return [];
+    }
+    const money = moneyOf(production);
+    return [
+      {
+        id: production.id,
+        title: production.title,
+        dateStart: production.dateStart,
+        place: [production.venueName, production.city].filter((part) => part !== '').join(', '),
+        lineup: '',
+        phase: 'ended',
+        tickets: '',
+        lists: '',
+        external: false,
+        productionHref: `/production/${production.id}`,
+        result: money.result,
+        short: money.short,
+      },
+    ];
+  });
+  const yearResultCents = productions.reduce((sum, production) => {
+    if (production.currency !== 'EUR' || startYear(production.dateStart) !== year) {
+      return sum;
+    }
+    return sum + settleShow(production).realResultCents;
+  }, 0);
+  const yearResult = productions.some((production) => production.currency === 'EUR' && startYear(production.dateStart) === year)
+    ? formatMoney(yearResultCents, 'EUR')
+    : undefined;
+  return <YearHome years={shownYears} year={year} totals={totals} rows={rows} loose={loose} {...(yearResult ? { yearResult } : {})} />;
 }

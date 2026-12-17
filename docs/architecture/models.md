@@ -25,6 +25,8 @@ erDiagram
   OutsideParty ||--o{ ArtistOffer : receives
   Artist ||--o{ ArtistOffer : offered
   EmailTemplate ||--o{ EmailSend : used
+  Party ||--o| Production : "planned as"
+  Production ||--|{ MoneyLine : records
 ```
 
 `OutsideParty` is a party that exists on the integrations list. It is not a `Party` on the public catalog. An artist offer points at one outside party and one catalog artist.
@@ -154,6 +156,10 @@ A send log has `id`, `templateId`, recipient, language, purpose, and `at`. It is
 An outside party has `id` and `name`. Saving one does not write `public/data/events.json`.
 
 An artist offer has `id`, `outsidePartyId`, `artistId`, and the send id once ticket 27's sender records it. The public party id is not a valid `outsidePartyId`.
+
+## Production
+
+A production is the private plan for one show. It can point at a party. Money, tasks, lineup, travel, and ticket scenarios live on it. The fields and the money rules are in [party production](party-ops.md). Door staff do not read it. It is not in the published catalog.
 
 ## How a purchase uses the records
 

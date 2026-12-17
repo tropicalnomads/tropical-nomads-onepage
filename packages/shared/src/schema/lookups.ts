@@ -70,4 +70,6 @@ export const lookups = {
   consentByStopToken: lookup('marketingConsent', ['stopToken'], true),
   outsidePartyById: lookup('outsideParty', ['id'], true),
   artistOfferById: lookup('artistOffer', ['id'], true),
+  productionById: lookup('production', ['id'], true),
+  productionsByParty: lookup('production', ['partyId'], false),
 } as const;

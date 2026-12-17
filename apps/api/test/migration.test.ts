@@ -1,11 +1,16 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it } from 'node:test';
 import { lookups, schemas } from 'tropical-nomads-shared';
 
-const sql = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../../database/migrations/001_schema.sql'), 'utf8');
+const migrations = join(dirname(fileURLToPath(import.meta.url)), '../../../database/migrations');
+const sql = readdirSync(migrations)
+  .filter((name) => name.endsWith('.sql'))
+  .sort()
+  .map((name) => readFileSync(join(migrations, name), 'utf8'))
+  .join('\n');
 
 const tableForSchema = {
   party: 'party',
@@ -33,6 +38,7 @@ const tableForSchema = {
   emailSend: 'email_send',
   outsideParty: 'outside_party',
   artistOffer: 'artist_offer',
+  production: 'production',
 } as const;
 
 describe('database migration', () => {
@@ -56,9 +62,9 @@ describe('database migration', () => {
     assert.match(ticketing, /revisions jsonb not null default '\[\]'::jsonb/);
     assert.match(ticketing, /secret_box text/);
     assert.equal(/index[\s\S]*secret_box/i.test(ticketing), false);
-    const headliners = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../../database/migrations/005_party_headliners.sql'), 'utf8');
+    const headliners = readFileSync(join(migrations, '005_party_headliners.sql'), 'utf8');
     assert.match(headliners, /alter table party add column headliners jsonb/);
-    const guestLists = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../../database/migrations/006_guest_list_terms.sql'), 'utf8');
+    const guestLists = readFileSync(join(migrations, '006_guest_list_terms.sql'), 'utf8');
     assert.match(guestLists, /alter table guest_list add column amount numeric not null default 0/);
     assert.match(guestLists, /alter table guest_list add column channel text not null default 'door'/);
     assert.match(guestLists, /alter table guest_list add column locked boolean not null default false/);

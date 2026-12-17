@@ -716,3 +716,48 @@ export async function upsertStoredArtist(document: Record<string, unknown>): Pro
     );
   });
 }
+
+export async function readStoredProductions(): Promise<unknown[]> {
+  const rows = await db().query('select document from production order by id');
+  return rows.rows.map((row) => row.document);
+}
+
+export async function insertStoredProduction(document: unknown): Promise<void> {
+  const record = asRecord(document, 'production');
+  await db().query('insert into production (id, version, party_id, document) values ($1, $2, $3, $4::jsonb)', [
+    requiredText(record, 'id', 'production'),
+    requiredNumber(record, 'version', 'production'),
+    text(record, 'partyId'),
+    JSON.stringify(record),
+  ]);
+}
+
+export async function updateStoredProductionIfVersion(document: unknown, expectedVersion: number): Promise<boolean> {
+  const record = asRecord(document, 'production');
+  const result = await db().query(
+    'update production set version = $1, party_id = $2, document = $3::jsonb where id = $4 and version = $5',
+    [
+      requiredNumber(record, 'version', 'production'),
+      text(record, 'partyId'),
+      JSON.stringify(record),
+      requiredText(record, 'id', 'production'),
+      expectedVersion,
+    ],
+  );
+  return result.rowCount === 1;
+}
+
+export async function replaceStoredProductions(documents: readonly unknown[]): Promise<void> {
+  await withTransaction(async (client) => {
+    await client.query('delete from production');
+    for (const document of documents) {
+      const record = asRecord(document, 'production');
+      await client.query('insert into production (id, version, party_id, document) values ($1, $2, $3, $4::jsonb)', [
+        requiredText(record, 'id', 'production'),
+        requiredNumber(record, 'version', 'production'),
+        text(record, 'partyId'),
+        JSON.stringify(record),
+      ]);
+    }
+  });
+}

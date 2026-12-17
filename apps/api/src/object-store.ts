@@ -197,3 +197,21 @@ export async function deleteCatalogObject(folder: 'events' | 'artists', id: stri
   }
   await s3().send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
 }
+
+export async function putArtistBookingObject(bucket: string, id: string, bytes: Uint8Array): Promise<void> {
+  await s3().send(new PutObjectCommand({ Bucket: bucket, Key: `artist-bookings/${id}`, Body: bytes, ContentType: 'application/octet-stream' }));
+}
+
+export async function readArtistBookingObject(bucket: string, id: string): Promise<Uint8Array | undefined> {
+  try {
+    const response = await s3().send(new GetObjectCommand({ Bucket: bucket, Key: `artist-bookings/${id}` }));
+    return response.Body?.transformToByteArray();
+  } catch (error) {
+    if (isMissingObject(error)) return undefined;
+    throw error;
+  }
+}
+
+export async function deleteArtistBookingObject(bucket: string, id: string): Promise<void> {
+  await s3().send(new DeleteObjectCommand({ Bucket: bucket, Key: `artist-bookings/${id}` }));
+}

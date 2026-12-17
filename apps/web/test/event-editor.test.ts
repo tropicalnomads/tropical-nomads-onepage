@@ -118,7 +118,7 @@ describe('event editor', () => {
     assert.equal(editor.includes("data.set('genres', genres.join(', '))"), true);
     const stored = ['Progressive', 'Hi-Tech'];
     assert.deepEqual(genreChoices(stored), [...artistGenres, 'Hi-Tech']);
-    const full = [...artistGenres, 'Hi-Tech', 'Darkpsy'];
+    const full = [...artistGenres, 'Hi-Tech'];
     assert.equal(full.length, artistGenreLimit);
     assert.deepEqual(toggleArtistGenre(full, 'Forest'), full.filter((genre) => genre !== 'Forest'));
     assert.deepEqual(toggleArtistGenre(full, 'Hitech'), full);

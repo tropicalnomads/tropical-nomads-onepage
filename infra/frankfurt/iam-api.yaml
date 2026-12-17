@@ -94,6 +94,7 @@ Resources:
                   - !Sub "${AssetsBucketArn}/shop/*"
                   - !Sub "${AssetsBucketArn}/events/*"
                   - !Sub "${AssetsBucketArn}/artists/*"
+                  - !Sub "${AssetsBucketArn}/artist-bookings/*"
               - Effect: Allow
                 Action: s3:ListBucket
                 Resource: !Ref AssetsBucketArn

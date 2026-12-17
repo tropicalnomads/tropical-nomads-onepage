@@ -6,9 +6,9 @@ import { useLanguage } from '@web/i18n/provider';
 import type { StaffRole } from '../staff';
 import { leaveAction } from '../leave-action';
 
-const labels: Record<Locale, { overview: string; events: string; shop: string; orders: string; scan: string; signOut: string }> = {
-  en: { overview: 'Overview', events: 'Events', shop: 'Shop', orders: 'Orders', scan: 'Scan', signOut: 'Sign out' },
-  pt: { overview: 'Visão', events: 'Eventos', shop: 'Loja', orders: 'Pedidos', scan: 'Validar', signOut: 'Sair' },
+const labels: Record<Locale, { overview: string; events: string; artists: string; shop: string; orders: string; scan: string; signOut: string }> = {
+  en: { overview: 'Overview', events: 'Events', artists: 'Artists', shop: 'Shop', orders: 'Orders', scan: 'Scan', signOut: 'Sign out' },
+  pt: { overview: 'Visão', events: 'Eventos', artists: 'Artistas', shop: 'Loja', orders: 'Pedidos', scan: 'Validar', signOut: 'Sair' },
 };
 
 function linksFor(role: StaffRole | 'denied', text: (typeof labels)['en']): { href: string; label: string }[] {
@@ -17,6 +17,7 @@ function linksFor(role: StaffRole | 'denied', text: (typeof labels)['en']): { hr
       return [
         { href: '/', label: text.overview },
         { href: '/admin/events', label: text.events },
+        { href: '/admin/artists', label: text.artists },
         { href: '/admin/shops', label: text.shop },
         { href: '/admin/orders', label: text.orders },
         { href: '/check-in', label: text.scan },

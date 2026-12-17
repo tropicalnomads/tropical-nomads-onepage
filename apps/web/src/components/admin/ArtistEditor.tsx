@@ -29,6 +29,7 @@ export function ArtistEditor({
   const { language } = useLanguage();
   const [name, setName] = useState(artist?.name ?? '');
   const [country, setCountry] = useState(artist?.country ?? '');
+  const [livesIn, setLivesIn] = useState(artist?.livesIn ?? '');
   const [genres, setGenres] = useState<string[]>(artist?.genres ?? []);
   const [bio, setBio] = useState(artist?.bio ?? '');
   const [soundcloud, setSoundcloud] = useState(artist?.soundcloud ?? '');
@@ -45,6 +46,7 @@ export function ArtistEditor({
   useEffect(() => {
     setName(artist?.name ?? '');
     setCountry(artist?.country ?? '');
+    setLivesIn(artist?.livesIn ?? '');
     setGenres(artist?.genres ?? []);
     setBio(artist?.bio ?? '');
     setSoundcloud(artist?.soundcloud ?? '');
@@ -82,6 +84,7 @@ export function ArtistEditor({
     const isoCountry = countryCodeFromInput(countryName) ?? '';
     data.set('name', name);
     data.set('country', countryName);
+    data.set('livesIn', livesIn);
     data.set('isoCountry', isoCountry);
     data.set('genres', genres.join(', '));
     data.set('bio', bio);
@@ -102,6 +105,7 @@ export function ArtistEditor({
       id: saved.id,
       name: name.trim(),
       country: countryName,
+      ...(livesIn.trim() ? { livesIn: livesIn.trim() } : {}),
       ...(isoCountry ? { isoCountry, flag: isoCountry } : {}),
       genres,
       bio: bio.trim(),
@@ -131,11 +135,14 @@ export function ArtistEditor({
     >
       <form onSubmit={onSubmit} className="flex h-full min-h-0 flex-col">
         <header className="flex shrink-0 items-start justify-between gap-3 border-b border-white/10 px-5 py-4 md:px-7">
-          <h2 className="font-display text-2xl font-bold">{adminText(language, 'artistProfile')}</h2>
+          <div className="min-w-0">
+            <p className="text-xs font-bold uppercase tracking-wider text-ozora-yellow">{adminText(language, 'artistProfile')}</p>
+            <h2 className="mt-1 break-words font-display text-2xl font-bold">{artist?.name || adminText(language, 'artistName')}</h2>
+          </div>
           <TextLink onClick={onClose}>{adminText(language, 'cancel')}</TextLink>
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="grid gap-6 p-5 md:grid-cols-[16rem_1fr] md:p-7">
+          <div className="mx-auto grid max-w-6xl items-start gap-6 p-5 md:grid-cols-[16rem_minmax(0,1fr)] md:p-7">
             <CroppedImageField
               preview={preview}
               aspect={1}
@@ -166,7 +173,9 @@ export function ArtistEditor({
               }}
             />
             <div className="space-y-4">
-              <label className="block text-sm font-bold">
+              <section className="grid gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:grid-cols-2 sm:p-5">
+              <h3 className="col-span-full font-display text-lg font-bold">{language === 'pt' ? 'Identidade' : 'Identity'}</h3>
+              <label className="col-span-full block text-sm font-bold">
                 {adminText(language, 'artistName')}
                 <input required maxLength={80} value={name} onChange={(event) => setName(event.target.value)} className={`${adminFieldClass} mt-2`} />
               </label>
@@ -183,8 +192,17 @@ export function ArtistEditor({
                   />
                 </div>
               </label>
-              <div role="group" aria-label={adminText(language, 'genres')}>
-                <p className="text-sm font-bold">{adminText(language, 'genres')}</p>
+              <label className="block text-sm font-bold">
+                {adminText(language, 'livesIn')}
+                <input maxLength={120} value={livesIn} onChange={(event) => setLivesIn(event.target.value)} placeholder="Dublin" className={`${adminFieldClass} mt-2`} />
+              </label>
+              </section>
+              <section aria-label={adminText(language, 'genres')} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:p-5">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h3 className="font-display text-lg font-bold">{adminText(language, 'genres')}</h3>
+                  <span className="text-xs tabular-nums text-ozora-cream/70">{genres.length} / {artistGenreLimit}</span>
+                </div>
+                <p className="mt-1 text-sm text-ozora-cream/70">{language === 'pt' ? 'Estes estilos aparecem nos lineups dos eventos.' : 'These genres appear in event lineups.'}</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {genreChoices(genres).map((genre) => {
                     const selected = genres.includes(genre);
@@ -202,7 +220,8 @@ export function ArtistEditor({
                     );
                   })}
                 </div>
-              </div>
+              </section>
+              <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:p-5">
               <MarkdownField
                 id="artist-bio"
                 name="bio"
@@ -216,6 +235,9 @@ export function ArtistEditor({
                 previewLabel={adminText(language, 'preview')}
                 onChange={setBio}
               />
+              </section>
+              <section className="grid gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:grid-cols-2 sm:p-5">
+              <h3 className="col-span-full font-display text-lg font-bold">{language === 'pt' ? 'Links públicos' : 'Public links'}</h3>
               <label className="block text-sm font-bold">
                 {adminText(language, 'soundcloud')}
                 <input value={soundcloud} onChange={(event) => setSoundcloud(event.target.value)} placeholder="https://soundcloud.com/" className={`${adminFieldClass} mt-2`} />
@@ -224,10 +246,11 @@ export function ArtistEditor({
                 {adminText(language, 'instagram')}
                 <input value={instagram} onChange={(event) => setInstagram(event.target.value)} placeholder="https://instagram.com/" className={`${adminFieldClass} mt-2`} />
               </label>
-              <label className="block text-sm font-bold">
+              <label className="col-span-full block text-sm font-bold">
                 {adminText(language, 'website')}
                 <input value={website} onChange={(event) => setWebsite(event.target.value)} placeholder="https://" className={`${adminFieldClass} mt-2`} />
               </label>
+              </section>
             </div>
           </div>
         </div>

@@ -1,0 +1,602 @@
+'use server';
+
+import { redirect } from 'next/navigation';
+import {
+  commitCreateProduction,
+  commitDuplicateProduction,
+  commitImportOverview,
+  commitProductionCommand,
+  listProductions,
+  readProduction,
+  saveArtistBooking,
+} from 'tropical-nomads-api/production';
+import {
+  costCategories,
+  debriefTones,
+  moneyChannels,
+  parseMoneyToCents,
+  productionBrands,
+  productionCurrencies,
+  productionMarks,
+  productionStatuses,
+  scenarioKinds,
+  taskStatuses,
+  type Production,
+  type ProductionBrand,
+  type ProductionCurrency,
+} from 'tropical-nomads-shared';
+import { adminActor } from '@web/admin/actions';
+import { apiOrigin } from '@web/api-origin';
+import { callPrivate } from '@web/remote-store';
+import { loadArtistProfiles } from '@web/artists/load';
+import { lineupActParts, lineupArtist, lineupGenres } from './lineup-artists';
+import { loadAllOrders } from '@web/orders/load';
+
+const intents = [
+  'create',
+  'import',
+  'header',
+  'add-line',
+  'remove-line',
+  'add-task',
+  'set-task',
+  'launch-task',
+  'add-stage',
+  'rename-stage',
+  'set-stage-end',
+  'add-slot',
+  'save-slot',
+  'remove-slot',
+  'move-slot',
+  'reorder-slot',
+  'save-artist-booking',
+  'add-travel',
+  'remove-travel',
+  'add-run',
+  'remove-run',
+  'add-scenario',
+  'add-lot',
+  'remove-lot',
+  'prefill',
+  'duplicate',
+  'link-party',
+  'add-debrief',
+  'add-wallet',
+] as const;
+
+type Intent = (typeof intents)[number];
+
+function field(formData: FormData, name: string): string {
+  const value = formData.get(name);
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+function intentOf(value: string): Intent | undefined {
+  return intents.find((item) => item === value);
+}
+
+function euros(formData: FormData, name: string): number | undefined {
+  const raw = field(formData, name);
+  if (raw === '') {
+    return undefined;
+  }
+  const cents = parseMoneyToCents(raw);
+  if (cents === undefined || cents < 0) {
+    throw new Error('production was not saved');
+  }
+  return cents;
+}
+
+function whole(formData: FormData, name: string): number | undefined {
+  const raw = field(formData, name);
+  if (raw === '') {
+    return undefined;
+  }
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value < 0) {
+    throw new Error('production was not saved');
+  }
+  return value;
+}
+
+function checked(formData: FormData, name: string): boolean {
+  return formData.get(name) === 'on';
+}
+
+function one<T extends string>(value: string, allowed: readonly T[], fallback: T): T {
+  return (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
+}
+
+function go(path: string): never {
+  redirect(path);
+}
+
+function showPath(formData: FormData, id: string, section: string, notice?: string): string {
+  const part = section === 'money' ? 'costs' : section === 'night' ? 'dashboard' : section === 'tickets' ? 'sales' : section;
+  const params = new URLSearchParams({ part });
+  const bookingId = field(formData, 'bookingId');
+  if (part === 'lineup' && bookingId) params.set('artist', bookingId);
+  if (notice) {
+    params.set('notice', notice);
+  }
+  const back = field(formData, 'returnTo').split('?')[0] ?? '';
+  if (back.startsWith('/admin/events/') || back.startsWith('/production/')) {
+    return `${back}?${params.toString()}`;
+  }
+  return `/production/${id}?${params.toString()}`;
+}
+
+async function actor() {
+  const current = await adminActor();
+  if (!current) {
+    throw new Error('production is not allowed');
+  }
+  return current;
+}
+
+export async function loadProductionList(): Promise<Production[]> {
+  const current = await adminActor();
+  if (!current) {
+    return [];
+  }
+  try {
+    if (apiOrigin()) {
+      return await callPrivate<Production[]>('list-productions', { caller: current });
+    }
+    return await listProductions(current);
+  } catch {
+    return [];
+  }
+}
+
+export async function productionFormAction(formData: FormData): Promise<void> {
+  const intent = intentOf(field(formData, 'intent'));
+  const section = field(formData, 'section') || 'money';
+  const id = field(formData, 'id');
+  const version = Number(field(formData, 'version'));
+  let notice: string | undefined;
+  let next = id === '' ? '/' : showPath(formData, id, section);
+  try {
+    const current = await actor();
+    if (!intent) {
+      throw new Error('production was not saved');
+    }
+    switch (intent) {
+      case 'create': {
+        const currency = one(field(formData, 'currency'), productionCurrencies, 'EUR');
+        const brand = one(field(formData, 'brand'), productionBrands, 'tropical-groove');
+        const input = {
+          title: field(formData, 'title'),
+          dateStart: field(formData, 'dateStart'),
+          city: field(formData, 'city'),
+          venueName: field(formData, 'venueName'),
+          currency,
+          brand,
+          ...(field(formData, 'partyId') === '' ? {} : { partyId: field(formData, 'partyId') }),
+        };
+        const created = apiOrigin()
+          ? await callPrivate<Production>('create-production', { caller: current, production: input })
+          : await commitCreateProduction(current, input);
+        next = showPath(formData, created.id, 'money');
+        break;
+      }
+      case 'import': {
+        if (apiOrigin()) {
+          await callPrivate('import-productions', { caller: current });
+        } else {
+          await commitImportOverview(current);
+        }
+        next = `/?year=${field(formData, 'year') || ''}`;
+        break;
+      }
+      case 'duplicate': {
+        const created = apiOrigin()
+          ? await callPrivate<Production>('duplicate-production', { caller: current, id })
+          : await commitDuplicateProduction(current, id);
+        next = showPath(formData, created.id, 'lineup');
+        break;
+      }
+      case 'prefill': {
+        const production = apiOrigin()
+          ? await callPrivate<Production>('read-production', { caller: current, id })
+          : await readProduction(current, id);
+        const sold: Record<string, number> = {};
+        if (production.partyId) {
+          const orders = await loadAllOrders();
+          for (const order of orders) {
+            if (order.status !== 'confirmed') {
+              continue;
+            }
+            for (const line of order.lines) {
+              if (line.kind === 'ticket' && line.partyId === production.partyId) {
+                const key = line.detail.trim().toLowerCase();
+                sold[key] = (sold[key] ?? 0) + line.quantity;
+              }
+            }
+          }
+        }
+        await change(current, id, version, { type: 'prefill', sold });
+        next = showPath(formData, id, 'tickets');
+        break;
+      }
+      case 'header':
+        await change(current, id, version, {
+          type: 'header',
+          title: field(formData, 'title'),
+          dateStart: field(formData, 'dateStart'),
+          city: field(formData, 'city'),
+          venueName: field(formData, 'venueName'),
+          brand: one(field(formData, 'brand'), productionBrands, 'tropical-groove'),
+          status: one(field(formData, 'status'), productionStatuses, 'planning'),
+          currency: one(field(formData, 'currency'), productionCurrencies, 'EUR'),
+          budgetCents: euros(formData, 'budget') ?? 0,
+          ticketGoal: whole(formData, 'ticketGoal') ?? 0,
+          mark: one(field(formData, 'mark'), productionMarks, ''),
+          note: field(formData, 'note'),
+        });
+        next = showPath(formData, id, section);
+        break;
+      case 'add-line':
+        await change(current, id, version, { type: 'add-line', line: lineFrom(formData) });
+        next = showPath(formData, id, section === 'sales' ? 'sales' : 'costs');
+        break;
+      case 'remove-line':
+        await change(current, id, version, { type: 'remove-line', lineId: field(formData, 'lineId') });
+        next = showPath(formData, id, section === 'sales' ? 'sales' : 'costs');
+        break;
+      case 'add-task':
+        await change(current, id, version, {
+          type: 'add-task',
+          title: field(formData, 'title'),
+          notes: field(formData, 'notes'),
+          ownerWalletId: field(formData, 'ownerWalletId'),
+          status: one(field(formData, 'status'), taskStatuses, 'open'),
+          dueOn: field(formData, 'dueOn'),
+        });
+        next = showPath(formData, id, 'tasks');
+        break;
+      case 'set-task':
+        await change(current, id, version, {
+          type: 'set-task',
+          taskId: field(formData, 'taskId'),
+          title: field(formData, 'title'),
+          notes: field(formData, 'notes'),
+          ownerWalletId: field(formData, 'ownerWalletId'),
+          status: one(field(formData, 'status'), taskStatuses, 'open'),
+          dueOn: field(formData, 'dueOn'),
+        });
+        next = showPath(formData, id, 'tasks');
+        break;
+      case 'launch-task': {
+        const actual = euros(formData, 'actual');
+        const forecast = euros(formData, 'forecast');
+        if (actual === undefined) {
+          throw new Error('production was not saved');
+        }
+        await change(current, id, version, {
+          type: 'launch-task',
+          taskId: field(formData, 'taskId'),
+          category: one(field(formData, 'category'), costCategories, 'operations'),
+          actualCents: actual,
+          ...(forecast === undefined ? {} : { forecastCents: forecast }),
+        });
+        next = showPath(formData, id, 'tasks');
+        break;
+      }
+      case 'add-stage':
+        await change(current, id, version, { type: 'add-stage', name: field(formData, 'name') });
+        next = showPath(formData, id, 'lineup');
+        break;
+      case 'rename-stage':
+        await change(current, id, version, { type: 'rename-stage', stageId: field(formData, 'stageId'), name: field(formData, 'name') });
+        next = showPath(formData, id, 'lineup');
+        break;
+      case 'set-stage-end':
+        await change(current, id, version, { type: 'set-stage-end', stageId: field(formData, 'stageId'), endsAt: field(formData, 'endsAt') });
+        next = showPath(formData, id, 'lineup');
+        break;
+      case 'add-slot': {
+        const artist = await slotArtist(formData);
+        await change(current, id, version, {
+          type: 'add-slot',
+          stageId: field(formData, 'stageId'),
+          startsAt: field(formData, 'startsAt'),
+          ...artist,
+          genre: artist.genre ?? '',
+        });
+        next = showPath(formData, id, 'lineup');
+        break;
+      }
+      case 'save-slot': {
+        const artist = await slotArtist(formData);
+        await change(current, id, version, {
+          type: 'save-slot',
+          stageId: field(formData, 'stageId'),
+          slotId: field(formData, 'slotId'),
+          startsAt: field(formData, 'startsAt'),
+          ...artist,
+          logistics: checked(formData, 'logistics'),
+          kit: checked(formData, 'kit'),
+          posted: checked(formData, 'posted'),
+        });
+        next = showPath(formData, id, 'lineup');
+        break;
+      }
+      case 'remove-slot':
+        await change(current, id, version, { type: 'remove-slot', stageId: field(formData, 'stageId'), slotId: field(formData, 'slotId') });
+        next = showPath(formData, id, 'lineup');
+        break;
+      case 'move-slot':
+        await change(current, id, version, {
+          type: 'move-slot',
+          stageId: field(formData, 'stageId'),
+          slotId: field(formData, 'slotId'),
+          direction: field(formData, 'direction') === 'down' ? 'down' : 'up',
+        });
+        next = showPath(formData, id, 'lineup');
+        break;
+      case 'reorder-slot': {
+        const toIndex = whole(formData, 'toIndex');
+        if (toIndex === undefined) {
+          throw new Error('production was not saved');
+        }
+        await change(current, id, version, { type: 'reorder-slot', stageId: field(formData, 'stageId'), slotId: field(formData, 'slotId'), toIndex });
+        next = showPath(formData, id, 'lineup');
+        break;
+      }
+      case 'save-artist-booking': {
+        const file = formData.get('file');
+        const removeId = field(formData, 'removeFile');
+        const upload = !removeId && file instanceof File && file.size > 0 ? file : undefined;
+        if (upload && upload.size > 5_000_000) throw new Error('production was not saved');
+        const update = {
+          booking: {
+            id: field(formData, 'bookingId'),
+            name: field(formData, 'bookingName'),
+            phone: field(formData, 'phone'),
+            email: field(formData, 'email'),
+            contract: field(formData, 'contract'),
+            feeCents: removeId ? undefined : euros(formData, 'fee'),
+            paidCents: removeId ? undefined : euros(formData, 'paid'),
+            rider: field(formData, 'rider'),
+            logistics: field(formData, 'logistics'),
+            stay: field(formData, 'stay'),
+            arrivesAt: field(formData, 'arrivesAt'),
+            departsAt: field(formData, 'departsAt'),
+          },
+          removeId,
+          ...(upload ? { upload: { name: upload.name, kind: field(formData, 'fileKind'), base64: Buffer.from(await upload.arrayBuffer()).toString('base64') } } : {}),
+        };
+        if (apiOrigin()) await callPrivate('save-artist-booking', { caller: current, id, version, change: update });
+        else await saveArtistBooking(current, id, version, update);
+        next = showPath(formData, id, 'lineup', 'saved');
+        break;
+      }
+      case 'add-travel':
+        await change(current, id, version, {
+          type: 'add-travel',
+          person: field(formData, 'person'),
+          arrivesAt: field(formData, 'arrivesAt'),
+          departsAt: field(formData, 'departsAt'),
+          fromPlace: field(formData, 'fromPlace'),
+          toPlace: field(formData, 'toPlace'),
+          stay: field(formData, 'stay'),
+        });
+        next = showPath(formData, id, 'logistics');
+        break;
+      case 'remove-travel':
+        await change(current, id, version, { type: 'remove-travel', travelId: field(formData, 'travelId') });
+        next = showPath(formData, id, 'logistics');
+        break;
+      case 'add-run':
+        await change(current, id, version, {
+          type: 'add-run',
+          at: field(formData, 'at'),
+          origin: field(formData, 'origin'),
+          destination: field(formData, 'destination'),
+        });
+        next = showPath(formData, id, 'logistics');
+        break;
+      case 'remove-run':
+        await change(current, id, version, { type: 'remove-run', runId: field(formData, 'runId') });
+        next = showPath(formData, id, 'logistics');
+        break;
+      case 'add-scenario':
+        await change(current, id, version, {
+          type: 'add-scenario',
+          name: field(formData, 'name'),
+          kind: one(field(formData, 'kind'), scenarioKinds, 'projection'),
+        });
+        next = showPath(formData, id, 'tickets');
+        break;
+      case 'add-lot':
+        await change(current, id, version, {
+          type: 'add-lot',
+          scenarioId: field(formData, 'scenarioId'),
+          name: field(formData, 'name'),
+          priceCents: euros(formData, 'price') ?? 0,
+          priceWithFeeCents: euros(formData, 'priceWithFee') ?? euros(formData, 'price') ?? 0,
+          quantity: whole(formData, 'quantity') ?? 0,
+          free: checked(formData, 'free'),
+        });
+        next = showPath(formData, id, 'tickets');
+        break;
+      case 'remove-lot':
+        await change(current, id, version, { type: 'remove-lot', scenarioId: field(formData, 'scenarioId'), lotId: field(formData, 'lotId') });
+        next = showPath(formData, id, 'tickets');
+        break;
+      case 'link-party':
+        await change(current, id, version, { type: 'link-party', partyId: field(formData, 'partyId') });
+        next = showPath(formData, id, section);
+        break;
+      case 'add-debrief':
+        await change(current, id, version, {
+          type: 'add-debrief',
+          tone: one(field(formData, 'tone'), debriefTones, 'note'),
+          body: field(formData, 'body'),
+        });
+        next = showPath(formData, id, 'night');
+        break;
+      case 'add-wallet':
+        await change(current, id, version, { type: 'add-wallet', name: field(formData, 'name') });
+        next = showPath(formData, id, 'money');
+        break;
+      default: {
+        const unexpected: never = intent;
+        throw new Error(`production was not saved: ${String(unexpected)}`);
+      }
+    }
+  } catch (error) {
+    if (isRedirect(error)) {
+      throw error;
+    }
+    const message = error instanceof Error ? error.message : '';
+    notice = message.includes('changed') ? 'conflict' : 'invalid';
+    next = id === '' ? '/' : showPath(formData, id, section, notice);
+  }
+  go(next);
+}
+
+function isRedirect(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && 'digest' in error && String((error as { digest?: unknown }).digest).includes('NEXT_REDIRECT');
+}
+
+function sameCity(left: string, right: string): boolean {
+  const city = left.trim().toLowerCase();
+  return city !== '' && city === right.trim().toLowerCase();
+}
+
+function dayGap(left: string, right: string): number {
+  const start = Date.parse(`${left.slice(0, 10)}T00:00:00Z`);
+  const end = Date.parse(`${right.slice(0, 10)}T00:00:00Z`);
+  if (!Number.isFinite(start) || !Number.isFinite(end)) {
+    return Number.POSITIVE_INFINITY;
+  }
+  return Math.abs(start - end) / 86400000;
+}
+
+export async function ensureEventProduction(input: {
+  partyId: string;
+  title: string;
+  dateStart: string;
+  city: string;
+  venueName: string;
+}): Promise<Production | undefined> {
+  const current = await adminActor();
+  if (!current || input.partyId.trim() === '') {
+    return undefined;
+  }
+  const list = await loadProductionList();
+  const linked = list.find((item) => item.partyId === input.partyId);
+  if (linked) {
+    return linked;
+  }
+  const match = list
+    .filter((item) => item.partyId === undefined && sameCity(item.city, input.city))
+    .map((item) => ({ item, gap: dayGap(item.dateStart, input.dateStart) }))
+    .filter((row) => row.gap <= 1)
+    .sort((left, right) => left.gap - right.gap)[0]?.item;
+  if (match) {
+    await change(current, match.id, match.version, { type: 'link-party', partyId: input.partyId });
+    const again = await loadProductionList();
+    return again.find((item) => item.id === match.id);
+  }
+  const createdInput = {
+    title: input.title,
+    dateStart: input.dateStart.slice(0, 10),
+    city: input.city,
+    venueName: input.venueName,
+    currency: 'EUR' as const,
+    brand: input.title.toLowerCase().includes('nomads') ? ('tropical-nomads' as const) : ('tropical-groove' as const),
+    partyId: input.partyId,
+  };
+  if (apiOrigin()) {
+    return callPrivate<Production>('create-production', { caller: current, production: createdInput });
+  }
+  return commitCreateProduction(current, createdInput);
+}
+
+async function change(current: { role: 'admin'; actorId: string }, id: string, version: number, command: unknown): Promise<void> {
+  if (!Number.isInteger(version)) {
+    throw new Error('production was not saved');
+  }
+  if (apiOrigin()) {
+    await callPrivate('change-production', { caller: current, id, version, command });
+    return;
+  }
+  await commitProductionCommand(current, id, version, command);
+}
+
+async function slotArtist(formData: FormData) {
+  const primary = field(formData, 'artistName');
+  const b2b = checked(formData, 'isB2b');
+  const partner = b2b ? field(formData, 'b2bArtist') : '';
+  if (b2b && (!primary || !partner)) {
+    throw new Error('production was not saved');
+  }
+  const artistName = partner ? `${primary} b2b ${partner}` : primary;
+  const artists = await loadArtistProfiles();
+  const acts = lineupActParts(artistName, artists).filter((_, index) => index % 2 === 0);
+  const matches = acts.map((name) => lineupArtist(name, artists));
+  const known = matches[0];
+  const genre = lineupGenres(matches);
+  return {
+    artistName,
+    artistId: known?.id ?? '',
+    ...(genre !== undefined ? { artistIds: matches.map((artist) => artist?.id ?? ''), genre } : {}),
+    country: known?.country || field(formData, 'country'),
+  };
+}
+
+function lineFrom(formData: FormData): unknown {
+  const kind = field(formData, 'kind');
+  const walletId = field(formData, 'walletId');
+  const description = field(formData, 'description');
+  const at = field(formData, 'at');
+  const hasInvoice = checked(formData, 'hasInvoice');
+  const forecast = euros(formData, 'forecast');
+  const actual = euros(formData, 'actual');
+  if (kind === 'inflow' || kind === 'transfer') {
+    if (actual === undefined) {
+      throw new Error('production was not saved');
+    }
+  }
+  if (kind === 'inflow') {
+    return {
+      kind,
+      walletId,
+      channel: one(field(formData, 'channel'), moneyChannels, 'cash'),
+      description,
+      at,
+      hasInvoice,
+      actualCents: actual,
+      ...(forecast === undefined ? {} : { forecastCents: forecast }),
+    };
+  }
+  if (kind === 'transfer') {
+    return {
+      kind,
+      walletId,
+      counterWalletId: field(formData, 'counterWalletId'),
+      description,
+      at,
+      hasInvoice,
+      actualCents: actual,
+    };
+  }
+  if (forecast === undefined && actual === undefined) {
+    throw new Error('production was not saved');
+  }
+  return {
+    kind: 'outflow',
+    walletId,
+    category: one(field(formData, 'category'), costCategories, 'operations'),
+    description,
+    at,
+    hasInvoice,
+    ...(forecast === undefined ? {} : { forecastCents: forecast }),
+    ...(actual === undefined ? {} : { actualCents: actual }),
+  };
+}
+
+export type { ProductionBrand, ProductionCurrency };

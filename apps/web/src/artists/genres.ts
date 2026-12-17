@@ -1,4 +1,5 @@
 export const artistGenres = [
+  'Darkpsy',
   'Forest',
   'Full-On',
   'Full-On Groove',

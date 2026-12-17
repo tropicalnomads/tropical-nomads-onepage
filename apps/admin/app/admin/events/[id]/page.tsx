@@ -2,6 +2,7 @@ import { eventRoster } from 'tropical-nomads-api/check-in';
 import { assignEventSlugs, loteOffers, readTicketOffers } from 'tropical-nomads-shared';
 import { adminActor, loadAdminEventList } from '@web/admin/actions';
 import { buildEventDashboard } from '@web/admin/event-dashboard';
+import { wallClock } from '@web/admin/event-time';
 import { eventPhase } from '@web/admin/event-board';
 import { participantRows, type ParticipantRow } from '@web/admin/event-participants';
 import { eventValues, guestListFields } from '@web/admin/values';
@@ -10,17 +11,30 @@ import { loadArtistProfiles } from '@web/artists/load';
 import { loadVenues } from '@web/venues/load';
 import { AdminEventForm } from '@web/components/AdminEventForm';
 import { AdminDenied } from '@web/components/AdminEventList';
+import { EventDashboard } from '@web/components/admin/EventDashboard';
+import { EventParticipants } from '@web/components/admin/EventParticipants';
 import { loadTicketSales } from '@web/events/load';
 import { loadAllOrders } from '@web/orders/load';
 import { adminOrderCards } from '@web/orders/present';
 import { loadSnapshot } from '@web/remote-store';
 import { redirect } from 'next/navigation';
 import { PortariaInvites } from '../../../../src/components/PortariaInvites';
+import { BalancesPanel, CostsPanel, DashboardPanel, LineupPanel, LogisticsPanel, SalesInflows, TasksPanel } from '../../../../src/components/EventPanels';
+import { EventWorkspace } from '../../../../src/components/EventWorkspace';
+import { eventPart as readEventPart } from '../../../../src/event-parts';
+import { lineupScheduleNames } from '../../../../src/lineup-artists';
+import { ensureEventProduction } from '../../../../src/production-actions';
 import { readStaff } from '../../../../src/staff';
 
 export const dynamic = 'force-dynamic';
 
-export default async function EditAdminEventPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function EditAdminEventPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ part?: string; artist?: string; notice?: string }>;
+}) {
   const staff = await readStaff();
   if (staff === 'signed-out') {
     redirect('/account/sign-in');
@@ -33,6 +47,8 @@ export default async function EditAdminEventPage({ params }: { params: Promise<{
     return <AdminDenied />;
   }
   const { id } = await params;
+  const query = await searchParams;
+  const part = readEventPart(query.part);
   const parties = await loadAdminEventList();
   const party = parties.find((item) => item.id === id);
   if (!party) {
@@ -100,23 +116,97 @@ export default async function EditAdminEventPage({ params }: { params: Promise<{
   const invites = (snapshot?.invites ?? [])
     .filter((invite) => !invite.revoked && invite.partyIds.includes(party.id))
     .map((invite) => ({ id: invite.id, email: invite.email }));
+  const venue = party.event.venue;
+  const city = typeof venue === 'object' && venue !== null && 'city' in venue && typeof venue.city === 'string' ? venue.city : '';
+  const venueName = typeof venue === 'object' && venue !== null && 'name' in venue && typeof venue.name === 'string' ? venue.name : '';
+  const production = await ensureEventProduction({
+    partyId: party.id,
+    title: party.event.title,
+    dateStart: party.event.dateStart,
+    city,
+    venueName,
+  });
+  const base = `/admin/events/${party.id}`;
+  const returnTo = base;
+  const dateEnd = party.event.dateEnd ?? '';
+  const closingTime = party.event.timezone ? wallClock(dateEnd, party.event.timezone).time : /^.+T(\d{2}:\d{2})/.exec(dateEnd)?.[1] ?? '';
+  const publishedArtists = new Set(party.event.cardArtists ?? []);
+  for (const stage of Array.isArray(party.event.stages) ? party.event.stages : []) {
+    if (typeof stage !== 'object' || stage === null || !Array.isArray(stage.artists)) continue;
+    for (const artist of stage.artists) {
+      if (typeof artist?.name === 'string') publishedArtists.add(artist.name);
+    }
+  }
+  const soldCount = Object.values(sold).reduce((sum, count) => sum + count, 0);
+  const lineupCatalog = artists.map(({ id: artistId, name, country, isoCountry, flag, genres }) => ({
+    id: artistId, name, country, genres, ...(isoCountry ? { isoCountry } : {}), ...(flag ? { flag } : {}),
+  }));
+  const scheduledArtists = production ? lineupScheduleNames(production.stages, lineupCatalog).join('\n') : '';
+  const onSale = dashboard.tickets.find((ticket) => ticket.status === 'on-sale' && ticket.amount > 0);
+  const soldLots = production?.scenarios.filter((scenario) => scenario.kind === 'actual').flatMap((scenario) => scenario.lots).filter((lot) => !lot.free && lot.quantity > 0 && lot.priceCents > 0) ?? [];
+  const soldLotQuantity = soldLots.reduce((sum, lot) => sum + lot.quantity, 0);
+  const soldLotMoney = soldLots.reduce((sum, lot) => sum + lot.quantity * lot.priceCents, 0);
+  const priceCents = onSale ? Math.round(onSale.amount * 100) : soldLotQuantity > 0 ? Math.round(soldLotMoney / soldLotQuantity) : undefined;
+  const priceName = onSale?.name;
+  const form = (
+    <AdminEventForm
+      values={eventValues(party)}
+      artists={artists}
+      venues={venues}
+      sold={sold}
+      phase={eventPhase({ publication: party.publication, event: party.event })}
+      initialGuestLists={guestListFields(
+        lists.filter((list) => list.partyId === party.id),
+        sold,
+      )}
+      dashboard={dashboard}
+      participants={participants}
+      publicSlug={publicSlug}
+      embed={part === 'offers' ? 'offers' : part === 'lists' ? 'lists' : 'details'}
+      sharedLineup={production !== undefined}
+      scheduledArtists={scheduledArtists}
+    />
+  );
+  const lineup = production ? (
+    <LineupPanel
+      production={production}
+      returnTo={returnTo}
+      closingTime={closingTime}
+      publishedArtists={[...publishedArtists]}
+      bookingKey={query.artist}
+      notice={query.notice}
+      artists={lineupCatalog}
+    />
+  ) : null;
   return (
-    <>
-      <AdminEventForm
-        values={eventValues(party)}
-        artists={artists}
-        venues={venues}
-        sold={sold}
-        phase={eventPhase({ publication: party.publication, event: party.event })}
-        initialGuestLists={guestListFields(
-          lists.filter((list) => list.partyId === party.id),
-          sold,
-        )}
-        dashboard={dashboard}
-        participants={participants}
-        publicSlug={publicSlug}
-      />
-      <PortariaInvites partyId={party.id} published={party.publication === 'published'} invites={invites} />
-    </>
+    <EventWorkspace
+      part={part}
+      base={base}
+      title={party.event.title}
+      when={party.event.dateStart.slice(0, 10)}
+      place={[venueName, city].filter((item) => item !== '').join(', ')}
+      partySections
+      status={party.publication === 'published' ? 'Published' : 'Draft'}
+    >
+      {part === 'dashboard' && production ? (
+        <DashboardPanel production={production} base={base} sold={soldCount} goal={production.ticketGoal} series={dashboard.series} />
+      ) : null}
+      {part === 'details' ? form : null}
+      {part === 'lineup' ? lineup : null}
+      {part === 'offers' ? form : null}
+      {part === 'sales' ? (
+        <>
+          {dashboard ? <EventDashboard model={dashboard} slug={publicSlug} when={party.event.dateStart.slice(0, 10)} timeZone={party.event.timezone ?? ''} /> : null}
+          <EventParticipants rows={participants} eventId={party.id} />
+          {production ? <SalesInflows production={production} returnTo={returnTo} {...(priceCents === undefined ? {} : { priceCents })} {...(priceName ? { priceName } : {})} /> : null}
+        </>
+      ) : null}
+      {part === 'lists' ? form : null}
+      {part === 'door' ? <PortariaInvites partyId={party.id} published={party.publication === 'published'} invites={invites} /> : null}
+      {part === 'costs' && production ? <CostsPanel production={production} returnTo={returnTo} /> : null}
+      {part === 'balances' && production ? <BalancesPanel production={production} returnTo={returnTo} /> : null}
+      {part === 'tasks' && production ? <TasksPanel production={production} returnTo={returnTo} /> : null}
+      {part === 'logistics' && production ? <LogisticsPanel production={production} returnTo={returnTo} partyDate={party.event.dateStart} /> : null}
+    </EventWorkspace>
   );
 }

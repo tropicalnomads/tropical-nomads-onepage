@@ -75,6 +75,12 @@ The Amplify, ECS, and RDS tickets are the deploy path for the first product, and
 | 30 | 2, Bookings | [Goabase integrations tab](22-goabase-integrations.md) | 07, 17, 27, 28 | Outside parties, so Bookings can email artist offers. |
 | 31 | Later | [iOS and Android repositories](19-ios-android-repos.md) | 04 | Optional. Last. Creates the two repos only. No native screens. |
 | 32 | 1, product | [Search and tab logo](32-seo.md) | 03, 05, 08, 09, 15, 20 | Tab logo and search files on `apps/web` at dev.tropical-nomads.com. www stays the one-pager. |
+| 33 | 2, admin | [Production ledger](33-production-ledger.md) | 09, 11, 18 | Private show record, versioned saves, admin only. |
+| 34 | 2, admin | [Production money](34-production-money.md) | 33 | Phone money screen and the year row. |
+| 35 | 2, admin | [Production tasks](35-production-tasks.md) | 34 | Tasks, including a to-pay task that becomes a cost. |
+| 36 | 2, admin | [Production lineup](36-production-lineup.md) | 33 | Stages, travel, and duplicate show. |
+| 37 | 2, admin | [Production tickets](37-production-tickets.md) | 33, 13 | Lots, scenarios, and quantities from sales. |
+| 38 | 2, admin | [Sheet import](38-sheet-import.md) | 33 | One-time import of the Parties sheet. |
 
 ## Capabilities
 
