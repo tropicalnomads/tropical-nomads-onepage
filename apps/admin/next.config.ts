@@ -31,6 +31,13 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   transpilePackages: ['tropical-nomads-shared', 'tropical-nomads-api', 'tropical-nomads-account'],
   outputFileTracingRoot: repoRoot,
+  async rewrites() {
+    const publicOrigin = process.env.NODE_ENV === 'production' ? 'https://www.tropical-nomads.com' : 'http://127.0.0.1:3100';
+    return [
+      { source: '/catalog-assets/:path*', destination: `${publicOrigin}/catalog-assets/:path*` },
+      { source: '/events/media/:path*', destination: `${publicOrigin}/events/media/:path*` },
+    ];
+  },
 };
 
 export default nextConfig;

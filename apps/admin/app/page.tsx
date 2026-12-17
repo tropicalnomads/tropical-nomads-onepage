@@ -75,10 +75,18 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const now = new Date();
   const [parties, orders, snapshot] = await Promise.all([loadAdminEventList(), loadAllOrders(), loadSnapshot()]);
   const facts = parties.flatMap((party) => {
+    if (party.event.external === true) {
+      return [];
+    }
     const year = startYear(party.event.dateStart);
     return year === undefined ? [] : [{ id: party.id, year, phase: eventPhase(party, now) }];
   });
-  const years = yearsOf(facts.map((fact) => fact.year));
+  const years = yearsOf(
+    parties.flatMap((party) => {
+      const year = startYear(party.event.dateStart);
+      return year === undefined ? [] : [year];
+    }),
+  );
   const year = chooseYear(years, requestedYear(params.year), now.getUTCFullYear());
   const shownYears = years.length === 0 ? [year] : years;
   const totals = summarizeYear(
@@ -112,6 +120,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         phase: details.phase,
         tickets,
         lists: (lists.get(party.id) ?? []).join(', '),
+        external: party.event.external === true,
       },
     ];
   });

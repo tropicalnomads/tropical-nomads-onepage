@@ -17,6 +17,7 @@ export interface YearPartyRow {
   phase: 'draft' | 'published' | 'ended';
   tickets: string;
   lists: string;
+  external: boolean;
 }
 
 const labels: Record<
@@ -74,6 +75,8 @@ export function YearHome({
 }) {
   const { language } = useLanguage();
   const text = labels[language];
+  const own = rows.filter((row) => !row.external);
+  const promoted = rows.filter((row) => row.external);
   const figures = [
     { label: text.parties, value: String(totals.parties) },
     { label: adminText(language, 'draft'), value: String(totals.draft) },
@@ -110,9 +113,9 @@ export function YearHome({
             </div>
           ))}
         </dl>
-        {rows.length === 0 ? <p className="mt-8 text-ozora-cream/70">{text.empty}</p> : null}
+        {own.length === 0 ? <p className="mt-8 text-ozora-cream/70">{text.empty}</p> : null}
         <ul className="mt-8 flex flex-col gap-4">
-          {rows.map((row) => {
+          {own.map((row) => {
             const when = eventWhenLabel(
               {
                 dateStart: row.dateStart,
@@ -149,6 +152,35 @@ export function YearHome({
             );
           })}
         </ul>
+        {promoted.length > 0 ? (
+          <section className="mt-12">
+            <h2 className="font-display text-2xl font-bold text-ozora-cream">{adminText(language, 'promotedSection')}</h2>
+            <p className="mt-2 max-w-2xl text-sm text-ozora-cream/65">{adminText(language, 'promotedHelp')}</p>
+            <ul className="mt-4 flex flex-col gap-4">
+              {promoted.map((row) => {
+                const when = eventWhenLabel(
+                  {
+                    dateStart: row.dateStart,
+                    ...(row.dateEnd ? { dateEnd: row.dateEnd } : {}),
+                    ...(row.timezone ? { timezone: row.timezone } : {}),
+                  },
+                  language,
+                );
+                return (
+                  <li key={row.id} className="rounded-[2rem] border border-white/10 bg-ozora-navy/40 p-5">
+                    <p className="text-xs font-bold uppercase tracking-wide text-ozora-turquoise">{adminText(language, 'promotedSection')}</p>
+                    <h3 className="mt-1 font-display text-2xl font-bold text-ozora-cream">{row.title}</h3>
+                    {when !== '' ? <p className="mt-2 text-sm text-ozora-cream/75">{when}</p> : null}
+                    {row.place !== '' ? <p className="text-sm text-ozora-cream/75">{row.place}</p> : null}
+                    <a href={`/admin/events/${row.id}`} className="mt-4 inline-flex rounded-full border border-white/15 px-4 py-2 text-sm font-bold text-ozora-cream">
+                      {text.open}
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ) : null}
       </div>
     </main>
   );

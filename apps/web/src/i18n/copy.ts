@@ -177,6 +177,8 @@ export interface AdminCopy {
   newEvent: string;
   editEvent: string;
   externalNote: string;
+  promotedSection: string;
+  promotedHelp: string;
   save: string;
   saveChanges: string;
   publish: string;
@@ -919,6 +921,8 @@ export const shellCopy: Record<Locale, ShellCopy> = {
       newEvent: 'New event',
       editEvent: 'Edit event',
       externalNote: 'This is an external party. Tickets stay on the organizer site, and this record cannot be edited.',
+      promotedSection: 'Promoted',
+      promotedHelp: 'Parties we promote for a friend. We do not run them or sell their tickets.',
       save: 'Save draft',
       saveChanges: 'Save changes',
       publish: 'Publish',
@@ -1434,6 +1438,8 @@ export const shellCopy: Record<Locale, ShellCopy> = {
       newEvent: 'Novo evento',
       editEvent: 'Editar evento',
       externalNote: 'Esta é uma festa externa. Os ingressos ficam no site do organizador, e este cadastro não pode ser editado.',
+      promotedSection: 'Divulgadas',
+      promotedHelp: 'Festas que divulgamos para um amigo. Não organizamos e não vendemos os ingressos.',
       save: 'Salvar rascunho',
       saveChanges: 'Salvar alterações',
       publish: 'Publicar',

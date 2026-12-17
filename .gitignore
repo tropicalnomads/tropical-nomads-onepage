@@ -17,4 +17,5 @@ __pycache__/
 data/operational/avatars/
 .env
 .env.local
+.dev-ai-admin.json
 infra/frankfurt/.google-oauth.local

@@ -107,8 +107,10 @@ export function AdminDenied() {
 
 export function AdminEventList({ parties, now = new Date() }: { parties: readonly ManagedParty[]; now?: Date }) {
   const { language } = useLanguage();
-  const board = groupEventBoard(parties, now);
-  const counts = eventPhaseCounts(parties, now);
+  const own = parties.filter((party) => party.event.external !== true);
+  const promoted = parties.filter((party) => party.event.external === true);
+  const board = groupEventBoard(own, now);
+  const counts = eventPhaseCounts(own, now);
   return (
     <>
         {parties.length === 0 ? (
@@ -117,7 +119,7 @@ export function AdminEventList({ parties, now = new Date() }: { parties: readonl
             <p className="mt-4 text-sm text-ozora-cream/65">{adminText(language, 'empty')}</p>
           </div>
         ) : null}
-        {parties.length > 0 ? (
+        {own.length > 0 ? (
           <div className="mt-8 grid gap-3 sm:grid-cols-3">
             {phaseOrder.map((phase) => (
               <div key={phase} className={`flex items-center gap-3 rounded-2xl border px-4 py-3.5 ${phaseCountStyles[phase]}`}>
@@ -132,6 +134,7 @@ export function AdminEventList({ parties, now = new Date() }: { parties: readonl
         ) : null}
         <EventSection title={adminText(language, 'comingUp')} section="coming-up" parties={board.comingUp} now={now} />
         <EventSection title={adminText(language, 'endedSection')} section="ended" parties={board.ended} now={now} />
+        <EventSection title={adminText(language, 'promotedSection')} section="promoted" parties={promoted} now={now} help={adminText(language, 'promotedHelp')} />
     </>
   );
 }
@@ -141,11 +144,13 @@ function EventSection({
   section,
   parties,
   now,
+  help,
 }: {
   title: string;
-  section: 'coming-up' | 'ended';
+  section: 'coming-up' | 'ended' | 'promoted';
   parties: readonly ManagedParty[];
   now: Date;
+  help?: string;
 }) {
   if (parties.length === 0) {
     return null;
@@ -159,6 +164,7 @@ function EventSection({
         </span>
         <div className="h-px flex-1 bg-white/10" />
       </div>
+      {help ? <p className="mt-2 max-w-2xl text-sm text-ozora-cream/60">{help}</p> : null}
       <ul className="mt-4 space-y-3">
         {parties.map((party) => (
           <EventBoardRow key={party.id} party={party} now={now} />
@@ -194,6 +200,11 @@ function EventBoardRow({ party, now }: { party: ManagedParty; now: Date }) {
             <span className="font-display text-lg font-bold leading-snug text-ozora-cream transition group-hover:text-ozora-yellow md:text-xl">
               {party.event.title}
             </span>
+            {party.event.external === true ? (
+              <span className="inline-flex items-center rounded-full border border-ozora-turquoise/30 bg-ozora-turquoise/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-ozora-turquoise">
+                {adminText(language, 'promotedSection')}
+              </span>
+            ) : null}
             <span
               className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide ${phaseCountStyles[details.phase]}`}
               data-phase={details.phase}
