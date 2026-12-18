@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import { sheetOverview } from 'tropical-nomads-api/sheet-overview';
 import { DoorBreakEven } from '../../../src/components/DoorBreakEven';
 import { BalancesPanel, CostsPanel, LineupPanel } from '../../../src/components/EventPanels';
 import { LogisticsPanel } from '../../../src/components/LogisticsPanel';
@@ -10,6 +11,7 @@ import { eventPart as readEventPart } from '../../../src/event-parts';
 import { loadArtistProfiles } from '@web/artists/load';
 import { loadProductionList } from '../../../src/production-actions';
 import { readStaff } from '../../../src/staff';
+import { withRecordedCrowd } from '../../../src/year-board';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,7 +43,7 @@ export default async function ProductionPage({
   const base = `/production/${production.id}`;
   return (
     <EventWorkspace part={part} base={base} title={production.title} when={production.dateStart.slice(0, 10)} place={[production.venueName, production.city].filter((item) => item !== '').join(', ')} partySections={false}>
-      {part === 'dashboard' ? <EventOverview production={production} base={base} /> : null}
+      {part === 'dashboard' ? <EventOverview production={withRecordedCrowd(production, sheetOverview)} base={base} /> : null}
       {part === 'lineup' ? (
         <LineupPanel production={production} returnTo={base} bookingKey={query.artist} notice={query.notice} artists={artists.map(({ id, name, country, isoCountry, flag, genres }) => ({
           id, name, country, genres, ...(isoCountry ? { isoCountry } : {}), ...(flag ? { flag } : {}),

@@ -1,0 +1,110 @@
+'use client';
+
+import { useEffect, useId, useRef, useState } from 'react';
+import { useFormStatus } from 'react-dom';
+import { deleteEventAction } from '@web/admin/actions';
+import { useLanguage } from '@web/i18n/provider';
+
+const copy = {
+  en: {
+    open: 'Delete event',
+    title: 'Delete this event?',
+    body: '“{title}” will be removed, including its lineup, offers, lists and costs. This cannot be undone.',
+    cancel: 'Cancel',
+    confirm: 'Delete event',
+    pending: 'Deleting…',
+    tickets: 'This event has tickets, so it cannot be deleted.',
+    failed: 'The event could not be deleted. Try again.',
+  },
+  pt: {
+    open: 'Apagar evento',
+    title: 'Apagar este evento?',
+    body: '“{title}” será removido, com lineup, ofertas, listas e custos. Esta ação não pode ser desfeita.',
+    cancel: 'Cancelar',
+    confirm: 'Apagar evento',
+    pending: 'Apagando…',
+    tickets: 'Este evento tem ingressos, então não pode ser apagado.',
+    failed: 'Não foi possível apagar o evento. Tente de novo.',
+  },
+} as const;
+
+export function DeleteEventButton({ eventId, title }: { eventId: string; title: string }) {
+  const { language } = useLanguage();
+  const text = copy[language];
+  const titleId = useId();
+  const descriptionId = useId();
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState<'tickets' | 'failed'>();
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    cancelRef.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+      }
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          setError(undefined);
+          setOpen(true);
+        }}
+        className="inline-flex min-h-11 items-center rounded-full border border-ozora-coral/50 px-4 text-sm font-bold text-ozora-coral hover:bg-ozora-coral/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ozora-yellow"
+      >
+        {text.open}
+      </button>
+      {open ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) {
+              setOpen(false);
+            }
+          }}
+        >
+          <div role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId} className="w-full max-w-md rounded-3xl border border-white/10 bg-ozora-navy p-6 shadow-2xl">
+            <h2 id={titleId} className="font-display text-2xl font-bold text-ozora-cream">{text.title}</h2>
+            <p id={descriptionId} className="mt-3 text-sm leading-6 text-ozora-cream/75">{text.body.replace('{title}', title)}</p>
+            {error ? <p role="alert" className="mt-3 text-sm text-ozora-coral">{text[error]}</p> : null}
+            <form
+              className="mt-6 flex flex-wrap justify-end gap-3"
+              action={async () => {
+                const result = await deleteEventAction(eventId);
+                setError(result);
+              }}
+            >
+              <button ref={cancelRef} type="button" onClick={() => setOpen(false)} className="min-h-11 rounded-full border border-white/15 px-4 text-sm font-bold text-ozora-cream hover:bg-white/10">
+                {text.cancel}
+              </button>
+              <Confirm label={text.confirm} pendingLabel={text.pending} />
+            </form>
+          </div>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+function Confirm({ label, pendingLabel }: { label: string; pendingLabel: string }) {
+  const { pending } = useFormStatus();
+  return (
+    <button type="submit" disabled={pending} className="min-h-11 rounded-full bg-ozora-coral px-4 text-sm font-bold text-ozora-ink disabled:opacity-60">
+      {pending ? pendingLabel : label}
+    </button>
+  );
+}

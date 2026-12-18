@@ -52,3 +52,31 @@ it('keeps ledger revenue for standalone and non-euro shows and prioritizes dated
   assert.equal(result.needsPayment, 1);
   assert.deepEqual(result.pending.map(({ id }) => id), ['pay', 'later', 'undated']);
 });
+
+it('uses external records instead of empty online sales or platform scans', () => {
+  const production = show();
+  production.ticketing = 'external';
+  production.attendance = 160;
+  production.ticketsSold = 134;
+  production.lines = [
+    line({ id: 'eventbrite', kind: 'inflow', channel: 'eventbrite', actualCents: 197600 }),
+    line({ id: 'door', kind: 'inflow', channel: 'cash', actualCents: 79100 }),
+    line({ id: 'venue', kind: 'outflow', actualCents: 316586 }),
+  ];
+  const result = eventOverview(production, { netSales: 0, capacity: 100, sold: 0 }, 3);
+  assert.equal(result.ticketsSold, 134);
+  assert.equal(result.attendance, 160);
+  assert.equal(result.attendanceFromCheckIns, false);
+  assert.equal(result.ticketSalesCents, 276700);
+  assert.equal(result.averageTicketCents, 2065);
+  assert.equal(result.resultCents, -39886);
+  assert.equal(result.ticketTarget, 0);
+});
+
+it('uses confirmed online revenue per sold ticket and keeps check-ins distinct from total attendance', () => {
+  const result = eventOverview(show(), { netSales: 60, capacity: 100, sold: 3 }, 2);
+  assert.equal(result.averageTicketCents, 2000);
+  assert.equal(result.attendance, 2);
+  assert.equal(result.attendanceFromCheckIns, true);
+  assert.equal(eventOverview(show(), { netSales: 0, capacity: 100, sold: 0 }).averageTicketCents, undefined);
+});

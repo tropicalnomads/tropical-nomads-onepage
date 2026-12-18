@@ -311,7 +311,7 @@ function draftParty(show: FinanceShowInput, held: boolean, order: number): Draft
   };
 }
 
-/** Actual ticket scenarios win. Orders fill in only when those scenarios have no heads. */
+/** Actual ticket scenarios win, then confirmed orders, then tickets recorded from an external seller. */
 function headcount(production: Production, orderHeads: number): { heads: number; faceCents: number | undefined } {
   let heads = 0;
   let faceCents = 0;
@@ -335,7 +335,14 @@ function headcount(production: Production, orderHeads: number): { heads: number;
     return { heads, faceCents: faceCents > 0 ? faceCents : undefined };
   }
   const orders = Number.isInteger(orderHeads) && orderHeads > 0 ? orderHeads : 0;
-  return { heads: orders, faceCents: undefined };
+  if (orders > 0) {
+    return { heads: orders, faceCents: undefined };
+  }
+  const recorded = production.ticketsSold;
+  if (recorded !== undefined && recorded > 0) {
+    return { heads: recorded, faceCents: undefined };
+  }
+  return { heads: 0, faceCents: undefined };
 }
 
 function bookFor(drafts: readonly DraftParty[], currency: ProductionCurrency): FinanceBook {

@@ -14,6 +14,9 @@ export const productionFields = [
   'currency',
   'budgetCents',
   'ticketGoal',
+  'ticketing',
+  'ticketsSold',
+  'attendance',
   'mark',
   'source',
   'note',
@@ -62,6 +65,9 @@ export type ProductionMark = (typeof productionMarks)[number];
 
 export const productionSources = ['app', 'sheet'] as const;
 export type ProductionSource = (typeof productionSources)[number];
+
+export const ticketingSources = ['platform', 'external'] as const;
+export type TicketingSource = (typeof ticketingSources)[number];
 
 export const walletKinds = ['person', 'account', 'other'] as const;
 export type WalletKind = (typeof walletKinds)[number];
@@ -217,6 +223,12 @@ export interface Production {
   currency: ProductionCurrency;
   budgetCents: number;
   ticketGoal: number;
+  /** `platform` sells through this site. `external` records a seller such as Eventbrite. */
+  ticketing?: TicketingSource;
+  /** Paid tickets recorded outside this site. */
+  ticketsSold?: number;
+  /** People who went, including guests. */
+  attendance?: number;
   mark: ProductionMark;
   source: ProductionSource;
   note: string;
@@ -821,6 +833,9 @@ export function parseProduction(value: unknown): ParseResult<Production> {
       'currency',
       'budgetCents',
       'ticketGoal',
+      'ticketing',
+      'ticketsSold',
+      'attendance',
       'mark',
       'source',
       'note',
@@ -864,6 +879,12 @@ export function parseProduction(value: unknown): ParseResult<Production> {
   }
   const budgetCents = cents(value, 'budgetCents', errors, 0);
   const ticketGoal = cents(value, 'ticketGoal', errors, 0);
+  const ticketing = value.ticketing === undefined ? undefined : parseEnum(value.ticketing, ticketingSources, 'ticketing');
+  if (ticketing !== undefined && !ticketing.ok) {
+    errors.push(...ticketing.errors);
+  }
+  const ticketsSold = optionalCents(value, 'ticketsSold', errors);
+  const attendance = optionalCents(value, 'attendance', errors);
   const markValue = value.mark;
   const mark = markValue === '' || markValue === 'A' || markValue === 'C' || markValue === 'S' ? markValue : undefined;
   if (mark === undefined) {
@@ -969,6 +990,9 @@ export function parseProduction(value: unknown): ParseResult<Production> {
     currency: currency.value,
     budgetCents,
     ticketGoal,
+    ...(ticketing?.ok ? { ticketing: ticketing.value } : {}),
+    ...(ticketsSold === undefined ? {} : { ticketsSold }),
+    ...(attendance === undefined ? {} : { attendance }),
     mark,
     source: source.value,
     note,

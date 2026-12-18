@@ -37,7 +37,7 @@ import {
 import { usingDatabase } from './database.ts';
 import { operationalDirectory } from './operational.ts';
 import { sheetOverview } from './sheet-overview.ts';
-import { insertStoredProduction, queueDatabase, readStoredProductions, replaceStoredProductions, updateStoredProductionIfVersion } from './sql-store.ts';
+import { deleteStoredProduction, insertStoredProduction, queueDatabase, readStoredProductions, replaceStoredProductions, updateStoredProductionIfVersion } from './sql-store.ts';
 
 export interface ProductionCaller {
   role: Role;
@@ -216,7 +216,8 @@ type Command =
   | { type: 'prefill'; sold: Record<string, number> }
   | { type: 'add-wallet'; name: string }
   | { type: 'link-party'; partyId: string }
-  | { type: 'add-debrief'; tone: DebriefTone; body: string };
+  | { type: 'add-debrief'; tone: DebriefTone; body: string }
+  | { type: 'set-crowd'; ticketing: 'platform' | 'external'; ticketsSold: number | null; attendance: number | null };
 
 function oneOf<T extends string>(value: unknown, allowed: readonly T[]): T | undefined {
   return typeof value === 'string' && (allowed as readonly string[]).includes(value) ? (value as T) : undefined;
@@ -482,6 +483,19 @@ export function readProductionCommand(value: unknown): Command {
       return { type: 'link-party', partyId: text(value.partyId) };
     case 'add-debrief':
       return { type: 'add-debrief', tone: must(oneOf(value.tone, debriefTones)), body: text(value.body) };
+    case 'set-crowd': {
+      const ticketing = value.ticketing === 'platform' || value.ticketing === 'external' ? value.ticketing : undefined;
+      if (ticketing === undefined) {
+        throw new Error(rejected);
+      }
+      const count = (field: 'ticketsSold' | 'attendance'): number | null => {
+        if (value[field] === null) {
+          return null;
+        }
+        return must(cents(value[field]));
+      };
+      return { type: 'set-crowd', ticketing, ticketsSold: count('ticketsSold'), attendance: count('attendance') };
+    }
     default:
       throw new Error(rejected);
   }
@@ -967,6 +981,20 @@ export function applyProductionCommand(current: Production, command: Command, no
       draft.debrief = [...draft.debrief, { id: newId(), tone: command.tone, body: command.body }];
       break;
     }
+    case 'set-crowd': {
+      draft.ticketing = command.ticketing;
+      if (command.ticketsSold === null) {
+        delete draft.ticketsSold;
+      } else {
+        draft.ticketsSold = command.ticketsSold;
+      }
+      if (command.attendance === null) {
+        delete draft.attendance;
+      } else {
+        draft.attendance = command.attendance;
+      }
+      break;
+    }
     default: {
       const unexpected: never = command;
       throw new Error(rejected + String(unexpected));
@@ -1000,6 +1028,21 @@ async function persistOne(root: string | undefined, previous: Production, next: 
   const nextRecords = records.slice();
   nextRecords[index] = next;
   writeJson(directory, nextRecords);
+}
+
+export async function deletePartyProductions(partyId: string, root?: string): Promise<void> {
+  const records = await readAll(root);
+  const linked = records.filter((item) => item.partyId === partyId);
+  if (linked.length === 0) {
+    return;
+  }
+  if (usingDatabase(root)) {
+    for (const item of linked) {
+      await deleteStoredProduction(item.id);
+    }
+    return;
+  }
+  writeJson(root ?? operationalDirectory(), records.filter((item) => item.partyId !== partyId));
 }
 
 export async function listProductions(caller: ProductionCaller, root?: string): Promise<Production[]> {

@@ -37,6 +37,8 @@ export interface OverviewShow {
   city: string;
   venueName: string;
   lineup: string;
+  ticketsSold?: number;
+  attendance?: number;
   investCents: number | null;
   returnCents: number | null;
   splits: readonly OverviewSplit[];
@@ -170,6 +172,9 @@ export function productionFromOverview(show: OverviewShow, now: string): Product
         }
       : {}),
     ...(show.investCents !== null && show.investCents >= 0 ? { budgetCents: show.investCents } : {}),
+    ...(show.ticketsSold !== undefined || show.attendance !== undefined ? { ticketing: 'external' as const } : {}),
+    ...(show.ticketsSold === undefined ? {} : { ticketsSold: show.ticketsSold }),
+    ...(show.attendance === undefined ? {} : { attendance: show.attendance }),
   });
   if (!parsed.ok) {
     throw new Error(parsed.errors.join('; '));
@@ -353,6 +358,8 @@ function parseOverview(csv: string): OverviewShow[] {
   const trafego = headerIndex(header, 'Trafego');
   const bookada = headerIndex(header, 'Bookada');
   const lineup = header.findIndex((cell) => fold(cell).startsWith('LINEUP'));
+  const paid = headerIndex(header, 'Paid');
+  const total = headerIndex(header, 'Total');
   const invest = headerIndex(header, 'Invest');
   const returned = headerIndex(header, 'Return');
   const pg = header.findIndex((cell) => fold(cell).startsWith('PSY'));
@@ -383,6 +390,8 @@ function parseOverview(csv: string): OverviewShow[] {
     ];
     const cancelled = fold(title).includes('CANCELADA');
     const lineupText = lineup < 0 ? '' : (row[lineup] ?? '').trim();
+    const ticketsSold = paid < 0 ? undefined : headcountCell(row[paid] ?? '');
+    const attendance = total < 0 ? undefined : headcountCell(row[total] ?? '');
     shows.push({
       id: `sheet-${date}-${fold(city === '' ? 'show' : city).toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'show'}`,
       mark,
@@ -391,6 +400,8 @@ function parseOverview(csv: string): OverviewShow[] {
       city,
       venueName: placeName(row[evento + 2] ?? ''),
       lineup: lineupText === '-' ? '' : lineupText,
+      ...(ticketsSold === undefined ? {} : { ticketsSold }),
+      ...(attendance === undefined ? {} : { attendance }),
       investCents: pounds || investCents === undefined ? null : investCents,
       returnCents: pounds || returnCents === undefined ? null : returnCents,
       splits,
@@ -754,6 +765,10 @@ function taskRows(rows: readonly string[][], idPrefix: string): Production['task
   return tasks;
 }
 
+function headcountCell(value: string): number | undefined {
+  return wholeQuantity(value.trim().replace(/~$/, ''));
+}
+
 function wholeQuantity(value: string): number | undefined {
   const trimmed = value.trim();
   if (!/^\d+(?:\.0+)?$/.test(trimmed)) {
@@ -1041,6 +1056,9 @@ export function mergeSheetProductions(overview: readonly Production[], details: 
       city: show.city,
       status: detail.status === 'cancelled' || show.status === 'cancelled' ? 'cancelled' : show.status,
       note: 'Linhas importadas da aba. O balanço digitado no topo da aba não entra.',
+      ...(show.ticketsSold !== undefined || show.attendance !== undefined ? { ticketing: 'external' as const } : {}),
+      ...(show.ticketsSold === undefined ? {} : { ticketsSold: show.ticketsSold }),
+      ...(show.attendance === undefined ? {} : { attendance: show.attendance }),
       createdAt: show.createdAt,
       updatedAt: show.updatedAt,
       source: 'sheet',

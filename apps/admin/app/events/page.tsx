@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
-import { eventBoardDetails, eventPhase, eventTicketSummary } from '@web/admin/event-board';
+import { eventBoardDetails, eventPhase } from '@web/admin/event-board';
+import { eventFlyerSrc } from '@web/admin/event-image';
 import { loadAdminEventList } from '@web/admin/actions';
 import { loadAllOrders } from '@web/orders/load';
 import { loadSnapshot } from '@web/remote-store';
@@ -9,7 +10,8 @@ import { YearHome, type YearPartyRow } from '../../src/components/YearHome';
 import { loadProductionList, syncSheetShowNames } from '../../src/production-actions';
 import { namedParties, showPlans } from '../../src/show-names';
 import { readStaff } from '../../src/staff';
-import { chooseYear, requestedYear, startYear, summarizeYear, yearsOf, type YearSaleFact } from '../../src/year-board';
+import { sheetOverview } from 'tropical-nomads-api/sheet-overview';
+import { chooseYear, eventActivity, requestedYear, startYear, summarizeEventActivity, summarizeYear, withRecordedCrowd, yearsOf, type EventActivity, type YearSaleFact } from '../../src/year-board';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,15 +23,19 @@ function cityOf(venue: unknown): string {
   return typeof city === 'string' ? city : '';
 }
 
-function moneyOf(production: Production): { result: string; resultCents: number; short: string } {
+function moneyOf(production: Production): YearPartyRow['finance'] {
+  const actual = production.lines.filter((line) => line.actualCents !== undefined);
+  const hasIncome = actual.some((line) => line.kind === 'inflow');
+  const hasCosts = actual.some((line) => line.kind === 'outflow');
+  if (!hasIncome && !hasCosts) {
+    return undefined;
+  }
   const settled = settleShow(production);
   return {
-    result: formatMoney(settled.realResultCents, production.currency),
+    currency: production.currency,
     resultCents: settled.realResultCents,
-    short: settled.wallets
-      .filter((wallet) => wallet.balanceCents < 0)
-      .map((wallet) => `${wallet.name} ${formatMoney(wallet.balanceCents, production.currency)}`)
-      .join(' · '),
+    ...(hasIncome ? { incomeCents: settled.realInCents } : {}),
+    ...(hasCosts ? { costCents: settled.realOutCents } : {}),
   };
 }
 
@@ -41,6 +47,29 @@ function matchProduction(productions: readonly Production[], partyId: string, da
   return productions.find(
     (item) => item.partyId === undefined && item.dateStart.slice(0, 10) === dateStart.slice(0, 10) && item.city.toLowerCase() === city.toLowerCase(),
   );
+}
+
+function eventMetrics(production: Production | undefined, platform: EventActivity | undefined, finance: YearPartyRow['finance']): EventActivity | undefined {
+  if (production?.ticketing === 'external') {
+    return {
+      externalTicketing: true,
+      ...(production.ticketsSold === undefined ? {} : { ticketsSold: production.ticketsSold }),
+      ...(production.attendance === undefined ? {} : { attendance: production.attendance }),
+      ...(finance?.currency === 'EUR' && finance.incomeCents !== undefined ? { salesEurCents: finance.incomeCents } : {}),
+    };
+  }
+  if (platform === undefined && production?.ticketsSold === undefined && production?.attendance === undefined) {
+    return undefined;
+  }
+  return {
+    ...(platform?.ticketsSold === undefined
+      ? production?.ticketsSold === undefined
+        ? {}
+        : { ticketsSold: production.ticketsSold }
+      : { ticketsSold: platform.ticketsSold }),
+    ...platform,
+    ...(production?.attendance === undefined ? {} : { attendance: production.attendance }),
+  };
 }
 
 function ticketSales(orders: readonly AdminOrderView[]): YearSaleFact[] {
@@ -80,7 +109,7 @@ export default async function EventsOverviewPage({ searchParams }: { searchParam
     loadSnapshot(),
     loadProductionList(),
   ]);
-  const productions = await syncSheetShowNames(loadedProductions, namedParties(parties));
+  const productions = (await syncSheetShowNames(loadedProductions, namedParties(parties))).map((production) => withRecordedCrowd(production, sheetOverview));
   const plans = new Map(showPlans(productions, parties).map((plan) => [plan.id, plan]));
   const facts = parties.flatMap((party) => {
     if (party.event.external === true) {
@@ -101,50 +130,31 @@ export default async function EventsOverviewPage({ searchParams }: { searchParam
   ]);
   const year = chooseYear(years, requestedYear(params.year), now.getUTCFullYear());
   const shownYears = years.length === 0 ? [year] : years;
-  const totals = summarizeYear(
-    year,
-    facts,
-    ticketSales(orders),
-    snapshot.checkIns.filter((checkIn) => checkIn.result === 'accepted').map((checkIn) => checkIn.partyId),
-  );
-  const lists = new Map<string, string[]>();
-  for (const list of snapshot.guestLists) {
-    const names = lists.get(list.partyId) ?? [];
-    names.push(list.name);
-    lists.set(list.partyId, names);
-  }
-  const catalog: YearPartyRow[] = parties.flatMap((party) => {
+  const sales = ticketSales(orders);
+  const checkIns = snapshot.checkIns.filter((checkIn) => checkIn.result === 'accepted').map((checkIn) => checkIn.partyId);
+  const totals = summarizeYear(year, facts, sales, checkIns);
+  const activity = eventActivity(sales, checkIns);
+  const catalog: YearPartyRow[] = parties.map((party) => {
     const details = eventBoardDetails(party, 'en', now);
-    const summary = eventTicketSummary(party.event.offers);
-    const tickets = summary === undefined ? '' : `${summary.typeCount} · €${summary.lowestEuro}`;
     const city = cityOf(party.event.venue);
     const production = party.event.external === true ? undefined : matchProduction(productions, party.id, party.event.dateStart, city);
-    const shared = {
+    const finance = production === undefined ? undefined : moneyOf(production);
+    const metrics = party.event.external === true ? undefined : eventMetrics(production, activity.get(party.id), finance);
+    const flyerSrc = eventFlyerSrc(party.event.images);
+    return {
       id: party.id,
       title: party.event.title,
       dateStart: party.event.dateStart,
       ...(party.event.dateEnd ? { dateEnd: party.event.dateEnd } : {}),
       ...(party.event.timezone ? { timezone: party.event.timezone } : {}),
       place: details.place,
-      lineup: details.lineup,
       phase: details.phase,
-      tickets,
-      lists: (lists.get(party.id) ?? []).join(', '),
       external: party.event.external === true,
+      ...(production?.status === 'cancelled' ? { cancelled: true } : {}),
+      ...(flyerSrc === undefined ? {} : { flyerSrc }),
+      ...(metrics === undefined ? {} : { activity: metrics }),
+      ...(finance === undefined ? {} : { finance }),
     };
-    if (production === undefined) {
-      return [shared];
-    }
-    const money = moneyOf(production);
-    return [
-      {
-        ...shared,
-        productionHref: `/production/${production.id}`,
-        result: money.result,
-        resultCents: money.resultCents,
-        ...(money.short ? { short: money.short } : {}),
-      },
-    ];
   });
   const rows = catalog.filter((row) => startYear(row.dateStart) === year);
   const loose: YearPartyRow[] = productions.flatMap((production) => {
@@ -152,23 +162,20 @@ export default async function EventsOverviewPage({ searchParams }: { searchParam
     if (startYear(production.dateStart) !== year || plan?.listed !== true) {
       return [];
     }
-    const money = moneyOf(production);
+    const finance = moneyOf(production);
+    const metrics = eventMetrics(production, undefined, finance);
     return [
       {
         id: production.id,
         title: plan.title,
         dateStart: production.dateStart,
         place: [production.venueName, production.city].filter((part) => part !== '').join(', '),
-        lineup: '',
         phase: 'ended',
-        tickets: '',
-        lists: '',
         external: false,
+        ...(metrics === undefined ? {} : { activity: metrics }),
         ...(production.status === 'cancelled' ? { cancelled: true } : {}),
         productionHref: `/production/${production.id}`,
-        result: money.result,
-        resultCents: money.resultCents,
-        ...(money.short ? { short: money.short } : {}),
+        ...(finance === undefined ? {} : { finance }),
       },
     ];
   });
@@ -186,6 +193,7 @@ export default async function EventsOverviewPage({ searchParams }: { searchParam
       years={shownYears}
       year={year}
       totals={totals}
+      performance={summarizeEventActivity([...rows, ...loose])}
       rows={rows}
       schedule={catalog}
       now={now.toISOString()}

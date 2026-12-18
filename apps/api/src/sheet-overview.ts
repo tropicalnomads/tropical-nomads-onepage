@@ -10,6 +10,8 @@ export const sheetOverview: readonly OverviewShow[] = [
     city: 'Dublin',
     venueName: 'The Bernard Shaw',
     lineup: '',
+    ticketsSold: 350,
+    attendance: 500,
     investCents: 279639,
     returnCents: 386260,
     splits: [
@@ -19,7 +21,7 @@ export const sheetOverview: readonly OverviewShow[] = [
       { walletId: 'gui', cents: 0 },
     ],
     status: 'done',
-    note: '',
+    note: 'A planilha marca o público como 500~.',
   },
   {
     id: 'sheet-2025-11-29-berlin',
@@ -29,6 +31,8 @@ export const sheetOverview: readonly OverviewShow[] = [
     city: 'Berlin',
     venueName: 'M-Bia',
     lineup: 'Avan7, Digitalk, DJ Paula, Karell, Babayaga, Astralica',
+    ticketsSold: 305,
+    attendance: 334,
     investCents: 825794,
     returnCents: 606350,
     splits: [
@@ -48,6 +52,8 @@ export const sheetOverview: readonly OverviewShow[] = [
     city: 'Dublin',
     venueName: 'Soundhouse',
     lineup: 'Adrenaline Rush',
+    ticketsSold: 174,
+    attendance: 199,
     investCents: 274291,
     returnCents: 274075,
     splits: [
@@ -67,6 +73,8 @@ export const sheetOverview: readonly OverviewShow[] = [
     city: 'Dublin',
     venueName: 'The Bernard Shaw',
     lineup: 'Candelas / Texo',
+    ticketsSold: 142,
+    attendance: 160,
     investCents: 176401,
     returnCents: 222193,
     splits: [
@@ -86,6 +94,8 @@ export const sheetOverview: readonly OverviewShow[] = [
     city: 'Amsterdam',
     venueName: 'Toekomst',
     lineup: 'Burn in Noise',
+    ticketsSold: 303,
+    attendance: 351,
     investCents: 612606,
     returnCents: 619500,
     splits: [
@@ -105,6 +115,8 @@ export const sheetOverview: readonly OverviewShow[] = [
     city: 'Dublin',
     venueName: 'Soundhouse',
     lineup: 'Burn in Noise, Altered State',
+    ticketsSold: 271,
+    attendance: 298,
     investCents: 542614,
     returnCents: 527600,
     splits: [
@@ -124,6 +136,8 @@ export const sheetOverview: readonly OverviewShow[] = [
     city: 'Amsterdam',
     venueName: 'Toekomst',
     lineup: 'Avan7, Psychological, Brain Damage, Back to Mars',
+    ticketsSold: 227,
+    attendance: 274,
     investCents: 637594,
     returnCents: 470300,
     splits: [
@@ -143,6 +157,8 @@ export const sheetOverview: readonly OverviewShow[] = [
     city: 'Dublin',
     venueName: 'The Bernard Shaw',
     lineup: 'Avan7, Psychological, Brain Damage, Frostbite',
+    ticketsSold: 172,
+    attendance: 197,
     investCents: 459026,
     returnCents: 304400,
     splits: [
@@ -162,6 +178,8 @@ export const sheetOverview: readonly OverviewShow[] = [
     city: 'Dublin',
     venueName: 'Soundhouse',
     lineup: 'Becker, Bocara, Sabedoria',
+    ticketsSold: 199,
+    attendance: 229,
     investCents: 448937,
     returnCents: 420700,
     splits: [
@@ -181,6 +199,8 @@ export const sheetOverview: readonly OverviewShow[] = [
     city: 'London',
     venueName: 'Bar a Bar',
     lineup: 'Bocara, Nuky, Dirty Saffi, Abiotiqz',
+    ticketsSold: 132,
+    attendance: 157,
     investCents: null,
     returnCents: null,
     splits: [
@@ -200,6 +220,8 @@ export const sheetOverview: readonly OverviewShow[] = [
     city: 'Dublin',
     venueName: 'The Bernard Shaw',
     lineup: 'Technology, ARAM',
+    ticketsSold: 162,
+    attendance: 185,
     investCents: 308374,
     returnCents: 281600,
     splits: [
@@ -219,6 +241,8 @@ export const sheetOverview: readonly OverviewShow[] = [
     city: 'Berlin',
     venueName: 'M-Bia',
     lineup: 'Technology + Jungle Rumble, ARAM',
+    ticketsSold: 167,
+    attendance: 198,
     investCents: 705728,
     returnCents: 400100,
     splits: [
@@ -238,6 +262,8 @@ export const sheetOverview: readonly OverviewShow[] = [
     city: 'Athens',
     venueName: 'IT Club',
     lineup: 'Sakra, After June, Blazin\'G',
+    ticketsSold: 160,
+    attendance: 185,
     investCents: 148692,
     returnCents: 148750,
     splits: [
@@ -267,6 +293,8 @@ export const sheetOverview: readonly OverviewShow[] = [
     city: 'Dublin',
     venueName: 'Soundhouse',
     lineup: 'FNX, Valkyrie, 3rd Vision',
+    ticketsSold: 156,
+    attendance: 176,
     investCents: 306996,
     returnCents: 340550,
     splits: [
@@ -307,6 +335,8 @@ export const sheetOverview: readonly OverviewShow[] = [
     city: 'Dublin',
     venueName: 'Soundhouse',
     lineup: 'Kobot, Deutsch, Middle-D',
+    ticketsSold: 134,
+    attendance: 160,
     investCents: 316586,
     returnCents: 290200,
     splits: [

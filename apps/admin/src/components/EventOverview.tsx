@@ -14,6 +14,9 @@ const copy = {
     ticketTarget: 'Ticket goal', ticketCapacity: 'Listed ticket capacity', noTarget: 'No ticket target set', ledger: 'Recorded ledger income',
     receipts: 'Confirmed online sales + recorded list and door takings', resultHint: 'Money in minus actual costs',
     trend: 'Online sales', trendHint: 'Daily confirmed revenue · last 30 days', emptyTrend: 'No confirmed online sales in this period.',
+    performance: 'Ticketing and attendance', external: 'External ticketing', platform: 'Platform ticketing',
+    ticketSales: 'Ticket sales', recordedSales: 'Recorded income', average: 'Avg. revenue per ticket',
+    attendance: 'Total attendance', checkedIn: 'Recorded check-ins', missing: 'Not recorded',
     attention: 'Needs attention', noTasks: 'No open tasks', payment: 'Tasks to pay', reimburse: 'Wallets to reimburse', overBudget: 'Forecast over budget',
     schedule: 'Schedule', stages: 'Stages', sets: 'Sets', logistics: 'View logistics', nextTasks: 'Next tasks', due: 'Due', total: 'Period total',
   },
@@ -24,6 +27,9 @@ const copy = {
     ticketTarget: 'Meta de bilhetes', ticketCapacity: 'Lotação dos bilhetes', noTarget: 'Sem meta de bilhetes', ledger: 'Receitas registadas',
     receipts: 'Vendas online confirmadas + receitas de listas e portaria registadas', resultHint: 'Receitas menos custos reais',
     trend: 'Vendas online', trendHint: 'Receita diária confirmada · últimos 30 dias', emptyTrend: 'Sem vendas online confirmadas neste período.',
+    performance: 'Ingressos e público', external: 'Bilheteria externa', platform: 'Bilheteria da plataforma',
+    ticketSales: 'Vendas de ingressos', recordedSales: 'Receita registrada', average: 'Receita média por ingresso',
+    attendance: 'Público total', checkedIn: 'Entradas validadas', missing: 'Não registrado',
     attention: 'Atenção necessária', noTasks: 'Sem tarefas em aberto', payment: 'Tarefas a pagar', reimburse: 'Carteiras a reembolsar', overBudget: 'Previsão acima do orçamento',
     schedule: 'Programa', stages: 'Palcos', sets: 'Sets', logistics: 'Ver logística', nextTasks: 'Próximas tarefas', due: 'Prazo', total: 'Total do período',
   },
@@ -69,16 +75,17 @@ function Trend({ series, text, locale }: { series: EventDashboardModel['series']
 }
 
 export function EventOverview({
-  production, base, online, sold,
+  production, base, online, sold, checkedIn,
 }: {
   production: Production;
   base: string;
   online?: Pick<EventDashboardModel, 'netSales' | 'capacity' | 'series'>;
   sold?: number;
+  checkedIn?: number;
 }) {
   const { language } = useLanguage();
   const text = copy[language];
-  const model = eventOverview(production, online);
+  const model = eventOverview(production, online && { ...online, ...(sold === undefined ? {} : { sold }) }, checkedIn);
   const locale = language === 'pt' ? 'pt-PT' : production.currency === 'GBP' ? 'en-GB' : 'en-IE';
   const currency = new Intl.NumberFormat(locale, { style: 'currency', currency: production.currency });
   const money = (cents: number) => currency.format(cents / 100);
@@ -93,7 +100,16 @@ export function EventOverview({
     { label: text.spent, value: money(model.spentCents), hint: `${text.forecast} ${money(model.forecastCents)}`, href: costs, tone: 'text-ozora-cream' },
     { label: text.result, value: money(model.resultCents), hint: text.resultHint, href: model.revenueUsesLedger ? balances : sales, tone: model.resultCents < 0 ? 'text-ozora-coral' : 'text-ozora-turquoise' },
   ];
-  const progress = sold !== undefined && model.ticketTarget > 0 ? Math.min(100, sold / model.ticketTarget * 100) : undefined;
+  const numbers = new Intl.NumberFormat(locale);
+  const count = (value: number | undefined) => value === undefined ? '—' : numbers.format(value);
+  const showTrend = online !== undefined && !model.externalTicketing;
+  const progress = model.ticketsSold !== undefined && model.ticketTarget > 0 ? Math.min(100, model.ticketsSold / model.ticketTarget * 100) : undefined;
+  const ticketMetrics = [
+    { label: text.tickets, value: count(model.ticketsSold) },
+    { label: model.attendanceFromCheckIns ? text.checkedIn : text.attendance, value: count(model.attendance) },
+    { label: model.externalTicketing ? text.recordedSales : text.ticketSales, value: model.ticketSalesCents === undefined ? '—' : model.externalTicketing ? money(model.ticketSalesCents) : new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' }).format(model.ticketSalesCents / 100) },
+    { label: text.average, value: model.averageTicketCents === undefined ? '—' : money(model.averageTicketCents) },
+  ];
   return (
     <div className="mt-6 grid min-w-0 gap-4">
       <header className="rounded-[2rem] border border-white/10 bg-[linear-gradient(135deg,rgba(17,94,89,0.28),rgba(4,12,24,0.74)_62%)] p-5 sm:p-7">
@@ -111,7 +127,7 @@ export function EventOverview({
         </div>
       </header>
 
-      <div className={`grid gap-3 sm:grid-cols-2 ${online ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {metrics.map((metric) => (
           <a key={metric.label} href={metric.href} className={`${surface} ${focus} hover:border-white/25`}>
             <div className="flex items-start justify-between gap-2">
@@ -122,10 +138,21 @@ export function EventOverview({
             {metric.href === costs && production.budgetCents > 0 ? <p className={`mt-1 ${muted}`}>{text.budget} {money(production.budgetCents)}</p> : null}
           </a>
         ))}
-        {sold !== undefined ? (
-          <a href={sales} className={`${surface} ${focus} hover:border-white/25`}>
-            <h3 className={metricLabel}>{text.tickets}</h3>
-            <p className={`${metricValue} text-ozora-yellow`}>{sold}</p>
+      </div>
+      {online || model.externalTicketing || model.attendance !== undefined ? (
+        <section className={surface}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-display text-lg font-bold text-ozora-cream">{text.performance}</h3>
+            <span className="rounded-full bg-ozora-turquoise/10 px-3 py-1 text-xs font-semibold text-ozora-turquoise">{model.externalTicketing ? text.external : text.platform}</span>
+          </div>
+          <dl className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
+            {ticketMetrics.map(({ label, value }) => (
+              <div key={label} className="rounded-xl border border-white/10 bg-black/20 p-3">
+                <dt className={metricLabel}>{label}</dt>
+                <dd className={`${metricValue} text-ozora-cream`}>{value === '—' ? <abbr title={text.missing} className="no-underline">—</abbr> : value}</dd>
+              </div>
+            ))}
+          </dl>
             {progress !== undefined ? (
               <>
                 <p className={`mt-1 ${muted}`}>{production.ticketGoal > 0 ? text.ticketTarget : text.ticketCapacity}: {model.ticketTarget}</p>
@@ -133,13 +160,12 @@ export function EventOverview({
                   <div className="h-full rounded-full bg-ozora-yellow" style={{ width: `${progress}%` }} />
                 </div>
               </>
-            ) : <p className={`mt-1 ${muted}`}>{text.noTarget}</p>}
-          </a>
-        ) : null}
-      </div>
+            ) : null}
+        </section>
+      ) : null}
 
-      <div className={`grid items-start gap-4 ${online ? 'lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]' : 'lg:grid-cols-2'}`}>
-        {online ? <Trend series={online.series} text={text} locale={locale} /> : null}
+      <div className={`grid items-start gap-4 ${showTrend ? 'lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]' : 'lg:grid-cols-2'}`}>
+        {showTrend ? <Trend series={online.series} text={text} locale={locale} /> : null}
         <section className={surface}>
           <h3 className="font-display text-lg font-bold text-ozora-cream">{text.attention}</h3>
           <div className="mt-3 grid gap-2">
@@ -161,7 +187,7 @@ export function EventOverview({
             </div>
           ) : <p className={`mt-3 ${muted}`}>{text.noTasks}</p>}
         </section>
-        <section className={`${surface} flex flex-wrap items-center justify-between gap-3 ${online ? 'lg:col-span-2' : ''}`}>
+        <section className={`${surface} flex flex-wrap items-center justify-between gap-3 ${showTrend ? 'lg:col-span-2' : ''}`}>
           <div>
             <h3 className="font-display text-lg font-bold text-ozora-cream">{text.schedule}</h3>
             <p className={muted}>{text.stages}: {production.stages.length} · {text.sets}: {model.setCount}</p>

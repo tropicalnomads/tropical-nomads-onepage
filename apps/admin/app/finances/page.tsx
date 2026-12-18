@@ -6,7 +6,8 @@ import { buildFinanceYear, financeCity, financeScope, financeView, ticketHeadsBy
 import { loadProductionList, syncSheetShowNames } from '../../src/production-actions';
 import { namedParties } from '../../src/show-names';
 import { readStaff } from '../../src/staff';
-import { chooseYear, requestedYear, startYear, yearsOf } from '../../src/year-board';
+import { sheetOverview } from 'tropical-nomads-api/sheet-overview';
+import { chooseYear, requestedYear, startYear, withRecordedCrowd, yearsOf } from '../../src/year-board';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,7 +30,7 @@ export default async function FinancesPage({
     loadAllOrders(),
     loadProductionList(),
   ]);
-  const productions = await syncSheetShowNames(loadedProductions, namedParties(parties));
+  const productions = (await syncSheetShowNames(loadedProductions, namedParties(parties))).map((production) => withRecordedCrowd(production, sheetOverview));
   const years = yearsOf([
     ...parties.flatMap((party) => {
       const year = startYear(party.event.dateStart);

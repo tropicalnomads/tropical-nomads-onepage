@@ -54,6 +54,7 @@ export function SalesWorkspace({
   when,
   timeZone,
   breakEven,
+  ticketing,
 }: {
   model: EventDashboardModel;
   participants: readonly ParticipantRow[];
@@ -62,6 +63,7 @@ export function SalesWorkspace({
   when: string;
   timeZone: string;
   breakEven?: ReactNode;
+  ticketing?: ReactNode;
 }) {
   const { language } = useLanguage();
   const text = salesCopy[language];
@@ -75,8 +77,12 @@ export function SalesWorkspace({
     { label: text.occupancy, value: occupancy === undefined ? text.noCapacity : `${occupancy}%`, Icon: TrendingUp, tone: 'text-ozora-coral' },
   ];
 
+  const showOnline = model.sold > 0 || model.tickets.length > 0;
   return (
-    <div className="mt-8 space-y-8">
+    <div className="space-y-8">
+      {ticketing}
+      {showOnline ? (
+      <>
       <header className="overflow-hidden rounded-[2rem] border border-white/10 bg-[linear-gradient(135deg,rgba(17,94,89,0.22),rgba(4,12,24,0.72)_58%)] p-5 shadow-[0_24px_70px_rgba(0,0,0,0.18)] md:p-7">
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-ozora-turquoise">{text.eyebrow}</p>
         <div className="mt-2 max-w-3xl">
@@ -101,8 +107,9 @@ export function SalesWorkspace({
         </div>
         <EventDashboard model={model} slug={slug} when={when} timeZone={timeZone} showOverview={false} embedded />
       </section>
-
       {breakEven}
+      </>
+      ) : null}
 
       <section aria-labelledby="sales-roster-title">
         <div className="mb-4 px-1">

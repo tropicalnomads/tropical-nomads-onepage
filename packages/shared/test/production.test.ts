@@ -203,6 +203,9 @@ describe('production money', () => {
     assert.equal(detail.source, 'sheet');
     assert.equal(detail.budgetCents, 300000);
     assert.equal(detail.ticketGoal, 150);
+    assert.equal(detail.ticketing, 'external');
+    assert.equal(detail.ticketsSold, 134);
+    assert.equal(detail.attendance, 160);
     const fromLines = settleShow(detail);
     assert.equal(fromLines.wallets.find((wallet) => wallet.walletId === 'gui')?.balanceCents, -700);
     assert.equal(fromLines.realResultCents, -700);
@@ -241,6 +244,9 @@ describe('production money', () => {
     assert.ok(london);
     assert.equal(london.city, 'London');
     assert.equal(london.budgetCents, 0);
+    assert.equal(london.ticketing, 'external');
+    assert.equal(london.ticketsSold, 132);
+    assert.equal(london.attendance, 157);
     assert.equal(settleShow(london).realResultCents, -54072);
     const dublin = imported.find((item) => item.id === 'sheet-2026-10-24-dublin');
     assert.ok(dublin);

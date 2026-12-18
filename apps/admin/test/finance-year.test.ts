@@ -158,6 +158,20 @@ describe('finance year', () => {
     assert.equal(report.euro.parties[0]?.faceCents, undefined);
   });
 
+  it('uses recorded external tickets when the event has no scenario heads or orders', () => {
+    const production = show({ id: 'eventbrite', dateStart: '2026-05-20', partyId: 'party-3' });
+    production.ticketing = 'external';
+    production.ticketsSold = 134;
+    const report = buildFinanceYear({
+      year: 2026,
+      now,
+      scope: 'held',
+      shows: [{ production, href: '/admin/events/party-3?part=sales', orderHeads: 0 }],
+    });
+    assert.equal(report.euro.parties[0]?.heads, 134);
+    assert.equal(report.euro.parties[0]?.faceCents, undefined);
+  });
+
   it('ranks cities and real cost categories without a second total', () => {
     const first = show({ id: 'first', title: 'First', dateStart: '2026-03-01', city: 'Dublin' });
     first.lines = [line({ id: 'venue', kind: 'outflow', category: 'venue', actualCents: 8000 })];

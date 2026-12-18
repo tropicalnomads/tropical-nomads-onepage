@@ -98,6 +98,7 @@ export {
   productionFields,
   productionMarks,
   productionStatuses,
+  ticketingSources,
   scenarioKinds,
   scenarioTotals,
   seedWallets,

@@ -8,8 +8,9 @@ import { usingDatabase } from './database.ts';
 import { loadCatalogImages } from './s3-load.ts';
 import { operationalDirectory, writeOperational } from './operational.ts';
 import { readEvents, type PublishedEvent, type PublishedEventImages } from './published.ts';
-import { queueDatabase, readStoredPartyRows, upsertStoredParty, writeStoredCollection } from './sql-store.ts';
-import { loadOrders } from './tickets.ts';
+import { deletePartyProductions } from './production.ts';
+import { deleteStoredParty, queueDatabase, readStoredPartyRows, upsertStoredParty, writeStoredCollection } from './sql-store.ts';
+import { loadIssuedTickets, loadOrders } from './tickets.ts';
 import { loadVenueCatalog } from './venues.ts';
 
 export interface PartyRevision {
@@ -639,6 +640,56 @@ export async function commitPartySave(input: PartySaveInput, file: AccountFile, 
   await storeSavedGuestLists(file, caller, result.saved.id, input, offerNamesOf(result.saved.event.offers), now, directory);
   await storeFlyer(result.saved.id, input);
   return result.saved;
+}
+
+async function recordsOrEmpty<T>(load: () => Promise<T[]>): Promise<T[]> {
+  try {
+    return await load();
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+      return [];
+    }
+    throw error;
+  }
+}
+
+export async function commitDeleteParty(caller: PartyCaller, id: string, file: AccountFile, root?: string): Promise<void> {
+  requireAdmin(file, caller);
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) {
+    throw new Error('event was not deleted');
+  }
+  const [tickets, orders] = await Promise.all([
+    recordsOrEmpty(() => loadIssuedTickets(root)),
+    recordsOrEmpty(() => loadOrders(root)),
+  ]);
+  const sold = tickets.some((ticket) => ticket.partyId === id)
+    || orders.some((order) => order.lines.some((line) => line.kind === 'ticket' && line.partyId === id));
+  if (sold) {
+    throw new Error('event has tickets');
+  }
+  if (usingDatabase(root)) {
+    const removed = await queueDatabase(() => deleteStoredParty(id));
+    if (!removed) {
+      throw new Error('event was not deleted');
+    }
+    return;
+  }
+  const directory = root ?? operationalDirectory();
+  if (readEvents().events.some((event) => event.id === id)) {
+    throw new Error('event was not deleted');
+  }
+  const managed = readManagedPartyFile(directory);
+  if (!managed.some((party) => party.id === id && party.origin === 'admin')) {
+    throw new Error('event was not deleted');
+  }
+  writeManagedPartyFile(managed.filter((party) => party.id !== id), directory);
+  await deletePartyProductions(id, directory);
+  if (existsSync(join(directory, 'guest-lists.json'))) {
+    writeOperational('guest-lists', {
+      schemaVersion: 1,
+      records: guestListsOrEmpty(directory).filter((list) => list.partyId !== id),
+    }, directory);
+  }
 }
 
 export function partyOffersForSale(event: PublishedEvent): ReturnType<typeof euroTicketOffers> {

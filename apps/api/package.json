@@ -19,6 +19,7 @@
     "./artists": "./src/artists.ts",
     "./venues": "./src/venues.ts",
     "./production": "./src/production.ts",
+    "./sheet-overview": "./src/sheet-overview.ts",
     "./bookings": "./src/bookings.ts"
   },
   "scripts": {

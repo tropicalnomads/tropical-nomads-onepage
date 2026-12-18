@@ -6,7 +6,7 @@ import { describe, it } from 'node:test';
 import { euroTicketOffers, readTicketOffers, type Venue, type VerifiedSignIn } from 'tropical-nomads-shared';
 import { offersForCatalogSeed } from '../../../database/party-seed.mjs';
 import { emptyAccounts, registerVerifiedAccount, type AccountFile } from '../src/accounts.ts';
-import { commitPartySave, publishedEventList, readManagedPartyFile, saveManagedParty, type PartySaveInput } from '../src/parties.ts';
+import { commitDeleteParty, commitPartySave, publishedEventList, readManagedPartyFile, saveManagedParty, type PartySaveInput } from '../src/parties.ts';
 
 const now = '2026-11-08T18:00:00.000Z';
 const later = '2026-11-08T19:00:00.000Z';
@@ -155,5 +155,25 @@ describe('admin parties', () => {
     assert.equal(typeof venue === 'object' && venue !== null && 'city' in venue && venue.city, 'Lisbon');
     assert.equal(typeof venue === 'object' && venue !== null && 'address' in venue && venue.address, 'Rua 1');
     assert.equal(typeof venue === 'object' && venue !== null && 'mapUrl' in venue && venue.mapUrl, 'https://maps.example/dock');
+  });
+
+  it('deletes an admin event and refuses a missing one', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'delete-event-'));
+    const file = accounts();
+    const caller = { role: 'admin' as const, actorId: 'sub-admin' };
+    const saved = await commitPartySave(
+      input({ venueId: '', offers: [], artists: '', description: '', imageUrl: '' }),
+      file,
+      caller,
+      now,
+      directory,
+    );
+    await commitDeleteParty(caller, saved.id, file, directory);
+    assert.equal(readManagedPartyFile(directory).some((party) => party.id === saved.id), false);
+    await assert.rejects(() => commitDeleteParty(caller, saved.id, file, directory), /event was not deleted/);
+    await assert.rejects(
+      () => commitDeleteParty({ role: 'door', actorId: 'sub-ada' }, 'party-123', file, directory),
+      /party is not allowed/,
+    );
   });
 });

@@ -1,6 +1,7 @@
 import { eventRoster } from 'tropical-nomads-api/check-in';
 import { checkInPartyIds } from 'tropical-nomads-api/tickets';
-import { assignEventSlugs, loteOffers, readTicketOffers } from 'tropical-nomads-shared';
+import { assignEventSlugs, formatMoney, loteOffers, readTicketOffers, type Production } from 'tropical-nomads-shared';
+import { sheetOverview } from 'tropical-nomads-api/sheet-overview';
 import { adminActor, loadAdminEventList } from '@web/admin/actions';
 import { buildEventDashboard } from '@web/admin/event-dashboard';
 import { wallClock } from '@web/admin/event-time';
@@ -24,8 +25,11 @@ import { BalancesPanel, CostsPanel, LineupPanel } from '../../../../src/componen
 import { LogisticsPanel } from '../../../../src/components/LogisticsPanel';
 import { TasksPanel } from '../../../../src/components/TasksPanel';
 import { EventOverview } from '../../../../src/components/EventOverview';
+import { DeleteEventButton } from '../../../../src/components/DeleteEventButton';
 import { EventWorkspace } from '../../../../src/components/EventWorkspace';
+import { ExternalTicketing } from '../../../../src/components/ExternalTicketing';
 import { SalesWorkspace } from '../../../../src/components/SalesWorkspace';
+import { withRecordedCrowd } from '../../../../src/year-board';
 import { eventPart as readEventPart } from '../../../../src/event-parts';
 import { recordedSalesReceipts } from '../../../../src/door-revenue';
 import { doorBreakEvenInput } from '../../../../src/door-break-even-input';
@@ -34,6 +38,27 @@ import { ensureEventProduction } from '../../../../src/production-actions';
 import { readStaff } from '../../../../src/staff';
 
 export const dynamic = 'force-dynamic';
+
+function ticketMoney(production: Production): string | undefined {
+  const inflows = production.lines.filter((line) => line.kind === 'inflow');
+  const total = inflows.reduce((sum, line) => sum + (line.actualCents ?? 0), 0);
+  if (total <= 0) {
+    return undefined;
+  }
+  const eventbrite = inflows.filter((line) => line.channel === 'eventbrite').reduce((sum, line) => sum + (line.actualCents ?? 0), 0);
+  const totalLabel = formatMoney(total, production.currency);
+  if (eventbrite > 0 && eventbrite !== total) {
+    return `${totalLabel} · Eventbrite ${formatMoney(eventbrite, production.currency)}`;
+  }
+  return totalLabel;
+}
+
+function recordedMoney(production: Production, soldOnSite: number): string | undefined {
+  if (production.ticketing !== 'external' && soldOnSite > 0) {
+    return undefined;
+  }
+  return ticketMoney(production);
+}
 
 export default async function EditAdminEventPage({
   params,
@@ -130,13 +155,14 @@ export default async function EditAdminEventPage({
   const venue = party.event.venue;
   const city = typeof venue === 'object' && venue !== null && 'city' in venue && typeof venue.city === 'string' ? venue.city : '';
   const venueName = typeof venue === 'object' && venue !== null && 'name' in venue && typeof venue.name === 'string' ? venue.name : '';
-  const production = promoted ? undefined : await ensureEventProduction({
+  const storedProduction = promoted ? undefined : await ensureEventProduction({
     partyId: party.id,
     title: party.event.title,
     dateStart: party.event.dateStart,
     city,
     venueName,
   });
+  const production = storedProduction === undefined ? undefined : withRecordedCrowd(storedProduction, sheetOverview);
   const base = `/admin/events/${party.id}`;
   const returnTo = base;
   const dateEnd = party.event.dateEnd ?? '';
@@ -149,6 +175,8 @@ export default async function EditAdminEventPage({
     }
   }
   const soldCount = Object.values(sold).reduce((sum, count) => sum + count, 0);
+  const checkedIn = snapshot?.checkIns.filter((entry) => entry.partyId === party.id && entry.result === 'accepted').length;
+  const money = production === undefined ? undefined : recordedMoney(production, soldCount);
   const lineupCatalog = artists.map(({ id: artistId, name, country, isoCountry, flag, genres }) => ({
     id: artistId, name, country, genres, ...(isoCountry ? { isoCountry } : {}), ...(flag ? { flag } : {}),
   }));
@@ -194,9 +222,10 @@ export default async function EditAdminEventPage({
       partySections
       promoted={promoted}
       status={party.publication === 'published' ? 'Published' : 'Draft'}
+      actions={<DeleteEventButton eventId={party.id} title={party.event.title} />}
     >
       {part === 'dashboard' && production ? (
-        <EventOverview production={production} base={base} sold={soldCount} online={dashboard} />
+        <EventOverview production={production} base={base} sold={soldCount} online={dashboard} {...(checkedIn === undefined ? {} : { checkedIn })} />
       ) : null}
       {part === 'details' ? form : null}
       {part === 'lineup' ? lineup : null}
@@ -209,6 +238,18 @@ export default async function EditAdminEventPage({
           slug={publicSlug}
           when={party.event.dateStart.slice(0, 10)}
           timeZone={party.event.timezone ?? ''}
+          ticketing={production ? (
+            <ExternalTicketing
+              productionId={production.id}
+              version={production.version}
+              returnTo={returnTo}
+              ticketing={production.ticketing ?? 'platform'}
+              {...(production.ticketsSold === undefined ? {} : { ticketsSold: production.ticketsSold })}
+              {...(production.attendance === undefined ? {} : { attendance: production.attendance })}
+              {...(money === undefined ? {} : { money })}
+              {...(query.notice ? { notice: query.notice } : {})}
+            />
+          ) : undefined}
           breakEven={production ? (
             <DoorBreakEven
               {...doorBreakEvenInput(production, { netSales: dashboard.netSales, tiers: dashboard.tickets })}

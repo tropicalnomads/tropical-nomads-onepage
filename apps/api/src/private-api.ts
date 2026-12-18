@@ -30,7 +30,7 @@ import {
 } from './check-in.ts';
 import { commitPayment, commitPaymentMethod, loadTraces, type PaymentCaller, type PaymentDraft } from './payments.ts';
 import { openSealed, sessionFromCookie } from './session-token.ts';
-import { commitPartySave, loadAdminParties, type PartyOfferInput, type PartySaveInput } from './parties.ts';
+import { commitDeleteParty, commitPartySave, loadAdminParties, type PartyOfferInput, type PartySaveInput } from './parties.ts';
 import {
   commitCreateProduction,
   commitDuplicateProduction,
@@ -542,6 +542,15 @@ async function runAction(action: string, input: unknown, sessionSub: string | un
       }
       const caller = adminCaller(input.caller, sub);
       return commitPartySave(await partyInput(input.party), await loadAccounts(), caller);
+    }
+    case 'delete-party': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input)) {
+        throw new Error('event was not deleted');
+      }
+      const caller = adminCaller(input.caller, sub);
+      await commitDeleteParty(caller, text(input.id, 'event'), await loadAccounts());
+      return { deleted: true };
     }
     case 'save-artist': {
       const sub = requireSignedIn(sessionSub);

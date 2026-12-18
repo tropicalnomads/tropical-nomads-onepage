@@ -69,6 +69,7 @@ const intents = [
   'link-party',
   'add-debrief',
   'add-wallet',
+  'crowd',
 ] as const;
 
 type Intent = (typeof intents)[number];
@@ -524,6 +525,17 @@ export async function productionFormAction(formData: FormData): Promise<void> {
         await change(current, id, version, { type: 'add-wallet', name: field(formData, 'name') });
         next = showPath(formData, id, 'money');
         break;
+      case 'crowd': {
+        const ticketing = field(formData, 'ticketing') === 'external' ? 'external' : 'platform';
+        await change(current, id, version, {
+          type: 'set-crowd',
+          ticketing,
+          ticketsSold: whole(formData, 'ticketsSold') ?? null,
+          attendance: whole(formData, 'attendance') ?? null,
+        });
+        next = showPath(formData, id, 'sales', 'saved');
+        break;
+      }
       default: {
         const unexpected: never = intent;
         throw new Error(`production was not saved: ${String(unexpected)}`);

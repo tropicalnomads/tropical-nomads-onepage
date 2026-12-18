@@ -1,11 +1,12 @@
 'use client';
 
-import { ArrowRight, Plus } from 'lucide-react';
-import type { Locale } from 'tropical-nomads-shared';
+import { ArrowRight, MapPin, Plus } from 'lucide-react';
+import { useState } from 'react';
+import { formatMoney, type Locale, type Production } from 'tropical-nomads-shared';
 import { eventDateStub, eventWhenLabel } from '@web/admin/event-board';
 import { adminText, eventText } from '@web/i18n/copy';
 import { useLanguage } from '@web/i18n/provider';
-import { startYear, type YearCounts } from '../year-board';
+import { startYear, type EventActivity, type YearCounts, type summarizeEventActivity } from '../year-board';
 import { upcomingSpotlight, type UpcomingEntry, type UpcomingTiming } from '../upcoming';
 import { beginEventAction } from '@web/admin/actions';
 import { productionFormAction } from '../production-actions';
@@ -17,16 +18,18 @@ export interface YearPartyRow {
   dateEnd?: string;
   timezone?: string;
   place: string;
-  lineup: string;
   phase: 'draft' | 'published' | 'ended';
-  tickets: string;
-  lists: string;
   external: boolean;
   cancelled?: boolean;
   productionHref?: string;
-  result?: string;
-  resultCents?: number;
-  short?: string;
+  flyerSrc?: string;
+  activity?: EventActivity;
+  finance?: {
+    currency: Production['currency'];
+    resultCents: number;
+    incomeCents?: number;
+    costCents?: number;
+  };
 }
 
 const labels: Record<
@@ -37,12 +40,18 @@ const labels: Record<
     sold: string;
     sales: string;
     checkedIn: string;
+    attendanceCoverage: string;
+    averageTickets: string;
+    salesCoverage: string;
     empty: string;
-    tickets: string;
-    lists: string;
     production: string;
     result: string;
-    short: string;
+    net: string;
+    income: string;
+    ticketMoney: string;
+    went: string;
+    externalTicketing: string;
+    costs: string;
     sheet: string;
     loose: string;
     cancelled: string;
@@ -73,12 +82,18 @@ const labels: Record<
     sold: 'Tickets sold',
     sales: 'Ticket sales',
     checkedIn: 'Checked in',
+    attendanceCoverage: 'Across {count} events with attendance records',
+    averageTickets: 'Avg. tickets per past event',
+    salesCoverage: 'Across {count} past events with sales records',
     empty: 'No events in this year.',
-    tickets: 'Tickets',
-    lists: 'Guest lists',
     production: 'New event',
     result: 'Result',
-    short: 'Still short',
+    net: 'Recorded net',
+    income: 'Recorded revenue',
+    ticketMoney: 'Ticket money',
+    went: 'People who went',
+    externalTicketing: 'External ticketing',
+    costs: 'Recorded costs',
     sheet: 'Bring the 2025–2026 sheet',
     loose: 'Not on the public site',
     cancelled: 'Cancelled',
@@ -108,12 +123,18 @@ const labels: Record<
     sold: 'Ingressos vendidos',
     sales: 'Vendas de ingressos',
     checkedIn: 'Validados',
+    attendanceCoverage: 'Em {count} eventos com público registrado',
+    averageTickets: 'Média de ingressos por evento passado',
+    salesCoverage: 'Em {count} eventos passados com vendas registradas',
     empty: 'Não há eventos neste ano.',
-    tickets: 'Ingressos',
-    lists: 'Listas',
     production: 'Novo evento',
     result: 'Resultado',
-    short: 'Em aberto',
+    net: 'Saldo registrado',
+    income: 'Receita registrada',
+    ticketMoney: 'Dinheiro dos ingressos',
+    went: 'Pessoas que foram',
+    externalTicketing: 'Bilheteria externa',
+    costs: 'Custos registrados',
     sheet: 'Trazer a planilha de 2025–2026',
     loose: 'Fora do site',
     cancelled: 'Cancelada',
@@ -163,6 +184,56 @@ function resultFrame(cents: number | undefined): string {
     return 'border-ozora-coral/35 bg-ozora-coral/[0.07]';
   }
   return 'border-ozora-turquoise/35 bg-ozora-turquoise/[0.07]';
+}
+
+function EventMetrics({ row, text, locale }: { row: YearPartyRow; text: YearCopy; locale: string }) {
+  const metrics: { label: string; value: string; color?: string }[] = [];
+  const numbers = new Intl.NumberFormat(locale);
+  if (row.activity?.ticketsSold !== undefined) {
+    metrics.push({ label: text.sold, value: numbers.format(row.activity.ticketsSold) });
+  }
+  if (row.activity?.attendance !== undefined) {
+    metrics.push({ label: text.went, value: numbers.format(row.activity.attendance) });
+  }
+  if (row.activity?.checkedIn !== undefined) {
+    metrics.push({ label: text.checkedIn, value: numbers.format(row.activity.checkedIn) });
+  }
+  const finance = row.finance;
+  if (finance !== undefined) {
+    for (const [label, cents] of [[row.activity?.externalTicketing ? text.ticketMoney : text.income, finance.incomeCents], [text.costs, finance.costCents]] as const) {
+      if (cents !== undefined) {
+        metrics.push({
+          label,
+          value: formatMoney(cents, finance.currency),
+          ...(cents < 0 ? { color: moneyClass(cents) } : {}),
+        });
+      }
+    }
+  }
+  if (metrics.length === 0) {
+    return null;
+  }
+  return (
+    <span className="mt-4 flex flex-wrap gap-x-6 gap-y-3 border-t border-white/10 pt-3">
+      {metrics.map(({ label, value, color }) => (
+        <span key={label} className="flex flex-col gap-0.5">
+          <span className="text-xs text-ozora-cream/60">{label}</span>
+          <span className={`text-sm font-bold tabular-nums ${color ?? 'text-ozora-cream'}`}>{value}</span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
+function RecordedNet({ finance, label }: { finance: NonNullable<YearPartyRow['finance']>; label: string }) {
+  return (
+    <span className={`inline-flex flex-col gap-0.5 rounded-xl border px-3 py-2 ${resultFrame(finance.resultCents)}`}>
+      <span className="text-xs font-medium text-ozora-cream/65">{label}</span>
+      <span className={`font-display text-lg font-bold tabular-nums ${moneyClass(finance.resultCents)}`}>
+        {formatMoney(finance.resultCents, finance.currency)}
+      </span>
+    </span>
+  );
 }
 
 function startTime(row: YearPartyRow): number {
@@ -340,8 +411,7 @@ function UpcomingFeature({
         {row.place !== '' ? <span className="mt-2 block text-sm text-ozora-cream/65">{row.place}</span> : null}
         {when !== '' ? <time className="mt-1 block text-sm text-ozora-cream/65" dateTime={row.dateStart}>{when}</time> : null}
         {badge ? <span className={`mt-3 inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${badgeClass(row)}`}>{badge}</span> : null}
-        {row.lineup !== '' ? <span className="mt-2 block truncate text-sm text-ozora-cream/50">{row.lineup}</span> : null}
-        {row.tickets !== '' ? <span className="mt-2 block text-xs font-semibold text-ozora-cream/55">{text.tickets} · {row.tickets}</span> : null}
+        <EventMetrics row={row} text={text} locale={language} />
       </span>
     </>
   );
@@ -447,20 +517,18 @@ function ShowRow({
   badge,
   locale,
   language,
-  ticketsLabel,
-  listsLabel,
-  shortLabel,
+  text,
 }: {
   row: YearPartyRow;
   kind: RowKind;
   badge?: string;
   locale: string;
   language: Locale;
-  ticketsLabel: string;
-  listsLabel: string;
-  shortLabel: string;
+  text: YearCopy;
 }) {
   const href = destination(row, kind);
+  const [failedFlyer, setFailedFlyer] = useState<string>();
+  const flyerSrc = row.flyerSrc !== failedFlyer ? row.flyerSrc : undefined;
   const when = eventWhenLabel(
     {
       dateStart: row.dateStart,
@@ -476,50 +544,63 @@ function ShowRow({
     },
     locale,
   );
-  const placeLine = [row.place, showsRange(when) || stub === undefined ? when : ''].filter((part) => part !== '').join(' · ');
-  const meta = [
-    row.tickets ? `${ticketsLabel} · ${row.tickets}` : '',
-    row.lists ? `${listsLabel} · ${row.lists}` : '',
-  ].filter((part) => part !== '');
+  const placeLine = [row.place, !flyerSrc && (showsRange(when) || stub === undefined) ? when : ''].filter((part) => part !== '').join(' · ');
   const body = (
     <>
-      <span className="col-start-1 row-start-1 flex h-[4.25rem] w-16 shrink-0 flex-col items-center justify-center rounded-2xl border border-white/10 bg-black/25">
-        {stub ? (
-          <>
-            <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-ozora-turquoise">{stub.month}</span>
-            <span className="mt-1 font-display text-2xl font-bold leading-none text-ozora-cream">{stub.day}</span>
-          </>
-        ) : (
-          <span className="text-ozora-cream/35">—</span>
-        )}
-      </span>
-      <span className="col-start-2 row-start-1 min-w-0">
+      {flyerSrc ? (
+        <img
+          src={flyerSrc}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          onError={() => setFailedFlyer(flyerSrc)}
+          className="col-start-1 row-start-1 aspect-[3/4] w-full self-center rounded-lg border border-white/10 bg-black/25 object-contain"
+        />
+      ) : (
+        <time dateTime={stub ? row.dateStart : undefined} className="col-start-1 row-start-1 flex h-[4.25rem] w-full shrink-0 flex-col items-center justify-center rounded-2xl border border-ozora-turquoise/15 bg-ozora-turquoise/[0.06]">
+          {stub ? (
+            <>
+              <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-ozora-turquoise">{stub.month}</span>
+              <span className="mt-1 font-display text-2xl font-bold leading-none text-ozora-cream">{stub.day}</span>
+            </>
+          ) : (
+            <span className="text-ozora-cream/35">—</span>
+          )}
+        </time>
+      )}
+      <span className="col-start-2 row-start-1 min-w-0 self-center pl-3 pr-2">
+        {flyerSrc && when ? <time dateTime={row.dateStart} className="mb-1 block text-xs font-semibold text-ozora-turquoise">{when}</time> : null}
         <span className="flex flex-wrap items-center gap-2">
           <span className="font-display text-lg font-bold leading-snug text-ozora-cream transition group-hover:text-ozora-yellow">{row.title}</span>
           {badge ? (
-            <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${row.cancelled ? 'border-ozora-coral/30 bg-ozora-coral/10 text-ozora-coral' : row.external ? 'border-ozora-turquoise/30 bg-ozora-turquoise/10 text-ozora-turquoise' : phaseClass(row.phase)}`}>
+            <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${badgeClass(row)}`}>
               {badge}
             </span>
           ) : null}
+          {row.activity?.externalTicketing ? (
+            <span className="inline-flex rounded-full border border-ozora-yellow/30 bg-ozora-yellow/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ozora-yellow">
+              {text.externalTicketing}
+            </span>
+          ) : null}
         </span>
-        {placeLine !== '' ? <span className="mt-1 block truncate text-sm text-ozora-cream/60">{placeLine}</span> : null}
-        {row.lineup !== '' ? <span className="mt-1 block truncate text-sm text-ozora-cream/45">{row.lineup}</span> : null}
-        {meta.length > 0 ? <span className="mt-2 block text-xs font-semibold text-ozora-cream/45">{meta.join(' · ')}</span> : null}
-        {row.short ? (
-          <span className="mt-2 block text-sm text-ozora-yellow">
-            <span className="font-medium text-ozora-cream/45">{shortLabel} </span>
-            {row.short}
+        {placeLine !== '' ? (
+          <span className="mt-1.5 flex items-start gap-1.5 text-sm text-ozora-cream/65">
+            {row.place !== '' ? <MapPin size={14} className="mt-0.5 shrink-0" aria-hidden="true" /> : null}
+            {placeLine}
           </span>
         ) : null}
+        <EventMetrics row={row} text={text} locale={locale} />
       </span>
-      <span className="col-start-2 row-start-2 flex items-center justify-end gap-3 sm:col-start-3 sm:row-start-1 sm:self-center">
-        {row.result ? <span className={`font-display text-xl font-bold tabular-nums ${moneyClass(row.resultCents)}`}>{row.result}</span> : null}
-        <ArrowRight size={18} className="shrink-0 text-ozora-cream/30 transition group-hover:translate-x-0.5 group-hover:text-ozora-turquoise" aria-hidden="true" />
-      </span>
+      {row.finance ? (
+        <span className="col-start-2 row-start-2 ml-3 justify-self-start sm:col-start-3 sm:row-start-1 sm:ml-0 sm:mr-3 sm:self-center">
+          <RecordedNet finance={row.finance} label={text.net} />
+        </span>
+      ) : null}
+      {href ? <ArrowRight size={18} className="col-start-4 row-start-1 self-center text-ozora-cream/40 transition group-hover:translate-x-0.5 group-hover:text-ozora-turquoise" aria-hidden="true" /> : null}
     </>
   );
   const className =
-    'group grid grid-cols-[4rem_minmax(0,1fr)] items-start gap-x-4 gap-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 transition hover:border-ozora-turquoise/35 hover:bg-ozora-navy/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ozora-turquoise sm:grid-cols-[4rem_minmax(0,1fr)_auto] sm:items-center';
+    `group grid grid-cols-[3.25rem_minmax(0,1fr)_0_1.125rem] items-start gap-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 transition sm:grid-cols-[4rem_minmax(0,1fr)_auto_1.125rem] sm:p-5 ${href ? 'hover:border-ozora-turquoise/35 hover:bg-ozora-navy/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ozora-turquoise' : ''}`;
   if (href === undefined) {
     return <div className={className}>{body}</div>;
   }
@@ -565,9 +646,7 @@ function ShowSection({
               {...(badgeFor ? { badge: badgeFor(row) } : {})}
               locale={locale}
               language={language}
-              ticketsLabel={text.tickets}
-              listsLabel={text.lists}
-              shortLabel={text.short}
+              text={text}
             />
           </li>
         ))}
@@ -580,6 +659,7 @@ export function YearHome({
   years,
   year,
   totals,
+  performance,
   rows,
   schedule,
   now,
@@ -590,6 +670,7 @@ export function YearHome({
   years: readonly number[];
   year: number;
   totals: YearCounts;
+  performance: ReturnType<typeof summarizeEventActivity>;
   rows: readonly YearPartyRow[];
   schedule: readonly YearPartyRow[];
   now: string;
@@ -618,11 +699,13 @@ export function YearHome({
   );
   const offSite = byDate(loose, 'desc');
   const quiet = coming.length + past.length + promoted.length + offSite.length === 0;
+  const numbers = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+  const euro = new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' });
   const metrics = [
-    { label: text.shows, value: String(totals.parties) },
-    { label: text.sold, value: String(totals.ticketsSold) },
-    { label: text.sales, value: `€${totals.salesEur}` },
-    { label: text.checkedIn, value: String(totals.checkedIn) },
+    { label: text.sold, value: numbers.format(performance.ticketsSold), hint: performance.externalTickets > 0 ? `${text.externalTicketing}: ${numbers.format(performance.externalTickets)}` : undefined },
+    { label: `${text.sales} (EUR)`, value: euro.format(performance.salesEurCents / 100), hint: performance.externalSalesEurCents > 0 ? `${text.externalTicketing}: ${euro.format(performance.externalSalesEurCents / 100)}` : undefined },
+    { label: text.went, value: performance.attendanceEvents ? numbers.format(performance.attendance) : '—', hint: performance.attendanceEvents ? fill(text.attendanceCoverage, performance.attendanceEvents) : undefined },
+    { label: text.averageTickets, value: performance.averageTickets === undefined ? '—' : numbers.format(performance.averageTickets), hint: performance.reportedPastEvents ? fill(text.salesCoverage, performance.reportedPastEvents) : undefined },
   ];
   const phaseLine = `${totals.draft} ${adminText(language, 'draft')} · ${totals.published} ${adminText(language, 'published')} · ${totals.ended} ${adminText(language, 'ended')}`;
   const ghost = 'rounded-full border border-white/15 px-4 py-2 text-sm font-bold text-ozora-cream transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ozora-yellow';
@@ -658,7 +741,8 @@ export function YearHome({
           <div className={`rounded-3xl border px-6 py-6 ${resultFrame(yearResultCents)}`}>
             <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-ozora-cream/50">{text.result}</p>
             <p className={`mt-2 font-display text-4xl font-bold tracking-tight tabular-nums ${moneyClass(yearResultCents)}`}>{yearResult ?? '—'}</p>
-            <p className="mt-4 text-sm text-ozora-cream/55">{phaseLine}</p>
+            <p className="mt-4 text-sm text-ozora-cream/75">{numbers.format(totals.parties)} {text.shows.toLowerCase()}</p>
+            <p className="mt-1 text-sm text-ozora-cream/55">{phaseLine}</p>
           </div>
           <dl className="grid grid-cols-2 overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] sm:grid-cols-4">
             {metrics.map((metric, index) => (
@@ -668,6 +752,7 @@ export function YearHome({
               >
                 <dt className="text-[11px] font-bold uppercase tracking-[0.14em] text-ozora-cream/45">{metric.label}</dt>
                 <dd className="mt-2 font-display text-2xl font-bold tabular-nums text-ozora-cream">{metric.value}</dd>
+                {metric.hint ? <dd className="mt-1 text-xs text-ozora-cream/65">{metric.hint}</dd> : null}
               </div>
             ))}
           </dl>

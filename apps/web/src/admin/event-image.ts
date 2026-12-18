@@ -1,4 +1,14 @@
+import { publicHttpsUrl } from 'tropical-nomads-shared';
+
 export type FlyerAction = 'keep' | 'replace' | 'remove';
+
+export function eventFlyerSrc(images: { bannerLocal?: string; small?: string; full?: string } | undefined): string | undefined {
+  const localBanner = images?.bannerLocal;
+  if (localBanner?.startsWith('/events/banners/')) {
+    return `/catalog-assets/banners/${localBanner.slice('/events/banners/'.length)}`;
+  }
+  return publicHttpsUrl(images?.small) ?? uploadedEventFlyer(images?.full) ?? publicHttpsUrl(images?.full);
+}
 
 export function flyerAfter(current: string, action: FlyerAction, partyId: string): string {
   switch (action) {

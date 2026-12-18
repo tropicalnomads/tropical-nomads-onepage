@@ -12,9 +12,9 @@ import {
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { ManagedParty } from 'tropical-nomads-api/parties';
-import { publicHttpsUrl, type Locale } from 'tropical-nomads-shared';
+import type { Locale } from 'tropical-nomads-shared';
 import { eventBoardDetails, eventPhase, eventPhaseCounts, groupEventBoard, type EventPhase, type EventTicketSummary } from '../admin/event-board';
-import { uploadedEventFlyer } from '../admin/event-image';
+import { eventFlyerSrc } from '../admin/event-image';
 import { adminText, eventText } from '../i18n/copy';
 import { useLanguage } from '../i18n/provider';
 import { Button } from './ui/Button';
@@ -130,15 +130,6 @@ function ticketLine(language: Locale, tickets: EventTicketSummary): string {
   return `${types} · ${price} · ${capacity}`;
 }
 
-function eventFlyerSrc(party: ManagedParty): string | undefined {
-  const images = party.event.images;
-  const localBanner = images?.bannerLocal;
-  if (localBanner?.startsWith('/events/banners/')) {
-    return `/catalog-assets/banners/${localBanner.slice('/events/banners/'.length)}`;
-  }
-  return publicHttpsUrl(images?.small) ?? uploadedEventFlyer(images?.full) ?? publicHttpsUrl(images?.full);
-}
-
 export function AdminDenied() {
   const { language } = useLanguage();
   return (
@@ -235,7 +226,7 @@ function EventSection({
 function EventBoardRow({ party, now }: { party: ManagedParty; now: Date }) {
   const { language } = useLanguage();
   const details = eventBoardDetails(party, eventText(language, 'dateLocale'), now);
-  const flyerSrc = eventFlyerSrc(party);
+  const flyerSrc = eventFlyerSrc(party.event.images);
   return (
     <li>
       <a

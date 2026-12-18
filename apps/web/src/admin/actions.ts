@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import type { GuestListSaveInput } from 'tropical-nomads-api/check-in';
-import { commitPartySave, loadAdminParties } from 'tropical-nomads-api/parties';
+import { commitDeleteParty, commitPartySave, loadAdminParties } from 'tropical-nomads-api/parties';
 import type { ManagedParty, PartyOfferInput, PartySaveInput } from 'tropical-nomads-api/parties';
 import { currentAccountSub } from '../account/actions';
 import { apiOrigin } from '../api-origin.ts';
@@ -149,6 +149,26 @@ export async function beginEventAction(): Promise<never> {
     ? await callPrivate<ManagedParty>('save-party', { caller: actor, party })
     : await commitPartySave(party, await currentAccounts(), actor);
   redirect(`/admin/events/${saved.id}?part=details`);
+}
+
+export async function deleteEventAction(eventId: string): Promise<'tickets' | 'failed'> {
+  const actor = await adminActor();
+  if (!actor) {
+    redirect('/account/sign-in');
+  }
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(eventId)) {
+    return 'failed';
+  }
+  try {
+    if (apiOrigin()) {
+      await callPrivate('delete-party', { caller: actor, id: eventId });
+    } else {
+      await commitDeleteParty(actor, eventId, await currentAccounts());
+    }
+  } catch (error) {
+    return error instanceof Error && error.message === 'event has tickets' ? 'tickets' : 'failed';
+  }
+  redirect('/events');
 }
 
 export async function savePartyAction(formData: FormData): Promise<PartyFormResult> {

@@ -79,6 +79,7 @@ export function EventWorkspace({
   partySections,
   promoted = false,
   status,
+  actions,
   children,
 }: {
   part: EventPart;
@@ -89,6 +90,7 @@ export function EventWorkspace({
   partySections: boolean;
   promoted?: boolean;
   status?: string;
+  actions?: ReactNode;
   children: ReactNode;
 }) {
   const { language } = useLanguage();
@@ -132,7 +134,8 @@ export function EventWorkspace({
       <a href={back} className="mb-5 inline-flex items-center gap-2 rounded text-sm font-semibold text-ozora-turquoise hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-ozora-yellow">
         <ArrowLeft size={16} aria-hidden="true" />{language === 'pt' ? 'Visão geral de eventos' : 'Events overview'}
       </a>
-      <header className="mb-6 border-b border-white/10 pb-6">
+      <header className="mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-white/10 pb-6">
+        <div>
           <h1 className="font-display text-3xl font-bold leading-tight text-ozora-cream sm:text-4xl">{title}</h1>
           <p className="mt-2 text-sm text-ozora-cream/70">{[place, prettyDate(when, language)].filter((item) => item !== '').join(' · ')}</p>
           {promoted ? (
@@ -143,6 +146,8 @@ export function EventWorkspace({
           ) : status ? (
             <p className="mt-3 inline-flex rounded-full bg-ozora-yellow/15 px-3 py-1 text-xs font-bold uppercase tracking-wide text-ozora-yellow">{status}</p>
           ) : null}
+        </div>
+        {actions}
       </header>
       <div className="grid items-start gap-5 md:grid-cols-[12rem_minmax(0,1fr)] lg:gap-8">
         <aside className="hidden rounded-2xl border border-white/10 bg-ozora-navy/70 p-3 md:block">

@@ -207,6 +207,9 @@ describe('production store', () => {
       }
       const gui = show.splits.find((split) => split.walletId === 'gui')?.cents ?? 0;
       assert.equal(settleShow(production).wallets.find((wallet) => wallet.walletId === 'gui')?.balanceCents, gui, show.id);
+      assert.equal(production.ticketsSold, show.ticketsSold, show.id);
+      assert.equal(production.attendance, show.attendance, show.id);
+      assert.equal(production.ticketing, show.ticketsSold === undefined && show.attendance === undefined ? undefined : 'external', show.id);
     }
   });
 

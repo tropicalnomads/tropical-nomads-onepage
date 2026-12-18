@@ -736,6 +736,16 @@ export async function deleteStoredProduction(id: string): Promise<void> {
   await db().query('delete from production where id = $1', [id]);
 }
 
+export async function deleteStoredParty(id: string): Promise<boolean> {
+  return withTransaction(async (client) => {
+    await client.query('delete from guest_list where party_id = $1', [id]);
+    await client.query('delete from production where party_id = $1', [id]);
+    await client.query('delete from calendar_entry where party_id = $1', [id]);
+    const removed = await client.query('delete from party where id = $1', [id]);
+    return removed.rowCount === 1;
+  });
+}
+
 export async function updateStoredProductionIfVersion(document: unknown, expectedVersion: number): Promise<boolean> {
   const record = asRecord(document, 'production');
   const result = await db().query(
