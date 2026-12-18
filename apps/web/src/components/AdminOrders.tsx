@@ -11,7 +11,7 @@ import { useLanguage } from '../i18n/provider';
 import { orderSizeLabel, orderWhen } from '../orders/format';
 import type { AdminOrderCardView, OrderLineView } from '../orders/types';
 import { shopAmountLabel } from '../shop/catalog';
-import { AdminFrame, type AdminTab } from './AdminFrame';
+import { AdminFrame } from './AdminFrame';
 import { Button } from './ui/Button';
 
 function statusClass(status: AdminOrderCardView['status']): string {
@@ -167,23 +167,6 @@ export function AdminOrders({ orders }: { orders: readonly AdminOrderCardView[] 
   const unpaid = orders.filter((order) => order.status === 'pending_provider');
   const paid = orders.filter((order) => order.status === 'confirmed');
 
-  function onTab(next: AdminTab): void {
-    switch (next) {
-      case 'orders':
-        return;
-      case 'events':
-        router.push('/admin/events');
-        return;
-      case 'shop':
-        router.push('/admin/shops');
-        return;
-      default: {
-        const unexpected: never = next;
-        return unexpected;
-      }
-    }
-  }
-
   async function mark(orderId: string): Promise<void> {
     if (pendingId) {
       return;
@@ -205,7 +188,7 @@ export function AdminOrders({ orders }: { orders: readonly AdminOrderCardView[] 
   }
 
   return (
-    <AdminFrame tab="orders" onTab={onTab}>
+    <AdminFrame tab="orders">
       {orders.length === 0 ? (
         <p className="mt-8 text-sm text-ozora-cream/75">{orderText(language, 'emptyAdmin')}</p>
       ) : (

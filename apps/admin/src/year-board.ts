@@ -42,6 +42,14 @@ export function yearsOf(years: readonly number[]): number[] {
   return [...new Set(years)].sort((left, right) => right - left);
 }
 
+export function requestedYear(value: string | string[] | undefined): number | undefined {
+  const text = Array.isArray(value) ? value[0] : value;
+  if (text === undefined || !/^\d{4}$/.test(text)) {
+    return undefined;
+  }
+  return Number(text);
+}
+
 export function chooseYear(years: readonly number[], requested: number | undefined, nowYear: number): number {
   if (requested !== undefined && years.includes(requested)) {
     return requested;

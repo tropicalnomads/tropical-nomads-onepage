@@ -1,9 +1,11 @@
 'use client';
 
+import { ArrowLeft, ChevronDown, PanelLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { Locale } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
 import { type EventPart } from '../event-parts';
+import { startYear } from '../year-board';
 
 export type { EventPart };
 
@@ -89,106 +91,60 @@ export function EventWorkspace({
   const { language } = useLanguage();
   const text = labels[language];
   const href = (next: EventPart) => `${base}?part=${next}`;
-  return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 md:flex-row md:px-8">
-      <aside className="md:w-52 md:shrink-0">
-        <nav aria-label={title}>
-          <div className="flex gap-2 overflow-x-auto md:hidden">
-            {groups.map((group) => {
-              const visible = group.parts.filter((item) => partySections || !['offers', 'sales', 'lists', 'door', 'details'].includes(item));
-              const first = visible[0];
-              const open = group.parts.includes(part);
-              const className = `block min-w-fit rounded-2xl px-3 py-2 text-sm font-bold ${open ? 'bg-ozora-yellow text-ozora-ink' : 'text-ozora-cream/80 hover:bg-white/10'}`;
-              if (!first) {
-                return (
-                  <span key={group.id} className={className}>
-                    {text[group.id]}
-                  </span>
-                );
-              }
-              return (
-                <a
-                  key={group.id}
-                  href={href(open ? part : first)}
-                  aria-current={open ? 'page' : undefined}
-                  className={className}
-                >
-                  {text[group.id]}
+  const year = startYear(when);
+  const back = year === undefined ? '/events' : `/events?year=${year}`;
+  const visibleGroups = groups
+    .map((group) => ({
+      ...group,
+      parts: group.parts.filter((item) => partySections || !['offers', 'sales', 'lists', 'door', 'details'].includes(item)),
+    }))
+    .filter((group) => group.parts.length > 0);
+  const sectionName = language === 'pt' ? 'Seções do evento' : 'Event sections';
+  const navigation = (
+    <nav aria-label={sectionName} className="space-y-3">
+      {visibleGroups.map((group) => (
+        <div key={group.id}>
+          {group.parts.length > 1 && <p className="mb-1 px-3 text-xs font-bold uppercase tracking-wider text-ozora-cream/60">{text[group.id]}</p>}
+          <ul className="space-y-0.5">
+            {group.parts.map((item) => (
+              <li key={item}>
+                <a href={href(item)} aria-current={part === item ? 'page' : undefined}
+                  className={`block rounded-lg px-3 py-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-ozora-yellow ${part === item ? 'bg-ozora-turquoise/15 text-ozora-turquoise' : 'text-ozora-cream/80 hover:bg-white/10 hover:text-ozora-cream'}`}>
+                  {text[item]}
                 </a>
-              );
-            })}
-          </div>
-          {groups.map((group) => {
-            const visible = group.parts.filter((item) => partySections || !['offers', 'sales', 'lists', 'door', 'details'].includes(item));
-            const open = group.parts.includes(part);
-            if (!open || group.parts.length === 1 || visible.length === 0) {
-              return null;
-            }
-            return (
-              <ul key={group.id} className="mt-2 flex gap-1 overflow-x-auto md:hidden">
-                {visible.map((item) => (
-                  <li key={item} className="min-w-fit">
-                    <a
-                      href={href(item)}
-                      aria-current={part === item ? 'page' : undefined}
-                      className={`block rounded-xl px-3 py-1.5 text-sm font-bold ${part === item ? 'bg-ozora-yellow text-ozora-ink' : 'text-ozora-cream/75 hover:bg-white/10'}`}
-                    >
-                      {text[item]}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            );
-          })}
-          <div className="hidden flex-col gap-2 md:flex">
-            {groups.map((group) => {
-              const visible = group.parts.filter((item) => partySections || !['offers', 'sales', 'lists', 'door', 'details'].includes(item));
-              const first = visible[0];
-              return (
-                <div key={group.id}>
-                  {group.parts.length === 1 && first ? (
-                    <a
-                      href={href(first)}
-                      aria-current={part === first ? 'page' : undefined}
-                      className={`block rounded-2xl px-3 py-2 text-sm font-bold ${part === first ? 'bg-ozora-yellow text-ozora-ink' : 'text-ozora-cream/80 hover:bg-white/10'}`}
-                    >
-                      {text[group.id]}
-                    </a>
-                  ) : (
-                    <div>
-                      <p className="px-3 pt-2 text-xs font-bold uppercase tracking-wide text-ozora-cream/45">{text[group.id]}</p>
-                      {visible.length > 0 ? (
-                        <ul className="mt-1 flex flex-col gap-1">
-                          {visible.map((item) => (
-                            <li key={item}>
-                              <a
-                                href={href(item)}
-                                aria-current={part === item ? 'page' : undefined}
-                                className={`block rounded-xl px-3 py-1.5 text-sm font-bold ${part === item ? 'bg-ozora-yellow text-ozora-ink' : 'text-ozora-cream/75 hover:bg-white/10'}`}
-                              >
-                                {text[item]}
-                              </a>
-                            </li>
-                          ))}
-                        </ul>
-                      ) : null}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </nav>
-      </aside>
-      <div className="min-w-0 flex-1">
-        <header className="mb-6">
-          <h1 className="font-display text-4xl font-bold leading-tight text-ozora-yellow">{title}</h1>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  );
+  return (
+    <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-7 lg:py-9">
+      <a href={back} className="mb-5 inline-flex items-center gap-2 rounded text-sm font-semibold text-ozora-turquoise hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-ozora-yellow">
+        <ArrowLeft size={16} aria-hidden="true" />{language === 'pt' ? 'Visão geral de eventos' : 'Events overview'}
+      </a>
+      <header className="mb-6 border-b border-white/10 pb-6">
+          <h1 className="font-display text-3xl font-bold leading-tight text-ozora-cream sm:text-4xl">{title}</h1>
           <p className="mt-2 text-sm text-ozora-cream/70">{[place, prettyDate(when, language)].filter((item) => item !== '').join(' · ')}</p>
           {status ? (
             <p className="mt-3 inline-flex rounded-full bg-ozora-yellow/15 px-3 py-1 text-xs font-bold uppercase tracking-wide text-ozora-yellow">{status}</p>
           ) : null}
-        </header>
-        {children}
+      </header>
+      <div className="grid items-start gap-5 md:grid-cols-[12rem_minmax(0,1fr)] lg:gap-8">
+        <aside className="hidden rounded-2xl border border-white/10 bg-ozora-navy/70 p-3 md:block">
+          <p className="mb-3 px-3 pt-1 text-sm font-bold text-ozora-cream">{sectionName}</p>
+          {navigation}
+        </aside>
+        <details key={part} className="group rounded-xl border border-white/10 bg-ozora-navy md:hidden">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-4 text-sm font-semibold text-ozora-cream [&::-webkit-details-marker]:hidden">
+            <PanelLeft size={17} aria-hidden="true" />
+            {sectionName}: <span className="text-ozora-turquoise">{text[part]}</span>
+            <ChevronDown size={16} className="ml-auto group-open:rotate-180" aria-hidden="true" />
+          </summary>
+          <div className="border-t border-white/10 p-3">{navigation}</div>
+        </details>
+        <div className="min-w-0">{children}</div>
       </div>
     </div>
   );

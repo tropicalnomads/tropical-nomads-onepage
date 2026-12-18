@@ -1,14 +1,17 @@
 import { adminActor, loadAdminEventList } from '../admin/actions';
 import { loadAdminShopProducts } from '../admin/shop-actions';
 import type { AdminTab } from './AdminFrame';
-import { AdminDenied } from './AdminEventList';
+import { AdminDenied, type ArchiveShow } from './AdminEventList';
 import { AdminHub } from './AdminHub';
 
-export async function AdminHubPage({ tab }: { tab: AdminTab }) {
+export async function AdminHubPage({ tab, archive = [] }: { tab: AdminTab; archive?: readonly ArchiveShow[] }) {
   const actor = await adminActor();
   if (!actor) {
     return <AdminDenied />;
   }
-  const [parties, products] = await Promise.all([loadAdminEventList(), loadAdminShopProducts()]);
-  return <AdminHub initialTab={tab} parties={parties} products={products} />;
+  const [parties, products] = await Promise.all([
+    tab === 'events' ? loadAdminEventList() : [],
+    tab === 'shop' ? loadAdminShopProducts() : [],
+  ]);
+  return <AdminHub tab={tab} parties={parties} products={products} archive={archive} />;
 }

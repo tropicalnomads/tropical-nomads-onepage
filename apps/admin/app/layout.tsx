@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import '@fontsource-variable/outfit';
 import { brandStyleText } from '@web/brand';
 import { LanguageProvider } from '@web/i18n/provider';
-import { AdminHeader } from '../src/components/AdminHeader';
+import { AdminShell } from '../src/components/AdminShell';
 import { readStaff } from '../src/staff';
 import './globals.css';
 
@@ -17,10 +17,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       </head>
       <body className="font-sans" suppressHydrationWarning>
         <LanguageProvider initialLanguage="en">
-          <div className="flex min-h-dvh flex-col">
-            {staff === 'signed-out' ? null : <AdminHeader role={staff === 'denied' ? 'denied' : staff.role} />}
-            {children}
-          </div>
+          <AdminShell role={typeof staff === 'string' ? staff : staff.role}>{children}</AdminShell>
         </LanguageProvider>
       </body>
     </html>

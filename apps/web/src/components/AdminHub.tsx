@@ -1,33 +1,15 @@
 'use client';
 
 import { Plus } from 'lucide-react';
-import { useEffect, useState } from 'react';
 import type { ManagedParty } from 'tropical-nomads-api/parties';
 import { adminText } from '../i18n/copy';
 import { shopText } from '../i18n/shop-copy';
 import { useLanguage } from '../i18n/provider';
 import type { ShopCatalogProduct } from '../shop/catalog';
 import { AdminFrame, type AdminTab } from './AdminFrame';
-import { AdminEventList } from './AdminEventList';
+import { AdminEventList, type ArchiveShow } from './AdminEventList';
 import { AdminShopOrders } from './AdminShopOrders';
 import { Button } from './ui/Button';
-
-const tabPath = {
-  events: '/admin/events',
-  shop: '/admin/shops',
-  orders: '/admin/orders',
-} as const satisfies Record<AdminTab, string>;
-
-function tabFromPath(pathname: string): AdminTab {
-  switch (pathname) {
-    case tabPath.shop:
-      return 'shop';
-    case tabPath.orders:
-      return 'orders';
-    default:
-      return 'events';
-  }
-}
 
 function addLabel(language: Parameters<typeof adminText>[0], tab: AdminTab): string {
   switch (tab) {
@@ -60,43 +42,22 @@ function addHref(tab: AdminTab): string | undefined {
 }
 
 export function AdminHub({
-  initialTab,
+  tab,
   parties,
   products,
+  archive = [],
 }: {
-  initialTab: AdminTab;
+  tab: AdminTab;
   parties: readonly ManagedParty[];
   products: readonly ShopCatalogProduct[];
+  archive?: readonly ArchiveShow[];
 }) {
   const { language } = useLanguage();
-  const [tab, setTab] = useState<AdminTab>(initialTab);
-
-  useEffect(() => {
-    function onPop(): void {
-      setTab(tabFromPath(window.location.pathname));
-    }
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
-  }, []);
-
-  function select(next: AdminTab): void {
-    if (next === 'orders') {
-      window.location.assign(tabPath.orders);
-      return;
-    }
-    setTab(next);
-    const url = tabPath[next];
-    if (window.location.pathname !== url) {
-      window.history.pushState({ adminTab: next }, '', url);
-    }
-  }
-
   const href = addHref(tab);
 
   return (
     <AdminFrame
       tab={tab}
-      onTab={select}
       action={
         href ? (
           <Button href={href} icon={<Plus size={18} aria-hidden="true" />}>
@@ -105,12 +66,8 @@ export function AdminHub({
         ) : undefined
       }
     >
-      <div hidden={tab !== 'events'}>
-        <AdminEventList parties={parties} />
-      </div>
-      <div hidden={tab !== 'shop'}>
-        <AdminShopOrders products={products} />
-      </div>
+      {tab === 'events' && <AdminEventList parties={parties} archive={archive} />}
+      {tab === 'shop' && <AdminShopOrders products={products} />}
     </AdminFrame>
   );
 }

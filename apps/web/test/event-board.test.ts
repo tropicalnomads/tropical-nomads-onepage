@@ -132,7 +132,7 @@ describe('admin event board', () => {
 
   it('opens events and shop from the admin app', () => {
     const header = readFileSync(new URL('../src/components/ShellHeader.tsx', import.meta.url), 'utf8');
-    const adminHeader = readFileSync(new URL('../../admin/src/components/AdminHeader.tsx', import.meta.url), 'utf8');
+    const adminShell = readFileSync(new URL('../../admin/src/components/AdminShell.tsx', import.meta.url), 'utf8');
     const page = readFileSync(new URL('../../admin/app/admin/page.tsx', import.meta.url), 'utf8');
     const frame = readFileSync(new URL('../src/components/AdminFrame.tsx', import.meta.url), 'utf8');
     const hub = readFileSync(new URL('../src/components/AdminHub.tsx', import.meta.url), 'utf8');
@@ -144,21 +144,18 @@ describe('admin event board', () => {
     assert.equal(shellCopy.pt.navAdmin, 'Admin');
     assert.equal(header.includes('href="/admin/events"'), false);
     assert.equal(header.includes("shellText(language, 'navAdmin')"), false);
-    assert.equal(adminHeader.includes("'/admin/events'"), true);
-    assert.equal(adminHeader.includes("shellText(language, 'navAdmin')"), true);
+    for (const href of ['/admin/events', '/admin/shops', '/admin/orders']) {
+      assert.equal(adminShell.includes(`href: '${href}'`), true);
+    }
     assert.equal(page.includes("params.tab === 'shop'"), true);
     assert.equal(page.includes("redirect(params.tab === 'shop' ? '/admin/shops' : '/admin/events')"), true);
     assert.equal(events.includes('<AdminHubPage'), true);
     assert.equal(shops.includes('<AdminHubPage'), true);
     assert.equal(hub.includes('<AdminEventList'), true);
     assert.equal(hub.includes('<AdminShopOrders'), true);
-    assert.equal(hub.includes("events: '/admin/events'"), true);
-    assert.equal(hub.includes("shop: '/admin/shops'"), true);
-    assert.equal(hub.includes("orders: '/admin/orders'"), true);
-    assert.equal(hub.includes('window.history.pushState'), true);
-    assert.equal(hub.includes('popstate'), true);
+    assert.equal(hub.includes('window.history.pushState'), false);
     assert.equal(frame.includes('href="/admin'), false);
-    assert.equal(frame.includes('<Button'), true);
+    assert.equal(frame.includes('role="tablist"'), false);
     assert.equal(button.includes('bg-ozora-yellow'), true);
     assert.equal(button.includes('bg-ozora-coral'), true);
     assert.equal(button.includes('bg-ozora-green'), false);

@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import { it } from 'node:test';
+import { adminLocation } from '../src/admin-navigation.ts';
+
+it('keeps the chooser and account pages outside either workspace', () => {
+  for (const path of ['/', '/account/sign-in', '/account/profile', '/bookings-old', '/admin/events-old']) {
+    assert.equal(adminLocation(path), null, path);
+  }
+});
+
+it('routes workspace links and distinguishes individual event tools from the catalog', () => {
+  assert.deepEqual(adminLocation('/bookings'), { area: 'bookings', section: 'overview', eventDetail: false });
+  assert.deepEqual(adminLocation('/events'), { area: 'events', section: 'overview', eventDetail: false });
+  for (const path of ['/admin/events', '/admin/events/new', '/production/new']) {
+    assert.deepEqual(adminLocation(path), { area: 'events', section: 'catalog', eventDetail: false });
+  }
+  for (const path of ['/admin/events/show-123', '/production/show-123', '/production/new-wave']) {
+    assert.deepEqual(adminLocation(path), { area: 'events', section: 'catalog', eventDetail: true });
+  }
+  assert.equal(adminLocation('/admin/shop/product-1')?.section, 'shop');
+  assert.equal(adminLocation('/admin/shops')?.section, 'shop');
+  assert.equal(adminLocation('/admin/artists/example')?.section, 'artists');
+  assert.equal(adminLocation('/check-in')?.section, 'scan');
+});

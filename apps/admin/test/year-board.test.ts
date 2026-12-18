@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { chooseYear, startYear, summarizeYear, yearsOf } from '../src/year-board.ts';
+import { chooseYear, requestedYear, startYear, summarizeYear, yearsOf } from '../src/year-board.ts';
 
 describe('year board', () => {
   it('groups parties by the start year and ignores other years of sales', () => {
@@ -10,6 +10,10 @@ describe('year board', () => {
     assert.equal(chooseYear([2027, 2026], undefined, 2026), 2026);
     assert.equal(chooseYear([2027, 2026], 2027, 2026), 2027);
     assert.equal(chooseYear([2027], 2026, 2026), 2027);
+    assert.equal(requestedYear('2026'), 2026);
+    assert.equal(requestedYear(['2025']), 2025);
+    assert.equal(requestedYear('26'), undefined);
+    assert.equal(requestedYear(undefined), undefined);
     const totals = summarizeYear(
       2026,
       [

@@ -73,6 +73,51 @@ function euroPrice(amount: number, language: Locale): string {
   }
 }
 
+export interface ArchiveShow {
+  id: string;
+  title: string;
+  dateStart: string;
+  place: string;
+  lineup: string;
+}
+
+const archiveCopy = {
+  en: { title: 'Parties from the spreadsheet', help: 'All party tabs, including the hidden ones. These are not on the public site.' },
+  pt: { title: 'Festas da planilha', help: 'Todas as abas de festa, incluindo as escondidas. Estas não estão no site público.' },
+} as const;
+
+function ArchiveSection({ shows }: { shows: readonly ArchiveShow[] }) {
+  const { language } = useLanguage();
+  const text = archiveCopy[language];
+  if (shows.length === 0) return null;
+  const date = new Intl.DateTimeFormat(language === 'pt' ? 'pt-PT' : 'en-IE', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  return (
+    <section className="mt-10" data-section="spreadsheet">
+      <div className="flex items-center gap-3">
+        <h2 className="font-display text-xl font-bold text-ozora-cream">{text.title}</h2>
+        <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-white/[0.07] px-2 text-xs font-bold text-ozora-cream/60">{shows.length}</span>
+        <div className="h-px flex-1 bg-white/10" />
+      </div>
+      <p className="mt-2 max-w-2xl text-sm text-ozora-cream/60">{text.help}</p>
+      <ul className="mt-4 space-y-3">
+        {shows.map((show) => (
+          <li key={show.id}>
+            <a href={`/production/${show.id}`} className="group grid gap-4 rounded-3xl border border-white/10 bg-ozora-navy/50 p-4 transition hover:border-ozora-turquoise/35 hover:bg-ozora-navy/75 sm:grid-cols-[6.5rem_minmax(0,1fr)_auto] sm:items-center sm:p-5">
+              <span className="text-sm font-bold text-ozora-turquoise">{/^\d{4}-\d{2}-\d{2}/.test(show.dateStart) ? date.format(new Date(`${show.dateStart.slice(0, 10)}T00:00:00Z`)) : show.dateStart}</span>
+              <span className="min-w-0">
+                <span className="block font-display text-lg font-bold text-ozora-cream group-hover:text-ozora-yellow">{show.title}</span>
+                {show.place ? <span className="mt-2 flex items-center gap-1.5 text-sm text-ozora-cream/60"><MapPin size={15} className="text-ozora-coral" aria-hidden="true" />{show.place}</span> : null}
+                {show.lineup ? <span className="mt-2 flex items-start gap-1.5 text-sm text-ozora-cream/50"><Music2 size={15} className="mt-0.5 shrink-0 text-ozora-yellow" aria-hidden="true" /><span className="line-clamp-2">{show.lineup}</span></span> : null}
+              </span>
+              <span className="hidden h-10 w-10 items-center justify-center rounded-full border border-white/10 text-ozora-cream/45 group-hover:text-ozora-turquoise sm:flex"><ArrowRight size={18} aria-hidden="true" /></span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function ticketLine(language: Locale, tickets: EventTicketSummary): string {
   const typeKey = tickets.typeCount === 1 ? 'ticketType' : 'ticketTypes';
   const types = fill(adminText(language, typeKey), { count: String(tickets.typeCount) });
@@ -105,7 +150,15 @@ export function AdminDenied() {
   );
 }
 
-export function AdminEventList({ parties, now = new Date() }: { parties: readonly ManagedParty[]; now?: Date }) {
+export function AdminEventList({
+  parties,
+  archive = [],
+  now = new Date(),
+}: {
+  parties: readonly ManagedParty[];
+  archive?: readonly ArchiveShow[];
+  now?: Date;
+}) {
   const { language } = useLanguage();
   const own = parties.filter((party) => party.event.external !== true);
   const promoted = parties.filter((party) => party.event.external === true);
@@ -135,6 +188,7 @@ export function AdminEventList({ parties, now = new Date() }: { parties: readonl
         <EventSection title={adminText(language, 'comingUp')} section="coming-up" parties={board.comingUp} now={now} />
         <EventSection title={adminText(language, 'endedSection')} section="ended" parties={board.ended} now={now} />
         <EventSection title={adminText(language, 'promotedSection')} section="promoted" parties={promoted} now={now} help={adminText(language, 'promotedHelp')} />
+        <ArchiveSection shows={archive} />
     </>
   );
 }

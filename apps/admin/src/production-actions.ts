@@ -193,7 +193,8 @@ export async function productionFormAction(formData: FormData): Promise<void> {
         } else {
           await commitImportOverview(current);
         }
-        next = `/?year=${field(formData, 'year') || ''}`;
+        const year = field(formData, 'year');
+        next = /^\d{4}$/.test(year) ? `/events?year=${year}` : '/events';
         break;
       }
       case 'duplicate': {
