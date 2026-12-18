@@ -7,10 +7,12 @@ import {
   dateWindow,
   decideAccess,
   emptyBookingsDesk,
+  europeCode,
   goabasePage,
   mergeImported,
   parseBookingsDesk,
   parseStoredSceneParty,
+  sceneFromCatalog,
   sceneFromGoabase,
   tourAvailabilities,
   tourPrecisions,
@@ -38,6 +40,7 @@ export interface BookingsCaller {
 export interface BookingsScene {
   desk: BookingsDesk;
   parties: SceneParty[];
+  outsideEurope?: SceneParty[];
 }
 
 export interface FriendInput {
@@ -246,9 +249,7 @@ function lineupNames(event: PublishedEvent): string[] {
         continue;
       }
       for (const artist of stage.artists) {
-        if (isRecord(artist)) {
-          push(artist.name);
-        }
+        push(isRecord(artist) ? artist.name : artist);
       }
     }
   }
@@ -316,7 +317,12 @@ async function catalogSources(root?: string): Promise<CatalogPartySource[]> {
 export async function readBookingsScene(caller: BookingsCaller, root?: string): Promise<BookingsScene> {
   assertAdmin(caller);
   const [desk, sources] = await Promise.all([readDesk(root), catalogSources(root)]);
-  return { desk, parties: buildScene(sources, desk) };
+  const outsideEurope = sources.flatMap((source) => {
+    if (europeCode(source.isoCountry, source.country)) return [];
+    const party = sceneFromCatalog(source, undefined, 'worldwide');
+    return party ? [party] : [];
+  });
+  return { desk, parties: buildScene(sources, desk), outsideEurope };
 }
 
 export async function saveFriendParty(caller: BookingsCaller, version: number, input: FriendInput, root?: string): Promise<{ party: StoredSceneParty; desk: BookingsDesk }> {

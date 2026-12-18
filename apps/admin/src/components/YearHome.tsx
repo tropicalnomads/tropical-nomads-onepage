@@ -5,7 +5,8 @@ import type { Locale } from 'tropical-nomads-shared';
 import { eventDateStub, eventWhenLabel } from '@web/admin/event-board';
 import { adminText, eventText } from '@web/i18n/copy';
 import { useLanguage } from '@web/i18n/provider';
-import type { YearCounts } from '../year-board';
+import { startYear, type YearCounts } from '../year-board';
+import { upcomingSpotlight, type UpcomingEntry, type UpcomingTiming } from '../upcoming';
 import { productionFormAction } from '../production-actions';
 
 export interface YearPartyRow {
@@ -45,6 +46,24 @@ const labels: Record<
     loose: string;
     cancelled: string;
     years: string;
+    upcoming: string;
+    nextShow: string;
+    daysToGo: string;
+    dayToGo: string;
+    today: string;
+    todayHint: string;
+    tomorrow: string;
+    underway: string;
+    lastDay: string;
+    dayLeft: string;
+    daysLeft: string;
+    endsTomorrow: string;
+    endsIn: string;
+    inDays: string;
+    daysLeftCount: string;
+    also: string;
+    more: string;
+    noneUpcoming: string;
   }
 > = {
   en: {
@@ -63,6 +82,24 @@ const labels: Record<
     loose: 'Not on the public site',
     cancelled: 'Cancelled',
     years: 'Year',
+    upcoming: 'Upcoming',
+    nextShow: 'Next show',
+    daysToGo: 'days to go',
+    dayToGo: 'day to go',
+    today: 'Today',
+    todayHint: 'Starts today',
+    tomorrow: 'Tomorrow',
+    underway: 'On now',
+    lastDay: 'Last day',
+    dayLeft: 'day left',
+    daysLeft: 'days left',
+    endsTomorrow: 'Ends tomorrow',
+    endsIn: 'Ends in {count} days',
+    inDays: 'in {count} days',
+    daysLeftCount: '{count} days left',
+    also: 'Also coming',
+    more: '{count} more',
+    noneUpcoming: 'Nothing coming up.',
   },
   pt: {
     title: 'Visão geral de eventos',
@@ -80,6 +117,24 @@ const labels: Record<
     loose: 'Fora do site',
     cancelled: 'Cancelada',
     years: 'Ano',
+    upcoming: 'Próximas',
+    nextShow: 'Próxima festa',
+    daysToGo: 'dias para a próxima',
+    dayToGo: 'dia para a próxima',
+    today: 'Hoje',
+    todayHint: 'Começa hoje',
+    tomorrow: 'Amanhã',
+    underway: 'A decorrer',
+    lastDay: 'Último dia',
+    dayLeft: 'dia até o fim',
+    daysLeft: 'dias até o fim',
+    endsTomorrow: 'Termina amanhã',
+    endsIn: 'Termina em {count} dias',
+    inDays: 'em {count} dias',
+    daysLeftCount: '{count} dias até o fim',
+    also: 'Também a seguir',
+    more: 'e mais {count}',
+    noneUpcoming: 'Nada a seguir.',
   },
 };
 
@@ -158,10 +213,227 @@ function phaseClass(phase: YearPartyRow['phase']): string {
   }
 }
 
-function SectionHeading({ title, count }: { title: string; count: number }) {
+type YearCopy = (typeof labels)['en'];
+
+function fill(template: string, count: number): string {
+  return template.replaceAll('{count}', String(count));
+}
+
+function partyWhen(row: YearPartyRow): { dateStart: string; dateEnd?: string; timezone?: string } {
+  return {
+    dateStart: row.dateStart,
+    ...(row.dateEnd ? { dateEnd: row.dateEnd } : {}),
+    ...(row.timezone ? { timezone: row.timezone } : {}),
+  };
+}
+
+function statusBadge(row: YearPartyRow, language: Locale, cancelledLabel: string): string | undefined {
+  if (row.cancelled === true) {
+    return cancelledLabel;
+  }
+  if (row.external) {
+    return adminText(language, 'promotedSection');
+  }
+  switch (row.phase) {
+    case 'draft':
+    case 'published':
+      return adminText(language, row.phase);
+    case 'ended':
+      return undefined;
+    default: {
+      const unexpected: never = row.phase;
+      return unexpected;
+    }
+  }
+}
+
+function badgeClass(row: YearPartyRow): string {
+  if (row.cancelled === true) {
+    return 'border-ozora-coral/30 bg-ozora-coral/10 text-ozora-coral';
+  }
+  if (row.external) {
+    return 'border-ozora-turquoise/30 bg-ozora-turquoise/10 text-ozora-turquoise';
+  }
+  return phaseClass(row.phase);
+}
+
+function countdownFace(timing: UpcomingTiming, text: YearCopy): { value: string; caption: string; live: boolean } {
+  switch (timing.kind) {
+    case 'ahead':
+      return { value: String(timing.days), caption: timing.days === 1 ? text.dayToGo : text.daysToGo, live: false };
+    case 'today':
+      if (timing.daysUntilEnd > 0) {
+        return { value: text.today, caption: timing.daysUntilEnd === 1 ? text.endsTomorrow : fill(text.endsIn, timing.daysUntilEnd), live: timing.started };
+      }
+      return { value: text.today, caption: timing.started ? text.underway : text.todayHint, live: timing.started };
+    case 'underway':
+      if (timing.daysUntilEnd === 0) {
+        return { value: text.lastDay, caption: text.underway, live: true };
+      }
+      return { value: String(timing.daysUntilEnd), caption: timing.daysUntilEnd === 1 ? text.dayLeft : text.daysLeft, live: true };
+    default: {
+      const unexpected: never = timing;
+      return unexpected;
+    }
+  }
+}
+
+function relativeWhen(timing: UpcomingTiming, text: YearCopy): string {
+  switch (timing.kind) {
+    case 'ahead':
+      return timing.days === 1 ? text.tomorrow : fill(text.inDays, timing.days);
+    case 'today':
+      return text.today;
+    case 'underway':
+      if (timing.daysUntilEnd === 0) {
+        return text.lastDay;
+      }
+      return timing.daysUntilEnd === 1 ? `1 ${text.dayLeft}` : fill(text.daysLeftCount, timing.daysUntilEnd);
+    default: {
+      const unexpected: never = timing;
+      return unexpected;
+    }
+  }
+}
+
+function chipStamp(row: YearPartyRow, locale: string, nowYear: number): string {
+  const stub = eventDateStub(partyWhen(row), locale);
+  if (stub === undefined) {
+    return '';
+  }
+  const eventYear = startYear(row.dateStart);
+  const suffix = eventYear !== undefined && eventYear !== nowYear ? ` ${eventYear}` : '';
+  return `${stub.day} ${stub.month}${suffix}`;
+}
+
+function UpcomingFeature({
+  entry,
+  language,
+  text,
+}: {
+  entry: UpcomingEntry<YearPartyRow>;
+  language: Locale;
+  text: YearCopy;
+}) {
+  const row = entry.show;
+  const href = destination(row, 'party');
+  const face = countdownFace(entry.timing, text);
+  const when = eventWhenLabel(partyWhen(row), language);
+  const badge = statusBadge(row, language, text.cancelled);
+  const numeric = /^\d+$/.test(face.value);
+  const body = (
+    <>
+      <span>
+        <span className={`block text-ozora-yellow ${numeric ? 'font-display text-6xl font-bold leading-none tabular-nums tracking-tight sm:text-7xl' : 'font-display text-4xl font-bold leading-tight tracking-tight sm:text-5xl'}`}>{face.value}</span>
+        <span className="mt-3 flex items-center gap-2 text-sm font-semibold text-ozora-cream/75">
+          {face.live ? <span className="h-2 w-2 shrink-0 rounded-full bg-ozora-turquoise" aria-hidden="true" /> : null}
+          {face.caption}
+        </span>
+      </span>
+      <span className="min-w-0">
+        <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-ozora-cream/45">{text.nextShow}</span>
+        <span className="mt-2 flex items-start justify-between gap-3">
+          <span className="font-display text-2xl font-bold leading-snug text-ozora-cream transition group-hover:text-ozora-yellow sm:text-3xl">{row.title}</span>
+          <ArrowRight size={18} className="mt-1 shrink-0 text-ozora-cream/30 transition group-hover:translate-x-0.5 group-hover:text-ozora-turquoise" aria-hidden="true" />
+        </span>
+        {row.place !== '' ? <span className="mt-2 block text-sm text-ozora-cream/65">{row.place}</span> : null}
+        {when !== '' ? <time className="mt-1 block text-sm text-ozora-cream/65" dateTime={row.dateStart}>{when}</time> : null}
+        {badge ? <span className={`mt-3 inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${badgeClass(row)}`}>{badge}</span> : null}
+        {row.lineup !== '' ? <span className="mt-2 block truncate text-sm text-ozora-cream/50">{row.lineup}</span> : null}
+        {row.tickets !== '' ? <span className="mt-2 block text-xs font-semibold text-ozora-cream/55">{text.tickets} · {row.tickets}</span> : null}
+      </span>
+    </>
+  );
+  const className = 'group grid gap-6 p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ozora-yellow sm:p-7 md:grid-cols-[16rem_minmax(0,1fr)] md:items-center';
+  if (href === undefined) {
+    return <div className={className}>{body}</div>;
+  }
+  return <a href={href} className={className}>{body}</a>;
+}
+
+function UpcomingQueue({
+  entries,
+  hidden,
+  locale,
+  nowYear,
+  text,
+}: {
+  entries: readonly UpcomingEntry<YearPartyRow>[];
+  hidden: number;
+  locale: string;
+  nowYear: number;
+  text: YearCopy;
+}) {
+  if (entries.length === 0) {
+    return null;
+  }
+  return (
+    <div className="border-t border-white/10 px-5 py-4 sm:px-7">
+      <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-ozora-cream/45">{text.also}</p>
+      <ul className="mt-3 grid gap-2 sm:grid-cols-[repeat(auto-fit,minmax(16rem,1fr))]">
+        {entries.map((entry) => {
+          const href = destination(entry.show, 'party');
+          const stamp = chipStamp(entry.show, locale, nowYear);
+          const label = (
+            <>
+              <span className="min-w-0">
+                {stamp !== '' ? <span className="block text-[10px] font-bold uppercase tracking-[0.14em] text-ozora-turquoise">{stamp}</span> : null}
+                <span className="block truncate font-semibold text-ozora-cream">{entry.show.title}</span>
+              </span>
+              <span className="shrink-0 text-sm font-bold tabular-nums text-ozora-yellow">{relativeWhen(entry.timing, text)}</span>
+            </>
+          );
+          const className = 'flex min-h-11 items-center justify-between gap-3 rounded-2xl border border-white/10 bg-black/20 px-3 py-2 transition hover:border-ozora-turquoise/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ozora-yellow';
+          return (
+            <li key={entry.show.id}>
+              {href === undefined ? <div className={className}>{label}</div> : <a href={href} className={className}>{label}</a>}
+            </li>
+          );
+        })}
+      </ul>
+      {hidden > 0 ? <p className="mt-3 text-sm text-ozora-cream/55">{fill(text.more, hidden)}</p> : null}
+    </div>
+  );
+}
+
+function UpcomingSection({
+  spotlight,
+  nowYear,
+  locale,
+  language,
+  text,
+}: {
+  spotlight: { next: UpcomingEntry<YearPartyRow>; after: UpcomingEntry<YearPartyRow>[]; count: number };
+  nowYear: number;
+  locale: string;
+  language: Locale;
+  text: YearCopy;
+}) {
+  const preview = spotlight.after.slice(0, 3);
+  return (
+    <section className="mt-10" aria-labelledby="events-upcoming">
+      <SectionHeading id="events-upcoming" title={text.upcoming} count={spotlight.count} />
+      <div className="mt-4 overflow-hidden rounded-3xl border border-ozora-yellow/30 bg-[linear-gradient(135deg,rgba(17,94,89,0.34),rgba(4,12,24,0.72)_58%)]">
+        <UpcomingFeature entry={spotlight.next} language={language} text={text} />
+        <UpcomingQueue entries={preview} hidden={spotlight.after.length - preview.length} locale={locale} nowYear={nowYear} text={text} />
+      </div>
+    </section>
+  );
+}
+
+function UpcomingEmpty({ text }: { text: YearCopy }) {
+  return (
+    <section className="mt-10" aria-labelledby="events-upcoming">
+      <SectionHeading id="events-upcoming" title={text.upcoming} count={0} />
+      <p className="mt-4 rounded-3xl border border-dashed border-white/15 px-6 py-8 text-sm text-ozora-cream/65">{text.noneUpcoming}</p>
+    </section>
+  );
+}
+
+function SectionHeading({ title, count, id }: { title: string; count: number; id?: string }) {
   return (
     <div className="flex items-center gap-3">
-      <h2 className="font-display text-xl font-bold text-ozora-cream">{title}</h2>
+      <h2 id={id} className="font-display text-xl font-bold text-ozora-cream">{title}</h2>
       <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-white/[0.07] px-2 text-xs font-bold text-ozora-cream/60">{count}</span>
       <div className="h-px flex-1 bg-white/10" />
     </div>
@@ -308,6 +580,8 @@ export function YearHome({
   year,
   totals,
   rows,
+  schedule,
+  now,
   loose,
   yearResult,
   yearResultCents,
@@ -316,6 +590,8 @@ export function YearHome({
   year: number;
   totals: YearCounts;
   rows: readonly YearPartyRow[];
+  schedule: readonly YearPartyRow[];
+  now: string;
   loose: readonly YearPartyRow[];
   yearResult?: string;
   yearResultCents?: number;
@@ -323,6 +599,9 @@ export function YearHome({
   const { language } = useLanguage();
   const text = labels[language];
   const locale = eventText(language, 'dateLocale');
+  const clock = new Date(now);
+  const spotlight = Number.isNaN(clock.getTime()) ? undefined : upcomingSpotlight(schedule, clock);
+  const nowYear = Number.isNaN(clock.getTime()) ? year : clock.getUTCFullYear();
   const own = rows.filter((row) => !row.external);
   const promoted = byDate(
     rows.filter((row) => row.external),
@@ -390,7 +669,10 @@ export function YearHome({
             ))}
           </dl>
         </div>
-        {quiet ? <p className="mt-8 rounded-3xl border border-dashed border-white/15 px-6 py-16 text-center text-sm text-ozora-cream/65">{text.empty}</p> : null}
+        {spotlight ? <UpcomingSection spotlight={spotlight} nowYear={nowYear} locale={locale} language={language} text={text} /> : null}
+        {!spotlight && !quiet ? <UpcomingEmpty text={text} /> : null}
+        {quiet && !spotlight ? <p className="mt-8 rounded-3xl border border-dashed border-white/15 px-6 py-16 text-center text-sm text-ozora-cream/65">{text.empty}</p> : null}
+        {quiet && spotlight ? <p className="mt-8 text-sm text-ozora-cream/55">{text.empty}</p> : null}
         <ShowSection
           title={adminText(language, 'comingUp')}
           rows={coming}

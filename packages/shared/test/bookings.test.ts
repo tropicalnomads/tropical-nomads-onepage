@@ -150,15 +150,23 @@ describe('scene parties', () => {
     assert.equal(scene?.startsOn, '2026-10-24');
     assert.equal(scene?.contact?.instagram, 'https://www.instagram.com/psy.groove/');
     assert.equal(scene?.contact?.note, 'Ask Gui');
-    assert.equal(sceneFromCatalog({ ...{
+  });
+
+  it('only includes non-European published gigs when requested by the global agenda', () => {
+    const source = {
       id: '1',
       title: 'Home',
       dateStart: '2026-01-01',
       city: 'Florianópolis',
       country: 'Brazil',
       isoCountry: 'BR',
-      lineupNames: [],
-    } }), undefined);
+      lineupNames: ['Avan7'],
+    };
+    assert.equal(sceneFromCatalog(source), undefined);
+    const global = sceneFromCatalog(source, undefined, 'worldwide');
+    assert.equal(global?.catalogPartyId, '1');
+    assert.equal(global?.country, 'Brazil');
+    assert.deepEqual(global?.lineupNames, ['Avan7']);
   });
 
   it('imports a Goabase party and a later run keeps a contact we typed', () => {

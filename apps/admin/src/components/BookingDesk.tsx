@@ -14,9 +14,12 @@ import {
   type Tour,
 } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
+import { artistGroupLabels, type ArtistGroup } from '../artist-groups';
 import { bookingsFormAction } from '../bookings-actions';
 import { shortRange, tourDateRange } from '../bookings-format';
+import type { RosterGig } from '../bookings-gigs';
 import { artistCommitments, dateConflict } from '../bookings-logistics';
+import { ArtistAvatar } from './ArtistAvatar';
 import { TourForm } from './TourForm';
 
 const field = 'mt-1 block w-full rounded-xl border border-white/15 bg-black/20 px-3 py-2 text-sm text-ozora-cream';
@@ -24,7 +27,10 @@ const label = 'block text-sm text-ozora-cream/80';
 
 const copy = {
   en: {
-    back: 'Europe board',
+    back: 'Gig agenda',
+    nextGig: 'Next gig',
+    noNextGig: 'No upcoming gig on the agenda.',
+    viewGigs: 'View gig agenda',
     parties: 'Parties',
     artists: 'Artists',
     profile: 'Artist profile',
@@ -79,11 +85,12 @@ const copy = {
     conflict: 'This changed while you were editing. Look again and retry.',
     invalid: 'That could not be saved. Check the fields and try again.',
     saved: 'Saved.',
-    rosterBody: 'The roster you already keep. A tour is what puts them on the Europe board.',
-    noDates: 'No dates yet',
   },
   pt: {
-    back: 'Quadro da Europa',
+    back: 'Agenda de gigs',
+    nextGig: 'Próxima gig',
+    noNextGig: 'Nenhuma próxima gig na agenda.',
+    viewGigs: 'Ver agenda de gigs',
     parties: 'Festas',
     artists: 'Artistas',
     profile: 'Perfil do artista',
@@ -138,63 +145,42 @@ const copy = {
     conflict: 'Isso mudou enquanto você editava. Confira e tente de novo.',
     invalid: 'Não foi possível salvar. Confira os campos e tente de novo.',
     saved: 'Salvo.',
-    rosterBody: 'O roster que você já tem. Uma tour é o que coloca a pessoa no quadro da Europa.',
-    noDates: 'Sem data ainda',
   },
 } as const;
 
 type Text = (typeof copy)[keyof typeof copy];
 type Scene = { desk: BookingsDesk; parties: readonly SceneParty[] };
 
-export function RosterList({ artists, scene, today }: { artists: readonly BoardArtist[]; scene: Scene; today: string }) {
+export function ArtistDesk({ artist, profile, tours, tourId, today, notice, gigCount, nextGig }: {
+  artist: BoardArtist & { group: ArtistGroup }; profile?: { photo?: string }; tours: readonly Tour[]; tourId?: string; today: string; notice?: string; gigCount: number; nextGig?: RosterGig;
+}) {
   const { language } = useLanguage();
   const text = copy[language];
-  return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-6 md:px-8">
-      <div>
-        <h1 className="font-display text-3xl font-bold text-ozora-cream">{text.artists}</h1>
-        <p className="mt-2 text-sm text-ozora-cream/70">{text.rosterBody}</p>
-      </div>
-      <ul className="divide-y divide-white/10 overflow-hidden rounded-2xl border border-white/10">
-        {artists.map((artist) => {
-          const next = scene.desk.tours
-            .filter((tour) => tour.artistId === artist.id && tourWindow(tour).endsOn >= today)
-            .sort((left, right) => tourWindow(left).startsOn.localeCompare(tourWindow(right).startsOn))[0];
-          const window = next ? tourWindow(next) : undefined;
-          return (
-            <li key={artist.id}>
-              <a href={`/bookings/artists/${artist.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-white/5">
-                <span>
-                  <span className="block font-semibold text-ozora-cream">{artist.name}</span>
-                  <span className="text-xs text-ozora-cream/60">{artist.genres.join(' · ')}</span>
-                </span>
-                <span className="text-sm text-ozora-turquoise">{window ? shortRange(window.startsOn, window.endsOn, language) : text.noDates}</span>
-              </a>
-            </li>
-          );
-        })}
-      </ul>
-    </main>
-  );
-}
-
-export function ArtistDesk({ artist, scene, tourId, today, notice }: { artist: BoardArtist; scene: Scene; tourId?: string; today: string; notice?: string }) {
-  const { language } = useLanguage();
-  const text = copy[language];
-  const tours = scene.desk.tours.filter((tour) => tour.artistId === artist.id);
   const selected = tours.find((tour) => tour.id === tourId) ?? tours.find((tour) => tourWindow(tour).endsOn >= today) ?? tours[0];
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-6 md:px-8">
-      <a href="/bookings" className="text-sm font-semibold text-ozora-turquoise hover:underline">{text.back}</a>
+      <a href="/bookings/artists" className="w-fit text-sm font-semibold text-ozora-turquoise hover:underline">← {text.artists}</a>
       <Notice notice={notice} text={text} />
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-4xl font-bold text-ozora-cream">{artist.name}</h1>
-          <p className="mt-1 text-sm text-ozora-cream/70">{artist.genres.join(' · ')}</p>
-          <a href={`/admin/artists/${artist.id}`} className="mt-2 inline-block text-sm font-semibold text-ozora-turquoise hover:underline">{text.profile}</a>
+      <header className="flex flex-wrap items-end justify-between gap-4 rounded-3xl border border-white/10 bg-gradient-to-br from-ozora-yellow/15 to-ozora-navy p-5">
+        <div className="flex min-w-0 items-center gap-4">
+          <ArtistAvatar name={artist.name} photo={profile?.photo} className="size-16 rounded-2xl text-2xl sm:size-24" />
+          <div className="min-w-0">
+            <p className="text-xs font-bold uppercase tracking-wider text-ozora-turquoise">{artistGroupLabels[language][artist.group]}</p>
+            <h1 className="break-words font-display text-3xl font-bold text-ozora-cream md:text-4xl">{artist.name}</h1>
+            <p className="mt-1 text-sm text-ozora-cream/75">{artist.genres.join(' · ')}</p>
+            {profile && <a href={`/admin/artists/${encodeURIComponent(artist.id)}`} className="mt-2 inline-block text-sm font-semibold text-ozora-turquoise hover:underline">{text.profile}</a>}
+          </div>
         </div>
-        <a href={`/bookings/tours/new?artist=${artist.id}`} className="rounded-full bg-ozora-yellow px-4 py-2 text-sm font-bold text-ozora-ink">{text.newTour}</a>
-      </div>
+        {profile && <a href={`/bookings/tours/new?artist=${encodeURIComponent(artist.id)}`} className="rounded-full bg-ozora-yellow px-4 py-2 text-sm font-bold text-ozora-ink">{text.newTour}</a>}
+      </header>
+      <section className="rounded-2xl border border-white/10 bg-ozora-navy/70 p-4">
+        <h2 className="font-display text-xl font-bold">{text.nextGig}</h2>
+        {nextGig ? <div className="mt-2">
+          <a href={nextGig.href} className="font-semibold hover:text-ozora-turquoise hover:underline">{nextGig.title}</a>
+          <p className="text-sm text-ozora-cream/75">{[tourDateRange(nextGig.startsOn, nextGig.endsOn, 'dates', language), nextGig.city, nextGig.country].filter(Boolean).join(' · ')}</p>
+        </div> : <p className="mt-2 text-sm text-ozora-cream/75">{text.noNextGig}</p>}
+        {gigCount > 0 && <a href={`/bookings?artist=${encodeURIComponent(artist.id)}`} className="mt-3 inline-block text-sm font-bold text-ozora-turquoise hover:underline">{text.viewGigs} ({gigCount})</a>}
+      </section>
       <section>
         <h2 className="font-display text-xl font-bold text-ozora-cream">{text.tours}</h2>
         {tours.length === 0 ? <p className="mt-2 text-sm text-ozora-cream/70">{text.noTours}</p> : (
@@ -205,7 +191,7 @@ export function ArtistDesk({ artist, scene, tourId, today, notice }: { artist: B
               return (
                 <li key={tour.id}>
                   <a href={`/bookings/tours/${tour.id}`} className={`inline-block rounded-full px-3 py-2 text-sm font-bold ${current ? 'bg-ozora-yellow text-ozora-ink' : 'bg-white/10 text-ozora-cream'}`}>
-                    {shortRange(window.startsOn, window.endsOn, language)} · {text.manage}
+                    {tourDateRange(window.startsOn, window.endsOn, tour.precision, language)} · {text.manage}
                   </a>
                 </li>
               );
@@ -226,7 +212,7 @@ export function TourDesk({
   notice,
 }: {
   tour?: Tour;
-  artists: readonly BoardArtist[];
+  artists: readonly (BoardArtist & { group?: ArtistGroup })[];
   artist?: BoardArtist;
   scene: Scene;
   presetArtistId?: string;

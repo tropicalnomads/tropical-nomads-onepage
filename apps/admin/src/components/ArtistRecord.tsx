@@ -8,15 +8,16 @@ import { localizedArtistBio, type ArtistProfile } from '@web/artists/profile';
 import { useLanguage } from '@web/i18n/provider';
 import { CountryMark } from '@web/components/ui/CountryMark';
 import type { ArtistParty } from '../artist-history';
+import { ArtistAvatar } from './ArtistAvatar';
 
 const copy = {
   en: {
-    back: 'All artists', edit: 'Edit profile', nationality: 'Nationality', livesIn: 'Where they live', genres: 'Genres', links: 'Links',
+    back: 'All artists', edit: 'Edit profile', bookings: 'View bookings', nationality: 'Nationality', livesIn: 'Where they live', genres: 'Genres', links: 'Links',
     missing: 'Not set', about: 'About', history: 'Parties with us', upcoming: 'Upcoming', past: 'Past',
     empty: 'No Tropical Nomads parties yet.', sets: 'Sets', website: 'Website', instagram: 'Instagram', soundcloud: 'SoundCloud',
   },
   pt: {
-    back: 'Todos os artistas', edit: 'Editar perfil', nationality: 'Nacionalidade', livesIn: 'Onde mora', genres: 'Estilos', links: 'Links',
+    back: 'Todos os artistas', edit: 'Editar perfil', bookings: 'Ver bookings', nationality: 'Nacionalidade', livesIn: 'Onde mora', genres: 'Estilos', links: 'Links',
     missing: 'Não definido', about: 'Sobre', history: 'Festas conosco', upcoming: 'Próximas', past: 'Anteriores',
     empty: 'Ainda não há festas da Tropical Nomads.', sets: 'Sets', website: 'Site', instagram: 'Instagram', soundcloud: 'SoundCloud',
   },
@@ -44,14 +45,15 @@ export function ArtistRecord({ artist, parties, editing = false }: { artist: Art
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 md:px-8">
       <a href="/admin/artists" className="text-sm font-semibold text-ozora-turquoise hover:underline">← {text.back}</a>
-      <header className="grid gap-5 rounded-3xl border border-white/10 bg-ozora-navy/45 p-5 sm:grid-cols-[9rem_minmax(0,1fr)]">
-        <div className="overflow-hidden rounded-2xl border border-white/10 bg-black/20">
-          {artist.photo ? <img src={artist.photo} alt="" className="aspect-square w-full object-cover" /> : <div className="flex aspect-square items-center justify-center font-display text-5xl text-ozora-cream/30">{artist.name.slice(0, 1)}</div>}
-        </div>
+      <header className="grid gap-5 rounded-3xl border border-white/10 bg-gradient-to-br from-ozora-yellow/15 to-ozora-navy p-5 sm:grid-cols-[9rem_minmax(0,1fr)]">
+        <ArtistAvatar name={artist.name} photo={artist.photo} className="w-24 rounded-2xl text-4xl sm:w-full" />
         <div className="min-w-0">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <h1 className="break-words font-display text-4xl font-bold text-ozora-cream">{artist.name}</h1>
-            <button type="button" onClick={() => setOpen(true)} className="rounded-full bg-ozora-yellow px-4 py-2 text-sm font-bold text-ozora-ink">{text.edit}</button>
+            <div className="flex flex-wrap gap-2">
+              <a href={`/bookings/artists/${encodeURIComponent(artist.id)}`} className="rounded-full border border-white/20 px-4 py-2 text-sm font-bold hover:bg-white/10">{text.bookings}</a>
+              <button type="button" onClick={() => setOpen(true)} className="rounded-full bg-ozora-yellow px-4 py-2 text-sm font-bold text-ozora-ink">{text.edit}</button>
+            </div>
           </div>
           <dl className="mt-4 grid gap-3 sm:grid-cols-2">
             <div>

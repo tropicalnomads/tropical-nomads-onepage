@@ -1,20 +1,33 @@
 import { bookingsRosterIds } from '@web/artists/bookings';
-import type { BoardArtist } from 'tropical-nomads-shared';
+import { tourWindow, type BoardArtist, type Tour } from 'tropical-nomads-shared';
+import { artistGroup, type ArtistGroup } from './artist-groups';
 
-export function rosterForBoard(
-  profiles: readonly { id: string; name: string; genres: readonly string[] }[],
-  tours: readonly { artistId: string }[],
-): BoardArtist[] {
+export function groupArtistCatalog<T extends { id: string; name: string }>(profiles: readonly T[], tours: readonly { artistId: string }[]): (T & { group: ArtistGroup })[] {
   const ids = new Set(bookingsRosterIds());
   const touring = new Set(tours.map((tour) => tour.artistId));
-  const artists = profiles
-    .filter((artist) => ids.has(artist.id) || touring.has(artist.id))
-    .map((artist) => ({ id: artist.id, name: artist.name, genres: artist.genres }));
+  return profiles.map((artist) => ({ ...artist, group: artistGroup(artist, ids, touring) }));
+}
+
+export function rosterForBoard(profiles: readonly BoardArtist[], tours: readonly { artistId: string }[]): BoardArtist[] {
+  const artists = groupArtistCatalog(profiles, tours)
+    .filter((artist) => artist.group !== 'guest')
+    .map(({ id, name, genres }) => ({ id, name, genres }));
   const seen = new Set(artists.map((artist) => artist.id));
-  for (const id of touring) {
-    if (!seen.has(id)) {
-      artists.push({ id, name: id, genres: [] });
-    }
+  for (const { artistId } of tours) {
+    if (seen.has(artistId)) continue;
+    artists.push({ id: artistId, name: artistId, genres: [] });
+    seen.add(artistId);
   }
   return artists.sort((left, right) => left.name.localeCompare(right.name));
+}
+
+export function nextToursByArtist(tours: readonly Tour[], today: string): Map<string, Tour> {
+  const next = new Map<string, Tour>();
+  for (const tour of tours) {
+    const window = tourWindow(tour);
+    if (window.endsOn < today) continue;
+    const existing = next.get(tour.artistId);
+    if (!existing || window.startsOn < tourWindow(existing).startsOn) next.set(tour.artistId, tour);
+  }
+  return next;
 }

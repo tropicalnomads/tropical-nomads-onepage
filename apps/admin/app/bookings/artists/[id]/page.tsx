@@ -2,7 +2,8 @@ import { loadArtistProfiles } from '@web/artists/load';
 import { notFound, redirect } from 'next/navigation';
 import { loadBookingsScene, requireBookingsAdmin } from '../../../../src/bookings-actions';
 import { todayIso } from '../../../../src/bookings-format';
-import { rosterForBoard } from '../../../../src/bookings-roster';
+import { rosterGigs } from '../../../../src/bookings-gigs';
+import { groupArtistCatalog } from '../../../../src/bookings-roster';
 import { ArtistDesk } from '../../../../src/components/BookingDesk';
 
 export const dynamic = 'force-dynamic';
@@ -14,10 +15,14 @@ export default async function BookingArtistPage({ params, searchParams }: { para
     redirect('/');
   }
   const { id } = await params;
-  const artist = rosterForBoard(await loadArtistProfiles(), scene.desk.tours).find((item) => item.id === id);
+  const profile = groupArtistCatalog(await loadArtistProfiles(), scene.desk.tours).find((item) => item.id === id);
+  const artist = profile ?? (scene.desk.tours.some((tour) => tour.artistId === id) ? { id, name: id, genres: [], group: 'partner' as const } : undefined);
   if (!artist) {
     notFound();
   }
   const query = await searchParams;
-  return <ArtistDesk artist={artist} scene={scene} tourId={query.tour} today={todayIso()} notice={query.notice} />;
+  const today = todayIso();
+  const gigs = rosterGigs(scene.desk, scene.parties, [artist], scene.outsideEurope);
+  return <ArtistDesk artist={artist} tours={scene.desk.tours.filter((tour) => tour.artistId === id)} tourId={query.tour} today={today} notice={query.notice}
+    profile={profile && { photo: profile.photo }} gigCount={artist.group === 'guest' ? 0 : gigs.length} nextGig={gigs.find((gig) => gig.endsOn >= today)} />;
 }

@@ -1,8 +1,22 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
 import { emptyBookingsDesk, type SceneParty } from 'tropical-nomads-shared';
+import { artistGroup } from '../src/artist-groups.ts';
 import { tourDateRange, tourFormDate } from '../src/bookings-format.ts';
+import { rosterGigs } from '../src/bookings-gigs.ts';
 import { artistCommitments, dateConflict } from '../src/bookings-logistics.ts';
+
+it('distinguishes the signed roster, known partners, touring guests and other event artists', () => {
+  const roster = new Set(['after-june', 'signed']);
+  const touring = new Set(['signed', 'touring-guest']);
+  const classify = (id: string, name: string) => artistGroup({ id, name }, roster, touring);
+  assert.equal(classify('custom-id', 'After June'), 'roster');
+  assert.equal(classify('signed', 'Signed'), 'roster');
+  assert.equal(classify('avan7', 'Avan7'), 'partner');
+  assert.equal(classify('custom-burn-id', 'Burn In Noise'), 'partner');
+  assert.equal(classify('touring-guest', 'Touring Guest'), 'partner');
+  assert.equal(classify('event-guest', 'Event Guest'), 'guest');
+});
 
 it('turns the selected months into the first and last day, including leap February', () => {
   assert.equal(tourFormDate('2028-01', 'month', 'start'), '2028-01-01');
@@ -38,4 +52,29 @@ it('finds conflicts with gigs from another tour of this artist, but not another 
   assert.equal(dateConflict(party('conflict', '2027-06-11'), commitments), true);
   assert.equal(dateConflict(party('free', '2027-06-18'), commitments), false);
   assert.equal(dateConflict(party('lineup-conflict', '2027-06-20'), commitments), true);
+});
+
+it('groups roster gigs by event and keeps worldwide lineups and confirmed pitches without counting leads', () => {
+  const desk = emptyBookingsDesk();
+  const details = { startsOn: '2027-06-01', endsOn: '2027-06-30', region: 'europe', precision: 'month', availability: 'open' } as const;
+  desk.tours.push({ ...details, id: 'one', artistId: 'ana' }, { ...details, id: 'two', artistId: 'bob' });
+  desk.pitches.push(
+    { id: 'p1', tourId: 'one', scenePartyId: 'ours', status: 'booked' },
+    { id: 'p2', tourId: 'two', scenePartyId: 'ours', status: 'booked' },
+    { id: 'p3', tourId: 'two', scenePartyId: 'imported', status: 'talking' },
+  );
+  const ours: SceneParty = {
+    id: 'ours', title: 'Weekend', startsOn: '2027-06-07', endsOn: '2027-06-08', city: 'Paris',
+    country: 'France', isoCountry: 'FR', relationship: 'ours', lineupNames: ['Ana', 'Ana', 'Unrepresented Guest'],
+  };
+  const gigs = rosterGigs(desk, [ours, { ...ours, id: 'imported', relationship: 'imported', lineupNames: ['Bob'] }], [
+    { id: 'ana', name: 'Ána' }, { id: 'bob', name: 'Bob' },
+  ], [{ ...ours, id: 'world', title: 'Brazil', city: 'São Paulo', country: 'Brazil', isoCountry: 'BR', catalogPartyId: 'brasil' }]);
+  assert.deepEqual(gigs.map((gig) => gig.id), ['world', 'ours']);
+  assert.equal(gigs[0].href, '/admin/events/brasil');
+  assert.equal(gigs[1].href, '/bookings/parties/ours');
+  assert.deepEqual(gigs[1].artists, [
+    { id: 'ana', name: 'Ána', onLineup: true, booked: true },
+    { id: 'bob', name: 'Bob', onLineup: false, booked: true },
+  ]);
 });

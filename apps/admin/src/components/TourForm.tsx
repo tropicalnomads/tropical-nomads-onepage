@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { foldName, type BoardArtist, type Tour } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
+import { artistGroupLabels, artistGroups, type ArtistGroup } from '../artist-groups';
 import { bookingsFormAction } from '../bookings-actions';
 
 const copy = {
@@ -15,7 +16,7 @@ const copy = {
 const input = 'mt-1 block min-h-11 w-full rounded-xl border border-white/15 bg-ozora-navy px-3 py-2 text-sm text-ozora-cream [color-scheme:dark]';
 
 export function TourForm({ tour, artists, presetArtistId, version }: {
-  tour?: Tour; artists: readonly BoardArtist[]; presetArtistId?: string; version: number;
+  tour?: Tour; artists: readonly (BoardArtist & { group?: ArtistGroup })[]; presetArtistId?: string; version: number;
 }) {
   const { language } = useLanguage();
   const t = copy[language];
@@ -40,7 +41,12 @@ export function TourForm({ tour, artists, presetArtistId, version }: {
           <label className="flex items-center gap-2 rounded-xl border border-white/15 px-3"><Search size={16} aria-hidden="true" /><input value={query} onChange={(event) => setQuery(event.target.value)} aria-label={t.search} placeholder={t.search} className="min-h-11 w-full bg-transparent text-sm" /></label>
           <label className="block text-sm font-semibold">{t.artist}<select className={input} name="artistId" required value={artistId} onChange={(event) => setArtistId(event.target.value)}>
             <option value="">{t.choose}</option>
-            {options.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+            {artistGroups.map((group) => {
+              const members = options.filter((option) => (option.group ?? 'guest') === group);
+              return members.length > 0 && <optgroup key={group} label={artistGroupLabels[language][group]}>
+                {members.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+              </optgroup>;
+            })}
           </select></label>
           {matched.length === 0 && <p role="status" className="text-sm text-ozora-cream/65">{t.noResults}</p>}
         </div>

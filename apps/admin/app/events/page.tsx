@@ -113,10 +113,7 @@ export default async function EventsOverviewPage({ searchParams }: { searchParam
     names.push(list.name);
     lists.set(list.partyId, names);
   }
-  const rows: YearPartyRow[] = parties.flatMap((party) => {
-    if (startYear(party.event.dateStart) !== year) {
-      return [];
-    }
+  const catalog: YearPartyRow[] = parties.flatMap((party) => {
     const details = eventBoardDetails(party, 'en', now);
     const summary = eventTicketSummary(party.event.offers);
     const tickets = summary === undefined ? '' : `${summary.typeCount} · €${summary.lowestEuro}`;
@@ -149,6 +146,7 @@ export default async function EventsOverviewPage({ searchParams }: { searchParam
       },
     ];
   });
+  const rows = catalog.filter((row) => startYear(row.dateStart) === year);
   const loose: YearPartyRow[] = productions.flatMap((production) => {
     const plan = plans.get(production.id);
     if (startYear(production.dateStart) !== year || plan?.listed !== true) {
@@ -183,5 +181,16 @@ export default async function EventsOverviewPage({ searchParams }: { searchParam
   const yearResult = productions.some((production) => production.currency === 'EUR' && startYear(production.dateStart) === year)
     ? formatMoney(yearResultCents, 'EUR')
     : undefined;
-  return <YearHome years={shownYears} year={year} totals={totals} rows={rows} loose={loose} {...(yearResult !== undefined ? { yearResult, yearResultCents } : {})} />;
+  return (
+    <YearHome
+      years={shownYears}
+      year={year}
+      totals={totals}
+      rows={rows}
+      schedule={catalog}
+      now={now.toISOString()}
+      loose={loose}
+      {...(yearResult !== undefined ? { yearResult, yearResultCents } : {})}
+    />
+  );
 }

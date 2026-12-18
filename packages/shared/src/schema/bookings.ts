@@ -387,13 +387,14 @@ export function parseStoredSceneParty(input: unknown): ParseResult<StoredScenePa
   return finish(errors, party);
 }
 
-export function sceneFromCatalog(source: CatalogPartySource, note?: OursNote): SceneParty | undefined {
+export function sceneFromCatalog(source: CatalogPartySource, note?: OursNote, scope: 'europe' | 'worldwide' = 'europe'): SceneParty | undefined {
   const startsOn = source.dateStart.slice(0, 10);
   const endsOn = (source.dateEnd ?? source.dateStart).slice(0, 10);
-  const isoCountry = europeCode(source.isoCountry, source.country);
-  if (!isoCountry || !isIsoDate(startsOn) || !isIsoDate(endsOn) || startsOn > endsOn || source.title.trim() === '') {
+  const europeanCode = europeCode(source.isoCountry, source.country);
+  if ((!europeanCode && scope === 'europe') || !isIsoDate(startsOn) || !isIsoDate(endsOn) || startsOn > endsOn || source.title.trim() === '') {
     return undefined;
   }
+  const isoCountry = europeanCode ?? source.isoCountry.trim().toUpperCase();
   const country = countryByIso.get(isoCountry) ?? source.country.trim();
   const partner = partnerContact(source.partnerName, source.partnerInstagram);
   const contact = mergeContact(note?.contact, partner);
