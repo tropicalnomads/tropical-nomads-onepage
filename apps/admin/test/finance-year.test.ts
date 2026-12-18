@@ -6,6 +6,7 @@ import {
   financeCity,
   financeHref,
   financeScope,
+  financeView,
   ticketHeadsByParty,
   type FinanceShowInput,
 } from '../src/finance-year.ts';
@@ -176,6 +177,7 @@ describe('finance year', () => {
       ['Dublin', 2, -13000],
       ['Berlin', 1, 400],
     ]);
+    assert.deepEqual(report.euro.cities.map((city) => [city.revenueCents, city.expenseCents]), [[0, 13000], [500, 100]]);
     assert.deepEqual(report.euro.categories.map((category) => [category.category, category.cents, category.top.id]), [
       ['venue', 10100, 'first'],
       ['lineup', 2000, 'second'],
@@ -207,5 +209,10 @@ describe('finance year', () => {
     assert.equal(financeHref(2026, 'held'), '/finances?year=2026');
     assert.equal(financeHref(2026, 'all', 'Dublin'), '/finances?year=2026&scope=all&city=Dublin');
     assert.equal(financeHref(2026, 'held', ''), '/finances?year=2026');
+    assert.equal(financeView(undefined, 'Dublin'), 'parties');
+    assert.equal(financeView('invalid'), 'overview');
+    assert.equal(financeView(['costs'], 'Dublin'), 'costs');
+    assert.equal(financeHref(2026, 'held', undefined, 'cities'), '/finances?year=2026&view=cities');
+    assert.equal(financeHref(2026, 'all', 'Dublin', 'parties'), '/finances?year=2026&scope=all&city=Dublin');
   });
 });

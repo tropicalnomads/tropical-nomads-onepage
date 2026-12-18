@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
 import { emptyBookingsDesk, type SceneParty } from 'tropical-nomads-shared';
-import { tourFormDate } from '../src/bookings-format.ts';
+import { tourDateRange, tourFormDate } from '../src/bookings-format.ts';
 import { artistCommitments, dateConflict } from '../src/bookings-logistics.ts';
 
 it('turns the selected months into the first and last day, including leap February', () => {
@@ -9,6 +9,13 @@ it('turns the selected months into the first and last day, including leap Februa
   assert.equal(tourFormDate('2028-02', 'month', 'end'), '2028-02-29');
   assert.equal(tourFormDate('2028-02-15', 'dates', 'end'), '2028-02-15');
   assert.equal(tourFormDate('2028-00', 'month', 'start'), '2028-00');
+});
+
+it('labels month-only windows without implying exact dates and shows both years when needed', () => {
+  assert.equal(tourDateRange('2027-06-01', '2027-07-31', 'month', 'pt'), 'Jun a Jul · 2027');
+  assert.equal(tourDateRange('2027-06-01', '2027-06-30', 'month', 'en'), 'Jun 2027');
+  assert.equal(tourDateRange('2026-12-01', '2027-01-31', 'month', 'en'), 'Dec 2026 – Jan 2027');
+  assert.equal(tourDateRange('2026-12-30', '2027-01-02', 'dates', 'en'), '30/12/2026 – 02/01/2027');
 });
 
 it('finds conflicts with gigs from another tour of this artist, but not another artist', () => {

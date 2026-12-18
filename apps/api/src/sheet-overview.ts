@@ -338,23 +338,4 @@ export const sheetOverview: readonly OverviewShow[] = [
       },
     ],
   },
-  {
-    id: 'sheet-2026-12-05-floripa',
-    mark: 'C',
-    dateStart: '2026-12-05',
-    title: 'Forest Shankara',
-    city: 'Floripa',
-    venueName: '',
-    lineup: '',
-    investCents: null,
-    returnCents: null,
-    splits: [
-      { walletId: 'psygroove', cents: 0 },
-      { walletId: 'julio', cents: 0 },
-      { walletId: 'shiva', cents: 0 },
-      { walletId: 'gui', cents: 0 },
-    ],
-    status: 'done',
-    note: '',
-  },
 ];

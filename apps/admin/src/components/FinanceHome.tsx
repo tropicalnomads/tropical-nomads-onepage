@@ -130,6 +130,7 @@ const chipOn = `${chip} bg-ozora-yellow text-ozora-ink`;
 const chipOff = `${chip} text-ozora-cream/75 hover:bg-white/10`;
 const panel = 'rounded-2xl border border-white/10 bg-black/15';
 const focus = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ozora-yellow';
+const partyColumns = 'md:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))] md:gap-x-4';
 const viewIcons = { overview: ChartNoAxesCombined, parties: List, cities: MapPin, costs: ReceiptText };
 
 export function FinanceHome({ years, report, city, view }: { years: readonly number[]; report: FinanceYear; city: string | undefined; view: FinanceView }) {
@@ -214,6 +215,7 @@ function BookView({
   year,
   scope,
   city,
+  view,
   text,
   language,
   names,
@@ -222,102 +224,119 @@ function BookView({
   year: number;
   scope: FinanceScope;
   city: string | undefined;
+  view: FinanceView;
   text: Copy;
   language: Locale;
   names: Record<CostCategory, string>;
 }) {
-  const visible = city === undefined ? book.parties : book.parties.filter((party) => sameCity(party.city, city));
-  const metrics: { label: string; value: string; tone?: string }[] = [
-    { label: text.revenue, value: formatMoney(book.revenueCents, book.currency) },
-    { label: text.expenses, value: formatMoney(book.expenseCents, book.currency) },
-    { label: text.margin, value: formatMargin(book.margin), tone: book.margin === undefined ? undefined : moneyClass(book.resultCents) },
-    { label: text.shows, value: String(book.shows) },
+  if (view === 'parties') return <PartyList book={book} year={year} scope={scope} city={city} text={text} language={language} />;
+  if (view === 'cities') return <CityList book={book} year={year} scope={scope} text={text} />;
+  if (view === 'costs') return <CostList book={book} text={text} names={names} />;
+  return <FinanceOverview key={`${year}-${scope}-${book.currency}`} book={book} year={year} scope={scope} text={text} language={language} />;
+}
+
+function FinanceOverview({ book, year, scope, text, language }: { book: FinanceBook; year: number; scope: FinanceScope; text: Copy; language: Locale }) {
+  const money = (cents: number) => formatMoney(cents, book.currency);
+  const ResultIcon = book.resultCents < 0 ? ArrowDownRight : ArrowUpRight;
+  const stats = [
+    { label: text.revenue, value: money(book.revenueCents) },
+    { label: text.expenses, value: money(book.expenseCents) },
+    { label: text.shows, value: groupDigits(book.shows) },
     { label: text.heads, value: groupDigits(book.heads) },
-    { label: text.average, value: book.averageTicketCents === undefined ? '—' : formatMoney(book.averageTicketCents, book.currency) },
+    { label: text.average, value: book.averageTicketCents === undefined ? '—' : money(book.averageTicketCents), hint: text.averageHint },
   ];
   return (
-    <div>
-      <div className="mt-8 grid gap-3 lg:grid-cols-[18rem_minmax(0,1fr)]">
-        <div className={`rounded-3xl border px-6 py-6 ${resultFrame(book.resultCents)}`}>
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-ozora-cream/50">{text.result}</p>
-          <p className={`mt-2 font-display text-4xl font-bold tracking-tight tabular-nums ${moneyClass(book.resultCents)}`}>{formatMoney(book.resultCents, book.currency)}</p>
-          {book.best !== undefined && book.worst !== undefined ? (
-            <div className="mt-5 space-y-2 text-sm">
-              <Extreme label={text.best} title={book.best.title} cents={book.best.resultCents} currency={book.currency} href={book.best.href} />
-              <Extreme label={text.worst} title={book.worst.title} cents={book.worst.resultCents} currency={book.currency} href={book.worst.href} />
-            </div>
-          ) : null}
+    <div className="space-y-4">
+      <div className={`grid overflow-hidden rounded-2xl border ${resultFrame(book.resultCents)} md:grid-cols-[minmax(0,1.05fr)_minmax(0,1.6fr)]`}>
+        <div className="p-5 sm:p-6">
+          <p className="text-sm font-semibold text-ozora-cream/75">{text.annual} · {year} <span className="text-ozora-cream/60">/ {book.currency}</span></p>
+          <p className={`mt-2 break-words text-4xl font-bold tracking-tight tabular-nums sm:text-5xl ${moneyClass(book.resultCents)}`}>{money(book.resultCents)}</p>
+          {book.margin === undefined ? null : <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-black/20 px-2.5 py-1 text-xs font-semibold text-ozora-cream/80"><ResultIcon size={14} aria-hidden="true" />{text.margin} {formatMargin(book.margin)}</p>}
         </div>
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {metrics.map((metric) => (
-            <div key={metric.label} className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-4">
-              <dt className="text-[11px] font-bold uppercase tracking-[0.14em] text-ozora-cream/45">{metric.label}</dt>
-              <dd className={`mt-2 font-display text-xl font-bold tabular-nums ${metric.tone ?? 'text-ozora-cream'}`}>{metric.value}</dd>
+        <dl className="grid grid-cols-6 border-t border-white/10 bg-black/10 md:border-l md:border-t-0">
+          {stats.map((stat, index) => (
+            <div key={stat.label} className={`${index < 2 ? 'col-span-3 border-b' : 'col-span-2'} border-white/10 px-3 py-3.5 even:bg-black/10 sm:px-5`} title={stat.hint}>
+              <dt className="text-xs font-medium text-ozora-cream/75">{stat.label}</dt>
+              <dd className="mt-1 break-words text-base font-semibold tabular-nums text-ozora-cream sm:text-xl">{stat.value}</dd>
             </div>
           ))}
         </dl>
       </div>
-      <section className="mt-8" aria-labelledby={`finance-chart-${book.currency}`}>
-        <h2 id={`finance-chart-${book.currency}`} className="font-display text-xl font-bold text-ozora-cream">{text.chart}</h2>
+      <section className={`${panel} p-4 sm:p-5`} aria-labelledby={`finance-chart-${book.currency}`}>
+        <h2 id={`finance-chart-${book.currency}`} className="text-lg font-bold text-ozora-cream">{text.chart}</h2>
         <ResultChart parties={book.parties} currency={book.currency} language={language} text={text} />
       </section>
-      <div className="mt-10 grid gap-8 lg:grid-cols-[16rem_minmax(0,1fr)]">
-        <section aria-labelledby={`finance-cities-${book.currency}`}>
-          <h2 id={`finance-cities-${book.currency}`} className="text-[11px] font-bold uppercase tracking-[0.16em] text-ozora-cream/45">{text.cities}</h2>
-          <nav className="mt-3 flex flex-col gap-1" aria-label={text.cities}>
-            <a href={financeHref(year, scope)} aria-current={city === undefined ? 'page' : undefined} className={cityLink(city === undefined)}>
-              {text.allCities}
-            </a>
-            {book.cities.map((item) => {
-              const selected = city !== undefined && sameCity(item.city, city);
-              if (item.city === '') {
-                return (
-                  <div key="no-city" className="flex items-baseline justify-between gap-3 px-3 py-2 text-sm text-ozora-cream/75">
-                    <span>{text.noCity}<span className="mt-0.5 block text-xs text-ozora-cream/40">{item.shows} · {groupDigits(item.heads)}</span></span>
-                    <span className={`shrink-0 font-bold tabular-nums ${moneyClass(item.resultCents)}`}>{formatMoney(item.resultCents, book.currency)}</span>
-                  </div>
-                );
-              }
-              return (
-                <a key={item.city} href={financeHref(year, scope, item.city)} aria-current={selected ? 'page' : undefined} className={cityLink(selected)}>
-                  <span className="min-w-0">
-                    <span className="block truncate font-semibold">{item.city}</span>
-                    <span className={`mt-0.5 block text-xs ${selected ? 'text-ozora-cream/50' : 'text-ozora-cream/40'}`}>{item.shows} · {groupDigits(item.heads)}</span>
-                  </span>
-                  <span className={`shrink-0 font-bold tabular-nums ${moneyClass(item.resultCents)}`}>{formatMoney(item.resultCents, book.currency)}</span>
-                </a>
-              );
-            })}
-          </nav>
-        </section>
-        <section aria-labelledby={`finance-shows-${book.currency}`}>
-          <h2 id={`finance-shows-${book.currency}`} className="font-display text-xl font-bold text-ozora-cream">{text.parties}</h2>
-          {city !== undefined ? <p className="mt-2 text-sm text-ozora-cream/50">{text.runningHint}</p> : null}
-          {visible.length === 0 ? <p className="mt-4 text-sm text-ozora-cream/60">{text.noCityShows.replace('{city}', city ?? '')}</p> : (
-            <>
-              <div className="mt-4 hidden px-4 text-[11px] font-bold uppercase tracking-[0.14em] text-ozora-cream/40 md:grid md:grid-cols-[minmax(0,1.4fr)_repeat(4,minmax(6.5rem,0.75fr))] md:gap-3">
-                <span />
-                <span className="text-right">{text.revenue}</span>
-                <span className="text-right">{text.expenses}</span>
-                <span className="text-right">{text.result}</span>
-                <span className="text-right">{text.running}</span>
-              </div>
-              <ol className="mt-2 flex flex-col gap-2">
-                {visible.map((party) => <PartyRow key={party.id} party={party} text={text} language={language} />)}
-              </ol>
-            </>
-          )}
-        </section>
+      <div className="grid gap-3 md:grid-cols-2">
+        {book.best && book.worst ? <>
+          <Extreme label={text.best} title={book.best.title} cents={book.best.resultCents} currency={book.currency} href={book.best.href} />
+          <Extreme label={text.worst} title={book.worst.title} cents={book.worst.resultCents} currency={book.currency} href={book.worst.href} />
+        </> : null}
       </div>
-      <CostList book={book} text={text} names={names} />
+      <a href={financeHref(year, scope, undefined, 'parties')} className={`inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-semibold text-ozora-yellow ${focus}`}>
+        {text.parties}<ArrowRight size={16} aria-hidden="true" />
+      </a>
     </div>
+  );
+}
+
+function CityList({ book, year, scope, text }: { book: FinanceBook; year: number; scope: FinanceScope; text: Copy }) {
+  return (
+    <section aria-label={text.cities} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      {book.cities.map((item) => {
+        const content = <>
+          <div className="flex items-start justify-between gap-2">
+            <h2 className="flex items-center gap-2 font-semibold text-ozora-cream"><MapPin size={16} aria-hidden="true" />{item.city || text.noCity}</h2>
+            <span className={`shrink-0 font-bold tabular-nums ${moneyClass(item.resultCents)}`}>{formatMoney(item.resultCents, book.currency)}</span>
+          </div>
+          <p className="mt-1 text-sm text-ozora-cream/70">{item.shows} {text.shows.toLowerCase()} · {groupDigits(item.heads)} {text.tickets}</p>
+          <dl className="mt-3 grid grid-cols-2 gap-3 border-t border-white/10 pt-3 text-xs">
+            <div><dt className="text-ozora-cream/70">{text.revenue}</dt><dd className="mt-0.5 font-semibold tabular-nums">{formatMoney(item.revenueCents, book.currency)}</dd></div>
+            <div><dt className="text-ozora-cream/70">{text.expenses}</dt><dd className="mt-0.5 font-semibold tabular-nums">{formatMoney(item.expenseCents, book.currency)}</dd></div>
+          </dl>
+        </>;
+        return item.city ?
+          <a key={item.city} href={financeHref(year, scope, item.city, 'parties')} className={`${panel} block p-4 hover:bg-white/10 ${focus}`}>{content}</a> :
+          <div key={item.city} className={`${panel} p-4`}>{content}</div>;
+      })}
+    </section>
+  );
+}
+
+function PartyList({ book, year, scope, city, text, language }: { book: FinanceBook; year: number; scope: FinanceScope; city?: string; text: Copy; language: Locale }) {
+  const visible = city === undefined ? book.parties : book.parties.filter((party) => sameCity(party.city, city));
+  return (
+    <section aria-labelledby={`finance-shows-${book.currency}`}>
+      <h2 id={`finance-shows-${book.currency}`} className="text-lg font-bold text-ozora-cream">{text.parties} <span className="ml-1 text-sm font-medium text-ozora-cream/70">{text.filtered.replace('{shown}', String(visible.length)).replace('{total}', String(book.shows))}</span></h2>
+      <nav className="my-3 flex flex-wrap gap-1" aria-label={text.cities}>
+        <a href={financeHref(year, scope, undefined, 'parties')} aria-current={!city ? 'page' : undefined} className={city ? chipOff : chipOn}>{text.allCities}</a>
+        {book.cities.filter((item) => item.city).map((item) => {
+          const selected = city !== undefined && sameCity(item.city, city);
+          return <a key={item.city} href={financeHref(year, scope, item.city, 'parties')} aria-current={selected ? 'page' : undefined} className={selected ? chipOn : chipOff}>{item.city}</a>;
+        })}
+      </nav>
+      {city ? <p className="mb-3 text-xs text-ozora-cream/75">{text.runningHint}</p> : null}
+      {visible.length === 0 ? <p className={`${panel} p-5 text-sm text-ozora-cream/75`}>{text.noCityShows.replace('{city}', city ?? '')}</p> : (
+        <div className={panel}>
+          <div aria-hidden="true" className={`hidden border-b border-white/10 px-4 py-3 text-xs font-semibold text-ozora-cream/75 md:grid ${partyColumns}`}>
+            <span>{text.parties}</span>
+            <span className="text-right">{text.revenue}</span>
+            <span className="text-right">{text.expenses}</span>
+            <span className="text-right">{text.result}</span>
+            <span className="text-right">{text.running}</span>
+          </div>
+          <ol className="divide-y divide-white/10">
+            {visible.map((party) => <PartyRow key={party.id} party={party} text={text} language={language} />)}
+          </ol>
+        </div>
+      )}
+    </section>
   );
 }
 
 function Extreme({ label, title, cents, currency, href }: { label: string; title: string; cents: number; currency: ProductionCurrency; href: string }) {
   return (
-    <a href={href} className="flex items-baseline justify-between gap-3 rounded-lg text-ozora-cream/80 hover:text-ozora-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ozora-yellow">
-      <span className="min-w-0 truncate">{label} · {title}</span>
+    <a href={href} className={`${panel} flex items-center justify-between gap-3 p-4 text-ozora-cream hover:bg-white/10 ${focus}`}>
+      <span className="min-w-0"><span className="block text-xs text-ozora-cream/75">{label}</span><span className="mt-1 block break-words text-sm font-semibold">{title}</span></span>
       <span className={`shrink-0 font-bold tabular-nums ${moneyClass(cents)}`}>{formatMoney(cents, currency)}</span>
     </a>
   );
@@ -327,14 +346,14 @@ function PartyRow({ party, text, language }: { party: FinanceParty; text: Copy; 
   const meta = [showDate(party.dateStart, language), party.city, party.heads > 0 ? `${groupDigits(party.heads)} ${text.tickets}` : ''].filter((part) => part !== '').join(' · ');
   return (
     <li id={`show-${party.id}`} className="scroll-mt-6">
-      <a href={party.href} className={`grid gap-3 rounded-2xl border bg-white/[0.03] px-4 py-4 transition hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ozora-yellow md:grid-cols-[minmax(0,1.4fr)_repeat(4,minmax(6.5rem,0.75fr))] md:items-center ${party.held ? 'border-white/10' : 'border-dashed border-ozora-yellow/35'}`}>
-        <span className="min-w-0">
+      <a href={party.href} className={`grid grid-cols-2 gap-3 px-4 py-3.5 transition hover:bg-white/10 md:items-center ${focus} ${partyColumns} ${party.held ? '' : 'bg-ozora-yellow/5'}`}>
+        <span className="col-span-2 min-w-0 md:col-span-1">
           <span className="flex flex-wrap items-center gap-2">
-            <span className="truncate font-semibold text-ozora-cream">{party.title}</span>
+            <span className="break-words font-semibold text-ozora-cream">{party.title}</span>
             {party.held ? null : <span className="rounded-full border border-ozora-yellow/40 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ozora-yellow">{text.upcoming}</span>}
           </span>
-          <span className="mt-1 block text-sm text-ozora-cream/55">{meta}</span>
-          {party.faceCents === undefined ? null : <span className="mt-1 block text-xs text-ozora-cream/40">{text.face} {formatMoney(party.faceCents, party.currency)}</span>}
+          <span className="mt-1 block text-xs text-ozora-cream/75">{meta}</span>
+          {party.faceCents === undefined ? null : <span className="mt-1 block text-xs text-ozora-cream/65">{text.face} {formatMoney(party.faceCents, party.currency)}</span>}
         </span>
         <Amount label={text.revenue} cents={party.revenueCents} currency={party.currency} colored={false} />
         <Amount label={text.expenses} cents={party.expenseCents} currency={party.currency} colored={false} />
@@ -347,9 +366,9 @@ function PartyRow({ party, text, language }: { party: FinanceParty; text: Copy; 
 
 function Amount({ label, cents, currency, colored }: { label: string; cents: number; currency: ProductionCurrency; colored: boolean }) {
   return (
-    <span className="flex items-baseline justify-between gap-3 md:block md:text-right">
-      <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-ozora-cream/40 md:sr-only">{label}</span>
-      <span className={`font-display text-lg font-bold tabular-nums ${colored ? moneyClass(cents) : 'text-ozora-cream'}`}>{formatMoney(cents, currency)}</span>
+    <span className="min-w-0 md:text-right">
+      <span className="block text-xs text-ozora-cream/75 md:sr-only">{label}</span>
+      <span className={`break-words text-sm font-semibold tabular-nums sm:text-base ${colored ? moneyClass(cents) : 'text-ozora-cream'}`}>{formatMoney(cents, currency)}</span>
     </span>
   );
 }
@@ -357,10 +376,13 @@ function Amount({ label, cents, currency, colored }: { label: string; cents: num
 function CostList({ book, text, names }: { book: FinanceBook; text: Copy; names: Record<CostCategory, string> }) {
   const empty = book.categories.length === 0 && book.uncategorized === undefined;
   return (
-    <section className="mt-12" aria-labelledby={`finance-costs-${book.currency}`}>
-      <h2 id={`finance-costs-${book.currency}`} className="font-display text-xl font-bold text-ozora-cream">{text.costs}</h2>
+    <section aria-labelledby={`finance-costs-${book.currency}`}>
+      <div className={`${panel} flex flex-wrap items-baseline justify-between gap-2 p-4`}>
+        <h2 id={`finance-costs-${book.currency}`} className="text-lg font-bold text-ozora-cream">{text.byCategory}</h2>
+        <p className="text-sm text-ozora-cream/75">{text.expenses} <strong className="ml-1 tabular-nums text-ozora-cream">{formatMoney(book.expenseCents, book.currency)}</strong></p>
+      </div>
       {empty ? <p className="mt-3 text-sm text-ozora-cream/55">{text.noCosts}</p> : (
-        <div className="mt-3 divide-y divide-white/10">
+        <div className={`${panel} mt-3 divide-y divide-white/10 px-4`}>
           {book.categories.map((category) => (
             <SpendRow key={category.category} title={names[category.category]} cents={category.cents} share={category.share} currency={book.currency} top={category.top} parties={category.parties} text={text} />
           ))}
@@ -396,12 +418,12 @@ function SpendRow({
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline justify-between gap-3">
             <span className="font-semibold text-ozora-cream">{title}</span>
-            <span className="shrink-0 font-bold tabular-nums text-ozora-cream">{formatMoney(cents, currency)}</span>
+            <span className="shrink-0 text-right font-bold tabular-nums text-ozora-cream">{formatMoney(cents, currency)} <span className="ml-1 text-xs font-medium text-ozora-cream/75">{formatMargin(share)}</span></span>
           </span>
           <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-white/10">
             <span className="block h-full rounded-full bg-ozora-yellow" style={{ width: barWidth(share) }} />
           </span>
-          <span className="mt-1 block text-xs text-ozora-cream/45">{text.most} · {top.title} · {formatMoney(top.cents, currency)}</span>
+          <span className="mt-1 block text-xs text-ozora-cream/75">{text.most} · {top.title} · {formatMoney(top.cents, currency)}</span>
         </span>
         <ChevronDown size={16} className="mt-1 shrink-0 text-ozora-cream/50 group-open:rotate-180" aria-hidden="true" />
       </summary>
@@ -420,7 +442,10 @@ function SpendRow({
 }
 
 function ResultChart({ parties, currency, language, text }: { parties: readonly FinanceParty[]; currency: ProductionCurrency; language: Locale; text: Copy }) {
-  if (parties.length === 0) {
+  const [picked, setPicked] = useState<number>();
+  const selected = Math.min(picked ?? parties.length - 1, parties.length - 1);
+  const active = parties[selected];
+  if (!active) {
     return null;
   }
   const width = 720;
@@ -437,15 +462,15 @@ function ResultChart({ parties, currency, language, text }: { parties: readonly 
     min = Math.min(min, party.resultCents, party.runningCents);
     max = Math.max(max, party.resultCents, party.runningCents);
   }
-  if (min === max) {
-    max += 1;
-  }
+  const step = chartStep(max - min);
+  const ticks = axisTicks(min, max, step);
+  min = ticks[0] ?? 0;
+  max = ticks[ticks.length - 1] ?? step;
   const span = max - min;
   const yOf = (cents: number) => padTop + ((max - cents) / span) * innerHeight;
   const slot = innerWidth / parties.length;
   const barWidthPx = Math.min(22, slot * 0.62);
   const zero = yOf(0);
-  const ticks = axisTicks(min, max, yOf);
   let lastMonth = '';
   let lastLabelX = -100;
   const months: { x: number; label: string }[] = [];
@@ -465,12 +490,19 @@ function ResultChart({ parties, currency, language, text }: { parties: readonly 
     points.push(`${x},${yOf(party.runningCents)}`);
   }
   return (
-    <figure className="mt-4 overflow-x-auto">
-      <svg viewBox={`0 0 ${width} ${height}`} className="min-w-[40rem] font-sans" role="group" aria-label={text.chartCaption}>
+    <figure className="mt-2">
+      <figcaption className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ozora-cream/75">
+        <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-sm bg-ozora-turquoise" />{text.profit}</span>
+        <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-sm bg-ozora-coral" />{text.loss}</span>
+        <span className="inline-flex items-center gap-1.5"><span className="h-0.5 w-3 bg-ozora-yellow" />{text.running}</span>
+        <span className="sr-only">{text.chartCaption}</span>
+      </figcaption>
+      <div className="mt-2 overflow-x-auto">
+      <svg viewBox={`0 0 ${width} ${height}`} className="w-full min-w-[22rem] max-h-[20rem] font-sans" role="img" aria-label={text.chartCaption}>
         {ticks.map((tick) => (
           <g key={tick}>
             <line x1={padLeft} x2={width - padRight} y1={yOf(tick)} y2={yOf(tick)} className={tick === 0 ? 'stroke-white/25' : 'stroke-white/10'} />
-            <text x={padLeft - 8} y={yOf(tick)} textAnchor="end" dominantBaseline="middle" className="fill-ozora-cream/50" fontSize={11}>
+            <text x={padLeft - 8} y={yOf(tick)} textAnchor="end" dominantBaseline="middle" className="fill-ozora-cream/75" fontSize={12}>
               {axisMoney(tick, currency)}
             </text>
           </g>
@@ -482,8 +514,10 @@ function ResultChart({ parties, currency, language, text }: { parties: readonly 
           const barHeight = Math.max(Math.abs(zero - resultY), 2);
           const label = `${party.title}, ${showDate(party.dateStart, language)}, ${text.result} ${formatMoney(party.resultCents, currency)}, ${text.running} ${formatMoney(party.runningCents, currency)}`;
           return (
-            <g key={party.id}>
+            <g key={party.id} className="cursor-pointer" onPointerEnter={(event) => { if (event.pointerType === 'mouse') setPicked(index); }} onClick={() => setPicked(index)}>
               <title>{label}</title>
+              <rect x={x - slot / 2} y={padTop} width={slot} height={innerHeight} fill="transparent" />
+              {index === selected ? <line x1={x} x2={x} y1={padTop} y2={height - padBottom} className="stroke-white/35" strokeDasharray="3 4" /> : null}
               <rect x={x - barWidthPx / 2} y={top} width={barWidthPx} height={barHeight} rx={3} className={barClass(party.resultCents)} />
             </g>
           );
@@ -491,21 +525,33 @@ function ResultChart({ parties, currency, language, text }: { parties: readonly 
         <polyline points={points.join(' ')} fill="none" className="stroke-ozora-yellow" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" pointerEvents="none" />
         {parties.map((party, index) => {
           const x = padLeft + slot * index + slot / 2;
-          return <circle key={party.id} cx={x} cy={yOf(party.runningCents)} r={3.5} className="fill-ozora-yellow" pointerEvents="none" />;
+          return <circle key={party.id} cx={x} cy={yOf(party.runningCents)} r={index === selected ? 5 : 3} className="fill-ozora-yellow" pointerEvents="none" />;
         })}
         {months.map((month) => (
-          <text key={`${month.x}-${month.label}`} x={month.x} y={height - 8} textAnchor="middle" className="fill-ozora-cream/50" fontSize={11}>
+          <text key={`${month.x}-${month.label}`} x={month.x} y={height - 8} textAnchor="middle" className="fill-ozora-cream/75" fontSize={13}>
             {month.label}
           </text>
         ))}
       </svg>
-      <figcaption className="mt-2 text-xs text-ozora-cream/45">{text.chartCaption}</figcaption>
+      </div>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/15 p-3">
+        <div className="min-w-0 flex-1 basis-40">
+          <p className="text-xs text-ozora-cream/75">{showDate(active.dateStart, language)}{active.city ? ` · ${active.city}` : ''}{active.held ? '' : ` · ${text.upcoming}`}</p>
+          <a href={active.href} className={`inline-flex items-center gap-1.5 rounded text-sm font-semibold text-ozora-cream hover:text-ozora-yellow ${focus}`}>
+            {active.title}<ArrowRight size={14} className="shrink-0" aria-hidden="true" /><span className="sr-only"> — {text.details}</span>
+          </a>
+        </div>
+        <dl className="flex flex-wrap gap-x-4 text-xs text-ozora-cream/75" aria-live="polite">
+          <div><dt>{text.result}</dt><dd className={`font-semibold tabular-nums ${moneyClass(active.resultCents)}`}>{formatMoney(active.resultCents, currency)}</dd></div>
+          <div><dt>{text.running}</dt><dd className="font-semibold tabular-nums text-ozora-yellow">{formatMoney(active.runningCents, currency)}</dd></div>
+        </dl>
+        <div className="flex gap-1">
+          <button type="button" aria-label={text.previous} disabled={selected === 0} onClick={() => setPicked(selected - 1)} className={`grid size-10 place-items-center rounded-lg border border-white/15 hover:bg-white/10 disabled:opacity-40 ${focus}`}><ChevronLeft size={17} aria-hidden="true" /></button>
+          <button type="button" aria-label={text.next} disabled={selected === parties.length - 1} onClick={() => setPicked(selected + 1)} className={`grid size-10 place-items-center rounded-lg border border-white/15 hover:bg-white/10 disabled:opacity-40 ${focus}`}><ChevronRight size={17} aria-hidden="true" /></button>
+        </div>
+      </div>
     </figure>
   );
-}
-
-function cityLink(selected: boolean): string {
-  return `flex items-baseline justify-between gap-3 rounded-xl border-l-2 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ozora-yellow ${selected ? 'border-ozora-yellow bg-white/10 text-ozora-cream' : 'border-transparent text-ozora-cream/75 hover:bg-white/10'}`;
 }
 
 function moneyClass(cents: number): string {
@@ -618,15 +664,17 @@ function axisMoney(cents: number, currency: ProductionCurrency): string {
   return formatMoney(cents, currency);
 }
 
-function axisTicks(min: number, max: number, yOf: (cents: number) => number): number[] {
-  const ticks: number[] = [];
-  for (const tick of [max, 0, min]) {
-    if (ticks.some((existing) => Math.abs(yOf(existing) - yOf(tick)) < 18)) {
-      continue;
-    }
-    ticks.push(tick);
-  }
-  return ticks;
+function chartStep(span: number): number {
+  if (span === 0) return 100;
+  const target = Math.max(1, span / 4);
+  const base = 10 ** Math.floor(Math.log10(target));
+  return ([1, 2, 5, 10].find((factor) => factor * base >= target) ?? 10) * base;
+}
+
+function axisTicks(min: number, max: number, step: number): number[] {
+  const first = Math.floor(min / step);
+  const last = Math.max(first + 1, Math.ceil(max / step));
+  return Array.from({ length: last - first + 1 }, (_, index) => (first + index) * step);
 }
 
 function currencyName(currency: ProductionCurrency, text: Copy): string {

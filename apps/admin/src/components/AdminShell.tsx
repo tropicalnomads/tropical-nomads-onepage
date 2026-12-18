@@ -30,9 +30,11 @@ const eventLinks = [
   { id: 'finances', href: '/finances', icon: Wallet },
   { id: 'catalog', href: '/admin/events', icon: CalendarDays },
   { id: 'artists', href: '/admin/artists', icon: UsersRound },
+  { id: 'scan', href: '/check-in', icon: QrCode },
+] as const;
+const shopLinks = [
   { id: 'shop', href: '/admin/shops', icon: ShoppingBag },
   { id: 'orders', href: '/admin/orders', icon: ClipboardList },
-  { id: 'scan', href: '/check-in', icon: QrCode },
 ] as const;
 const bookingLinks = [
   { id: 'overview', href: workspacePaths.bookings, icon: LayoutDashboard },
@@ -46,6 +48,58 @@ const doorLinks = [
 ] as const;
 
 const actionClass = 'inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-ozora-cream/75 transition hover:bg-white/10 hover:text-ozora-cream focus-visible:outline focus-visible:outline-2 focus-visible:outline-ozora-yellow';
+
+type ShellArea = WorkArea | 'door';
+
+function shellLinks(area: ShellArea) {
+  switch (area) {
+    case 'door':
+      return doorLinks;
+    case 'bookings':
+      return bookingLinks;
+    case 'shop':
+      return shopLinks;
+    case 'events':
+      return eventLinks;
+    default: {
+      const unexpected: never = area;
+      return unexpected;
+    }
+  }
+}
+
+function shellTint(area: ShellArea): string {
+  switch (area) {
+    case 'bookings':
+      return 'bg-ozora-yellow/15 text-ozora-yellow';
+    case 'shop':
+      return 'bg-ozora-coral/15 text-ozora-coral';
+    case 'events':
+    case 'door':
+      return 'bg-ozora-turquoise/15 text-ozora-turquoise';
+    default: {
+      const unexpected: never = area;
+      return unexpected;
+    }
+  }
+}
+
+function ShellAreaIcon({ area }: { area: ShellArea }) {
+  switch (area) {
+    case 'bookings':
+      return <UsersRound size={18} aria-hidden="true" />;
+    case 'shop':
+      return <ShoppingBag size={18} aria-hidden="true" />;
+    case 'door':
+      return <QrCode size={18} aria-hidden="true" />;
+    case 'events':
+      return <CalendarDays size={18} aria-hidden="true" />;
+    default: {
+      const unexpected: never = area;
+      return unexpected;
+    }
+  }
+}
 
 export function AdminSignOut() {
   const { language } = useLanguage();
@@ -70,12 +124,11 @@ export function AdminShell({ role, children }: { role: StaffRole | 'denied' | 's
     return <div className="flex min-h-dvh flex-col">{children}</div>;
   }
 
-  const area = door ? 'door' : location?.area ?? 'events';
+  const area: ShellArea = door ? 'door' : location?.area ?? 'events';
   const current = door ? (pathname === '/' ? 'assigned' : 'scan') : location?.section ?? 'overview';
-  const links = area === 'door' ? doorLinks : area === 'bookings' ? bookingLinks : eventLinks;
+  const links = shellLinks(area);
   const compact = !door && location?.eventDetail === true;
-  const tint = area === 'bookings' ? 'bg-ozora-yellow/15 text-ozora-yellow' : 'bg-ozora-turquoise/15 text-ozora-turquoise';
-  const AreaIcon = area === 'bookings' ? UsersRound : area === 'door' ? QrCode : CalendarDays;
+  const tint = shellTint(area);
   const home = area === 'door' ? '/' : workspacePaths[area];
   const switchLink = !door ? (
     <a href="/" className={actionClass}><ArrowLeft size={16} aria-hidden="true" />{text.switchArea}</a>
@@ -101,10 +154,10 @@ export function AdminShell({ role, children }: { role: StaffRole | 'denied' | 's
         <div className="mx-auto flex min-h-16 w-full max-w-[100rem] items-center justify-between gap-3 px-4 sm:px-7">
           <div className="flex min-w-0 items-center gap-2.5">
             <a href={home} className="flex shrink-0 items-center gap-2.5 font-display text-lg font-bold text-ozora-cream">
-              <span className={`grid size-9 place-items-center rounded-xl ${tint}`}><AreaIcon size={18} aria-hidden="true" /></span>
+              <span className={`grid size-9 place-items-center rounded-xl ${tint}`}><ShellAreaIcon area={area} /></span>
               {text[area]}
             </a>
-            {current !== 'overview' && current !== 'assigned' && (
+            {current !== 'overview' && current !== 'assigned' && current !== area && (
               <span className="hidden items-center gap-2 text-sm text-ozora-cream/65 sm:flex">
                 <ChevronRight size={14} aria-hidden="true" />{text[current]}
               </span>

@@ -19,6 +19,20 @@ const monthLabels = {
   pt: ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'],
 } as const;
 
+export function tourDateRange(start: string, end: string, precision: TourPrecision, language: Locale): string {
+  const startYear = start.slice(0, 4);
+  const endYear = end.slice(0, 4);
+  const separator = language === 'pt' ? ' a ' : ' – ';
+  if (precision === 'month') {
+    const month = (iso: string) => monthLabels[language][Number(iso.slice(5, 7)) - 1];
+    if (start.slice(0, 7) === end.slice(0, 7)) return `${month(start)} ${startYear}`;
+    if (startYear === endYear) return `${month(start)}${separator}${month(end)} · ${startYear}`;
+    return `${month(start)} ${startYear}${separator}${month(end)} ${endYear}`;
+  }
+  if (startYear === endYear) return `${shortRange(start, end, language)} · ${startYear}`;
+  return `${shortRange(start, start, language)}/${startYear}${separator}${shortRange(end, end, language)}/${endYear}`;
+}
+
 export function monthNames(language: Locale): string[] {
   return [...monthLabels[language]];
 }

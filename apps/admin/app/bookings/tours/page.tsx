@@ -19,6 +19,6 @@ export default async function ToursPage() {
   return <ToursWorkspace today={todayIso()} rows={scene.desk.tours.map((tour) => ({
     tour,
     artist: names.get(tour.artistId) ?? tour.artistId,
-    ... (counts.get(tour.id) ?? { talking: 0, booked: 0 }),
+    ...(counts.get(tour.id) ?? { talking: 0, booked: 0 }),
   }))} />;
 }

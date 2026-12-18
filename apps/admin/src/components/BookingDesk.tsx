@@ -15,7 +15,7 @@ import {
 } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
 import { bookingsFormAction } from '../bookings-actions';
-import { shortRange } from '../bookings-format';
+import { shortRange, tourDateRange } from '../bookings-format';
 import { artistCommitments, dateConflict } from '../bookings-logistics';
 import { TourForm } from './TourForm';
 
@@ -244,7 +244,7 @@ export function TourDesk({
       <Notice notice={notice} text={text} />
       <header className="rounded-3xl border border-white/10 bg-gradient-to-br from-ozora-yellow/10 to-ozora-navy p-6">
         <h1 className="font-display text-4xl font-bold text-ozora-cream">{tour ? artist?.name ?? tour.artistId : text.newTour}</h1>
-        <p className="mt-2 text-sm text-ozora-cream/75">{tour && window ? `${shortRange(window.startsOn, window.endsOn, language)} · ${window.startsOn.slice(0, 4)} · ${tour.availability === 'open' ? text.available : text.closed}` : text.tourIntro}</p>
+        <p className="mt-2 text-sm text-ozora-cream/75">{tour && window ? `${tourDateRange(window.startsOn, window.endsOn, tour.precision, language)} · ${tour.availability === 'open' ? text.available : text.closed}` : text.tourIntro}</p>
         {artist && <a className="mt-3 inline-block text-sm text-ozora-turquoise hover:underline" href={`/bookings/artists/${artist.id}`}>{text.profile}</a>}
       </header>
       {tour && suggestions ? (

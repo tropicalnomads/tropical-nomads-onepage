@@ -1,4 +1,4 @@
-export const workspacePaths = { events: '/events', bookings: '/bookings' } as const;
+export const workspacePaths = { events: '/events', bookings: '/bookings', shop: '/admin/shops' } as const;
 export type WorkArea = keyof typeof workspacePaths;
 
 export type AdminSection = 'overview' | 'finances' | 'catalog' | 'artists' | 'shop' | 'orders' | 'scan' | 'parties' | 'tours';
@@ -19,8 +19,8 @@ export function adminLocation(pathname: string): { area: WorkArea; section: Admi
     return { area: 'events', section: 'catalog', eventDetail };
   }
   if (within(pathname, '/admin/artists')) return { area: 'events', section: 'artists', eventDetail: false };
-  if (within(pathname, '/admin/shop') || within(pathname, '/admin/shops')) return { area: 'events', section: 'shop', eventDetail: false };
-  if (within(pathname, '/admin/orders')) return { area: 'events', section: 'orders', eventDetail: false };
+  if (within(pathname, '/admin/shop') || within(pathname, workspacePaths.shop)) return { area: 'shop', section: 'shop', eventDetail: false };
+  if (within(pathname, '/admin/orders')) return { area: 'shop', section: 'orders', eventDetail: false };
   if (within(pathname, '/check-in')) return { area: 'events', section: 'scan', eventDetail: false };
   return null;
 }

@@ -4,7 +4,7 @@ import { ArrowRight, CalendarRange, Plus, Search } from 'lucide-react';
 import { useState } from 'react';
 import { tourWindow, type Tour } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
-import { shortRange } from '../bookings-format';
+import { tourDateRange } from '../bookings-format';
 
 const copy = {
   en: { title: 'Tours', intro: 'Plan an artist’s travel window and follow each booking from first contact to confirmation.', create: 'New Tour', active: 'Current & upcoming', past: 'Past', search: 'Search by artist', empty: 'No tours yet', start: 'Choose an artist and their dates in Europe to start finding parties.', noMatches: 'No tours in this view.', open: 'Available', closed: 'Dates locked', month: 'Month estimate', dates: 'Exact dates', talking: 'in conversation', booked: 'booked', manage: 'Open tour' },
@@ -59,7 +59,7 @@ export function ToursWorkspace({ rows, today }: { rows: TourRow[]; today: string
               return <li key={tour.id}>
                 <a href={`/bookings/tours/${tour.id}`} className="block h-full rounded-2xl border border-white/10 bg-ozora-navy/60 p-5 hover:border-ozora-yellow/60">
                   <div className="flex flex-wrap justify-between gap-2"><h2 className="text-xl font-bold">{artist}</h2><span className="text-xs font-semibold text-ozora-turquoise">{t[tour.availability]}</span></div>
-                  <p className="mt-2 text-sm">{shortRange(startsOn, endsOn, language)} · {startsOn.slice(0, 4)}{startsOn.slice(0, 4) !== endsOn.slice(0, 4) ? `–${endsOn.slice(0, 4)}` : ''}</p>
+                  <p className="mt-2 text-sm">{tourDateRange(startsOn, endsOn, tour.precision, language)}</p>
                   <p className="text-xs text-ozora-cream/65">{t[tour.precision]}</p>
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-sm"><span>{talking} {t.talking} · {booked} {t.booked}</span><span className="inline-flex items-center gap-1 text-ozora-yellow">{t.manage}<ArrowRight size={14} aria-hidden="true" /></span></div>
                 </a>

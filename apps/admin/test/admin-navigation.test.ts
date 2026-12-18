@@ -24,8 +24,10 @@ it('routes workspace links and distinguishes individual event tools from the cat
   for (const path of ['/admin/events/show-123', '/production/show-123', '/production/new-wave']) {
     assert.deepEqual(adminLocation(path), { area: 'events', section: 'catalog', eventDetail: true });
   }
-  assert.equal(adminLocation('/admin/shop/product-1')?.section, 'shop');
-  assert.equal(adminLocation('/admin/shops')?.section, 'shop');
   assert.equal(adminLocation('/admin/artists/example')?.section, 'artists');
   assert.equal(adminLocation('/check-in')?.section, 'scan');
+  for (const path of ['/admin/shops', '/admin/shop', '/admin/shop/new', '/admin/shop/product-1']) {
+    assert.deepEqual(adminLocation(path), { area: 'shop', section: 'shop', eventDetail: false });
+  }
+  assert.deepEqual(adminLocation('/admin/orders'), { area: 'shop', section: 'orders', eventDetail: false });
 });

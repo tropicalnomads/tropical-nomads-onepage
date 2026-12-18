@@ -1003,7 +1003,7 @@ export function parsePartyWorkbook(text: string, now: string): SheetWorkbook {
       return [];
     }
     const detail = parseDetail(tab.name, tab.csv, now);
-    if (detail === undefined || detail.id === 'sheet-2026-11-28-berlin' || detail.id === 'sheet-2026-05-16-dublin') {
+    if (detail === undefined || detail.id === 'sheet-2026-11-28-berlin' || detail.id === 'sheet-2026-05-16-dublin' || detail.id === 'sheet-2026-12-05-floripa') {
       return [];
     }
     return [detail];

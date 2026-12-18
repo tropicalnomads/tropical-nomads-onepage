@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight, CalendarDays, Users } from 'lucide-react';
+import { ArrowRight, CalendarDays, ShoppingBag, Users } from 'lucide-react';
 import type { Locale } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
 import { workspacePaths, type WorkArea } from '../admin-navigation';
@@ -16,6 +16,8 @@ const labels: Record<
     bookingsBody: string;
     eventsTitle: string;
     eventsBody: string;
+    shopTitle: string;
+    shopBody: string;
   }
 > = {
   en: {
@@ -26,6 +28,8 @@ const labels: Record<
     bookingsBody: 'Who is in Europe, and which parties can book them.',
     eventsTitle: 'Events',
     eventsBody: 'Results, tickets, guest lists, and what is still short for the year.',
+    shopTitle: 'Shop',
+    shopBody: 'Products for sale, and the orders waiting to be paid or sent.',
   },
   pt: {
     title: 'Por onde você começa?',
@@ -35,6 +39,8 @@ const labels: Record<
     bookingsBody: 'Quem está na Europa e quais festas podem reservar.',
     eventsTitle: 'Eventos',
     eventsBody: 'Resultado, ingressos, listas e o que ainda está em aberto no ano.',
+    shopTitle: 'Loja',
+    shopBody: 'Produtos à venda e os pedidos que ainda esperam pagamento ou envio.',
   },
 };
 
@@ -42,6 +48,8 @@ function iconWell(area: WorkArea): string {
   switch (area) {
     case 'bookings':
       return 'bg-ozora-yellow/10 text-ozora-yellow';
+    case 'shop':
+      return 'bg-ozora-coral/10 text-ozora-coral';
     case 'events':
       return 'bg-ozora-turquoise/10 text-ozora-turquoise';
     default: {
@@ -55,6 +63,8 @@ function cardClass(area: WorkArea): string {
   switch (area) {
     case 'bookings':
       return 'hover:border-ozora-yellow/45 focus-visible:ring-ozora-yellow';
+    case 'shop':
+      return 'hover:border-ozora-coral/45 focus-visible:ring-ozora-coral';
     case 'events':
       return 'hover:border-ozora-turquoise/45 focus-visible:ring-ozora-turquoise';
     default: {
@@ -68,6 +78,8 @@ function actionClass(area: WorkArea): string {
   switch (area) {
     case 'bookings':
       return 'text-ozora-yellow';
+    case 'shop':
+      return 'text-ozora-coral';
     case 'events':
       return 'text-ozora-turquoise';
     default: {
@@ -81,6 +93,8 @@ function AreaIcon({ area }: { area: WorkArea }) {
   switch (area) {
     case 'bookings':
       return <Users size={22} aria-hidden="true" />;
+    case 'shop':
+      return <ShoppingBag size={22} aria-hidden="true" />;
     case 'events':
       return <CalendarDays size={22} aria-hidden="true" />;
     default: {
@@ -127,14 +141,15 @@ export function WorkspaceHome() {
   const choices: { area: WorkArea; title: string; body: string }[] = [
     { area: 'events', title: text.eventsTitle, body: text.eventsBody },
     { area: 'bookings', title: text.bookingsTitle, body: text.bookingsBody },
+    { area: 'shop', title: text.shopTitle, body: text.shopBody },
   ];
   return (
     <main className="flex flex-1 px-5 py-12 md:px-8 md:py-16">
-      <div className="mx-auto flex w-full max-w-5xl flex-col justify-center">
+      <div className="mx-auto flex w-full max-w-6xl flex-col justify-center">
         <p className="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-ozora-turquoise">Tropical Nomads · Admin</p>
         <h1 className="max-w-2xl font-display text-4xl font-bold tracking-tight text-ozora-cream md:text-5xl">{text.title}</h1>
         <p className="mt-4 max-w-xl text-base leading-relaxed text-ozora-cream/65">{text.body}</p>
-        <div className="mt-10 grid gap-4 md:grid-cols-2">
+        <div className="mt-10 grid gap-4 lg:grid-cols-3">
           {choices.map((choice) => (
             <ChoiceCard key={choice.area} area={choice.area} title={choice.title} body={choice.body} open={text.open} />
           ))}
