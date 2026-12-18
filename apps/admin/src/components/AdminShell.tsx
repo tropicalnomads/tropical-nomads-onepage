@@ -33,6 +33,7 @@ const eventLinks = [
   { id: 'scan', href: '/check-in', icon: QrCode },
 ] as const;
 const shopLinks = [
+  { id: 'overview', href: workspacePaths.shop, icon: LayoutDashboard },
   { id: 'shop', href: '/admin/shops', icon: ShoppingBag },
   { id: 'orders', href: '/admin/orders', icon: ClipboardList },
 ] as const;
@@ -140,7 +141,8 @@ export function AdminShell({ role, children }: { role: StaffRole | 'denied' | 's
           <li key={id}>
             <a href={href} aria-current={current === id ? (pathname === href ? 'page' : 'location') : undefined}
               className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-ozora-yellow ${current === id ? tint : 'text-ozora-cream/75 hover:bg-white/10 hover:text-ozora-cream'}`}>
-              <Icon size={18} aria-hidden="true" />{text[id]}
+              <Icon size={18} aria-hidden="true" />
+              {area === 'shop' && id === 'overview' ? (language === 'pt' ? 'Painel' : 'Dashboard') : text[id]}
             </a>
           </li>
         ))}

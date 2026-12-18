@@ -30,4 +30,5 @@ it('routes workspace links and distinguishes individual event tools from the cat
     assert.deepEqual(adminLocation(path), { area: 'shop', section: 'shop', eventDetail: false });
   }
   assert.deepEqual(adminLocation('/admin/orders'), { area: 'shop', section: 'orders', eventDetail: false });
+  assert.deepEqual(adminLocation('/admin/shops/dashboard'), { area: 'shop', section: 'overview', eventDetail: false });
 });

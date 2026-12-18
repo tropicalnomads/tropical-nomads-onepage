@@ -9,7 +9,9 @@ import { readStaff } from '../../../src/staff';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
-export default async function AdminOrdersPage() {
+export default async function AdminOrdersPage({ searchParams }: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const staff = await readStaff();
   if (staff === 'signed-out') {
     redirect('/account/sign-in');
@@ -22,5 +24,11 @@ export default async function AdminOrdersPage() {
     return <AdminDenied />;
   }
   const orders = adminOrderCards(await loadAllOrders());
-  return <AdminOrders orders={orders} />;
+  const { id, type, status } = await searchParams;
+  const initial = {
+    ...(typeof id === 'string' ? { id } : {}),
+    ...(typeof type === 'string' ? { type } : {}),
+    ...(typeof status === 'string' ? { status } : {}),
+  };
+  return <AdminOrders key={JSON.stringify(initial)} orders={orders} initial={initial} />;
 }

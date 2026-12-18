@@ -29,7 +29,7 @@ const labels: Record<
     eventsTitle: 'Events',
     eventsBody: 'Results, tickets, guest lists, and what is still short for the year.',
     shopTitle: 'Shop',
-    shopBody: 'Products for sale, and the orders waiting to be paid or sent.',
+    shopBody: 'Products, stock alerts, sales and payments.',
   },
   pt: {
     title: 'Por onde você começa?',
@@ -40,7 +40,7 @@ const labels: Record<
     eventsTitle: 'Eventos',
     eventsBody: 'Resultado, ingressos, listas e o que ainda está em aberto no ano.',
     shopTitle: 'Loja',
-    shopBody: 'Produtos à venda e os pedidos que ainda esperam pagamento ou envio.',
+    shopBody: 'Produtos, alertas de estoque, vendas e pagamentos.',
   },
 };
 
