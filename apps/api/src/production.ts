@@ -35,7 +35,6 @@ import {
   type TaskStatus,
 } from 'tropical-nomads-shared';
 import { usingDatabase } from './database.ts';
-import { assetsBucketName, deleteArtistBookingObject, putArtistBookingObject, readArtistBookingObject } from './object-store.ts';
 import { operationalDirectory } from './operational.ts';
 import { sheetOverview } from './sheet-overview.ts';
 import { insertStoredProduction, queueDatabase, readStoredProductions, replaceStoredProductions, updateStoredProductionIfVersion } from './sql-store.ts';
@@ -43,6 +42,11 @@ import { insertStoredProduction, queueDatabase, readStoredProductions, replaceSt
 export interface ProductionCaller {
   role: Role;
   actorId: string;
+}
+
+// Amplify cannot resolve the S3 client. A top-level import here turns every admin page that loads this module into a 500.
+function loadObjectStore() {
+  return import('./object-store.ts');
 }
 
 const changed = 'production was changed';
@@ -1091,7 +1095,7 @@ function artistFilePath(id: string, root?: string): string {
 }
 
 async function deleteArtistFile(id: string, bucket: string | undefined, root?: string): Promise<void> {
-  if (bucket) await deleteArtistBookingObject(bucket, id);
+  if (bucket) await (await loadObjectStore()).deleteArtistBookingObject(bucket, id);
   else unlinkSync(artistFilePath(id, root));
 }
 
@@ -1108,7 +1112,7 @@ export async function saveArtistBooking(
   const bookingId = text(bookingInput.id);
   const removeId = text(input.removeId);
   const upload = isRecord(input.upload) ? input.upload : undefined;
-  const bucket = root ? undefined : assetsBucketName();
+  const bucket = root ? undefined : (await loadObjectStore()).assetsBucketName();
   const save = async (): Promise<void> => {
     const current = (await readAll(root)).find((item) => item.id === productionId);
     if (!current || current.version !== version) throw new Error(changed);
@@ -1136,7 +1140,7 @@ export async function saveArtistBooking(
       artistBookings: [...(current.artistBookings ?? []).filter((item) => item.id !== bookingId), parsed.value],
     }, new Date().toISOString());
     if (uploaded && bytes) {
-      if (bucket) await putArtistBookingObject(bucket, uploaded.id, bytes);
+      if (bucket) await (await loadObjectStore()).putArtistBookingObject(bucket, uploaded.id, bytes);
       else {
         const path = artistFilePath(uploaded.id, root);
         mkdirSync(dirname(path), { recursive: true });
@@ -1158,8 +1162,9 @@ export async function readArtistBookingFile(caller: ProductionCaller, production
   const production = await readProduction(caller, productionId, root);
   const file = production.artistBookings?.flatMap((booking) => booking.files).find((item) => item.id === fileId);
   if (!file) return undefined;
-  const bucket = root ? undefined : assetsBucketName();
-  const bytes = bucket ? await readArtistBookingObject(bucket, file.id) : readFileSync(artistFilePath(file.id, root));
+  const store = root ? undefined : await loadObjectStore();
+  const bucket = store?.assetsBucketName();
+  const bytes = bucket && store ? await store.readArtistBookingObject(bucket, file.id) : readFileSync(artistFilePath(file.id, root));
   return bytes ? { name: file.name, base64: Buffer.from(bytes).toString('base64') } : undefined;
 }
 

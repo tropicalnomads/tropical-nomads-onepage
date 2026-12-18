@@ -11,7 +11,7 @@ function source(name: string): string {
 }
 
 test('pages that render for every visitor do not load the S3 client while the module evaluates', () => {
-  const modules = ['app.ts', 'private-api.ts', 'parties.ts', 'artists.ts', 'catalog.ts', 'accounts.ts', 's3-load.ts'];
+  const modules = ['app.ts', 'private-api.ts', 'parties.ts', 'artists.ts', 'catalog.ts', 'accounts.ts', 's3-load.ts', 'production.ts'];
   for (const name of modules) {
     const text = source(name);
     assert.equal(text.includes("from './catalog-images.ts'"), false, name);
@@ -22,4 +22,5 @@ test('pages that render for every visitor do not load the S3 client while the mo
   const loader = source('s3-load.ts');
   assert.equal(loader.includes("import('./catalog-images.ts')"), true);
   assert.equal(loader.includes("import('./shop-products.ts')"), true);
+  assert.equal(source('production.ts').includes("import('./object-store.ts')"), true);
 });

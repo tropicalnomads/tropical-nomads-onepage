@@ -3,15 +3,6 @@
 import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
 import {
-  commitCreateProduction,
-  commitDuplicateProduction,
-  commitImportOverview,
-  commitProductionCommand,
-  listProductions,
-  readProduction,
-  saveArtistBooking,
-} from 'tropical-nomads-api/production';
-import {
   costCategories,
   debriefTones,
   moneyChannels,
@@ -38,6 +29,12 @@ import { readExpense, readExpenseAmount, type ExpenseResult } from './expense-in
 import { lineupActParts, lineupArtist, lineupGenres } from './lineup-artists';
 import { namedShows } from './show-names';
 import { loadAllOrders } from '@web/orders/load';
+
+// The hosted admin talks to the API. Loading the production module here also
+// loads the S3 client, which Amplify cannot resolve, and every one of these pages 500s.
+function loadProductionApi() {
+  return import('tropical-nomads-api/production');
+}
 
 const intents = [
   'create',
@@ -153,6 +150,7 @@ export async function loadProductionList(): Promise<Production[]> {
     if (apiOrigin()) {
       return await callPrivate<Production[]>('list-productions', { caller: current });
     }
+    const { listProductions } = await loadProductionApi();
     return await listProductions(current);
   } catch {
     return [];
@@ -168,6 +166,7 @@ async function applyCommand(current: { role: 'admin'; actorId: string }, id: str
   if (apiOrigin()) {
     return callPrivate<Production>('change-production', { caller: current, id, version, command });
   }
+  const { commitProductionCommand } = await loadProductionApi();
   return commitProductionCommand(current, id, version, command);
 }
 
@@ -241,7 +240,7 @@ export async function productionFormAction(formData: FormData): Promise<void> {
         };
         const created = apiOrigin()
           ? await callPrivate<Production>('create-production', { caller: current, production: input })
-          : await commitCreateProduction(current, input);
+          : await (await loadProductionApi()).commitCreateProduction(current, input);
         next = showPath(formData, created.id, 'money');
         break;
       }
@@ -249,6 +248,7 @@ export async function productionFormAction(formData: FormData): Promise<void> {
         if (apiOrigin()) {
           await callPrivate('import-productions', { caller: current });
         } else {
+          const { commitImportOverview } = await loadProductionApi();
           await commitImportOverview(current);
         }
         const year = field(formData, 'year');
@@ -258,14 +258,14 @@ export async function productionFormAction(formData: FormData): Promise<void> {
       case 'duplicate': {
         const created = apiOrigin()
           ? await callPrivate<Production>('duplicate-production', { caller: current, id })
-          : await commitDuplicateProduction(current, id);
+          : await (await loadProductionApi()).commitDuplicateProduction(current, id);
         next = showPath(formData, created.id, 'lineup');
         break;
       }
       case 'prefill': {
         const production = apiOrigin()
           ? await callPrivate<Production>('read-production', { caller: current, id })
-          : await readProduction(current, id);
+          : await (await loadProductionApi()).readProduction(current, id);
         const sold: Record<string, number> = {};
         if (production.partyId) {
           const orders = await loadAllOrders();
@@ -434,7 +434,7 @@ export async function productionFormAction(formData: FormData): Promise<void> {
           ...(upload ? { upload: { name: upload.name, kind: field(formData, 'fileKind'), base64: Buffer.from(await upload.arrayBuffer()).toString('base64') } } : {}),
         };
         if (apiOrigin()) await callPrivate('save-artist-booking', { caller: current, id, version, change: update });
-        else await saveArtistBooking(current, id, version, update);
+        else await (await loadProductionApi()).saveArtistBooking(current, id, version, update);
         next = showPath(formData, id, 'lineup', 'saved');
         break;
       }
@@ -596,6 +596,7 @@ export async function ensureEventProduction(input: {
   if (apiOrigin()) {
     return callPrivate<Production>('create-production', { caller: current, production: createdInput });
   }
+  const { commitCreateProduction } = await loadProductionApi();
   return commitCreateProduction(current, createdInput);
 }
 
@@ -607,6 +608,7 @@ async function change(current: { role: 'admin'; actorId: string }, id: string, v
     await callPrivate('change-production', { caller: current, id, version, command });
     return;
   }
+  const { commitProductionCommand } = await loadProductionApi();
   await commitProductionCommand(current, id, version, command);
 }
 
@@ -693,7 +695,7 @@ export async function removeExpense(id: string, version: number, lineId: string)
     const current = await actor();
     const production = apiOrigin()
       ? await callPrivate<Production>('read-production', { caller: current, id })
-      : await readProduction(current, id);
+      : await (await loadProductionApi()).readProduction(current, id);
     if (production.version !== version) {
       refresh();
       return 'conflict';
