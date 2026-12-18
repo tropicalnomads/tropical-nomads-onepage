@@ -1,9 +1,8 @@
-import { bookingsRosterIds } from '@web/artists/bookings';
 import { tourWindow, type BoardArtist, type Tour } from 'tropical-nomads-shared';
 import { artistGroup, type ArtistGroup } from './artist-groups';
 
-export function groupArtistCatalog<T extends { id: string; name: string }>(profiles: readonly T[], tours: readonly { artistId: string }[]): (T & { group: ArtistGroup })[] {
-  const ids = new Set(bookingsRosterIds());
+export function groupArtistCatalog<T extends { id: string; name: string; tier?: string; role?: string }>(profiles: readonly T[], tours: readonly { artistId: string }[]): (T & { group: ArtistGroup })[] {
+  const ids = new Set(profiles.filter((artist) => artist.tier === 'founder' || artist.tier === 'roster' || (artist.role ?? '') !== '').map((artist) => artist.id));
   const touring = new Set(tours.map((tour) => tour.artistId));
   return profiles.map((artist) => ({ ...artist, group: artistGroup(artist, ids, touring) }));
 }

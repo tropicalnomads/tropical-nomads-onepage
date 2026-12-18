@@ -106,13 +106,46 @@ export interface Party {
   offers?: readonly PartyOffer[];
 }
 
+export const artistActs = ['dj', 'live'] as const;
+export type ArtistAct = (typeof artistActs)[number];
+
+export const artistTiers = ['founder', 'roster'] as const;
+export type ArtistTier = (typeof artistTiers)[number];
+
+export interface ArtistLinkSet {
+  facebook?: string;
+  mixcloud?: string;
+  youtube?: string;
+  spotify?: string;
+  beatport?: string;
+  bandcamp?: string;
+  tiktok?: string;
+  pressKit?: string;
+}
+
+export interface ArtistContentLink {
+  label: string;
+  href: string;
+  releasedAt?: string;
+  badge?: string;
+}
+
 export interface Artist extends StageArtist {
   id: string;
   bio?: string;
+  bioPt?: string;
   soundcloud?: string;
   instagram?: string;
   website?: string;
   photo?: string;
+  role?: string;
+  base?: string;
+  act?: ArtistAct;
+  tier?: ArtistTier;
+  links?: ArtistLinkSet;
+  sets?: ArtistContentLink[];
+  releases?: ArtistContentLink[];
+  projects?: ArtistContentLink[];
 }
 
 export interface Partner {
@@ -378,6 +411,55 @@ export function parseParty(input: unknown): ParseResult<Party> {
   return finish(errors, party);
 }
 
+function httpsLink(value: unknown, errors: string[], field: string): string | undefined {
+  if (typeof value !== 'string' || value.trim() === '') return undefined;
+  const link = httpsProfileUrl(value);
+  if (!link) errors.push(`${field} is not valid`);
+  return link;
+}
+
+function artistLinks(value: unknown, errors: string[]): ArtistLinkSet | undefined {
+  if (value === undefined) return undefined;
+  if (!isRecord(value)) {
+    errors.push('links is not valid');
+    return undefined;
+  }
+  rejectUnknown(value, ['facebook', 'mixcloud', 'youtube', 'spotify', 'beatport', 'bandcamp', 'tiktok', 'pressKit'], errors);
+  const links: ArtistLinkSet = {};
+  const keys = ['facebook', 'mixcloud', 'youtube', 'spotify', 'beatport', 'bandcamp', 'tiktok', 'pressKit'] as const;
+  for (const key of keys) {
+    const link = httpsLink(value[key], errors, key);
+    if (link) links[key] = link;
+  }
+  return Object.keys(links).length > 0 ? links : undefined;
+}
+
+function contentLinks(value: unknown, field: string, errors: string[]): ArtistContentLink[] | undefined {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value)) {
+    errors.push(`${field} is not valid`);
+    return undefined;
+  }
+  const links: ArtistContentLink[] = [];
+  for (const item of value) {
+    if (!isRecord(item)) {
+      errors.push(`${field} is not valid`);
+      continue;
+    }
+    rejectUnknown(item, ['label', 'href', 'releasedAt', 'badge'], errors);
+    const label = typeof item.label === 'string' ? item.label.trim() : '';
+    const href = httpsLink(item.href, errors, field);
+    if (label === '' || !href) {
+      errors.push(`${field} is not valid`);
+      continue;
+    }
+    const releasedAt = typeof item.releasedAt === 'string' ? item.releasedAt.trim() : '';
+    const badge = typeof item.badge === 'string' ? item.badge.trim() : '';
+    links.push({ label, href, ...(releasedAt ? { releasedAt } : {}), ...(badge ? { badge } : {}) });
+  }
+  return links.length > 0 ? links : undefined;
+}
+
 export function parseArtist(input: unknown): ParseResult<Artist> {
   const read = readRecord(input);
   if (!read.ok) {
@@ -386,34 +468,73 @@ export function parseArtist(input: unknown): ParseResult<Artist> {
   const errors: string[] = [];
   rejectUnknown(
     read.value,
-    ['id', 'name', 'country', 'isoCountry', 'countryFlag', 'genres', 'agencies', 'labels', 'stage', 'bio', 'soundcloud', 'instagram', 'website', 'photo'],
+    ['id', 'name', 'country', 'isoCountry', 'countryFlag', 'genres', 'agencies', 'labels', 'stage', 'bio', 'bioPt', 'soundcloud', 'instagram', 'website', 'photo', 'role', 'base', 'act', 'tier', 'links', 'sets', 'releases', 'projects'],
     errors,
   );
   const id = requireString(read.value, 'id', errors);
   const rest = { ...read.value };
   delete rest.id;
   delete rest.bio;
+  delete rest.bioPt;
   delete rest.soundcloud;
   delete rest.instagram;
   delete rest.website;
   delete rest.photo;
+  delete rest.role;
+  delete rest.base;
+  delete rest.act;
+  delete rest.tier;
+  delete rest.links;
+  delete rest.sets;
+  delete rest.releases;
+  delete rest.projects;
   const artist = parseStageArtist(rest, errors);
   if (!id || !artist) {
     return fail(errors);
   }
   const profile: Artist = { ...artist, id };
   const bio = optionalString(read.value, 'bio', errors);
+  const bioPt = optionalString(read.value, 'bioPt', errors);
   const soundcloud = optionalString(read.value, 'soundcloud', errors);
   const instagram = optionalString(read.value, 'instagram', errors);
   const website = optionalString(read.value, 'website', errors);
   const photo = optionalString(read.value, 'photo', errors);
   if (bio && bio.trim() !== '') {
-    if (bio.length > 4000) {
+    if (bio.length > 8000) {
       errors.push('bio is not valid');
     } else {
-      profile.bio = bio;
+      profile.bio = bio.trim();
     }
   }
+  if (bioPt && bioPt.trim() !== '') {
+    if (bioPt.length > 8000) {
+      errors.push('bioPt is not valid');
+    } else {
+      profile.bioPt = bioPt.trim();
+    }
+  }
+  const role = optionalString(read.value, 'role', errors);
+  const base = optionalString(read.value, 'base', errors);
+  if (role && role.trim() !== '') profile.role = role.trim();
+  if (base && base.trim() !== '') profile.base = base.trim();
+  if (read.value.act !== undefined) {
+    const act = parseEnum(read.value.act, artistActs, 'act');
+    if (!act.ok) errors.push(...act.errors);
+    else profile.act = act.value;
+  }
+  if (read.value.tier !== undefined) {
+    const tier = parseEnum(read.value.tier, artistTiers, 'tier');
+    if (!tier.ok) errors.push(...tier.errors);
+    else profile.tier = tier.value;
+  }
+  const links = artistLinks(read.value.links, errors);
+  if (links) profile.links = links;
+  const sets = contentLinks(read.value.sets, 'sets', errors);
+  const releases = contentLinks(read.value.releases, 'releases', errors);
+  const projects = contentLinks(read.value.projects, 'projects', errors);
+  if (sets) profile.sets = sets;
+  if (releases) profile.releases = releases;
+  if (projects) profile.projects = projects;
   if (soundcloud && soundcloud.trim() !== '') {
     const player = soundCloudPlayerUrl(soundcloud);
     if (!player) {
@@ -439,13 +560,91 @@ export function parseArtist(input: unknown): ParseResult<Artist> {
     }
   }
   if (photo && photo.trim() !== '') {
-    if (photo !== `/artists/media/${id}`) {
+    const portrait = new RegExp(`^/artist-portraits/${id}\\.(?:png|jpe?g|webp)$`).test(photo);
+    if (photo !== `/artists/media/${id}` && !portrait) {
       errors.push('photo is not valid');
     } else {
       profile.photo = photo;
     }
   }
   return finish(errors, profile);
+}
+
+function rosterText(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+function rosterLinks(value: unknown): ArtistLinkSet | undefined {
+  if (!isRecord(value)) return undefined;
+  const links: ArtistLinkSet = {};
+  for (const key of ['facebook', 'mixcloud', 'youtube', 'spotify', 'beatport', 'bandcamp', 'tiktok', 'pressKit'] as const) {
+    const link = httpsProfileUrl(rosterText(value[key]));
+    if (link) links[key] = link;
+  }
+  return Object.keys(links).length > 0 ? links : undefined;
+}
+
+function rosterContent(value: unknown): ArtistContentLink[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const links: ArtistContentLink[] = [];
+  for (const item of value) {
+    if (!isRecord(item)) continue;
+    const label = rosterText(item.label);
+    const href = httpsProfileUrl(rosterText(item.href));
+    if (label === '' || !href) continue;
+    const releasedAt = rosterText(item.releasedAt);
+    const badge = rosterText(item.badge);
+    links.push({ label, href, ...(releasedAt ? { releasedAt } : {}), ...(badge ? { badge } : {}) });
+  }
+  return links.length > 0 ? links : undefined;
+}
+
+function portraitPath(slug: string, image: string): string | undefined {
+  const match = new RegExp(`^/artists/${slug}/avatar\\.(png|jpe?g|webp)$`).exec(image);
+  const extension = match?.[1];
+  return extension ? `/artist-portraits/${slug}.${extension === 'jpeg' ? 'jpg' : extension}` : undefined;
+}
+
+/** Fills catalog artists from the bookings roster. Existing bios and photos stay. */
+export function mergeRosterArtists(catalog: readonly Record<string, unknown>[], roster: readonly Record<string, unknown>[]): Record<string, unknown>[] {
+  const incoming = new Map<string, Record<string, unknown>>();
+  for (const entry of roster) {
+    const slug = rosterText(entry.slug);
+    if (slug !== '') incoming.set(slug, entry);
+  }
+  const seen = new Set<string>();
+  const merged = catalog.map((artist) => {
+    const name = rosterText(artist.name);
+    const id = rosterText(artist.id) || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const entry = incoming.get(id);
+    if (!entry) return artist;
+    seen.add(id);
+    const next: Record<string, unknown> = { ...artist, id };
+    const bio = isRecord(entry.bio) ? entry.bio : {};
+    if (rosterText(next.bio) === '' && rosterText(bio.en) !== '') next.bio = rosterText(bio.en);
+    if (rosterText(next.bioPt) === '' && rosterText(bio.pt) !== '') next.bioPt = rosterText(bio.pt);
+    if (rosterText(next.website) === '' && rosterText(entry.website) !== '') next.website = rosterText(entry.website);
+    if (rosterText(next.instagram) === '' && isRecord(entry.links) && rosterText(entry.links.instagram) !== '') next.instagram = rosterText(entry.links.instagram);
+    if (rosterText(next.soundcloud) === '' && isRecord(entry.links) && rosterText(entry.links.soundcloud) !== '') next.soundcloud = rosterText(entry.links.soundcloud);
+    if (rosterText(next.isoCountry) === '' && rosterText(entry.isoCountry) !== '') next.isoCountry = rosterText(entry.isoCountry);
+    if (!Array.isArray(next.genres) && Array.isArray(entry.genres)) next.genres = entry.genres;
+    if (rosterText(entry.role) !== '') next.role = rosterText(entry.role);
+    if (rosterText(entry.base) !== '') next.base = rosterText(entry.base);
+    if (entry.act === 'dj' || entry.act === 'live') next.act = entry.act;
+    if (entry.tier === 'founder' || entry.tier === 'roster') next.tier = entry.tier;
+    const links = rosterLinks(entry.links);
+    if (links) next.links = { ...(isRecord(next.links) ? next.links : {}), ...links };
+    const sets = rosterContent(entry.sets);
+    const releases = rosterContent(entry.releases);
+    const projects = rosterContent(entry.projects);
+    if (sets) next.sets = sets;
+    if (releases) next.releases = releases;
+    if (projects) next.projects = projects;
+    const portrait = portraitPath(id, rosterText(entry.image));
+    if (portrait && rosterText(next.photo) === '') next.photo = portrait;
+    return next;
+  });
+  return merged;
 }
 
 export function parseVenueRecord(input: unknown): ParseResult<Venue> {

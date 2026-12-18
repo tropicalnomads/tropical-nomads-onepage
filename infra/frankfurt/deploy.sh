@@ -102,6 +102,7 @@ deploy_stack tn-frankfurt-amplify "$root/amplify-web-app.yaml" \
   --parameter-overrides "CognitoUserPoolId=${pool_id}" "CognitoClientId=${client_id}"
 deploy_stack tn-frankfurt-amplify-admin "$root/amplify-admin-app.yaml" \
   --parameter-overrides "CognitoUserPoolId=${pool_id}" "CognitoClientId=${client_id}"
+deploy_stack tn-frankfurt-amplify-bookings "$root/amplify-bookings-app.yaml"
 deploy_stack tn-frankfurt-ecs-cluster "$root/ecs-cluster.yaml"
 cert_arn=$(aws_ff acm list-certificates --query "CertificateSummaryList[?DomainName=='api.tropical-nomads.com'].CertificateArn | [0]" --output text)
 

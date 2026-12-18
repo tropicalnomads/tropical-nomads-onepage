@@ -32,6 +32,11 @@ export function ArtistEditor({
   const [livesIn, setLivesIn] = useState(artist?.livesIn ?? '');
   const [genres, setGenres] = useState<string[]>(artist?.genres ?? []);
   const [bio, setBio] = useState(artist?.bio ?? '');
+  const [bioPt, setBioPt] = useState(artist?.bioPt ?? '');
+  const [role, setRole] = useState(artist?.role ?? '');
+  const [base, setBase] = useState(artist?.base ?? '');
+  const [youtube, setYoutube] = useState(artist?.links?.youtube ?? '');
+  const [pressKit, setPressKit] = useState(artist?.links?.pressKit ?? '');
   const [soundcloud, setSoundcloud] = useState(artist?.soundcloud ?? '');
   const [instagram, setInstagram] = useState(artist?.instagram ?? '');
   const [website, setWebsite] = useState(artist?.website ?? '');
@@ -49,6 +54,11 @@ export function ArtistEditor({
     setLivesIn(artist?.livesIn ?? '');
     setGenres(artist?.genres ?? []);
     setBio(artist?.bio ?? '');
+    setBioPt(artist?.bioPt ?? '');
+    setRole(artist?.role ?? '');
+    setBase(artist?.base ?? '');
+    setYoutube(artist?.links?.youtube ?? '');
+    setPressKit(artist?.links?.pressKit ?? '');
     setSoundcloud(artist?.soundcloud ?? '');
     setInstagram(artist?.instagram ?? '');
     setWebsite(artist?.website ?? '');
@@ -88,6 +98,11 @@ export function ArtistEditor({
     data.set('isoCountry', isoCountry);
     data.set('genres', genres.join(', '));
     data.set('bio', bio);
+    data.set('bioPt', bioPt);
+    data.set('role', role);
+    data.set('base', base);
+    data.set('youtube', youtube);
+    data.set('pressKit', pressKit);
     data.set('soundcloud', soundcloud);
     data.set('instagram', instagram);
     data.set('website', website);
@@ -196,6 +211,14 @@ export function ArtistEditor({
                 {adminText(language, 'livesIn')}
                 <input maxLength={120} value={livesIn} onChange={(event) => setLivesIn(event.target.value)} placeholder="Dublin" className={`${adminFieldClass} mt-2`} />
               </label>
+              <label className="block text-sm font-bold">
+                {language === 'pt' ? 'Função' : 'Role'}
+                <input maxLength={120} value={role} onChange={(event) => setRole(event.target.value)} className={`${adminFieldClass} mt-2`} />
+              </label>
+              <label className="block text-sm font-bold">
+                {language === 'pt' ? 'Base' : 'Base'}
+                <input maxLength={120} value={base} onChange={(event) => setBase(event.target.value)} className={`${adminFieldClass} mt-2`} />
+              </label>
               </section>
               <section aria-label={adminText(language, 'genres')} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:p-5">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -226,7 +249,7 @@ export function ArtistEditor({
                 id="artist-bio"
                 name="bio"
                 value={bio}
-                maxLength={4000}
+                maxLength={8000}
                 rows={5}
                 label={adminText(language, 'artistBio')}
                 boldLabel={adminText(language, 'boldText')}
@@ -235,6 +258,21 @@ export function ArtistEditor({
                 previewLabel={adminText(language, 'preview')}
                 onChange={setBio}
               />
+              <div className="mt-4">
+                <MarkdownField
+                  id="artist-bio-pt"
+                  name="bioPt"
+                  value={bioPt}
+                  maxLength={8000}
+                  rows={5}
+                  label={language === 'pt' ? 'Biografia em português' : 'Portuguese biography'}
+                  boldLabel={adminText(language, 'boldText')}
+                  italicLabel={adminText(language, 'italicText')}
+                  help={adminText(language, 'markdownHelp')}
+                  previewLabel={adminText(language, 'preview')}
+                  onChange={setBioPt}
+                />
+              </div>
               </section>
               <section className="grid gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:grid-cols-2 sm:p-5">
               <h3 className="col-span-full font-display text-lg font-bold">{language === 'pt' ? 'Links públicos' : 'Public links'}</h3>
@@ -249,6 +287,14 @@ export function ArtistEditor({
               <label className="col-span-full block text-sm font-bold">
                 {adminText(language, 'website')}
                 <input value={website} onChange={(event) => setWebsite(event.target.value)} placeholder="https://" className={`${adminFieldClass} mt-2`} />
+              </label>
+              <label className="block text-sm font-bold">
+                YouTube
+                <input value={youtube} onChange={(event) => setYoutube(event.target.value)} placeholder="https://www.youtube.com/" className={`${adminFieldClass} mt-2`} />
+              </label>
+              <label className="block text-sm font-bold">
+                {language === 'pt' ? 'Press kit' : 'Press kit'}
+                <input value={pressKit} onChange={(event) => setPressKit(event.target.value)} placeholder="https://" className={`${adminFieldClass} mt-2`} />
               </label>
               </section>
             </div>

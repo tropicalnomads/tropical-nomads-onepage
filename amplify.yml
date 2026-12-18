@@ -76,6 +76,30 @@ applications:
         paths:
           - node_modules/**/*
           - .pnpm-store/**/*
+  - appRoot: apps/bookings
+    frontend:
+      buildPath: /
+      phases:
+        preBuild:
+          commands:
+            - nvm install 24.22.2 && nvm alias default 24.22.2 && nvm use 24.22.2
+            - node --version
+            - npm install -g pnpm@12.18.0
+            - pnpm --version
+            - pnpm install --frozen-lockfile
+            - node scripts/ensure-amplify-next.mjs
+        build:
+          commands:
+            - nvm use 24.22.2 && node --version
+            - pnpm --filter tropical-nomads-bookings build
+      artifacts:
+        baseDirectory: apps/bookings/.next
+        files:
+          - "**/*"
+      cache:
+        paths:
+          - node_modules/**/*
+          - .pnpm-store/**/*
 # Amplify defaults to s-maxage=31536000, so CloudFront would keep HTML,
 # sw.js and JSON for a year. Hashed Vite assets stay immutable.
 customHeaders:

@@ -29,6 +29,9 @@ export function ArtistProfileView({
     artist.website ? { href: artist.website, label: artistText(language, 'website'), icon: <Globe2 size={15} aria-hidden="true" /> } : undefined,
     artist.instagram ? { href: artist.instagram, label: artistText(language, 'instagram'), icon: <Instagram size={15} aria-hidden="true" /> } : undefined,
     artist.soundcloud ? { href: artist.soundcloud, label: artistText(language, 'soundcloud'), icon: <Music2 size={15} aria-hidden="true" /> } : undefined,
+    artist.links?.youtube ? { href: artist.links.youtube, label: 'YouTube', icon: <Music2 size={15} aria-hidden="true" /> } : undefined,
+    artist.links?.spotify ? { href: artist.links.spotify, label: 'Spotify', icon: <Music2 size={15} aria-hidden="true" /> } : undefined,
+    artist.links?.pressKit ? { href: artist.links.pressKit, label: 'Press kit', icon: <Globe2 size={15} aria-hidden="true" /> } : undefined,
   ].flatMap((link) => (link ? [link] : []));
 
   return (
@@ -90,7 +93,7 @@ export function ArtistProfileView({
           </div>
         </article>
 
-        {bio || player ? (
+        {bio || player || (artist.sets && artist.sets.length > 0) ? (
           <div className="mt-8 space-y-8">
             {bio ? (
               <section aria-labelledby="artist-about" className="rounded-[1.75rem] border border-white/10 bg-ozora-cream p-6 text-ozora-ink sm:p-8">
@@ -108,10 +111,20 @@ export function ArtistProfileView({
                 <iframe title={`${artistText(language, 'listen')}: ${artist.name}`} src={player} width="100%" height="166" className="mt-4 rounded-2xl" allow="autoplay" />
               </section>
             ) : null}
+            {artist.sets && artist.sets.length > 0 ? (
+              <section aria-labelledby="artist-sets" className="rounded-[1.75rem] border border-white/10 bg-ozora-navy/55 p-5 sm:p-7">
+                <h2 id="artist-sets" className="font-display text-2xl font-bold text-ozora-cream">Sets</h2>
+                <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+                  {artist.sets.map((set) => (
+                    <li key={set.href}><a href={set.href} target="_blank" rel="noreferrer" className="block rounded-xl border border-white/10 px-4 py-3 text-sm font-semibold text-ozora-cream hover:border-ozora-yellow">{set.label}</a></li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
           </div>
         ) : null}
 
-        <section className={bio || player ? 'mt-12' : 'mt-8'} aria-labelledby="event-history">
+        <section className={bio || player || (artist.sets && artist.sets.length > 0) ? 'mt-12' : 'mt-8'} aria-labelledby="event-history">
           <div className="flex flex-wrap items-end justify-between gap-3 border-b border-white/10 pb-4">
             <div>
               <p className="text-[10px] font-black uppercase tracking-[0.2em] text-ozora-coral">{artistText(language, 'appearances')}</p>

@@ -16,6 +16,11 @@ export interface ArtistProfile {
   instagram: string;
   website: string;
   photo?: string;
+  role?: string;
+  base?: string;
+  tier?: 'founder' | 'roster';
+  links?: { facebook?: string; youtube?: string; spotify?: string; beatport?: string; bandcamp?: string; mixcloud?: string; tiktok?: string; pressKit?: string };
+  sets?: { label: string; href: string; badge?: string }[];
 }
 
 export interface ArtistEventCard {
@@ -113,6 +118,20 @@ export function artistProfilesFrom(body: unknown): ArtistProfile[] {
     const flag = displayedCountryFlag(isoCountry, text(item.countryFlag));
     const agencies = nameList(item.agencies);
     const bioPt = text(item.bioPt);
+    const links = isRecord(item.links) ? {
+      ...(text(item.links.facebook) ? { facebook: text(item.links.facebook) } : {}),
+      ...(text(item.links.youtube) ? { youtube: text(item.links.youtube) } : {}),
+      ...(text(item.links.spotify) ? { spotify: text(item.links.spotify) } : {}),
+      ...(text(item.links.beatport) ? { beatport: text(item.links.beatport) } : {}),
+      ...(text(item.links.bandcamp) ? { bandcamp: text(item.links.bandcamp) } : {}),
+      ...(text(item.links.mixcloud) ? { mixcloud: text(item.links.mixcloud) } : {}),
+      ...(text(item.links.tiktok) ? { tiktok: text(item.links.tiktok) } : {}),
+      ...(text(item.links.pressKit) ? { pressKit: text(item.links.pressKit) } : {}),
+    } : undefined;
+    const sets = Array.isArray(item.sets) ? item.sets.flatMap((set) => {
+      if (!isRecord(set) || text(set.label) === '' || text(set.href) === '') return [];
+      return [{ label: text(set.label), href: text(set.href), ...(text(set.badge) ? { badge: text(set.badge) } : {}) }];
+    }) : [];
     profiles.push({
       id,
       name,
@@ -128,6 +147,11 @@ export function artistProfilesFrom(body: unknown): ArtistProfile[] {
       instagram: text(item.instagram),
       website: text(item.website),
       ...(photo ? { photo } : {}),
+      ...(text(item.role) ? { role: text(item.role) } : {}),
+      ...(item.tier === 'founder' || item.tier === 'roster' ? { tier: item.tier } : {}),
+      ...(text(item.base) ? { base: text(item.base) } : {}),
+      ...(links && Object.keys(links).length > 0 ? { links } : {}),
+      ...(sets.length > 0 ? { sets } : {}),
     });
   }
   return uniqueArtistProfiles(profiles);

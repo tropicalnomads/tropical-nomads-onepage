@@ -4,7 +4,7 @@ import { productionFields } from './production.ts';
 
 export const schemas = {
   party: partyFields,
-  artist: ['id', 'name', 'country', 'isoCountry', 'countryFlag', 'genres', 'agencies', 'labels', 'stage', 'bio', 'soundcloud', 'instagram', 'website', 'photo'],
+  artist: ['id', 'name', 'country', 'isoCountry', 'countryFlag', 'genres', 'agencies', 'labels', 'stage', 'bio', 'bioPt', 'soundcloud', 'instagram', 'website', 'photo', 'role', 'base', 'act', 'tier', 'links', 'sets', 'releases', 'projects'],
   venue: ['id', 'name', 'city', 'country', 'isoCountry', 'address', 'geo', 'mapUrl'],
   partner: ['id', 'name', 'city', 'handle', 'instagram'],
   label: ['id', 'name'],

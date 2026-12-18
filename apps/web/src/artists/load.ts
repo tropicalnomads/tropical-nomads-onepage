@@ -1,5 +1,4 @@
 import { readPublishedJson } from '../published-json.ts';
-import { withBookingsArtists } from './bookings.ts';
 import { artistEventHistory } from './events.ts';
 import { artistProfilesFrom, type ArtistEventCard, type ArtistProfile } from './profile.ts';
 
@@ -14,7 +13,7 @@ function readJson(path: string): Promise<unknown> {
 
 export async function loadArtistProfiles(): Promise<ArtistProfile[]> {
   try {
-    return withBookingsArtists(artistProfilesFrom(await readJson('/artists')));
+    return artistProfilesFrom(await readJson('/artists'));
   } catch {
     return [];
   }
@@ -26,7 +25,7 @@ export async function loadArtistPage(id: string): Promise<{ artist: ArtistProfil
   }
   try {
     const [artistsBody, eventsBody] = await Promise.all([readJson('/artists'), readJson('/events')]);
-    const artist = withBookingsArtists(artistProfilesFrom(artistsBody)).find((item) => item.id === id);
+    const artist = artistProfilesFrom(artistsBody).find((item) => item.id === id);
     if (!artist) {
       return undefined;
     }

@@ -47,7 +47,7 @@ export { artistIdFromName, httpsProfileUrl, soundCloudPlayerUrl } from './events
 export { knownTimeZone } from './events/time-zone.ts';
 export { assignEventSlugs, eventSlug, eventSlugFor } from './events/slug.ts';
 export type { SlugEvent } from './events/slug.ts';
-export type { Venue } from './schema/catalog.ts';
+export type { Artist, ArtistContentLink, ArtistLinkSet, Venue } from './schema/catalog.ts';
 export { loteOffers, loteStatusFor, loteStatuses, openLoteOffers } from './events/ticket-lotes.ts';
 export type { LoteOffer, LoteStatus } from './events/ticket-lotes.ts';
 export { euroTicketOffers, eventSaleChoice, isPayableAmount, readTicketOffers } from './events/ticket-offer.ts';

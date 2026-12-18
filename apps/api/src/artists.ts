@@ -11,6 +11,11 @@ export interface ArtistSaveInput {
   isoCountry?: string;
   genres: string[];
   bio: string;
+  bioPt: string;
+  role: string;
+  base: string;
+  youtube: string;
+  pressKit: string;
   soundcloud: string;
   instagram: string;
   website: string;
@@ -80,9 +85,16 @@ export function readArtistSave(value: unknown): ArtistSaveInput {
   const livesIn = typeof value.livesIn === 'string' ? cleanLine(value.livesIn, 120) : undefined;
   const isoCountry = readIsoCountry(value);
   const bio = typeof value.bio === 'string' ? value.bio : '';
-  if (bio.length > 4000 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(bio)) {
+  const bioPt = typeof value.bioPt === 'string' ? value.bioPt : '';
+  if (bio.length > 8000 || bioPt.length > 8000 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(bio) || /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(bioPt)) {
     throw new Error('artist was not saved');
   }
+  const role = typeof value.role === 'string' ? cleanLine(value.role, 120) : '';
+  const base = typeof value.base === 'string' ? cleanLine(value.base, 120) : '';
+  const youtube = typeof value.youtube === 'string' ? value.youtube.trim() : '';
+  const pressKit = typeof value.pressKit === 'string' ? value.pressKit.trim() : '';
+  if (youtube !== '' && !httpsProfileUrl(youtube)) throw new Error('artist was not saved');
+  if (pressKit !== '' && !httpsProfileUrl(pressKit)) throw new Error('artist was not saved');
   const soundcloud = typeof value.soundcloud === 'string' ? value.soundcloud.trim() : '';
   const instagram = typeof value.instagram === 'string' ? value.instagram.trim() : '';
   const website = typeof value.website === 'string' ? value.website.trim() : '';
@@ -105,6 +117,11 @@ export function readArtistSave(value: unknown): ArtistSaveInput {
     ...(isoCountry === undefined ? {} : { isoCountry }),
     genres: stringList(value.genres),
     bio: bio.trim(),
+    bioPt: bioPt.trim(),
+    role,
+    base,
+    youtube: youtube === '' ? '' : (httpsProfileUrl(youtube) ?? ''),
+    pressKit: pressKit === '' ? '' : (httpsProfileUrl(pressKit) ?? ''),
     soundcloud,
     instagram: instagram === '' ? '' : (httpsProfileUrl(instagram, 'instagram.com') ?? ''),
     website: website === '' ? '' : (httpsProfileUrl(website) ?? ''),
@@ -132,11 +149,21 @@ export function withProfile(existing: Record<string, unknown>, input: ArtistSave
     next.countryFlag = input.isoCountry;
   }
   next.genres = input.genres;
-  if (input.bio === '') {
-    delete next.bio;
-  } else {
-    next.bio = input.bio;
-  }
+  if (input.bio === '') delete next.bio;
+  else next.bio = input.bio;
+  if (input.bioPt === '') delete next.bioPt;
+  else next.bioPt = input.bioPt;
+  if (input.role === '') delete next.role;
+  else next.role = input.role;
+  if (input.base === '') delete next.base;
+  else next.base = input.base;
+  const links = isRecord(next.links) ? { ...next.links } : {};
+  if (input.youtube === '') delete links.youtube;
+  else links.youtube = input.youtube;
+  if (input.pressKit === '') delete links.pressKit;
+  else links.pressKit = input.pressKit;
+  if (Object.keys(links).length === 0) delete next.links;
+  else next.links = links;
   if (input.soundcloud === '') {
     delete next.soundcloud;
   } else {

@@ -1,0 +1,51 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Amplify app for Tropical Nomads Bookings at bookings.tropical-nomads.com. It does not serve www or the apex.
+
+Resources:
+  BookingsApp:
+    Type: AWS::Amplify::App
+    Properties:
+      Name: tropical-nomads-bookings
+      Description: Public bookings roster. This is not the event website.
+      Platform: WEB_COMPUTE
+      BuildSpec: |
+        version: 1
+        applications:
+          - appRoot: apps/bookings
+            frontend:
+              phases:
+                preBuild:
+                  commands:
+                    - nvm install 24.22.2
+                    - nvm use 24.22.2
+                    - node --version
+                    - npm install -g pnpm@12.18.0
+                    - pnpm --version
+                    - cd ../.. && pnpm install --frozen-lockfile && node scripts/ensure-amplify-next.mjs
+                build:
+                  commands:
+                    - cd ../.. && pnpm --filter tropical-nomads-bookings build
+              artifacts:
+                baseDirectory: .next
+                files:
+                  - "**/*"
+              cache:
+                paths:
+                  - node_modules/**/*
+                  - ../../node_modules/**/*
+      EnvironmentVariables:
+        - Name: AMPLIFY_MONOREPO_APP_ROOT
+          Value: apps/bookings
+        - Name: NEXT_TELEMETRY_DISABLED
+          Value: "1"
+        - Name: API_BASE_URL
+          Value: https://api.tropical-nomads.com
+      Tags:
+        - Key: Name
+          Value: tropical-nomads-bookings
+
+Outputs:
+  AppId:
+    Value: !GetAtt BookingsApp.AppId
+  AppName:
+    Value: !GetAtt BookingsApp.AppName

@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { locales, type Locale } from 'tropical-nomads-shared';
-import { withBookingsArtists } from '../src/artists/bookings.ts';
 import { artistEventHistory } from '../src/artists/events.ts';
 import { artistProfilesFrom, localizedArtistBio, type ArtistEventCard } from '../src/artists/profile.ts';
 import { artistRequestMailto } from '../src/artists/request.ts';
@@ -304,17 +303,26 @@ describe('artist profile records', () => {
     assert.equal(artist?.flag, 'AS');
   });
 
-  it('uses bookings portraits, biographies, and genres for roster artists', () => {
-    const profiles = withBookingsArtists(
-      artistProfilesFrom({
-        artists: [
-          { name: 'After June', genres: ['Forest'], instagram: 'https://www.instagram.com/keep-after-june/' },
-          { name: 'Deutsch', genres: ['Progressive'] },
-          { name: 'Octo' },
-          { name: 'Öcto' },
-        ],
-      }),
-    );
+  it('reads roster portraits, biographies, and links from the shared catalog', () => {
+    const profiles = artistProfilesFrom({
+      artists: [
+        {
+          id: 'after-june',
+          name: 'After June',
+          genres: ['Full-On', 'Twilight', 'Night'],
+          bio: 'Júlio Locatelli Piva plays full-on.',
+          bioPt: 'Júlio Locatelli Piva toca full-on.',
+          photo: '/artist-portraits/after-june.png',
+          instagram: 'https://www.instagram.com/keep-after-june/',
+          soundcloud: 'https://soundcloud.com/after-june-music',
+          sets: [{ label: 'Hipnodreams', href: 'https://www.youtube.com/watch?v=-H85pgjo0oA' }],
+        },
+        { name: 'Deutsch', genres: ['Progressive'] },
+        { name: 'Octo', photo: '/artist-portraits/octo.png' },
+        { name: 'Öcto' },
+        { id: 'fln', name: 'FLN', bio: 'A roster biography.', photo: '/artist-portraits/fln.png' },
+      ],
+    });
     const afterJune = profiles.find((artist) => artist.name === 'After June');
     const deutsch = profiles.find((artist) => artist.name === 'Deutsch');
     const fln = profiles.find((artist) => artist.name === 'FLN');
