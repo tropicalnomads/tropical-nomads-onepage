@@ -138,6 +138,7 @@ describe('admin event board', () => {
     const hub = readFileSync(new URL('../src/components/AdminHub.tsx', import.meta.url), 'utf8');
     const events = readFileSync(new URL('../../admin/app/admin/events/page.tsx', import.meta.url), 'utf8');
     const shop = readFileSync(new URL('../../admin/app/admin/shop/page.tsx', import.meta.url), 'utf8');
+    const shopPath = readFileSync(new URL('../../admin/app/shop/page.tsx', import.meta.url), 'utf8');
     const shops = readFileSync(new URL('../../admin/app/admin/shops/page.tsx', import.meta.url), 'utf8');
     const button = readFileSync(new URL('../src/components/ui/Button.tsx', import.meta.url), 'utf8');
     assert.equal(shellCopy.en.navAdmin, 'Admin');
@@ -162,5 +163,6 @@ describe('admin event board', () => {
     assert.equal(hub.includes('<Plus'), true);
     assert.equal(events.includes("redirect('/admin')"), false);
     assert.equal(shop.includes("redirect('/admin/shops')"), true);
+    assert.equal(shopPath.includes("redirect('/admin/shops')"), true);
   });
 });

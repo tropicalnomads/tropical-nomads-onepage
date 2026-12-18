@@ -4,7 +4,6 @@ import { Eye, EyeOff, Pencil } from 'lucide-react';
 import { orderText } from '../i18n/copy';
 import { shopText } from '../i18n/shop-copy';
 import { useLanguage } from '../i18n/provider';
-import { publicHref } from '../seo/urls';
 import { shopAmountLabel, type ShopCatalogProduct } from '../shop/catalog';
 import type { ShopImageSources } from '../shop/images';
 import { ShopImagePlaceholder } from './ShopImagePlaceholder';
@@ -14,7 +13,7 @@ export function AdminShopOrders({ products, imageSources }: { products: readonly
   const { language } = useLanguage();
   return (
     <>
-      <Button href={publicHref('/shop', language)} tone="back" size="sm" className="mt-8">
+      <Button href="/admin/shops" tone="back" size="sm" className="mt-8">
         {shopText(language, 'backShop')}
       </Button>
 

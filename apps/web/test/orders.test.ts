@@ -73,6 +73,8 @@ describe('my orders', () => {
     assert.equal(view.includes('markOrderPaidAction'), true);
     assert.equal(view.includes('Pay now'), false);
     assert.equal(view.includes('wa.me'), false);
+    assert.equal(shop.includes('href="/admin/shops"'), true);
+    assert.equal(shop.includes("publicHref('/shop'"), false);
     assert.equal(shop.includes('href="/admin/orders"'), true);
     assert.equal(shop.includes('order.buyer'), false);
   });

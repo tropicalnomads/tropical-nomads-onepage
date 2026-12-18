@@ -7,7 +7,6 @@ import { deleteShopProductAction, saveShopProductAction, type ShopDeleteNotice, 
 import { shopSizeCodes, type ShopProductValues } from '../admin/shop-values';
 import { shopText } from '../i18n/shop-copy';
 import { useLanguage } from '../i18n/provider';
-import { publicHref } from '../seo/urls';
 import { shopCropSize } from '../shop/crop-image';
 import { ShopMarkdown } from '../shop/markdown';
 import { CroppedImageField } from './admin/CroppedImageField';
@@ -151,7 +150,7 @@ export function AdminShopForm({ values }: { values: ShopProductValues }) {
 
   return (
     <div className="mx-auto max-w-6xl px-1">
-      <Button href={publicHref('/shop', language)} tone="back" size="sm">
+      <Button href="/admin/shops" tone="back" size="sm">
         {shopText(language, 'backShop')}
       </Button>
       <div className="mt-5">
@@ -445,7 +444,7 @@ export function AdminShopForm({ values }: { values: ShopProductValues }) {
                   {shopText(language, 'continueEditing')}
                 </Button>
               )}
-              <Button href={publicHref('/shop', language)} icon={<Store size={17} aria-hidden="true" />}>
+              <Button href="/admin/shops" icon={<Store size={17} aria-hidden="true" />}>
                 {shopText(language, 'goToShop')}
               </Button>
             </div>

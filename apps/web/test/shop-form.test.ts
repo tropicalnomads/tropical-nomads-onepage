@@ -115,6 +115,8 @@ describe('shop product form', () => {
     const page = readFileSync(new URL('../src/components/ShopProduct.tsx', import.meta.url), 'utf8');
     const editPage = readFileSync(new URL('../../admin/app/admin/shop/[productId]/page.tsx', import.meta.url), 'utf8');
     const actions = readFileSync(new URL('../src/admin/shop-actions.ts', import.meta.url), 'utf8');
+    assert.equal(source.includes('href="/admin/shops"'), true);
+    assert.equal(source.includes("publicHref('/shop'"), false);
     assert.equal(source.includes('name="description"'), true);
     assert.equal(source.includes('name="hidden"'), true);
     assert.equal(source.includes('descriptionEn'), false);
