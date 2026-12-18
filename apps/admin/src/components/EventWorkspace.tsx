@@ -29,7 +29,7 @@ const labels: Record<Locale, Record<EventPart | 'event' | 'tickets' | 'money' | 
   },
   pt: {
     dashboard: 'Painel',
-    event: 'Festa',
+    event: 'Evento',
     details: 'Detalhes',
     lineup: 'Lineup',
     tickets: 'Bilhetes',

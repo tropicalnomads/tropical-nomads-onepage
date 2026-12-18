@@ -13,13 +13,13 @@ import { ArtistAvatar } from './ArtistAvatar';
 const copy = {
   en: {
     back: 'All artists', edit: 'Edit profile', bookings: 'View bookings', nationality: 'Nationality', livesIn: 'Where they live', genres: 'Genres', links: 'Links',
-    missing: 'Not set', about: 'About', history: 'Parties with us', upcoming: 'Upcoming', past: 'Past',
-    empty: 'No Tropical Nomads parties yet.', sets: 'Sets', website: 'Website', instagram: 'Instagram', soundcloud: 'SoundCloud',
+    missing: 'Not set', about: 'About', history: 'Events with us', upcoming: 'Upcoming', past: 'Past',
+    empty: 'No Tropical Nomads events yet.', sets: 'Sets', website: 'Website', instagram: 'Instagram', soundcloud: 'SoundCloud',
   },
   pt: {
     back: 'Todos os artistas', edit: 'Editar perfil', bookings: 'Ver bookings', nationality: 'Nacionalidade', livesIn: 'Onde mora', genres: 'Estilos', links: 'Links',
-    missing: 'Não definido', about: 'Sobre', history: 'Festas conosco', upcoming: 'Próximas', past: 'Anteriores',
-    empty: 'Ainda não há festas da Tropical Nomads.', sets: 'Sets', website: 'Site', instagram: 'Instagram', soundcloud: 'SoundCloud',
+    missing: 'Não definido', about: 'Sobre', history: 'Eventos conosco', upcoming: 'Próximas', past: 'Anteriores',
+    empty: 'Ainda não há eventos da Tropical Nomads.', sets: 'Sets', website: 'Site', instagram: 'Instagram', soundcloud: 'SoundCloud',
   },
 };
 

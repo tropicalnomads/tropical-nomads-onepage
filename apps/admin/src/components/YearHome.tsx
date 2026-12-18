@@ -7,6 +7,7 @@ import { adminText, eventText } from '@web/i18n/copy';
 import { useLanguage } from '@web/i18n/provider';
 import { startYear, type YearCounts } from '../year-board';
 import { upcomingSpotlight, type UpcomingEntry, type UpcomingTiming } from '../upcoming';
+import { beginEventAction } from '@web/admin/actions';
 import { productionFormAction } from '../production-actions';
 
 export interface YearPartyRow {
@@ -68,14 +69,14 @@ const labels: Record<
 > = {
   en: {
     title: 'Events overview',
-    shows: 'Shows',
+    shows: 'Events',
     sold: 'Tickets sold',
     sales: 'Ticket sales',
     checkedIn: 'Checked in',
-    empty: 'No shows in this year.',
+    empty: 'No events in this year.',
     tickets: 'Tickets',
     lists: 'Guest lists',
-    production: 'New show',
+    production: 'New event',
     result: 'Result',
     short: 'Still short',
     sheet: 'Bring the 2025–2026 sheet',
@@ -83,7 +84,7 @@ const labels: Record<
     cancelled: 'Cancelled',
     years: 'Year',
     upcoming: 'Upcoming',
-    nextShow: 'Next show',
+    nextShow: 'Next event',
     daysToGo: 'days to go',
     dayToGo: 'day to go',
     today: 'Today',
@@ -103,14 +104,14 @@ const labels: Record<
   },
   pt: {
     title: 'Visão geral de eventos',
-    shows: 'Festas',
+    shows: 'Eventos',
     sold: 'Ingressos vendidos',
     sales: 'Vendas de ingressos',
     checkedIn: 'Validados',
-    empty: 'Não há festas neste ano.',
+    empty: 'Não há eventos neste ano.',
     tickets: 'Ingressos',
     lists: 'Listas',
-    production: 'Nova festa',
+    production: 'Novo evento',
     result: 'Resultado',
     short: 'Em aberto',
     sheet: 'Trazer a planilha de 2025–2026',
@@ -118,7 +119,7 @@ const labels: Record<
     cancelled: 'Cancelada',
     years: 'Ano',
     upcoming: 'Próximas',
-    nextShow: 'Próxima festa',
+    nextShow: 'Próximo evento',
     daysToGo: 'dias para a próxima',
     dayToGo: 'dia para a próxima',
     today: 'Hoje',
@@ -647,9 +648,11 @@ export function YearHome({
               })}
             </nav>
           </div>
-          <a href="/production/new" className="inline-flex min-h-11 w-fit items-center gap-2 rounded-xl bg-ozora-yellow px-4 text-sm font-bold text-ozora-ink transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ozora-yellow">
-            <Plus size={17} aria-hidden="true" />{text.production}
-          </a>
+          <form action={beginEventAction}>
+            <button type="submit" className="inline-flex min-h-11 w-fit items-center gap-2 rounded-xl bg-ozora-yellow px-4 text-sm font-bold text-ozora-ink transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ozora-yellow">
+              <Plus size={17} aria-hidden="true" />{text.production}
+            </button>
+          </form>
         </div>
         <div className="mt-8 grid gap-3 lg:grid-cols-[17rem_minmax(0,1fr)]">
           <div className={`rounded-3xl border px-6 py-6 ${resultFrame(yearResultCents)}`}>

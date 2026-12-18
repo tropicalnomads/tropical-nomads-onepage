@@ -2,6 +2,7 @@
 
 import { Plus } from 'lucide-react';
 import type { ManagedParty } from 'tropical-nomads-api/parties';
+import { beginEventAction } from '../admin/actions';
 import { adminText } from '../i18n/copy';
 import { shopText } from '../i18n/shop-copy';
 import { useLanguage } from '../i18n/provider';
@@ -62,7 +63,11 @@ export function AdminHub({
     <AdminFrame
       tab={tab}
       action={
-        href ? (
+        tab === 'events' ? (
+          <form action={beginEventAction}>
+            <Button type="submit" icon={<Plus size={18} aria-hidden="true" />}>{addLabel(language, tab)}</Button>
+          </form>
+        ) : href ? (
           <Button href={href} icon={<Plus size={18} aria-hidden="true" />}>
             {addLabel(language, tab)}
           </Button>

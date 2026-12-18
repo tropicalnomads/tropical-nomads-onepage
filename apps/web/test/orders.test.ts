@@ -44,8 +44,8 @@ describe('my orders', () => {
     assert.equal(orders.includes("orderText(language, 'browse')"), true);
     assert.equal(orders.includes("shopText(language, 'continue')"), true);
     assert.equal(tickets.includes("shellText(language, 'calendar')"), false);
-    assert.equal(shellCopy.en.tickets.browse, 'Check upcoming parties');
-    assert.equal(shellCopy.pt.tickets.browse, 'Ver as próximas festas');
+    assert.equal(shellCopy.en.tickets.browse, 'Check upcoming events');
+    assert.equal(shellCopy.pt.tickets.browse, 'Ver os próximos eventos');
     assert.equal(shellCopy.en.orders.browse, 'Check the shop');
     assert.equal(shellCopy.pt.orders.browse, 'Ver a loja');
     assert.equal(orders.includes('shopOrderMessage'), false);

@@ -5,10 +5,16 @@ import { useState } from 'react';
 import { tourWindow, type Tour } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
 import { tourDateRange } from '../bookings-format';
+import { ToursTimeline } from './ToursTimeline';
 
 const copy = {
   en: { title: 'Tours', intro: 'Plan an artist’s travel window and follow each booking from first contact to confirmation.', create: 'New Tour', active: 'Current & upcoming', past: 'Past', search: 'Search by artist', empty: 'No tours yet', start: 'Choose an artist and their dates in Europe to start finding parties.', noMatches: 'No tours in this view.', open: 'Available', closed: 'Dates locked', month: 'Month estimate', dates: 'Exact dates', talking: 'in conversation', booked: 'booked', manage: 'Open tour' },
   pt: { title: 'Tours', intro: 'Planeje as datas de viagem de cada artista e acompanhe os bookings do primeiro contato à confirmação.', create: 'Nova tour', active: 'Em andamento e futuras', past: 'Encerradas', search: 'Buscar por artista', empty: 'Nenhuma tour criada', start: 'Escolha o artista e as datas na Europa para começar a encontrar festas.', noMatches: 'Nenhuma tour nesta visualização.', open: 'Disponível', closed: 'Datas fechadas', month: 'Meses aproximados', dates: 'Datas exatas', talking: 'em conversa', booked: 'fechadas', manage: 'Abrir tour' },
+};
+
+const viewCopy = {
+  en: { list: 'List', timeline: 'Timeline', view: 'Tour view', timelineHelp: 'All tour windows by year, including past tours. Scroll sideways to see every month.' },
+  pt: { list: 'Lista', timeline: 'Linha do tempo', view: 'Visualização de tours', timelineHelp: 'Todas as tours por ano, incluindo as encerradas. Role para o lado para ver todos os meses.' },
 };
 
 interface TourRow {
@@ -21,12 +27,14 @@ interface TourRow {
 export function ToursWorkspace({ rows, today }: { rows: TourRow[]; today: string }) {
   const { language } = useLanguage();
   const t = copy[language];
+  const views = viewCopy[language];
   const [past, setPast] = useState(false);
   const [query, setQuery] = useState('');
+  const [view, setView] = useState<'list' | 'timeline'>('list');
   const active = rows.filter(({ tour }) => tourWindow(tour).endsOn >= today).length;
-  const visible = rows.filter(({ tour, artist }) =>
-    (tourWindow(tour).endsOn < today) === past && artist.toLowerCase().includes(query.trim().toLowerCase()),
-  ).sort((a, b) => (past ? -1 : 1) * tourWindow(a.tour).startsOn.localeCompare(tourWindow(b.tour).startsOn));
+  const matches = rows.filter(({ artist }) => artist.toLowerCase().includes(query.trim().toLowerCase()));
+  const visible = view === 'timeline' ? matches : matches.filter(({ tour }) => (tourWindow(tour).endsOn < today) === past)
+    .sort((a, b) => (past ? -1 : 1) * tourWindow(a.tour).startsOn.localeCompare(tourWindow(b.tour).startsOn));
 
   return (
     <main className="mx-auto max-w-6xl space-y-6 p-4 sm:p-8">
@@ -45,15 +53,21 @@ export function ToursWorkspace({ rows, today }: { rows: TourRow[]; today: string
       ) : (
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap gap-2">
-              {[false, true].map((value) => <button key={String(value)} type="button" aria-pressed={past === value} onClick={() => setPast(value)} className={`min-h-11 rounded-full px-4 text-sm font-bold ${past === value ? 'bg-ozora-yellow text-ozora-ink' : 'bg-white/10'}`}>{value ? t.past : t.active} · {value ? rows.length - active : active}</button>)}
+            <div role="group" aria-label={views.view} className="flex gap-1 rounded-full border border-white/10 bg-black/20 p-1">
+              {(['list', 'timeline'] as const).map((value) => <button key={value} type="button" aria-pressed={view === value} onClick={() => setView(value)} className={`min-h-10 rounded-full px-4 text-sm font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-ozora-yellow ${view === value ? 'bg-ozora-yellow text-ozora-ink' : 'text-ozora-cream/75 hover:bg-white/10'}`}>{views[value]}</button>)}
             </div>
             <label className="flex min-h-11 items-center gap-2 rounded-xl border border-white/15 px-3">
               <Search size={16} aria-hidden="true" /><input value={query} onChange={(event) => setQuery(event.target.value)} aria-label={t.search} placeholder={t.search} className="bg-transparent text-sm" />
             </label>
           </div>
-          {visible.length === 0 && <p className="rounded-2xl border border-white/10 p-5 text-sm text-ozora-cream/70">{t.noMatches}</p>}
-          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {view === 'list' ? (
+            <div className="flex flex-wrap gap-2">
+              {[false, true].map((value) => <button key={String(value)} type="button" aria-pressed={past === value} onClick={() => setPast(value)} className={`min-h-11 rounded-full px-4 text-sm font-bold ${past === value ? 'bg-ozora-yellow text-ozora-ink' : 'bg-white/10'}`}>{value ? t.past : t.active} · {value ? rows.length - active : active}</button>)}
+            </div>
+          ) : <p className="text-sm text-ozora-cream/70">{views.timelineHelp}</p>}
+          {visible.length === 0 ? <p className="rounded-2xl border border-white/10 p-5 text-sm text-ozora-cream/70">{t.noMatches}</p> : view === 'timeline' ? (
+            <ToursTimeline rows={visible} language={language} labels={{ ...t, timeline: views.timeline }} />
+          ) : <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {visible.map(({ tour, artist, talking, booked }) => {
               const { startsOn, endsOn } = tourWindow(tour);
               return <li key={tour.id}>
@@ -65,7 +79,7 @@ export function ToursWorkspace({ rows, today }: { rows: TourRow[]; today: string
                 </a>
               </li>;
             })}
-          </ul>
+          </ul>}
         </>
       )}
     </main>

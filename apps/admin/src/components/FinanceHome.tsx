@@ -9,6 +9,7 @@ import {
   type ProductionCurrency,
 } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
+import { costDonut } from '../cost-donut';
 import {
   financeHref,
   financeViews,
@@ -25,30 +26,30 @@ const labels = {
     title: 'Finances',
     intro: 'Recorded revenue and expenses, by event year.',
     overview: 'Overview', reports: 'Finance reports', annual: 'Year result', byCategory: 'Costs by category',
-    profit: 'Profit', loss: 'Loss', previous: 'Previous show', next: 'Next show', details: 'Open event costs',
-    filtered: '{shown} of {total} shows', averageHint: 'Recorded revenue per reported ticket',
+    profit: 'Profit', loss: 'Loss', previous: 'Previous event', next: 'Next event', details: 'Open event costs',
+    filtered: '{shown} of {total} events', averageHint: 'Recorded revenue per reported ticket',
     years: 'Year',
-    scope: 'Which shows',
+    scope: 'Which events',
     held: 'Already held',
     includeUpcoming: 'Include upcoming',
-    upcomingOne: '1 upcoming show stays out of these totals.',
-    upcomingMany: '{count} upcoming shows stay out of these totals.',
-    upcomingRecorded: 'Upcoming shows count only money already recorded.',
+    upcomingOne: '1 upcoming event stays out of these totals.',
+    upcomingMany: '{count} upcoming events stay out of these totals.',
+    upcomingRecorded: 'Upcoming events count only money already recorded.',
     result: 'Result',
     revenue: 'Revenue',
     expenses: 'Expenses',
     margin: 'Margin',
-    shows: 'Shows',
+    shows: 'Events',
     heads: 'Headcount',
     average: 'Average ticket',
     best: 'Best night',
     worst: 'Worst night',
     chart: 'Through the year',
-    chartCaption: 'Each bar is one show. The line is the running total.',
+    chartCaption: 'Each bar is one event. The line is the running total.',
     cities: 'Cities',
     allCities: 'All cities',
     noCity: 'No city',
-    parties: 'Shows',
+    parties: 'Events',
     running: 'Running total',
     runningHint: 'The running total still follows the whole year.',
     face: 'Ticket value',
@@ -57,41 +58,43 @@ const labels = {
     costs: 'Costs',
     most: 'Most',
     noCategory: 'No category',
+    costShare: 'Share of recorded expenses',
+    costTotal: 'Total',
     noCosts: 'No costs recorded.',
-    empty: 'No shows match this year and scope.',
-    noEuro: 'No euro shows in this year.',
-    noCityShows: 'No shows in {city}.',
+    empty: 'No events match this year and scope.',
+    noEuro: 'No euro events in this year.',
+    noCityShows: 'No events in {city}.',
     pounds: 'Pounds',
-    otherCurrency: 'These shows are not in the euro result.',
+    otherCurrency: 'These events are not in the euro result.',
   },
   pt: {
     title: 'Finanças',
-    intro: 'Receitas e despesas registradas, por ano da festa.',
+    intro: 'Receitas e despesas registradas, por ano do evento.',
     overview: 'Visão geral', reports: 'Relatórios financeiros', annual: 'Resultado do ano', byCategory: 'Custos por categoria',
-    profit: 'Lucro', loss: 'Prejuízo', previous: 'Festa anterior', next: 'Próxima festa', details: 'Abrir custos da festa',
-    filtered: '{shown} de {total} festas', averageHint: 'Receita registrada por ingresso contabilizado',
+    profit: 'Lucro', loss: 'Prejuízo', previous: 'Evento anterior', next: 'Próximo evento', details: 'Abrir custos do evento',
+    filtered: '{shown} de {total} eventos', averageHint: 'Receita registrada por ingresso contabilizado',
     years: 'Ano',
-    scope: 'Quais festas',
+    scope: 'Quais eventos',
     held: 'Já realizadas',
     includeUpcoming: 'Incluir futuras',
-    upcomingOne: '1 festa futura fica de fora destes totais.',
-    upcomingMany: '{count} festas futuras ficam de fora destes totais.',
-    upcomingRecorded: 'Festas futuras entram apenas com valores já registrados.',
+    upcomingOne: '1 evento futuro fica de fora destes totais.',
+    upcomingMany: '{count} eventos futuros ficam de fora destes totais.',
+    upcomingRecorded: 'Eventos futuros entram apenas com valores já registrados.',
     result: 'Resultado',
     revenue: 'Receita',
     expenses: 'Despesas',
     margin: 'Margem',
-    shows: 'Festas',
+    shows: 'Eventos',
     heads: 'Ingressos',
     average: 'Ticket médio',
-    best: 'Melhor festa',
-    worst: 'Pior festa',
+    best: 'Melhor evento',
+    worst: 'Pior evento',
     chart: 'Ao longo do ano',
-    chartCaption: 'Cada barra é uma festa. A linha é o acumulado.',
+    chartCaption: 'Cada barra é um evento. A linha é o acumulado.',
     cities: 'Cidades',
     allCities: 'Todas as cidades',
     noCity: 'Sem cidade',
-    parties: 'Festas',
+    parties: 'Eventos',
     running: 'Acumulado',
     runningHint: 'O acumulado mantém o total do ano, mesmo com o filtro de cidade.',
     face: 'Valor dos lotes',
@@ -100,12 +103,14 @@ const labels = {
     costs: 'Custos',
     most: 'Maior',
     noCategory: 'Sem categoria',
+    costShare: 'Distribuição das despesas registradas',
+    costTotal: 'Total',
     noCosts: 'Ainda não há custos registrados.',
-    empty: 'Nenhuma festa para este ano e filtro.',
-    noEuro: 'Não há festas em euro neste ano.',
-    noCityShows: 'Não há festas em {city}.',
+    empty: 'Nenhum evento para este ano e filtro.',
+    noEuro: 'Não há eventos em euro neste ano.',
+    noCityShows: 'Não há eventos em {city}.',
     pounds: 'Libras',
-    otherCurrency: 'Estas festas não entram no resultado em euro.',
+    otherCurrency: 'Estes eventos não entram no resultado em euro.',
   },
 } satisfies Record<Locale, Record<string, string>>;
 
@@ -375,12 +380,42 @@ function Amount({ label, cents, currency, colored }: { label: string; cents: num
 
 function CostList({ book, text, names }: { book: FinanceBook; text: Copy; names: Record<CostCategory, string> }) {
   const empty = book.categories.length === 0 && book.uncategorized === undefined;
+  const segments = costDonut([
+    ...book.categories.map(({ category, cents }) => ({ id: category, name: names[category], cents })),
+    ...(book.uncategorized ? [{ id: 'uncategorized', name: text.noCategory, cents: book.uncategorized.cents }] : []),
+  ], book.expenseCents);
   return (
     <section aria-labelledby={`finance-costs-${book.currency}`}>
       <div className={`${panel} flex flex-wrap items-baseline justify-between gap-2 p-4`}>
         <h2 id={`finance-costs-${book.currency}`} className="text-lg font-bold text-ozora-cream">{text.byCategory}</h2>
         <p className="text-sm text-ozora-cream/75">{text.expenses} <strong className="ml-1 tabular-nums text-ozora-cream">{formatMoney(book.expenseCents, book.currency)}</strong></p>
       </div>
+      {segments.length > 0 ? (
+        <figure className={`${panel} mt-3 p-4 sm:p-5`}>
+          <figcaption className="mb-4 text-sm font-medium text-ozora-cream/75">{text.costShare}</figcaption>
+          <div className="grid items-center gap-6 sm:grid-cols-[12rem_minmax(0,1fr)]">
+            <div className="relative grid size-44 place-items-center justify-self-center sm:size-48">
+              <div aria-hidden="true" className="absolute inset-0 rounded-full" style={{
+                backgroundImage: `conic-gradient(${segments.flatMap(({ color, start, end }) => [`${color} ${start * 100}%`, `${color} ${end * 100}%`]).join(', ')})`,
+                maskImage: 'radial-gradient(circle closest-side, transparent 70%, black 71%)',
+              }} />
+              <p className="relative text-center">
+                <span className="block text-xs font-semibold uppercase tracking-widest text-ozora-cream/70">{text.costTotal}</span>
+                <strong className="mt-1 block font-display text-base tabular-nums text-ozora-cream">{formatMoney(book.expenseCents, book.currency)}</strong>
+              </p>
+            </div>
+            <ul className="grid gap-x-6 gap-y-2 lg:grid-cols-2">
+              {segments.map(({ id, name, color, share }) => (
+                <li key={id} className="flex items-baseline gap-2 text-sm text-ozora-cream/80">
+                  <span aria-hidden="true" className="size-2.5 shrink-0 self-center rounded-sm" style={{ backgroundColor: color }} />
+                  <span className="min-w-0 flex-1">{name}</span>
+                  <strong className="shrink-0 tabular-nums text-ozora-cream">{formatMargin(share)}</strong>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </figure>
+      ) : null}
       {empty ? <p className="mt-3 text-sm text-ozora-cream/55">{text.noCosts}</p> : (
         <div className={`${panel} mt-3 divide-y divide-white/10 px-4`}>
           {book.categories.map((category) => (

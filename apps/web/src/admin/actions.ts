@@ -1,8 +1,9 @@
 'use server';
 
+import { redirect } from 'next/navigation';
 import type { GuestListSaveInput } from 'tropical-nomads-api/check-in';
 import { commitPartySave, loadAdminParties } from 'tropical-nomads-api/parties';
-import type { ManagedParty, PartyOfferInput } from 'tropical-nomads-api/parties';
+import type { ManagedParty, PartyOfferInput, PartySaveInput } from 'tropical-nomads-api/parties';
 import { currentAccountSub } from '../account/actions';
 import { apiOrigin } from '../api-origin.ts';
 import { callPrivate, currentAccounts } from '../remote-store.ts';
@@ -100,6 +101,54 @@ export async function loadAdminEventList(): Promise<ManagedParty[]> {
     return callPrivate<ManagedParty[]>('admin-parties', { caller: actor });
   }
   return loadAdminParties();
+}
+
+const newEventTitle = 'New event';
+
+function venueId(venue: unknown): string {
+  if (typeof venue !== 'object' || venue === null || !('id' in venue)) {
+    return '';
+  }
+  return typeof venue.id === 'string' ? venue.id : '';
+}
+
+function untouchedEvent(party: ManagedParty): boolean {
+  const id = venueId(party.event.venue);
+  return party.origin === 'admin'
+    && party.publication === 'draft'
+    && party.event.title === newEventTitle
+    && (party.event.description ?? '').trim() === ''
+    && (party.event.cardArtists ?? []).length === 0
+    && (!Array.isArray(party.event.offers) || party.event.offers.length === 0)
+    && (id === '' || id === 'unassigned');
+}
+
+export async function beginEventAction(): Promise<never> {
+  const actor = await adminActor();
+  if (!actor) {
+    redirect('/account/sign-in');
+  }
+  const existing = (await loadAdminEventList()).find(untouchedEvent);
+  if (existing) {
+    redirect(`/admin/events/${existing.id}?part=details`);
+  }
+  const party: PartySaveInput = {
+    title: newEventTitle,
+    dateStart: new Date().toISOString(),
+    dateEnd: '',
+    timezone: 'Europe/Lisbon',
+    venueId: '',
+    description: '',
+    imageUrl: '',
+    imageAction: 'keep',
+    artists: '',
+    offers: [],
+    publish: false,
+  };
+  const saved = apiOrigin()
+    ? await callPrivate<ManagedParty>('save-party', { caller: actor, party })
+    : await commitPartySave(party, await currentAccounts(), actor);
+  redirect(`/admin/events/${saved.id}?part=details`);
 }
 
 export async function savePartyAction(formData: FormData): Promise<PartyFormResult> {

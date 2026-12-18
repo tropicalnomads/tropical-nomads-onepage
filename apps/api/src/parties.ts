@@ -229,8 +229,9 @@ function cleanInput(input: PartySaveInput): CleanParty {
   if (knownTimeZone(timezone) !== timezone) {
     throw new Error('event was not saved');
   }
-  const venueId = input.venueId.trim();
-  if (!/^[A-Za-z0-9_-]{1,80}$/.test(venueId)) {
+  const requestedVenue = input.venueId.trim();
+  const venueId = requestedVenue === '' ? 'unassigned' : requestedVenue;
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(venueId) || (input.publish && venueId === 'unassigned')) {
     throw new Error('event was not saved');
   }
   const description = input.description.trim();
@@ -256,6 +257,9 @@ function cleanInput(input: PartySaveInput): CleanParty {
 }
 
 function venueFor(venues: readonly Venue[], id: string): Venue {
+  if (id === 'unassigned') {
+    return { id };
+  }
   const venue = venues.find((item) => item.id === id);
   if (!venue?.name || !venue.city) {
     throw new Error('event was not saved');

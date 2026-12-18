@@ -143,6 +143,11 @@ describe('admin parties', () => {
     };
     assert.throws(() => saveManagedParty([], [], input({ timezone: 'Dublin', venueId: dock.id }), file, caller, now, [dock]), /not saved/);
     assert.throws(() => saveManagedParty([], [], input({ venueId: 'missing-venue' }), file, caller, now, [dock]), /not saved/);
+    const draft = saveManagedParty([], [], input({ venueId: '', offers: [], artists: '', description: '', imageUrl: '' }), file, caller, now, [dock]);
+    assert.equal(draft.saved.publication, 'draft');
+    const draftVenue = draft.saved.event.venue;
+    assert.equal(typeof draftVenue === 'object' && draftVenue !== null && 'id' in draftVenue && draftVenue.id, 'unassigned');
+    assert.throws(() => saveManagedParty(draft.managed, [], input({ id: draft.saved.id, venueId: '', publish: true }), file, caller, now, [dock]), /not saved/);
     const saved = saveManagedParty([], [], input({ timezone: 'Europe/Dublin', venueId: dock.id }), file, caller, now, [dock]);
     assert.equal(saved.saved.event.timezone, 'Europe/Dublin');
     const venue = saved.saved.event.venue;

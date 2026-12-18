@@ -15,14 +15,14 @@ export interface PortariaEventRow {
 
 const labels: Record<Locale, { title: string; open: string; empty: string }> = {
   en: {
-    title: 'Your parties',
+    title: 'Your events',
     open: 'Scan',
-    empty: 'No parties are assigned to you yet.',
+    empty: 'No events are assigned to you yet.',
   },
   pt: {
-    title: 'Suas festas',
+    title: 'Seus eventos',
     open: 'Validar',
-    empty: 'Nenhuma festa foi atribuída a você ainda.',
+    empty: 'Nenhum evento foi atribuído a você ainda.',
   },
 };
 

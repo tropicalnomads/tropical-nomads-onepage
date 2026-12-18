@@ -83,8 +83,8 @@ export interface ArchiveShow {
 }
 
 const archiveCopy = {
-  en: { title: 'Parties from the spreadsheet', help: 'All party tabs, including the hidden ones. These are not on the public site.', cancelled: 'Cancelled' },
-  pt: { title: 'Festas da planilha', help: 'Todas as abas de festa, incluindo as escondidas. Estas não estão no site público.', cancelled: 'Cancelada' },
+  en: { title: 'Events from the spreadsheet', help: 'All event tabs, including the hidden ones. These are not on the public site.', cancelled: 'Cancelled' },
+  pt: { title: 'Eventos da planilha', help: 'Todas as abas de evento, incluindo as escondidas. Estas não estão no site público.', cancelled: 'Cancelada' },
 } as const;
 
 function ArchiveSection({ shows }: { shows: readonly ArchiveShow[] }) {
