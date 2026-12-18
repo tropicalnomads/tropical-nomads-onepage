@@ -12,6 +12,7 @@ import {
 } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
 import { productionFormAction } from '../production-actions';
+import { NativeSelect } from '@web/components/ui/NativeSelect';
 
 const sections = ['night', 'money', 'tasks', 'lineup', 'tickets'] as const;
 export type ProductionSection = (typeof sections)[number];
@@ -457,11 +458,11 @@ function Money({ production, text, settled }: { production: Production; text: Po
         <h2 className="font-display text-2xl font-bold text-ozora-cream">{text.launch}</h2>
         <label>
           <Label>{text.what}</Label>
-          <select name="kind" className={fieldClass} defaultValue="outflow">
+          <NativeSelect name="kind" className={fieldClass} defaultValue="outflow">
             <option value="outflow">{text.cost}</option>
             <option value="inflow">{text.income}</option>
             <option value="transfer">{text.transfer}</option>
-          </select>
+          </NativeSelect>
         </label>
         <label>
           <Label>{text.who}</Label>
@@ -473,23 +474,23 @@ function Money({ production, text, settled }: { production: Production; text: Po
         </label>
         <label>
           <Label>{text.category}</Label>
-          <select name="category" className={fieldClass} defaultValue="operations">
+          <NativeSelect name="category" className={fieldClass} defaultValue="operations">
             {costCategories.map((category) => (
               <option key={category} value={category}>
                 {text.categories[category]}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         <label>
           <Label>{text.channel}</Label>
-          <select name="channel" className={fieldClass} defaultValue="cash">
+          <NativeSelect name="channel" className={fieldClass} defaultValue="cash">
             {Object.entries(text.channels).map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         <label>
           <Label>{text.forecast}</Label>
@@ -556,23 +557,23 @@ function Money({ production, text, settled }: { production: Production; text: Po
           </label>
           <label>
             <Label>{text.brand}</Label>
-            <select name="brand" defaultValue={production.brand} className={fieldClass}>
+            <NativeSelect name="brand" defaultValue={production.brand} className={fieldClass}>
               {Object.entries(text.brands).map(([value, label]) => (
                 <option key={value} value={value}>
                   {label}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
           <label>
             <Label>{text.status}</Label>
-            <select name="status" defaultValue={production.status} className={fieldClass}>
+            <NativeSelect name="status" defaultValue={production.status} className={fieldClass}>
               {Object.entries(text.statuses).map(([value, label]) => (
                 <option key={value} value={value}>
                   {label}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
           <label>
             <Label>{text.budget}</Label>
@@ -584,19 +585,19 @@ function Money({ production, text, settled }: { production: Production; text: Po
           </label>
           <label>
             <Label>{text.mark}</Label>
-            <select name="mark" defaultValue={production.mark} className={fieldClass}>
+            <NativeSelect name="mark" defaultValue={production.mark} className={fieldClass}>
               <option value=""> </option>
               <option value="A">A</option>
               <option value="C">C</option>
               <option value="S">S</option>
-            </select>
+            </NativeSelect>
           </label>
           <label>
             <span className="text-xs font-bold uppercase tracking-wide text-ozora-cream/55">EUR / GBP</span>
-            <select name="currency" defaultValue={production.currency} className={fieldClass}>
+            <NativeSelect name="currency" defaultValue={production.currency} className={fieldClass}>
               <option value="EUR">EUR</option>
               <option value="GBP">GBP</option>
-            </select>
+            </NativeSelect>
           </label>
           <label>
             <Label>{text.note}</Label>
@@ -630,13 +631,13 @@ function Tasks({ production, text }: { production: Production; text: PocketCopy 
               <input name="title" defaultValue={task.title} required className={fieldClass} />
               <textarea name="notes" defaultValue={task.notes} rows={2} className={fieldClass} />
               <WalletSelect production={production} name="ownerWalletId" selected={task.ownerWalletId} />
-              <select name="status" defaultValue={task.status} className={fieldClass}>
+              <NativeSelect name="status" defaultValue={task.status} className={fieldClass}>
                 {Object.entries(text.taskStatuses).map(([value, label]) => (
                   <option key={value} value={value}>
                     {label}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
               <input name="dueOn" type="date" defaultValue={task.dueOn ?? ''} className={fieldClass} />
               <button type="submit" className={ghostClass}>
                 {text.save}
@@ -646,13 +647,13 @@ function Tasks({ production, text }: { production: Production; text: PocketCopy 
               <form action={productionFormAction} className="mt-3 grid gap-3">
                 <Hidden production={production} section="tasks" intent="launch-task" />
                 <input type="hidden" name="taskId" value={task.id} />
-                <select name="category" defaultValue="operations" className={fieldClass}>
+                <NativeSelect name="category" defaultValue="operations" className={fieldClass}>
                   {costCategories.map((category) => (
                     <option key={category} value={category}>
                       {text.categories[category]}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
                 <input name="actual" inputMode="decimal" required placeholder={text.real} className={fieldClass} />
                 <input name="forecast" inputMode="decimal" placeholder={text.forecast} className={fieldClass} />
                 <button type="submit" className={buttonClass}>
@@ -669,13 +670,13 @@ function Tasks({ production, text }: { production: Production; text: PocketCopy 
         <input name="title" required className={fieldClass} />
         <textarea name="notes" rows={2} className={fieldClass} />
         <WalletSelect production={production} name="ownerWalletId" />
-        <select name="status" defaultValue="open" className={fieldClass}>
+        <NativeSelect name="status" defaultValue="open" className={fieldClass}>
           {Object.entries(text.taskStatuses).map(([value, label]) => (
             <option key={value} value={value}>
               {label}
             </option>
           ))}
-        </select>
+        </NativeSelect>
         <input name="dueOn" type="date" className={fieldClass} />
         <button type="submit" className={buttonClass}>
           {text.addTask}
@@ -798,13 +799,13 @@ function Lineup({ production, text }: { production: Production; text: PocketCopy
         </ul>
         <form action={productionFormAction} className="mt-3 grid gap-2">
           <Hidden production={production} section="lineup" intent="add-debrief" />
-          <select name="tone" defaultValue="note" className={fieldClass}>
+          <NativeSelect name="tone" defaultValue="note" className={fieldClass}>
             {Object.entries(text.tones).map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
               </option>
             ))}
-          </select>
+          </NativeSelect>
           <textarea name="body" required rows={3} className={fieldClass} />
           <button type="submit" className={buttonClass}>
             {text.addNote}
@@ -871,10 +872,10 @@ function Tickets({ production, text }: { production: Production; text: PocketCop
       <form action={productionFormAction} className="grid gap-2">
         <Hidden production={production} section="tickets" intent="add-scenario" />
         <input name="name" required placeholder={text.scenario} className={fieldClass} />
-        <select name="kind" defaultValue="projection" className={fieldClass}>
+        <NativeSelect name="kind" defaultValue="projection" className={fieldClass}>
           <option value="projection">{text.forecast}</option>
           <option value="actual">{text.real}</option>
-        </select>
+        </NativeSelect>
         <button type="submit" className={buttonClass}>
           {text.addScenario}
         </button>
@@ -918,12 +919,12 @@ function Figure({ label, value, hint }: { label: string; value: string; hint: st
 
 function WalletSelect({ production, name = 'walletId', selected }: { production: Production; name?: string; selected?: string }) {
   return (
-    <select name={name} defaultValue={selected ?? production.wallets[0]?.id} className={fieldClass}>
+    <NativeSelect name={name} defaultValue={selected ?? production.wallets[0]?.id} className={fieldClass}>
       {production.wallets.map((wallet) => (
         <option key={wallet.id} value={wallet.id}>
           {wallet.name}
         </option>
       ))}
-    </select>
+    </NativeSelect>
   );
 }

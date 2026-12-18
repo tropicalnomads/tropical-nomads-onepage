@@ -14,6 +14,7 @@ import type { AdminOrderCardView, OrderLineView } from '../orders/types';
 import { shopAmountLabel } from '../shop/catalog';
 import { AdminFrame } from './AdminFrame';
 import { Button } from './ui/Button';
+import { SelectField } from './ui/Select';
 
 const copy = {
   en: { search: 'Search orders, buyers or items', allTypes: 'All order types', shop: 'Shop', tickets: 'Tickets', allStatuses: 'All payment statuses', empty: 'No orders match these filters.', clear: 'Clear filters', details: 'Order details', confirm: 'Confirm that you received payment for this order?', orderType: 'Order type', payment: 'Payment status' },
@@ -210,12 +211,12 @@ export function AdminOrders({ orders, initial }: { orders: readonly AdminOrderCa
     <AdminFrame tab="orders">
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <input type="search" aria-label={text.search} placeholder={text.search} value={query} onChange={(event) => setQuery(event.target.value)} className={`${filterClass} w-full flex-1 basis-64`} />
-        <select aria-label={text.orderType} className={filterClass} value={type} onChange={(event) => setType(event.target.value)}>
-          <option value="all">{text.allTypes}</option><option value="shop">{text.shop}</option><option value="tickets">{text.tickets}</option>
-        </select>
-        <select aria-label={text.payment} className={filterClass} value={status} onChange={(event) => setStatus(event.target.value)}>
-          <option value="all">{text.allStatuses}</option><option value="unpaid">{shopText(language, 'unpaid')}</option><option value="paid">{shopText(language, 'paid')}</option>
-        </select>
+        <SelectField ariaLabel={text.orderType} className="sm:w-44" value={type} onChange={setType} options={[
+          { value: 'all', label: text.allTypes }, { value: 'shop', label: text.shop }, { value: 'tickets', label: text.tickets },
+        ]} />
+        <SelectField ariaLabel={text.payment} className="sm:w-52" value={status} onChange={setStatus} options={[
+          { value: 'all', label: text.allStatuses }, { value: 'unpaid', label: shopText(language, 'unpaid') }, { value: 'paid', label: shopText(language, 'paid') },
+        ]} />
         <span aria-live="polite" className="text-sm tabular-nums text-ozora-cream/70">{filtered.length} / {orders.length}</span>
       </div>
       {orders.length === 0 ? (

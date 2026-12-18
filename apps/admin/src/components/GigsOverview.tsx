@@ -6,6 +6,7 @@ import { useLanguage } from '@web/i18n/provider';
 import { foldName, type Locale } from 'tropical-nomads-shared';
 import type { RosterGig } from '../bookings-gigs';
 import { tourDateRange } from '../bookings-format';
+import { NativeSelect } from '@web/components/ui/NativeSelect';
 
 const copy = {
   en: {
@@ -121,15 +122,15 @@ export function GigsOverview({ gigs, today, initialYear, initialArtist }: { gigs
             <Search size={16} className="pointer-events-none absolute left-3 top-3.5 text-ozora-cream/60" aria-hidden="true" />
             <input type="search" className={`${fieldClass} pl-9`} placeholder={t.search} value={search} onChange={(event) => setSearch(event.target.value)} />
           </label>
-          <select aria-label={t.artist} className={fieldClass} value={artistId} onChange={(event) => setArtist(event.target.value)}>
+          <NativeSelect aria-label={t.artist} className={fieldClass} value={artistId} onChange={(event) => setArtist(event.target.value)}>
             <option value="">{t.allArtists}</option>{artists.map((artist) => <option value={artist.id} key={artist.id}>{artist.name}</option>)}
-          </select>
-          <select aria-label={t.country} className={fieldClass} value={country} onChange={(event) => setCountry(event.target.value)}>
+          </NativeSelect>
+          <NativeSelect aria-label={t.country} className={fieldClass} value={country} onChange={(event) => setCountry(event.target.value)}>
             <option value="">{t.allCountries}</option>{countries.map((item) => <option value={item} key={item}>{item}</option>)}
-          </select>
-          <select aria-label={t.year} className={fieldClass} value={year} onChange={(event) => setYear(event.target.value)}>
+          </NativeSelect>
+          <NativeSelect aria-label={t.year} className={fieldClass} value={year} onChange={(event) => setYear(event.target.value)}>
             <option value="">{t.allYears}</option>{years.map((item) => <option value={item} key={item}>{item}</option>)}
-          </select>
+          </NativeSelect>
         </div>
         <div className="mt-3 flex min-h-8 flex-wrap items-center gap-x-4 text-sm text-ozora-cream/70">
           <p role="status">{visible.length} {visible.length === 1 ? t.gig : t.gigs}</p>

@@ -6,6 +6,7 @@ import { costCategories, type CostCategory, type Production } from 'tropical-nom
 import { useLanguage } from '@web/i18n/provider';
 import { expenseCategory, expenseLedger, expenseMatches, readExpense, readExpenseAmount, type ExpenseResult } from '../expense-input';
 import { removeExpense, saveExpense, updateExpenseAmount, updateExpenseDetail } from '../production-actions';
+import { NativeSelect } from '@web/components/ui/NativeSelect';
 
 const copy = {
   en: {
@@ -250,9 +251,9 @@ function EditableValue({
   return (
     <span className="inline-grid min-w-0">
       {kind === 'select' ? (
-        <select autoFocus aria-label={label} value={draft} onChange={(event) => { setDraft(event.target.value); void commit(event.target.value); }} {...keys} className={`${input} mt-0 px-2 py-1`}>
+        <NativeSelect autoFocus aria-label={label} value={draft} onChange={(event) => { setDraft(event.target.value); void commit(event.target.value); }} {...keys} className={`${input} mt-0 px-2 py-1`}>
           {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-        </select>
+        </NativeSelect>
       ) : (
         <input autoFocus aria-label={label} aria-invalid={error !== ''} type={kind === 'date' ? 'date' : 'text'} value={draft} onChange={(event) => setDraft(event.target.value)} {...keys} className={`${input} mt-0 px-2 py-1 ${kind === 'date' ? 'appearance-none' : ''}`} />
       )}
@@ -429,16 +430,16 @@ export function CostsPanel({ production }: { production: Production }) {
                 <Field name={text.description}><input ref={descriptionInput} name="description" placeholder={text.descriptionExample} required className={input} /></Field>
               </div>
               <Field name={text.category}>
-                <select name="category" required defaultValue="" className={input}>
+                <NativeSelect name="category" required defaultValue="" className={input}>
                   <option value="" disabled>{text.chooseCategory}</option>
                   {costCategories.map((category) => <option key={category} value={category}>{text.categories[category]}</option>)}
-                </select>
+                </NativeSelect>
               </Field>
               <Field name={text.payer}>
-                <select name="walletId" required defaultValue={production.wallets.length === 1 ? production.wallets[0].id : ''} className={input}>
+                <NativeSelect name="walletId" required defaultValue={production.wallets.length === 1 ? production.wallets[0].id : ''} className={input}>
                   <option value="" disabled>{text.choosePayer}</option>
                   {production.wallets.map((wallet) => <option key={wallet.id} value={wallet.id}>{wallet.name}</option>)}
-                </select>
+                </NativeSelect>
               </Field>
               <div className="grid min-w-0 gap-3 sm:col-span-2 sm:grid-cols-2">
                 <Field name={`${text.forecast} (${production.currency})`}>
@@ -513,17 +514,17 @@ export function CostsPanel({ production }: { production: Production }) {
               </span>
             </Field>
             <Field name={text.category}>
-              <select value={filters.category} onChange={(event) => setFilters({ ...filters, category: event.target.value })} className={input}>
+              <NativeSelect value={filters.category} onChange={(event) => setFilters({ ...filters, category: event.target.value })} className={input}>
                 <option value="">{text.allCategories}</option>
                 {costCategories.map((category) => <option key={category} value={category}>{text.categories[category]}</option>)}
-              </select>
+              </NativeSelect>
             </Field>
             <Field name={text.status}>
-              <select value={filters.status} onChange={(event) => setFilters({ ...filters, status: event.target.value })} className={input}>
+              <NativeSelect value={filters.status} onChange={(event) => setFilters({ ...filters, status: event.target.value })} className={input}>
                 <option value="">{text.allStatuses}</option>
                 <option value="forecast">{text.forecastOnly}</option>
                 <option value="actual">{text.actualRecorded}</option>
-              </select>
+              </NativeSelect>
             </Field>
             {filtered ? <button type="button" className={`${secondary} justify-self-start`} onClick={() => setFilters(emptyFilters)}>{text.clear}</button> : null}
           </div>

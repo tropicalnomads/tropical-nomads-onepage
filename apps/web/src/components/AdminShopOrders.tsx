@@ -10,6 +10,7 @@ import { orderSizeLabel } from '../orders/format';
 import type { ShopImageSources } from '../shop/images';
 import { ShopImagePlaceholder } from './ShopImagePlaceholder';
 import { Button } from './ui/Button';
+import { SelectField } from './ui/Select';
 
 const copy = {
   en: { search: 'Search products', all: 'All products', low: 'Low stock (1–5)', out: 'Out of stock', hidden: 'Hidden', units: 'units in stock', empty: 'No products match these filters.', clear: 'Clear filters' },
@@ -34,9 +35,9 @@ export function AdminShopOrders({ products, imageSources }: { products: readonly
             <Search size={16} aria-hidden="true" />
             <input type="search" aria-label={text.search} placeholder={text.search} value={query} onChange={(event) => setQuery(event.target.value)} className="min-h-11 w-full min-w-0 bg-transparent outline-none" />
           </label>
-          <select aria-label={language === 'pt' ? 'Filtrar produtos' : 'Filter products'} value={filter} onChange={(event) => setFilter(event.target.value)} className="min-h-11 rounded-xl border border-white/15 bg-ozora-navy px-3">
-            <option value="all">{text.all}</option><option value="low">{text.low}</option><option value="out">{text.out}</option><option value="hidden">{text.hidden}</option>
-          </select>
+          <SelectField ariaLabel={language === 'pt' ? 'Filtrar produtos' : 'Filter products'} className="sm:w-52" value={filter} onChange={setFilter} options={[
+            { value: 'all', label: text.all }, { value: 'low', label: text.low }, { value: 'out', label: text.out }, { value: 'hidden', label: text.hidden },
+          ]} />
         </div>
         {filtered.length === 0 ? <div className="mt-4 rounded-xl border border-dashed border-white/15 p-5 text-sm">
           {products.length === 0 ? shopText(language, 'noProducts') : text.empty}

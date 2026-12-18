@@ -5,6 +5,7 @@ import { barSpan, directContact, europeanCountries, rangesOverlap, type ScenePar
 import { useLanguage } from '@web/i18n/provider';
 import { bookingsFormAction } from '../bookings-actions';
 import { monthBounds, monthNames, shortRange } from '../bookings-format';
+import { NativeSelect } from '@web/components/ui/NativeSelect';
 
 const copy = {
   en: {
@@ -129,16 +130,16 @@ export function PartyCalendar({
       </div>
       <div className="mt-4 flex flex-wrap gap-3">
         <label className="text-sm text-ozora-cream/80">{text.country}
-          <select value={country} onChange={(event) => setCountry(event.target.value)} className="mt-1 block rounded-xl border border-white/15 bg-black/20 px-3 py-2 text-ozora-cream">
+          <NativeSelect value={country} onChange={(event) => setCountry(event.target.value)} className="mt-1 block rounded-xl border border-white/15 bg-black/20 px-3 py-2 text-ozora-cream">
             <option value="all">{text.all}</option>
             {europeanCountries.map(([iso, name]) => <option key={iso} value={iso}>{name}</option>)}
-          </select>
+          </NativeSelect>
         </label>
         <label className="text-sm text-ozora-cream/80">{text.month}
-          <select value={month} onChange={(event) => setMonth(event.target.value)} className="mt-1 block rounded-xl border border-white/15 bg-black/20 px-3 py-2 text-ozora-cream">
+          <NativeSelect value={month} onChange={(event) => setMonth(event.target.value)} className="mt-1 block rounded-xl border border-white/15 bg-black/20 px-3 py-2 text-ozora-cream">
             <option value="all">{text.all}</option>
             {months.map((name, index) => <option key={index} value={String(index + 1)}>{name}</option>)}
-          </select>
+          </NativeSelect>
         </label>
         <label className="flex items-center gap-2 self-end text-sm text-ozora-cream/80">
           <input type="checkbox" checked={contactOnly} onChange={(event) => setContactOnly(event.target.checked)} />

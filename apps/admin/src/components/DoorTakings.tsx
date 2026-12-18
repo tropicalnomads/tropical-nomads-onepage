@@ -6,6 +6,7 @@ import { formatMoney, type Production } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
 import { doorTakingsDescription } from '../door-revenue';
 import { productionFormAction } from '../production-actions';
+import { NativeSelect } from '@web/components/ui/NativeSelect';
 
 const channels = ['cash', 'sumup', 'revolut'] as const;
 
@@ -140,16 +141,16 @@ export function DoorTakings({ production, base, notice, eventDate }: DoorTakings
           <input type="hidden" name="description" value={doorTakingsDescription} />
           <label className={labelClass}>
             {t.wallet}
-            <select name="walletId" required defaultValue={production.wallets.length === 1 ? production.wallets[0]?.id : ''} className={fieldClass}>
+            <NativeSelect name="walletId" required defaultValue={production.wallets.length === 1 ? production.wallets[0]?.id : ''} className={fieldClass}>
               <option value="" disabled>{t.chooseWallet}</option>
               {production.wallets.map((wallet) => <option key={wallet.id} value={wallet.id}>{wallet.name}</option>)}
-            </select>
+            </NativeSelect>
           </label>
           <label className={labelClass}>
             {t.method}
-            <select name="channel" defaultValue="cash" className={fieldClass}>
+            <NativeSelect name="channel" defaultValue="cash" className={fieldClass}>
               {channels.map((channel) => <option key={channel} value={channel}>{t.methods[channel]}</option>)}
-            </select>
+            </NativeSelect>
           </label>
           <label className={labelClass}>
             {t.date}

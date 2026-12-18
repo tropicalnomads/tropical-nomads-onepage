@@ -4,6 +4,7 @@ import type { Production } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
 import { CountryMark } from '@web/components/ui/CountryMark';
 import { productionFormAction } from '../production-actions';
+import { NativeSelect } from '@web/components/ui/NativeSelect';
 
 const copy = {
   en: {
@@ -79,10 +80,10 @@ export function ArtistBookingPanel({ production, base, artist, notice }: {
             <label className={label}>{t.phone}<input className={field} name="phone" type="tel" maxLength={80} defaultValue={booking?.phone} /></label>
             <label className={label}>{t.email}<input className={field} name="email" type="email" maxLength={254} defaultValue={booking?.email} /></label>
             <label className={label}>{t.contract}
-              <select className={field} name="contract" defaultValue={booking?.contract ?? 'undecided'}>
+              <NativeSelect className={field} name="contract" defaultValue={booking?.contract ?? 'undecided'}>
                 <option value="undecided">{t.undecided}</option><option value="not-needed">{t.notNeeded}</option>
                 <option value="needed">{t.needed}</option><option value="signed">{t.signed}</option>
-              </select>
+              </NativeSelect>
             </label>
           </div>
         </section>
@@ -122,9 +123,9 @@ export function ArtistBookingPanel({ production, base, artist, notice }: {
           ) : <p className="mb-3 text-sm text-ozora-cream/70">{t.noFiles}</p>}
           <div className="grid gap-3">
             <label className={label}>{t.fileKind}
-              <select className={field} name="fileKind" defaultValue="other">
+              <NativeSelect className={field} name="fileKind" defaultValue="other">
                 <option value="contract">{t.contractFile}</option><option value="rider">{t.riderFile}</option><option value="other">{t.otherFile}</option>
-              </select>
+              </NativeSelect>
             </label>
             <label className={label}>{t.attach}<input className={field} name="file" type="file" /></label>
           </div>

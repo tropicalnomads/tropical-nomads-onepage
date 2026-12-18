@@ -6,6 +6,7 @@ import { settleShow, type Production } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
 import { readTransfer, recordedTransfers, settlementTransfers, type TransferResult } from '../balance-transfers';
 import { saveTransfer } from '../production-actions';
+import { NativeSelect } from '@web/components/ui/NativeSelect';
 
 const copy = {
   en: {
@@ -143,16 +144,16 @@ export function BalancesPanel({ production }: { production: Production }) {
           {wallets.length < 2 ? <p className={`mt-3 ${muted}`}>{text.notEnoughWallets}</p> : (
             <fieldset disabled={pending} className="mt-4 grid min-w-0 gap-3 text-sm font-semibold text-ozora-cream sm:grid-cols-2">
               <label className="min-w-0">{text.from}
-                <select required name="walletId" className={field} value={values.from} onChange={(event) => setValues({ ...values, from: event.target.value })}>
+                <NativeSelect required name="walletId" className={field} value={values.from} onChange={(event) => setValues({ ...values, from: event.target.value })}>
                   <option value="">{text.select}</option>
                   {wallets.map((wallet) => <option key={wallet.walletId} value={wallet.walletId} disabled={wallet.walletId === values.to}>{wallet.name}</option>)}
-                </select>
+                </NativeSelect>
               </label>
               <label className="min-w-0">{text.to}
-                <select required name="counterWalletId" className={field} value={values.to} onChange={(event) => setValues({ ...values, to: event.target.value })}>
+                <NativeSelect required name="counterWalletId" className={field} value={values.to} onChange={(event) => setValues({ ...values, to: event.target.value })}>
                   <option value="">{text.select}</option>
                   {wallets.map((wallet) => <option key={wallet.walletId} value={wallet.walletId} disabled={wallet.walletId === values.from}>{wallet.name}</option>)}
-                </select>
+                </NativeSelect>
               </label>
               <label className="min-w-0">{text.amount} ({production.currency})
                 <input id="balance-transfer-amount" aria-describedby="balance-amount-help" required name="actual" inputMode="decimal" className={field} value={values.amount} onChange={(event) => setValues({ ...values, amount: event.target.value })} />

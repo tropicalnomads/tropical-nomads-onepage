@@ -21,6 +21,7 @@ import type { RosterGig } from '../bookings-gigs';
 import { artistCommitments, dateConflict } from '../bookings-logistics';
 import { ArtistAvatar } from './ArtistAvatar';
 import { TourForm } from './TourForm';
+import { NativeSelect } from '@web/components/ui/NativeSelect';
 
 const field = 'mt-1 block w-full rounded-xl border border-white/15 bg-black/20 px-3 py-2 text-sm text-ozora-cream';
 const label = 'block text-sm text-ozora-cream/80';
@@ -279,9 +280,9 @@ export function PartyDesk({ party, version, notice }: { party?: SceneParty; vers
             </div>
             <label className={label}>{text.city}<input className={field} name="city" required maxLength={80} defaultValue={party?.city} /></label>
             <label className={label}>{text.country}
-              <select className={field} name="isoCountry" defaultValue={party?.isoCountry ?? 'DE'}>
+              <NativeSelect className={field} name="isoCountry" defaultValue={party?.isoCountry ?? 'DE'}>
                 {europeanCountries.map(([iso, name]) => <option key={iso} value={iso}>{name}</option>)}
-              </select>
+              </NativeSelect>
             </label>
             <label className={label}>{text.organizer}<input className={field} name="organizer" maxLength={120} defaultValue={party?.organizer} /></label>
           </>
@@ -328,7 +329,7 @@ function SuggestionList({
         <p className="mt-1 text-sm text-ozora-cream/70">{text.suggestionsBody}</p>
       </div>
       {suggestions.open.length > 0 && <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-white/10 p-3">
-        <label className="text-sm">{text.filterCountry}<select className={field} value={country} onChange={(event) => setCountry(event.target.value)}><option value="">{text.allCountries}</option>{countries.map(([iso, name]) => <option key={iso} value={iso}>{name}</option>)}</select></label>
+        <label className="text-sm">{text.filterCountry}<NativeSelect className={field} value={country} onChange={(event) => setCountry(event.target.value)}><option value="">{text.allCountries}</option>{countries.map(([iso, name]) => <option key={iso} value={iso}>{name}</option>)}</NativeSelect></label>
         <label className="flex min-h-10 items-center gap-2 text-sm"><input type="checkbox" checked={free} onChange={(event) => setFree(event.target.checked)} />{text.freeDates}</label>
       </div>}
       <SuggestionGroup title={text.open} text={text} rows={visible} commitments={commitments} version={version} tourId={tourId} returnTo={returnTo} language={language} empty={suggestions.open.length ? text.filteredEmpty : text.none} actions />

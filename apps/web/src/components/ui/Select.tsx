@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, ChevronDown } from 'lucide-react';
+import { Check, ChevronDown, Search } from 'lucide-react';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -65,15 +65,16 @@ function stepEnabled(options: readonly SelectOption[], start: number, direction:
 }
 
 function filterOptions(options: readonly SelectOption[], query: string): readonly SelectOption[] {
-  const needle = query.trim().toLowerCase();
+  const normalize = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  const needle = normalize(query.trim());
   if (needle === '') {
     return options;
   }
   return options.filter(
     (option) =>
-      option.label.toLowerCase().includes(needle) ||
-      option.value.toLowerCase().includes(needle) ||
-      (option.keywords?.toLowerCase().includes(needle) ?? false),
+      normalize(option.label).includes(needle) ||
+      normalize(option.value).includes(needle) ||
+      normalize(option.keywords ?? '').includes(needle),
   );
 }
 
@@ -93,14 +94,10 @@ function optionClass(selected: boolean, active: boolean, disabled: boolean): str
   if (disabled) {
     return 'cursor-not-allowed text-ozora-cream/30';
   }
-  if (selected) {
-    return 'bg-ozora-yellow font-semibold text-ozora-ink';
-  }
-  const hover = 'hover:bg-ozora-turquoise/20 hover:text-ozora-cream';
   if (active) {
-    return `bg-ozora-turquoise/20 font-medium text-ozora-cream ${hover}`;
+    return selected ? 'cursor-pointer bg-ozora-yellow/20 font-semibold text-ozora-yellow' : 'cursor-pointer bg-white/10 text-ozora-cream';
   }
-  return `font-medium text-ozora-cream/90 ${hover}`;
+  return selected ? 'cursor-pointer bg-ozora-yellow/10 font-semibold text-ozora-yellow' : 'cursor-pointer text-ozora-cream/90 hover:bg-white/10';
 }
 
 export function SelectField({
@@ -123,6 +120,7 @@ export function SelectField({
   const buttonId = id ?? `${uid}-button`;
   const listId = `${uid}-list`;
   const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const optionsRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -141,6 +139,7 @@ export function SelectField({
   const isDisabled = disabled || options.length === 0;
   const shown = selectedOption?.label ?? placeholder ?? '';
   const accessibleName = ariaLabel && shown ? `${ariaLabel}, ${shown}` : ariaLabel || shown || undefined;
+  const activeOptionId = open && visibleOptions[activeIndex] ? `${uid}-option-${activeIndex}` : undefined;
 
   useEffect(() => {
     return () => window.clearTimeout(queryTimer.current);
@@ -172,10 +171,11 @@ export function SelectField({
       const spaceAbove = rect.top - gap;
       const opensUp = spaceBelow < 240 && spaceAbove > spaceBelow;
       const available = opensUp ? spaceAbove : spaceBelow;
+      const width = Math.min(Math.max(rect.width, 224), window.innerWidth - 2 * gap);
       setMenuBox({
-        left: rect.left,
-        width: rect.width,
-        maxHeight: Math.min(320, Math.max(available, 96)),
+        left: Math.max(gap, Math.min(rect.left, window.innerWidth - width - gap)),
+        width,
+        maxHeight: Math.min(320, Math.max(available, 0)),
         opensUp,
         top: rect.bottom + gap,
         bottom: window.innerHeight - rect.top + gap,
@@ -193,10 +193,8 @@ export function SelectField({
       setOpen(false);
     };
 
-    const onEscape = (event: globalThis.KeyboardEvent): void => {
-      if (event.key === 'Escape') {
-        setOpen(false);
-      }
+    const onFocusIn = (event: FocusEvent): void => {
+      if (event.target instanceof Node && !root.contains(event.target) && !menuRef.current?.contains(event.target)) setOpen(false);
     };
 
     const onScroll = (event: Event): void => {
@@ -209,36 +207,36 @@ export function SelectField({
 
     measure();
     document.addEventListener('pointerdown', onPointerDown);
-    document.addEventListener('keydown', onEscape);
+    document.addEventListener('focusin', onFocusIn);
     window.addEventListener('resize', measure);
     window.addEventListener('scroll', onScroll, true);
     return () => {
       document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('keydown', onEscape);
+      document.removeEventListener('focusin', onFocusIn);
       window.removeEventListener('resize', measure);
       window.removeEventListener('scroll', onScroll, true);
     };
   }, [open]);
 
-  const menuReady = menuBox !== null;
+  const menuReady = menuBox !== null && menuHost !== null;
 
   useLayoutEffect(() => {
     const menu = menuRef.current;
-    if (!open || !menuReady || !menu || typeof menu.showPopover !== 'function') {
+    if (!open || !menuReady || !menu) {
       return;
     }
-    try {
-      if (!menu.matches(':popover-open')) {
+    if (typeof menu.showPopover === 'function') {
+      try {
         menu.showPopover();
+      } catch {
+        menu.removeAttribute('popover');
       }
-    } catch {
-      return;
     }
     if (searchable) {
       searchRef.current?.focus({ preventScroll: true });
     }
     return () => {
-      if (!menu.isConnected || !menu.matches(':popover-open')) {
+      if (!menu.isConnected || typeof menu.hidePopover !== 'function' || !menu.matches(':popover-open')) {
         return;
       }
       try {
@@ -258,7 +256,7 @@ export function SelectField({
     if (!menu || !optionNode) {
       return;
     }
-    const optionTop = optionNode.offsetTop;
+    const optionTop = optionNode.getBoundingClientRect().top - menu.getBoundingClientRect().top + menu.scrollTop;
     const optionBottom = optionTop + optionNode.offsetHeight;
     if (optionTop < menu.scrollTop) {
       menu.scrollTop = optionTop;
@@ -277,6 +275,7 @@ export function SelectField({
     }
     onChange?.(option.value);
     setOpen(false);
+    if (searchable) triggerRef.current?.focus({ preventScroll: true });
   };
 
   const openAt = (index: number): void => {
@@ -322,7 +321,7 @@ export function SelectField({
       setActiveIndex((currentIndex) => stepEnabled(visibleOptions, currentIndex < 0 ? (direction === 1 ? -1 : 0) : currentIndex, direction));
       return;
     }
-    if (event.key === 'Home' || event.key === 'End') {
+    if ((event.key === 'Home' || event.key === 'End') && !(event.target instanceof HTMLInputElement)) {
       event.preventDefault();
       openAt(firstEnabled(visibleOptions, event.key === 'End'));
       return;
@@ -339,11 +338,14 @@ export function SelectField({
     if (event.key === 'Escape') {
       if (open) {
         event.preventDefault();
+        event.stopPropagation();
         setOpen(false);
+        triggerRef.current?.focus({ preventScroll: true });
       }
       return;
     }
     if (event.key === 'Tab') {
+      if (event.target instanceof HTMLInputElement) triggerRef.current?.focus({ preventScroll: true });
       setOpen(false);
       return;
     }
@@ -374,24 +376,29 @@ export function SelectField({
               right: 'auto',
               ...(menuBox.opensUp ? { top: 'auto', bottom: menuBox.bottom } : { top: menuBox.top, bottom: 'auto' }),
             }}
-            className="flex flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#053b38] p-0 text-ozora-cream shadow-[0_22px_60px_rgba(0,0,0,0.48)]"
+            className="z-50 flex flex-col overflow-hidden rounded-xl border border-white/20 bg-[#103532] p-0 text-ozora-cream shadow-[0_12px_36px_rgba(0,0,0,0.45)]"
           >
             {searchable ? (
-              <div className="border-b border-white/10 p-1.5">
+              <div className="relative shrink-0 border-b border-white/10 p-2">
+                <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-5 top-5 text-ozora-cream/60" />
                 <input
                   ref={searchRef}
                   value={filter}
                   autoComplete="off"
                   placeholder={searchPlaceholder}
-                  aria-label={searchPlaceholder}
+                  role="combobox"
+                  aria-expanded={true}
+                  aria-autocomplete="list"
+                  aria-label={searchPlaceholder ?? ariaLabel ?? shown}
                   aria-controls={listId}
+                  aria-activedescendant={activeOptionId}
                   onChange={(event) => {
                     const next = event.target.value;
                     setFilter(next);
                     setActiveIndex(firstEnabled(filterOptions(options, next)));
                   }}
                   onKeyDown={onKeyDown}
-                  className="h-10 w-full rounded-xl border border-white/15 bg-black/30 px-3 text-sm text-ozora-cream outline-none placeholder:text-ozora-cream/40 focus:border-ozora-yellow"
+                  className="h-10 w-full rounded-lg border border-white/15 bg-black/25 pl-9 pr-3 text-sm text-ozora-cream outline-none placeholder:text-ozora-cream/55 focus:border-ozora-yellow"
                 />
               </div>
             ) : null}
@@ -400,8 +407,7 @@ export function SelectField({
               id={listId}
               role="listbox"
               aria-labelledby={buttonId}
-              className="flex flex-col gap-0.5 overflow-auto overscroll-contain p-1.5 [scrollbar-color:rgba(255,248,231,0.28)_transparent] [scrollbar-width:thin]"
-              style={{ maxHeight: menuBox.maxHeight - (searchable ? 58 : 0) }}
+              className="min-h-0 flex-1 overflow-auto overscroll-contain p-1 [scrollbar-color:rgba(255,248,231,0.28)_transparent] [scrollbar-width:thin]"
             >
             {visibleOptions.length === 0 ? <p className="px-3 py-2.5 text-sm text-ozora-cream/50">{emptyLabel}</p> : null}
             {visibleOptions.map((option, index) => {
@@ -420,7 +426,7 @@ export function SelectField({
                     }
                   }}
                   onClick={() => choose(index)}
-                  className={`flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition ${optionClass(selected, active, option.disabled === true)}`}
+                  className={`flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-left text-sm ${optionClass(selected, active, option.disabled === true)}`}
                 >
                   <span className="flex min-w-0 flex-1 items-center gap-2">
                     {option.icon ? (
@@ -428,12 +434,12 @@ export function SelectField({
                         {option.icon}
                       </span>
                     ) : null}
-                    <span className="min-w-0 truncate">{option.label}</span>
+                    <span className="min-w-0 break-words">{option.label}</span>
                   </span>
                   {option.description ? (
                     <span
                       className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${
-                        selected ? 'bg-ozora-ink/10 text-ozora-ink' : 'bg-ozora-turquoise/15 text-ozora-turquoise'
+                        selected ? 'bg-ozora-yellow/10 text-ozora-yellow' : 'bg-white/10 text-ozora-cream/75'
                       }`}
                     >
                       {option.description}
@@ -454,13 +460,15 @@ export function SelectField({
   return (
     <div ref={rootRef} className={`relative w-full ${className ?? ''}`.trim()}>
       <button
+        ref={triggerRef}
         id={buttonId}
         type="button"
+        role={searchable ? undefined : 'combobox'}
         disabled={isDisabled}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
-        aria-activedescendant={open && activeIndex >= 0 ? `${uid}-option-${activeIndex}` : undefined}
+        aria-activedescendant={searchable ? undefined : activeOptionId}
         aria-label={accessibleName}
         onClick={() => {
           if (isDisabled) {
@@ -473,11 +481,7 @@ export function SelectField({
           openAt(preferredIndex());
         }}
         onKeyDown={onKeyDown}
-        className={`flex w-full items-center justify-between rounded-xl border bg-black/25 text-left text-sm shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] outline-none transition hover:border-white/30 focus-visible:ring-2 focus-visible:ring-ozora-yellow/30 disabled:cursor-not-allowed disabled:opacity-50 ${
-          density === 'compact' ? 'h-10 gap-2 px-3' : 'h-12 gap-3 px-4'
-        } ${
-          open ? 'border-ozora-yellow/80 ring-2 ring-ozora-yellow/20' : 'border-white/15'
-        }`}
+        className={`tn-select flex w-full items-center justify-between gap-3 px-3 text-left text-sm ${density === 'compact' ? 'min-h-10' : 'min-h-11'}`}
       >
         <span className={`flex min-w-0 flex-1 items-center gap-2 font-medium ${selectedOption ? 'text-ozora-cream' : 'text-ozora-cream/40'}`}>
           {selectedOption?.icon ? (
@@ -487,17 +491,9 @@ export function SelectField({
           ) : null}
           <span className="truncate">{shown}</span>
         </span>
-        <span
-          className={`inline-flex shrink-0 items-center justify-center rounded-full border transition ${
-            density === 'compact' ? 'h-6 w-6' : 'h-7 w-7'
-          } ${
-            open ? 'border-ozora-yellow/40 bg-ozora-yellow text-ozora-ink' : 'border-white/10 bg-white/5 text-ozora-cream/75'
-          }`}
-        >
-          <ChevronDown size={16} aria-hidden="true" className={`transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
-        </span>
+        <ChevronDown size={16} aria-hidden="true" className={`shrink-0 transition-transform motion-reduce:transition-none ${open ? 'rotate-180 text-ozora-yellow' : 'text-ozora-cream/70'}`} />
       </button>
-      {name ? <input type="hidden" name={name} value={current} /> : null}
+      {name ? <input type="hidden" name={name} value={current} disabled={disabled} /> : null}
       {menu}
     </div>
   );

@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { loadAdminEventList } from '@web/admin/actions';
 import { productionFormAction } from '../../../src/production-actions';
 import { readStaff } from '../../../src/staff';
+import { NativeSelect } from '@web/components/ui/NativeSelect';
 
 export const dynamic = 'force-dynamic';
 
@@ -45,15 +46,15 @@ export default async function NewProductionPage({ searchParams }: { searchParams
         />
         <input name="city" defaultValue={venue.city} className="rounded-2xl border border-white/15 bg-black/20 px-3 py-3 text-ozora-cream" />
         <input name="venueName" defaultValue={venue.name} className="rounded-2xl border border-white/15 bg-black/20 px-3 py-3 text-ozora-cream" />
-        <select name="brand" defaultValue={brand} className="rounded-2xl border border-white/15 bg-black/20 px-3 py-3 text-ozora-cream">
+        <NativeSelect name="brand" defaultValue={brand} className="rounded-2xl border border-white/15 bg-black/20 px-3 py-3 text-ozora-cream">
           <option value="tropical-groove">Tropical Groove</option>
           <option value="tropical-nomads">Tropical Nomads</option>
           <option value="other">Other</option>
-        </select>
-        <select name="currency" defaultValue="EUR" className="rounded-2xl border border-white/15 bg-black/20 px-3 py-3 text-ozora-cream">
+        </NativeSelect>
+        <NativeSelect name="currency" defaultValue="EUR" className="rounded-2xl border border-white/15 bg-black/20 px-3 py-3 text-ozora-cream">
           <option value="EUR">EUR</option>
           <option value="GBP">GBP</option>
-        </select>
+        </NativeSelect>
         <button type="submit" className="rounded-full bg-ozora-yellow px-4 py-3 text-sm font-bold text-ozora-ink">
           Abrir produção
         </button>

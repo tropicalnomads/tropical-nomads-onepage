@@ -8,6 +8,7 @@ import { artistBookingHref, lineupScheduleNames, type LineupArtist } from '../li
 import { buildLogisticsAgenda, logisticsMonthDays, type AgendaEntry, type AgendaKind } from '../logistics-agenda';
 import { productionFormAction } from '../production-actions';
 import { disclosure, field, heading, labelClass, muted, OperationFields, OperationNotice, OperationSubmit, surface } from './OperationsFields';
+import { NativeSelect } from '@web/components/ui/NativeSelect';
 
 const copy = {
   en: {
@@ -109,23 +110,23 @@ function ArrangementForm({ production, returnTo, intent, options, item }: {
       <input type="hidden" name="bookingId" value={booking?.id ?? ''} />
       {choices.length ? (
         <label className={labelClass}>{t.artist}
-          <select name="artistName" required value={name} onChange={(event) => setName(event.target.value)} className={field}>
+          <NativeSelect name="artistName" required value={name} onChange={(event) => setName(event.target.value)} className={field}>
             {choices.map((choice) => <option key={choice} value={choice}>{choice}</option>)}
-          </select>
+          </NativeSelect>
         </label>
       ) : (
         <label className={`${labelClass} sm:col-span-2`}>{t.guest}<input name="artistName" required defaultValue={item?.artistName} className={field} /></label>
       )}
       <label className={labelClass}>{t.arrangement}
-        <select name="kind" defaultValue={item?.kind ?? 'pickup'} className={field}>
+        <NativeSelect name="kind" defaultValue={item?.kind ?? 'pickup'} className={field}>
           {logisticsKinds.map((kind) => <option key={kind} value={kind}>{t.duties[kind]}</option>)}
-        </select>
+        </NativeSelect>
       </label>
       <label className={labelClass}>{t.when}<input name="when" type="datetime-local" defaultValue={item?.when} className={field} /></label>
       <label className={labelClass}>{t.responsible}
-        <select name="ownerWalletId" required defaultValue={item?.ownerWalletId || production.wallets[0]?.id} className={field}>
+        <NativeSelect name="ownerWalletId" required defaultValue={item?.ownerWalletId || production.wallets[0]?.id} className={field}>
           {production.wallets.map((wallet) => <option key={wallet.id} value={wallet.id}>{wallet.name}</option>)}
-        </select>
+        </NativeSelect>
       </label>
       <label className={`${labelClass} sm:col-span-2`}>{t.detail}<textarea name="detail" rows={2} defaultValue={item?.detail} className={field} /></label>
       <OperationSubmit>{t.save}</OperationSubmit>

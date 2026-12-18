@@ -4,6 +4,7 @@ import { costCategories, formatMoney, taskStatuses, type Production } from 'trop
 import { useLanguage } from '@web/i18n/provider';
 import { productionFormAction } from '../production-actions';
 import { disclosure, field, heading, labelClass, muted, OperationFields, OperationNotice, OperationSubmit, surface } from './OperationsFields';
+import { NativeSelect } from '@web/components/ui/NativeSelect';
 
 const copy = {
   en: {
@@ -54,16 +55,16 @@ function TaskFields({ task, wallets }: { task?: Task; wallets: Production['walle
     <>
       <label className={`${labelClass} sm:col-span-2`}>{t.task}<input name="title" defaultValue={task?.title} required className={field} /></label>
       <label className={labelClass}>{t.owner}
-        <select name="ownerWalletId" defaultValue={owner || (wallets.length === 1 ? wallets[0]?.id : '')} required className={field}>
+        <NativeSelect name="ownerWalletId" defaultValue={owner || (wallets.length === 1 ? wallets[0]?.id : '')} required className={field}>
           <option value="" disabled>{t.pick}</option>
           {owner && !wallets.some((wallet) => wallet.id === owner) ? <option value={owner}>{t.missing} ({owner})</option> : null}
           {wallets.map((wallet) => <option key={wallet.id} value={wallet.id}>{wallet.name}</option>)}
-        </select>
+        </NativeSelect>
       </label>
       <label className={labelClass}>{t.status}
-        <select name="status" defaultValue={task?.status ?? 'open'} className={field}>
+        <NativeSelect name="status" defaultValue={task?.status ?? 'open'} className={field}>
           {taskStatuses.map((status) => <option key={status} value={status}>{t.statuses[status]}</option>)}
-        </select>
+        </NativeSelect>
       </label>
       <label className={labelClass}>{t.due}<input name="dueOn" type={due && !isoDate(due) ? 'text' : 'date'} defaultValue={due} className={field} /></label>
       <label className={`${labelClass} sm:col-span-2`}>{t.notes}<textarea name="notes" defaultValue={task?.notes} rows={2} className={field} /></label>
@@ -126,9 +127,9 @@ export function TasksPanel({ production, returnTo, notice }: { production: Produ
                     <input type="hidden" name="taskId" value={task.id} />
                     <p className={`${muted} sm:col-span-2`}>{t.paymentHelp}</p>
                     <label className={labelClass}>{t.category}
-                      <select name="category" defaultValue="operations" className={field}>
+                      <NativeSelect name="category" defaultValue="operations" className={field}>
                         {costCategories.map((category) => <option key={category} value={category}>{t.categories[category]}</option>)}
-                      </select>
+                      </NativeSelect>
                     </label>
                     <label className={labelClass}>{t.amount} ({production.currency})<input name="actual" inputMode="decimal" required className={field} /></label>
                     <OperationSubmit>{t.pay}</OperationSubmit>

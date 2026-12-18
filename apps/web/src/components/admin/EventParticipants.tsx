@@ -7,6 +7,7 @@ import { adminText } from '../../i18n/copy';
 import { useLanguage } from '../../i18n/provider';
 import { adminFieldClass } from './form';
 import { Button } from '../ui/Button';
+import { NativeSelect } from '../ui/NativeSelect';
 
 const statusClass: Record<ParticipantStatus, string> = {
   checked: 'border-ozora-turquoise/30 bg-ozora-turquoise/10 text-ozora-turquoise',
@@ -100,18 +101,18 @@ export function EventParticipants({
             </label>
             <label className="block text-[11px] font-bold uppercase tracking-[0.14em] text-ozora-cream/55">
               {text('participantType')}
-              <select value={ticketType} onChange={(event) => setTicketType(event.target.value)} className={`${adminFieldClass} mt-2`}>
+              <NativeSelect value={ticketType} onChange={(event) => setTicketType(event.target.value)} className={`${adminFieldClass} mt-2`}>
                 <option value="">{text('participantAllTypes')}</option>
                 {types.map((type) => (
                   <option key={type} value={type}>
                     {type}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </label>
             <label className="block text-[11px] font-bold uppercase tracking-[0.14em] text-ozora-cream/55">
               {text('participantStatusFilter')}
-              <select
+              <NativeSelect
                 value={status}
                 onChange={(event) => setStatus(event.target.value === 'checked' || event.target.value === 'open' || event.target.value === 'unpaid' ? event.target.value : 'all')}
                 className={`${adminFieldClass} mt-2`}
@@ -120,7 +121,7 @@ export function EventParticipants({
                 <option value="checked">{text('participantChecked')}</option>
                 <option value="open">{text('participantOpen')}</option>
                 <option value="unpaid">{text('participantUnpaid')}</option>
-              </select>
+              </NativeSelect>
             </label>
           </div>
         </div>

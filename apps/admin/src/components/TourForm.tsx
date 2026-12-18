@@ -7,6 +7,7 @@ import { foldName, type BoardArtist, type Tour } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
 import { artistGroupLabels, artistGroups, type ArtistGroup } from '../artist-groups';
 import { bookingsFormAction } from '../bookings-actions';
+import { NativeSelect } from '@web/components/ui/NativeSelect';
 
 const copy = {
   en: { artist: 'Artist', choose: 'Select an artist', search: 'Search artist catalog', noResults: 'No artists match. Try another name.', dates: 'Europe dates', month: 'Approximate months', exact: 'Exact dates', from: 'From', to: 'To', availability: 'Booking availability', open: 'Available for offers', closed: 'Dates locked', notes: 'Logistics notes', hint: 'Base city, preferred countries, travel days or other constraints.', create: 'Create tour', save: 'Save changes', saving: 'Saving…', cancel: 'Cancel' },
@@ -39,7 +40,7 @@ export function TourForm({ tour, artists, presetArtistId, version }: {
       {tour ? <><input type="hidden" name="id" value={tour.id} /><input type="hidden" name="artistId" value={tour.artistId} /></> : (
         <div className="space-y-2">
           <label className="flex items-center gap-2 rounded-xl border border-white/15 px-3"><Search size={16} aria-hidden="true" /><input value={query} onChange={(event) => setQuery(event.target.value)} aria-label={t.search} placeholder={t.search} className="min-h-11 w-full bg-transparent text-sm" /></label>
-          <label className="block text-sm font-semibold">{t.artist}<select className={input} name="artistId" required value={artistId} onChange={(event) => setArtistId(event.target.value)}>
+          <label className="block text-sm font-semibold">{t.artist}<NativeSelect className={input} name="artistId" required value={artistId} onChange={(event) => setArtistId(event.target.value)}>
             <option value="">{t.choose}</option>
             {artistGroups.map((group) => {
               const members = options.filter((option) => (option.group ?? 'guest') === group);
@@ -47,7 +48,7 @@ export function TourForm({ tour, artists, presetArtistId, version }: {
                 {members.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
               </optgroup>;
             })}
-          </select></label>
+          </NativeSelect></label>
           {matched.length === 0 && <p role="status" className="text-sm text-ozora-cream/65">{t.noResults}</p>}
         </div>
       )}
@@ -61,7 +62,7 @@ export function TourForm({ tour, artists, presetArtistId, version }: {
           <label className="text-sm font-semibold">{t.to}<input className={input} name="endsOn" type={precision === 'month' ? 'month' : 'date'} required min={dateValue(start) || undefined} value={dateValue(end)} onChange={(event) => setEnd(event.target.value)} /></label>
         </div>
       </fieldset>
-      <label className="block text-sm font-semibold">{t.availability}<select className={input} name="availability" defaultValue={tour?.availability ?? 'open'}><option value="open">{t.open}</option><option value="closed">{t.closed}</option></select></label>
+      <label className="block text-sm font-semibold">{t.availability}<NativeSelect className={input} name="availability" defaultValue={tour?.availability ?? 'open'}><option value="open">{t.open}</option><option value="closed">{t.closed}</option></NativeSelect></label>
       <label className="block text-sm font-semibold">{t.notes}<textarea className={input} name="note" rows={3} maxLength={500} placeholder={t.hint} defaultValue={tour?.note} /></label>
       <div className="flex flex-wrap items-center gap-4 border-t border-white/10 pt-4">
         <Submit label={tour ? t.save : t.create} pendingLabel={t.saving} />
