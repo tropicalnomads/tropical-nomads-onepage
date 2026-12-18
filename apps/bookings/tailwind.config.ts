@@ -2,7 +2,7 @@ import type { Config } from 'tailwindcss';
 import { palette } from './src/theme/palette';
 
 export default {
-  content: ['./app/**/*.{ts,tsx}', './src/**/*.{ts,tsx}'],
+  content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {
@@ -17,7 +17,21 @@ export default {
           ink: palette.brand.ink,
         },
       },
-      fontFamily: { sans: ['"Outfit Variable"', 'Outfit', 'system-ui', 'sans-serif'] },
+      fontFamily: {
+        sans: [
+          '"Outfit Variable"',
+          'Outfit',
+          '-apple-system',
+          'BlinkMacSystemFont',
+          '"Segoe UI"',
+          'Roboto',
+          'system-ui',
+          'sans-serif',
+        ],
+      },
+      boxShadow: {
+        glow: `0 0 0 2px ${palette.brand.yellow}E6, 0 0 24px ${palette.brand.yellow}73`,
+      },
     },
   },
   plugins: [],

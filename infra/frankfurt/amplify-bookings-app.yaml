@@ -7,7 +7,7 @@ Resources:
     Properties:
       Name: tropical-nomads-bookings
       Description: Public bookings roster. This is not the event website.
-      Platform: WEB_COMPUTE
+      Platform: WEB
       BuildSpec: |
         version: 1
         applications:
@@ -21,12 +21,12 @@ Resources:
                     - node --version
                     - npm install -g pnpm@12.18.0
                     - pnpm --version
-                    - cd ../.. && pnpm install --frozen-lockfile && node scripts/ensure-amplify-next.mjs
+                    - cd ../.. && pnpm install --frozen-lockfile
                 build:
                   commands:
                     - cd ../.. && pnpm --filter tropical-nomads-bookings build
               artifacts:
-                baseDirectory: .next
+                baseDirectory: dist
                 files:
                   - "**/*"
               cache:
@@ -38,8 +38,6 @@ Resources:
           Value: apps/bookings
         - Name: NEXT_TELEMETRY_DISABLED
           Value: "1"
-        - Name: API_BASE_URL
-          Value: https://api.tropical-nomads.com
       Tags:
         - Key: Name
           Value: tropical-nomads-bookings

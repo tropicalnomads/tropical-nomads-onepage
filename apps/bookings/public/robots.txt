@@ -1,0 +1,17 @@
+User-agent: *
+Allow: /
+
+# Major crawlers explicitly welcomed
+User-agent: Googlebot
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+User-agent: Twitterbot
+Allow: /
+
+User-agent: facebookexternalhit
+Allow: /
+
+Sitemap: https://bookings.tropical-nomads.com/sitemap.xml

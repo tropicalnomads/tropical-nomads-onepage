@@ -1,0 +1,23 @@
+[
+  {
+    "id": "instagram-tropical-nomads-bookings",
+    "platform": "instagram",
+    "label": "Tropical Nomads Bookings",
+    "handle": "@tropicalnomadsbookings",
+    "url": "https://www.instagram.com/tropicalnomadsbookings/"
+  },
+  {
+    "id": "instagram-tropical-nomads-events",
+    "platform": "instagram",
+    "label": "Tropical Nomads Events",
+    "handle": "@tropicalnomads.events",
+    "url": "https://www.instagram.com/tropicalnomads.events/"
+  },
+  {
+    "id": "facebook-tropical-nomads",
+    "platform": "facebook",
+    "label": "Tropical Nomads",
+    "handle": "Tropical Nomads",
+    "url": "https://www.facebook.com/profile.php?id=61581073190777"
+  }
+]
