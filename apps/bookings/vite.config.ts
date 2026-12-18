@@ -7,15 +7,23 @@ import { VitePWA } from 'vite-plugin-pwa';
 const packageJsonPath = fileURLToPath(new URL('./package.json', import.meta.url));
 const packageVersion = JSON.parse(readFileSync(packageJsonPath, 'utf8')).version as string;
 const buildId = process.env.AWS_COMMIT_ID ?? `${packageVersion}.${Date.now()}`;
+const sourceDir = fileURLToPath(new URL('./src', import.meta.url));
+const reactDir = fileURLToPath(new URL('./node_modules/react', import.meta.url)).replaceAll('\\', '/');
+const reactDomDir = fileURLToPath(new URL('./node_modules/react-dom', import.meta.url)).replaceAll('\\', '/');
 
 export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(buildId),
   },
   resolve: {
-    alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url)),
-    },
+    // The monorepo also installs React 19. This app must bundle its own React 18 once.
+    alias: [
+      { find: '@', replacement: sourceDir },
+      { find: /^react-dom\/(.*)$/, replacement: `${reactDomDir}/$1` },
+      { find: /^react-dom$/, replacement: reactDomDir },
+      { find: /^react\/(.*)$/, replacement: `${reactDir}/$1` },
+      { find: /^react$/, replacement: reactDir },
+    ],
   },
   plugins: [
     react(),
