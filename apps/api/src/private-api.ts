@@ -46,10 +46,23 @@ import { listAdminOrders, listOwnOrders } from './order-views.ts';
 import { placeShopOrder, readShopPurchase } from './shop-orders.ts';
 import { markOrderPaid } from './shop-stock.ts';
 import { saveArtistProfile } from './artists.ts';
+import {
+  importGoabaseWindow,
+  readBookingsScene,
+  saveFriendParty,
+  saveImportedContact,
+  saveOursNote,
+  saveTour,
+  setPitch,
+  type ContactInput,
+  type FriendInput,
+  type NoteInput,
+  type TourInput,
+} from './bookings.ts';
 import { saveVenue } from './venues.ts';
 import { loadCatalogImages, loadShopProducts } from './s3-load.ts';
 import { notifyTicketHolders } from './ticket-mail.ts';
-import { commitTicket, loadIssuedTickets, loadOrders, loadPartyTitles, loadPublishedParties } from './tickets.ts';
+import { commitTicket, loadCheckInPartyIds, loadIssuedTickets, loadOrders, loadPartyTitles, loadPublishedParties } from './tickets.ts';
 
 export interface PrivateResponse {
   status: 200 | 400 | 401;
@@ -394,7 +407,7 @@ async function runAction(action: string, input: unknown, sessionSub: string | un
       if (!isRecord(input)) {
         throw new Error('check-in is not allowed');
       }
-      return commitScan(staffCaller(input.caller, sub), text(input.partyId, 'check-in'), input.payload, await loadPublishedEventIds(), new Date().toISOString());
+      return commitScan(staffCaller(input.caller, sub), text(input.partyId, 'check-in'), input.payload, await loadCheckInPartyIds(), new Date().toISOString());
     }
     case 'check-in-ticket': {
       const sub = requireSignedIn(sessionSub);
@@ -405,7 +418,7 @@ async function runAction(action: string, input: unknown, sessionSub: string | un
         staffCaller(input.caller, sub),
         text(input.partyId, 'check-in'),
         text(input.ticketId, 'check-in'),
-        await loadPublishedEventIds(),
+        await loadCheckInPartyIds(),
         new Date().toISOString(),
       );
     }
@@ -418,7 +431,7 @@ async function runAction(action: string, input: unknown, sessionSub: string | un
         staffCaller(input.caller, sub),
         text(input.partyId, 'check-in'),
         text(input.guestId, 'check-in'),
-        await loadPublishedEventIds(),
+        await loadCheckInPartyIds(),
         new Date().toISOString(),
       );
     }
@@ -612,6 +625,59 @@ async function runAction(action: string, input: unknown, sessionSub: string | un
       const caller = adminCaller(isRecord(input) ? input.caller : undefined, sub);
       return commitImportOverview(caller);
     }
+    case 'read-bookings': {
+      const sub = requireSignedIn(sessionSub);
+      const caller = adminCaller(isRecord(input) ? input.caller : undefined, sub);
+      return readBookingsScene(caller);
+    }
+    case 'save-friend-party': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input) || typeof input.version !== 'number' || !isRecord(input.party)) {
+        throw new Error('bookings was not saved');
+      }
+      const caller = adminCaller(input.caller, sub);
+      return saveFriendParty(caller, input.version, friendInput(input.party));
+    }
+    case 'save-ours-note': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input) || typeof input.version !== 'number' || !isRecord(input.note)) {
+        throw new Error('bookings was not saved');
+      }
+      const caller = adminCaller(input.caller, sub);
+      return saveOursNote(caller, input.version, noteInput(input.note));
+    }
+    case 'save-imported-contact': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input) || typeof input.version !== 'number' || !isRecord(input.note)) {
+        throw new Error('bookings was not saved');
+      }
+      const caller = adminCaller(input.caller, sub);
+      return saveImportedContact(caller, input.version, text(input.id, 'bookings'), contactInput(input.note));
+    }
+    case 'save-tour': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input) || typeof input.version !== 'number' || !isRecord(input.tour)) {
+        throw new Error('bookings was not saved');
+      }
+      const caller = adminCaller(input.caller, sub);
+      return saveTour(caller, input.version, tourInput(input.tour));
+    }
+    case 'set-pitch': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input) || typeof input.version !== 'number') {
+        throw new Error('bookings was not saved');
+      }
+      const caller = adminCaller(input.caller, sub);
+      return setPitch(caller, input.version, text(input.tourId, 'bookings'), text(input.scenePartyId, 'bookings'), text(input.status, 'bookings'));
+    }
+    case 'import-goabase': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input) || typeof input.version !== 'number') {
+        throw new Error('bookings was not saved');
+      }
+      const caller = adminCaller(input.caller, sub);
+      return importGoabaseWindow(caller, input.version, text(input.from, 'bookings'), text(input.to, 'bookings'));
+    }
     case 'import-workbook': {
       const sub = requireSignedIn(sessionSub);
       if (!isRecord(input)) {
@@ -637,6 +703,63 @@ function requireSignedIn(sessionSub: string | undefined): string {
     throw new Error('request was not accepted');
   }
   return sessionSub;
+}
+
+function optionalText(record: Record<string, unknown>, key: string): string | undefined {
+  if (!Object.prototype.hasOwnProperty.call(record, key) || record[key] === undefined) {
+    return undefined;
+  }
+  return text(record[key], 'bookings');
+}
+
+function friendInput(value: Record<string, unknown>): FriendInput {
+  const id = optionalText(value, 'id');
+  return {
+    ...(id === undefined ? {} : { id }),
+    title: text(value.title, 'bookings'),
+    startsOn: text(value.startsOn, 'bookings'),
+    endsOn: text(value.endsOn, 'bookings'),
+    city: text(value.city, 'bookings'),
+    country: text(value.country, 'bookings'),
+    isoCountry: text(value.isoCountry, 'bookings'),
+    ...(optionalText(value, 'organizer') === undefined ? {} : { organizer: optionalText(value, 'organizer') }),
+    ...(optionalText(value, 'contactName') === undefined ? {} : { contactName: optionalText(value, 'contactName') }),
+    ...(optionalText(value, 'email') === undefined ? {} : { email: optionalText(value, 'email') }),
+    ...(optionalText(value, 'instagram') === undefined ? {} : { instagram: optionalText(value, 'instagram') }),
+    ...(optionalText(value, 'note') === undefined ? {} : { note: optionalText(value, 'note') }),
+  };
+}
+
+function contactInput(value: Record<string, unknown>): ContactInput {
+  return {
+    ...(optionalText(value, 'contactName') === undefined ? {} : { contactName: optionalText(value, 'contactName') }),
+    ...(optionalText(value, 'email') === undefined ? {} : { email: optionalText(value, 'email') }),
+    ...(optionalText(value, 'instagram') === undefined ? {} : { instagram: optionalText(value, 'instagram') }),
+    ...(optionalText(value, 'note') === undefined ? {} : { note: optionalText(value, 'note') }),
+  };
+}
+
+function noteInput(value: Record<string, unknown>): NoteInput {
+  return {
+    catalogPartyId: text(value.catalogPartyId, 'bookings'),
+    ...(optionalText(value, 'contactName') === undefined ? {} : { contactName: optionalText(value, 'contactName') }),
+    ...(optionalText(value, 'email') === undefined ? {} : { email: optionalText(value, 'email') }),
+    ...(optionalText(value, 'instagram') === undefined ? {} : { instagram: optionalText(value, 'instagram') }),
+    ...(optionalText(value, 'note') === undefined ? {} : { note: optionalText(value, 'note') }),
+  };
+}
+
+function tourInput(value: Record<string, unknown>): TourInput {
+  const id = optionalText(value, 'id');
+  return {
+    ...(id === undefined ? {} : { id }),
+    artistId: text(value.artistId, 'bookings'),
+    startsOn: text(value.startsOn, 'bookings'),
+    endsOn: text(value.endsOn, 'bookings'),
+    precision: text(value.precision, 'bookings'),
+    availability: text(value.availability, 'bookings'),
+    ...(optionalText(value, 'note') === undefined ? {} : { note: optionalText(value, 'note') }),
+  };
 }
 
 function paymentDraft(value: unknown, userId: string): PaymentDraft {

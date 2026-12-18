@@ -1,4 +1,5 @@
 import { eventRoster } from 'tropical-nomads-api/check-in';
+import { checkInPartyIds } from 'tropical-nomads-api/tickets';
 import { assignEventSlugs, loteOffers, readTicketOffers } from 'tropical-nomads-shared';
 import { adminActor, loadAdminEventList } from '@web/admin/actions';
 import { buildEventDashboard } from '@web/admin/event-dashboard';
@@ -54,12 +55,16 @@ export default async function EditAdminEventPage({
   }
   const { id } = await params;
   const query = await searchParams;
-  const part = readEventPart(query.part);
   const parties = await loadAdminEventList();
   const party = parties.find((item) => item.id === id);
   if (!party) {
     return <AdminDenied />;
   }
+  const promoted = party.event.external === true;
+  if (promoted && query.part !== undefined && query.part !== 'details') {
+    redirect(`/admin/events/${party.id}?part=details`);
+  }
+  const part = readEventPart(query.part, promoted);
   const publicSlug =
     assignEventSlugs(
       parties.map((item) => {
@@ -69,7 +74,7 @@ export default async function EditAdminEventPage({
     ).get(party.id) ?? party.id;
   const [sales, lists, artists, venues, orders, snapshot] = await Promise.all([
     loadTicketSales(),
-    party.event.external === true ? Promise.resolve([]) : ensuredGuestLists(party.id, actor),
+    promoted ? Promise.resolve([]) : ensuredGuestLists(party.id, actor),
     loadArtistProfiles(),
     loadVenues(),
     loadAllOrders(),
@@ -125,7 +130,7 @@ export default async function EditAdminEventPage({
   const venue = party.event.venue;
   const city = typeof venue === 'object' && venue !== null && 'city' in venue && typeof venue.city === 'string' ? venue.city : '';
   const venueName = typeof venue === 'object' && venue !== null && 'name' in venue && typeof venue.name === 'string' ? venue.name : '';
-  const production = await ensureEventProduction({
+  const production = promoted ? undefined : await ensureEventProduction({
     partyId: party.id,
     title: party.event.title,
     dateStart: party.event.dateStart,
@@ -165,7 +170,7 @@ export default async function EditAdminEventPage({
       embed={part === 'offers' ? 'offers' : part === 'lists' ? 'lists' : 'details'}
       sharedLineup={production !== undefined}
       scheduledArtists={scheduledArtists}
-      lineupHref={production ? `${base}?part=lineup` : undefined}
+      lineupHref={!promoted && production ? `${base}?part=lineup` : undefined}
     />
   );
   const lineup = production ? (
@@ -187,6 +192,7 @@ export default async function EditAdminEventPage({
       when={party.event.dateStart.slice(0, 10)}
       place={[venueName, city].filter((item) => item !== '').join(', ')}
       partySections
+      promoted={promoted}
       status={party.publication === 'published' ? 'Published' : 'Draft'}
     >
       {part === 'dashboard' && production ? (
@@ -214,7 +220,12 @@ export default async function EditAdminEventPage({
       {part === 'lists' ? form : null}
       {part === 'door' ? (
         <div className="space-y-6">
-          <PortariaInvites partyId={party.id} published={party.publication === 'published'} invites={invites} />
+          <PortariaInvites
+            partyId={party.id}
+            published={party.publication === 'published'}
+            enabled={checkInPartyIds([{ ...party.event, id: party.id, publication: party.publication }], snapshot?.tickets ?? []).length > 0}
+            invites={invites}
+          />
           {production ? <DoorTakings production={production} base={base} notice={query.notice} eventDate={
             (party.event.timezone ? wallClock(party.event.dateStart, party.event.timezone).date : '') || party.event.dateStart.slice(0, 10)
           } /> : null}

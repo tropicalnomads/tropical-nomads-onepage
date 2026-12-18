@@ -1,0 +1,462 @@
+'use client';
+
+import { useState } from 'react';
+import {
+  directContact,
+  europeanCountries,
+  suggestForTour,
+  tourWindow,
+  type BoardArtist,
+  type BookingsDesk,
+  type PitchStatus,
+  type SceneParty,
+  type Suggestion,
+  type Tour,
+} from 'tropical-nomads-shared';
+import { useLanguage } from '@web/i18n/provider';
+import { bookingsFormAction } from '../bookings-actions';
+import { shortRange } from '../bookings-format';
+import { artistCommitments, dateConflict } from '../bookings-logistics';
+import { TourForm } from './TourForm';
+
+const field = 'mt-1 block w-full rounded-xl border border-white/15 bg-black/20 px-3 py-2 text-sm text-ozora-cream';
+const label = 'block text-sm text-ozora-cream/80';
+
+const copy = {
+  en: {
+    back: 'Europe board',
+    parties: 'Parties',
+    artists: 'Artists',
+    profile: 'Artist profile',
+    newTour: 'New tour',
+    editTour: 'Edit tour',
+    tourBack: 'All tours',
+    tourIntro: 'Pick an artist and set their Europe window. You’ll get matching parties as soon as you save.',
+    route: 'Travel notes',
+    filterCountry: 'Filter by country',
+    allCountries: 'All countries',
+    freeDates: 'Hide date conflicts',
+    overlap: 'Overlaps a confirmed gig',
+    filteredEmpty: 'No parties match these filters.',
+    manage: 'Manage bookings',
+    tours: 'Tours',
+    noTours: 'No tour yet. Add the months they will be in Europe.',
+    suggestions: 'Parties that fit',
+    suggestionsBody: 'Friends first, then our own shows, then imported parties you can actually reach.',
+    already: 'Already on the bill',
+    booked: 'Booked',
+    open: 'Open',
+    talking: 'Talking',
+    passed: 'Passed',
+    friend: 'Friend',
+    ours: 'Our party',
+    contact: 'Has a contact',
+    link: 'Goabase link',
+    email: 'Email',
+    instagram: 'Instagram',
+    none: 'No party in this window yet.',
+    artist: 'Artist',
+    from: 'From',
+    to: 'To',
+    precision: 'How sure',
+    month: 'Whole months',
+    dates: 'Exact dates',
+    availability: 'Availability',
+    available: 'Available for gigs',
+    closed: 'Dates locked',
+    note: 'Note',
+    save: 'Save',
+    title: 'Party',
+    city: 'City',
+    country: 'Country',
+    organizer: 'Organizer',
+    contactName: 'Contact name',
+    addFriend: 'Add a friend party',
+    editFriend: 'Friend party',
+    ourParty: 'Our party',
+    importedParty: 'Imported party',
+    page: 'Goabase page',
+    conflict: 'This changed while you were editing. Look again and retry.',
+    invalid: 'That could not be saved. Check the fields and try again.',
+    saved: 'Saved.',
+    rosterBody: 'The roster you already keep. A tour is what puts them on the Europe board.',
+    noDates: 'No dates yet',
+  },
+  pt: {
+    back: 'Quadro da Europa',
+    parties: 'Festas',
+    artists: 'Artistas',
+    profile: 'Perfil do artista',
+    newTour: 'Nova tour',
+    editTour: 'Editar tour',
+    tourBack: 'Todas as tours',
+    tourIntro: 'Escolha o artista e as datas na Europa. Assim que salvar, você verá as festas que cabem na janela.',
+    route: 'Notas de viagem',
+    filterCountry: 'Filtrar por país',
+    allCountries: 'Todos os países',
+    freeDates: 'Ocultar conflitos de datas',
+    overlap: 'Coincide com uma apresentação confirmada',
+    filteredEmpty: 'Nenhuma festa com esses filtros.',
+    manage: 'Gerenciar bookings',
+    tours: 'Tours',
+    noTours: 'Ainda sem tour. Coloque os meses em que a pessoa estará na Europa.',
+    suggestions: 'Festas que cabem',
+    suggestionsBody: 'Amigos primeiro, depois as nossas, depois as importadas com quem dá para falar.',
+    already: 'Já está no lineup',
+    booked: 'Fechada',
+    open: 'Em aberto',
+    talking: 'Conversando',
+    passed: 'Dispensada',
+    friend: 'Amigo',
+    ours: 'Festa nossa',
+    contact: 'Tem contato',
+    link: 'Link do Goabase',
+    email: 'E-mail',
+    instagram: 'Instagram',
+    none: 'Nenhuma festa nesta janela ainda.',
+    artist: 'Artista',
+    from: 'De',
+    to: 'Até',
+    precision: 'Quão certo',
+    month: 'O mês inteiro',
+    dates: 'Datas exatas',
+    availability: 'Disponibilidade',
+    available: 'Pode tocar',
+    closed: 'Datas fechadas',
+    note: 'Nota',
+    save: 'Salvar',
+    title: 'Festa',
+    city: 'Cidade',
+    country: 'País',
+    organizer: 'Organizador',
+    contactName: 'Nome do contato',
+    addFriend: 'Adicionar festa de amigo',
+    editFriend: 'Festa de amigo',
+    ourParty: 'Festa nossa',
+    importedParty: 'Festa importada',
+    page: 'Página no Goabase',
+    conflict: 'Isso mudou enquanto você editava. Confira e tente de novo.',
+    invalid: 'Não foi possível salvar. Confira os campos e tente de novo.',
+    saved: 'Salvo.',
+    rosterBody: 'O roster que você já tem. Uma tour é o que coloca a pessoa no quadro da Europa.',
+    noDates: 'Sem data ainda',
+  },
+} as const;
+
+type Text = (typeof copy)[keyof typeof copy];
+type Scene = { desk: BookingsDesk; parties: readonly SceneParty[] };
+
+export function RosterList({ artists, scene, today }: { artists: readonly BoardArtist[]; scene: Scene; today: string }) {
+  const { language } = useLanguage();
+  const text = copy[language];
+  return (
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-6 md:px-8">
+      <div>
+        <h1 className="font-display text-3xl font-bold text-ozora-cream">{text.artists}</h1>
+        <p className="mt-2 text-sm text-ozora-cream/70">{text.rosterBody}</p>
+      </div>
+      <ul className="divide-y divide-white/10 overflow-hidden rounded-2xl border border-white/10">
+        {artists.map((artist) => {
+          const next = scene.desk.tours
+            .filter((tour) => tour.artistId === artist.id && tourWindow(tour).endsOn >= today)
+            .sort((left, right) => tourWindow(left).startsOn.localeCompare(tourWindow(right).startsOn))[0];
+          const window = next ? tourWindow(next) : undefined;
+          return (
+            <li key={artist.id}>
+              <a href={`/bookings/artists/${artist.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-white/5">
+                <span>
+                  <span className="block font-semibold text-ozora-cream">{artist.name}</span>
+                  <span className="text-xs text-ozora-cream/60">{artist.genres.join(' · ')}</span>
+                </span>
+                <span className="text-sm text-ozora-turquoise">{window ? shortRange(window.startsOn, window.endsOn, language) : text.noDates}</span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </main>
+  );
+}
+
+export function ArtistDesk({ artist, scene, tourId, today, notice }: { artist: BoardArtist; scene: Scene; tourId?: string; today: string; notice?: string }) {
+  const { language } = useLanguage();
+  const text = copy[language];
+  const tours = scene.desk.tours.filter((tour) => tour.artistId === artist.id);
+  const selected = tours.find((tour) => tour.id === tourId) ?? tours.find((tour) => tourWindow(tour).endsOn >= today) ?? tours[0];
+  return (
+    <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-6 md:px-8">
+      <a href="/bookings" className="text-sm font-semibold text-ozora-turquoise hover:underline">{text.back}</a>
+      <Notice notice={notice} text={text} />
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-display text-4xl font-bold text-ozora-cream">{artist.name}</h1>
+          <p className="mt-1 text-sm text-ozora-cream/70">{artist.genres.join(' · ')}</p>
+          <a href={`/admin/artists/${artist.id}`} className="mt-2 inline-block text-sm font-semibold text-ozora-turquoise hover:underline">{text.profile}</a>
+        </div>
+        <a href={`/bookings/tours/new?artist=${artist.id}`} className="rounded-full bg-ozora-yellow px-4 py-2 text-sm font-bold text-ozora-ink">{text.newTour}</a>
+      </div>
+      <section>
+        <h2 className="font-display text-xl font-bold text-ozora-cream">{text.tours}</h2>
+        {tours.length === 0 ? <p className="mt-2 text-sm text-ozora-cream/70">{text.noTours}</p> : (
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {tours.map((tour) => {
+              const window = tourWindow(tour);
+              const current = tour.id === selected?.id;
+              return (
+                <li key={tour.id}>
+                  <a href={`/bookings/tours/${tour.id}`} className={`inline-block rounded-full px-3 py-2 text-sm font-bold ${current ? 'bg-ozora-yellow text-ozora-ink' : 'bg-white/10 text-ozora-cream'}`}>
+                    {shortRange(window.startsOn, window.endsOn, language)} · {text.manage}
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+    </main>
+  );
+}
+
+export function TourDesk({
+  tour,
+  artists,
+  artist,
+  scene,
+  presetArtistId,
+  notice,
+}: {
+  tour?: Tour;
+  artists: readonly BoardArtist[];
+  artist?: BoardArtist;
+  scene: Scene;
+  presetArtistId?: string;
+  notice?: string;
+}) {
+  const { language } = useLanguage();
+  const text = copy[language];
+  const suggestions = tour && artist ? suggestForTour(tour, scene.parties, scene.desk.pitches, artist.name) : undefined;
+  const window = tour ? tourWindow(tour) : undefined;
+  const commitments = artist ? artistCommitments(scene.desk, scene.parties, artist) : [];
+  const form = <TourForm tour={tour} artists={artists} presetArtistId={presetArtistId} version={scene.desk.version} />;
+  return (
+    <main className={`mx-auto flex w-full flex-col gap-6 px-4 py-6 md:px-8 ${tour ? 'max-w-6xl' : 'max-w-2xl'}`}>
+      <a href="/bookings/tours" className="w-fit text-sm font-semibold text-ozora-turquoise hover:underline">← {text.tourBack}</a>
+      <Notice notice={notice} text={text} />
+      <header className="rounded-3xl border border-white/10 bg-gradient-to-br from-ozora-yellow/10 to-ozora-navy p-6">
+        <h1 className="font-display text-4xl font-bold text-ozora-cream">{tour ? artist?.name ?? tour.artistId : text.newTour}</h1>
+        <p className="mt-2 text-sm text-ozora-cream/75">{tour && window ? `${shortRange(window.startsOn, window.endsOn, language)} · ${window.startsOn.slice(0, 4)} · ${tour.availability === 'open' ? text.available : text.closed}` : text.tourIntro}</p>
+        {artist && <a className="mt-3 inline-block text-sm text-ozora-turquoise hover:underline" href={`/bookings/artists/${artist.id}`}>{text.profile}</a>}
+      </header>
+      {tour && suggestions ? (
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
+          <aside className="rounded-2xl border border-white/10 bg-ozora-navy/60 p-4 lg:col-start-2 lg:row-start-1">
+            {tour.note && <><h2 className="font-bold">{text.route}</h2><p className="my-2 whitespace-pre-wrap break-words text-sm text-ozora-cream/75">{tour.note}</p></>}
+            <details open={notice === 'invalid' || notice === 'conflict' ? true : undefined}><summary className="cursor-pointer py-2 text-sm font-bold text-ozora-yellow">{text.editTour}</summary>{form}</details>
+          </aside>
+          <SuggestionList text={text} suggestions={suggestions} commitments={commitments} version={scene.desk.version} tourId={tour.id} returnTo={`/bookings/tours/${tour.id}`} language={language} />
+        </div>
+      ) : form}
+    </main>
+  );
+}
+
+export function PartyDesk({ party, version, notice }: { party?: SceneParty; version: number; notice?: string }) {
+  const { language } = useLanguage();
+  const text = copy[language];
+  const relationship = party?.relationship ?? 'friend';
+  const heading = relationship === 'ours' ? text.ourParty : relationship === 'imported' ? text.importedParty : party ? text.editFriend : text.addFriend;
+  const intent = relationship === 'ours' ? 'save-note' : relationship === 'imported' ? 'save-imported-contact' : 'save-friend';
+  const href = instagramHref(party?.contact?.instagram);
+  return (
+    <main className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 py-6 md:px-8">
+      <a href="/bookings/parties" className="text-sm font-semibold text-ozora-turquoise hover:underline">{text.parties}</a>
+      <Notice notice={notice} text={text} />
+      <header className="rounded-3xl border border-white/10 bg-ozora-navy/60 p-5">
+        {party && <p className="mb-1 text-xs font-bold uppercase text-ozora-yellow">{heading}</p>}
+        <h1 className="font-display text-3xl font-bold text-ozora-cream">{party?.title ?? heading}</h1>
+        {party && <p className="mt-2 text-sm text-ozora-cream/75">{party.city}, {party.country} · {shortRange(party.startsOn, party.endsOn, language)}{party.organizer ? ` · ${party.organizer}` : ''}</p>}
+      </header>
+      {party?.sourceUrl?.startsWith('https://') ? <a href={party.sourceUrl} className="text-sm font-semibold text-ozora-turquoise hover:underline">{text.page}</a> : null}
+      <form action={bookingsFormAction} className="grid gap-3">
+        <input type="hidden" name="intent" value={intent} />
+        <input type="hidden" name="version" value={version} />
+        <input type="hidden" name="returnTo" value={party ? `/bookings/parties/${party.id}` : '/bookings/parties/new'} />
+        {party?.catalogPartyId ? <input type="hidden" name="catalogPartyId" value={party.catalogPartyId} /> : null}
+        {party && relationship !== 'friend' ? <input type="hidden" name="id" value={party.id} /> : null}
+        {relationship === 'friend' ? (
+          <>
+            {party ? <input type="hidden" name="id" value={party.id} /> : null}
+            <label className={label}>{text.title}<input className={field} name="title" required maxLength={160} defaultValue={party?.title} /></label>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className={label}>{text.from}<input className={field} type="date" name="startsOn" required defaultValue={party?.startsOn} /></label>
+              <label className={label}>{text.to}<input className={field} type="date" name="endsOn" required defaultValue={party?.endsOn} /></label>
+            </div>
+            <label className={label}>{text.city}<input className={field} name="city" required maxLength={80} defaultValue={party?.city} /></label>
+            <label className={label}>{text.country}
+              <select className={field} name="isoCountry" defaultValue={party?.isoCountry ?? 'DE'}>
+                {europeanCountries.map(([iso, name]) => <option key={iso} value={iso}>{name}</option>)}
+              </select>
+            </label>
+            <label className={label}>{text.organizer}<input className={field} name="organizer" maxLength={120} defaultValue={party?.organizer} /></label>
+          </>
+        ) : null}
+        <label className={label}>{text.contactName}<input className={field} name="contactName" maxLength={120} defaultValue={party?.contact?.name} /></label>
+        <label className={label}>{text.email}<input className={field} name="email" type="email" maxLength={254} defaultValue={party?.contact?.email} /></label>
+        <label className={label}>{text.instagram}<input className={field} name="instagram" maxLength={200} defaultValue={party?.contact?.instagram} /></label>
+        <label className={label}>{text.note}<textarea className={field} name="note" rows={3} maxLength={500} defaultValue={party?.contact?.note} /></label>
+        <button type="submit" className="w-fit rounded-full bg-ozora-yellow px-4 py-2 text-sm font-bold text-ozora-ink">{text.save}</button>
+      </form>
+      {party?.contact?.email && mailHref(party.contact.email) ? <a href={mailHref(party.contact.email)} className="text-sm font-semibold text-ozora-turquoise hover:underline">{party.contact.email}</a> : null}
+      {href ? <a href={href} className="text-sm font-semibold text-ozora-turquoise hover:underline">{text.instagram}</a> : null}
+    </main>
+  );
+}
+
+function SuggestionList({
+  text,
+  suggestions,
+  commitments,
+  version,
+  tourId,
+  returnTo,
+  language,
+}: {
+  text: Text;
+  suggestions: { open: Suggestion[]; booked: Suggestion[]; alreadyPlaying: Suggestion[] };
+  commitments: readonly SceneParty[];
+  version: number;
+  tourId: string;
+  returnTo: string;
+  language: 'en' | 'pt';
+}) {
+  const [country, setCountry] = useState('');
+  const [free, setFree] = useState(false);
+  const countries = [...new Map(suggestions.open.map(({ party }) => [party.isoCountry, party.country])).entries()]
+    .sort((a, b) => a[1].localeCompare(b[1]));
+  const visible = suggestions.open.filter(({ party }) =>
+    (!country || party.isoCountry === country) && (!free || !dateConflict(party, commitments)));
+  return (
+    <section className="flex min-w-0 flex-col gap-5 lg:col-start-1 lg:row-start-1">
+      <div>
+        <h2 className="font-display text-xl font-bold text-ozora-cream">{text.suggestions}</h2>
+        <p className="mt-1 text-sm text-ozora-cream/70">{text.suggestionsBody}</p>
+      </div>
+      {suggestions.open.length > 0 && <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-white/10 p-3">
+        <label className="text-sm">{text.filterCountry}<select className={field} value={country} onChange={(event) => setCountry(event.target.value)}><option value="">{text.allCountries}</option>{countries.map(([iso, name]) => <option key={iso} value={iso}>{name}</option>)}</select></label>
+        <label className="flex min-h-10 items-center gap-2 text-sm"><input type="checkbox" checked={free} onChange={(event) => setFree(event.target.checked)} />{text.freeDates}</label>
+      </div>}
+      <SuggestionGroup title={text.open} text={text} rows={visible} commitments={commitments} version={version} tourId={tourId} returnTo={returnTo} language={language} empty={suggestions.open.length ? text.filteredEmpty : text.none} actions />
+      <SuggestionGroup title={text.booked} text={text} rows={suggestions.booked} version={version} tourId={tourId} returnTo={returnTo} language={language} actions />
+      <SuggestionGroup title={text.already} text={text} rows={suggestions.alreadyPlaying} version={version} tourId={tourId} returnTo={returnTo} language={language} actions={false} />
+    </section>
+  );
+}
+
+function SuggestionGroup({
+  title,
+  text,
+  rows,
+  commitments = [],
+  version,
+  tourId,
+  returnTo,
+  language,
+  empty,
+  actions,
+}: {
+  title: string;
+  text: Text;
+  rows: readonly Suggestion[];
+  commitments?: readonly SceneParty[];
+  version: number;
+  tourId: string;
+  returnTo: string;
+  language: 'en' | 'pt';
+  empty?: string;
+  actions: boolean;
+}) {
+  if (rows.length === 0) {
+    return empty ? <p className="text-sm text-ozora-cream/60">{empty}</p> : null;
+  }
+  return (
+    <div>
+      <h3 className="text-xs font-bold uppercase tracking-wider text-ozora-cream/55">{title} {rows.length}</h3>
+      <ul className="mt-2 divide-y divide-white/10 overflow-hidden rounded-2xl border border-white/10">
+        {rows.map((row) => {
+          const email = row.party.contact?.email;
+          const mail = mailHref(email);
+          const href = instagramHref(row.party.contact?.instagram);
+          const kind = row.party.relationship === 'friend' ? text.friend : row.party.relationship === 'ours' ? text.ours : directContact(row.party) ? text.contact : text.link;
+          return (
+            <li key={row.party.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <a href={`/bookings/parties/${row.party.id}`} className="font-semibold text-ozora-cream hover:underline">{row.party.title}</a>
+                <p className="text-xs text-ozora-cream/70">{kind} · {[row.party.city, row.party.country].filter(Boolean).join(', ')} · {shortRange(row.party.startsOn, row.party.endsOn, language)}</p>
+                {dateConflict(row.party, commitments) && <p className="mt-1 text-xs font-semibold text-ozora-yellow">{text.overlap}</p>}
+                <p className="mt-1 flex flex-wrap gap-3 text-sm">
+                  {email && mail ? <a className="text-ozora-turquoise hover:underline" href={mail}>{email}</a> : null}
+                  {href ? <a className="text-ozora-turquoise hover:underline" href={href}>{text.instagram}</a> : null}
+                  {row.party.sourceUrl?.startsWith('https://') ? <a className="text-ozora-turquoise hover:underline" href={row.party.sourceUrl}>{text.page}</a> : null}
+                </p>
+              </div>
+              {actions ? (
+                <form action={bookingsFormAction} className="flex flex-wrap gap-2">
+                  <input type="hidden" name="intent" value="set-pitch" />
+                  <input type="hidden" name="version" value={version} />
+                  <input type="hidden" name="tourId" value={tourId} />
+                  <input type="hidden" name="scenePartyId" value={row.party.id} />
+                  <input type="hidden" name="returnTo" value={returnTo} />
+                  <StatusButton status="talking" current={row.pitch?.status} label={text.talking} />
+                  <StatusButton status="booked" current={row.pitch?.status} label={text.booked} />
+                  <StatusButton status="passed" current={row.pitch?.status} label={text.passed} />
+                </form>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+function StatusButton({ status, current, label }: { status: PitchStatus; current?: PitchStatus; label: string }) {
+  const on = current === status;
+  return (
+    <button type="submit" name="status" value={status} aria-pressed={on} className={`rounded-full px-3 py-1 text-xs font-bold ${on ? 'bg-ozora-yellow text-ozora-ink' : 'bg-white/10 text-ozora-cream'}`}>
+      {label}
+    </button>
+  );
+}
+
+function Notice({ notice, text }: { notice?: string; text: Text }) {
+  if (notice === 'conflict' || notice === 'invalid') {
+    return <p role="alert" className="text-sm text-ozora-coral">{text[notice]}</p>;
+  }
+  if (notice === 'saved') {
+    return <p role="status" className="text-sm text-ozora-turquoise">{text.saved}</p>;
+  }
+  return null;
+}
+
+function mailHref(value: string | undefined): string | undefined {
+  if (!value || !/^[^\s@?]+@[^\s@?]+\.[^\s@?]+$/.test(value)) {
+    return undefined;
+  }
+  return `mailto:${value}`;
+}
+
+function instagramHref(value: string | undefined): string | undefined {
+  if (!value) {
+    return undefined;
+  }
+  if (value.startsWith('https://')) {
+    try {
+      const url = new URL(value);
+      return url.hostname.replace(/^www\./, '') === 'instagram.com' ? url.toString() : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+  const handle = value.replace(/^@/, '');
+  return /^[A-Za-z0-9._]{1,80}$/.test(handle) ? `https://www.instagram.com/${handle}/` : undefined;
+}

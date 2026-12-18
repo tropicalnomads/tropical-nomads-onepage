@@ -6,6 +6,7 @@ import { adminText } from '../i18n/copy';
 import { shopText } from '../i18n/shop-copy';
 import { useLanguage } from '../i18n/provider';
 import type { ShopCatalogProduct } from '../shop/catalog';
+import type { ShopImageSources } from '../shop/images';
 import { AdminFrame, type AdminTab } from './AdminFrame';
 import { AdminEventList, type ArchiveShow } from './AdminEventList';
 import { AdminShopOrders } from './AdminShopOrders';
@@ -46,11 +47,13 @@ export function AdminHub({
   parties,
   products,
   archive = [],
+  imageSources = {},
 }: {
   tab: AdminTab;
   parties: readonly ManagedParty[];
   products: readonly ShopCatalogProduct[];
   archive?: readonly ArchiveShow[];
+  imageSources?: ShopImageSources;
 }) {
   const { language } = useLanguage();
   const href = addHref(tab);
@@ -67,7 +70,7 @@ export function AdminHub({
       }
     >
       {tab === 'events' && <AdminEventList parties={parties} archive={archive} />}
-      {tab === 'shop' && <AdminShopOrders products={products} />}
+      {tab === 'shop' && <AdminShopOrders products={products} imageSources={imageSources} />}
     </AdminFrame>
   );
 }

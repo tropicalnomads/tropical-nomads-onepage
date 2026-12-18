@@ -1,3 +1,4 @@
+import { bookingsDeskFields } from './bookings.ts';
 import { partyFields } from './catalog.ts';
 import { productionFields } from './production.ts';
 
@@ -57,6 +58,7 @@ export const schemas = {
   outsideParty: ['id', 'name'],
   artistOffer: ['id', 'outsidePartyId', 'artistId', 'sendId'],
   production: productionFields,
+  bookingsDesk: bookingsDeskFields,
 } as const;
 
 export const publishedSchemas = ['party', 'artist', 'venue', 'partner', 'label', 'agency', 'socialLink'] as const;
@@ -104,6 +106,37 @@ export {
   taskStatuses,
 } from './production.ts';
 export { mergeSheetProductions, parsePartyWorkbook, productionFromOverview, productionsFromWorkbook, splitCsvLine } from './production-import.ts';
+export { normalizeSheetTitle, planShowLinks, preferredSheetTitle } from './show-title.ts';
+export type { NamedParty, NamedShow, ShowNamePlan } from './show-title.ts';
+export {
+  barSpan,
+  boardArtists,
+  bookingsDeskFields,
+  buildScene,
+  dateWindow,
+  directContact,
+  emptyBookingsDesk,
+  europeanCountries,
+  europeCode,
+  foldName,
+  goabasePage,
+  goabaseSceneId,
+  inEurope,
+  mergeImported,
+  oursSceneId,
+  parseBookingsDesk,
+  parseStoredSceneParty,
+  rangesOverlap,
+  sceneFromCatalog,
+  sceneFromGoabase,
+  sceneRelationships,
+  pitchStatuses,
+  storedRelationships,
+  suggestForTour,
+  tourAvailabilities,
+  tourPrecisions,
+  tourWindow,
+} from './bookings.ts';
 export { declareLookup, lookups } from './lookups.ts';
 export { containsCardNumber } from './result.ts';
 export { parseConsents, parseProfiles, parseStockCounts } from './unique.ts';

@@ -1,0 +1,73 @@
+'use client';
+
+import { ArrowRight, CalendarRange, Plus, Search } from 'lucide-react';
+import { useState } from 'react';
+import { tourWindow, type Tour } from 'tropical-nomads-shared';
+import { useLanguage } from '@web/i18n/provider';
+import { shortRange } from '../bookings-format';
+
+const copy = {
+  en: { title: 'Tours', intro: 'Plan an artist’s travel window and follow each booking from first contact to confirmation.', create: 'New Tour', active: 'Current & upcoming', past: 'Past', search: 'Search by artist', empty: 'No tours yet', start: 'Choose an artist and their dates in Europe to start finding parties.', noMatches: 'No tours in this view.', open: 'Available', closed: 'Dates locked', month: 'Month estimate', dates: 'Exact dates', talking: 'in conversation', booked: 'booked', manage: 'Open tour' },
+  pt: { title: 'Tours', intro: 'Planeje as datas de viagem de cada artista e acompanhe os bookings do primeiro contato à confirmação.', create: 'Nova tour', active: 'Em andamento e futuras', past: 'Encerradas', search: 'Buscar por artista', empty: 'Nenhuma tour criada', start: 'Escolha o artista e as datas na Europa para começar a encontrar festas.', noMatches: 'Nenhuma tour nesta visualização.', open: 'Disponível', closed: 'Datas fechadas', month: 'Meses aproximados', dates: 'Datas exatas', talking: 'em conversa', booked: 'fechadas', manage: 'Abrir tour' },
+};
+
+interface TourRow {
+  tour: Tour;
+  artist: string;
+  talking: number;
+  booked: number;
+}
+
+export function ToursWorkspace({ rows, today }: { rows: TourRow[]; today: string }) {
+  const { language } = useLanguage();
+  const t = copy[language];
+  const [past, setPast] = useState(false);
+  const [query, setQuery] = useState('');
+  const active = rows.filter(({ tour }) => tourWindow(tour).endsOn >= today).length;
+  const visible = rows.filter(({ tour, artist }) =>
+    (tourWindow(tour).endsOn < today) === past && artist.toLowerCase().includes(query.trim().toLowerCase()),
+  ).sort((a, b) => (past ? -1 : 1) * tourWindow(a.tour).startsOn.localeCompare(tourWindow(b.tour).startsOn));
+
+  return (
+    <main className="mx-auto max-w-6xl space-y-6 p-4 sm:p-8">
+      <header className="flex flex-wrap items-end justify-between gap-5 rounded-3xl border border-white/10 bg-gradient-to-br from-ozora-yellow/10 to-ozora-navy p-6 sm:p-8">
+        <div>
+          <CalendarRange aria-hidden="true" className="mb-3 text-ozora-yellow" />
+          <h1 className="font-display text-4xl font-bold text-ozora-cream">{t.title}</h1>
+          <p className="mt-2 max-w-xl text-sm text-ozora-cream/75">{t.intro}</p>
+        </div>
+        <a href="/bookings/tours/new" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-ozora-yellow px-5 font-bold text-ozora-ink"><Plus size={18} aria-hidden="true" />{t.create}</a>
+      </header>
+      {rows.length === 0 ? (
+        <section className="rounded-3xl border border-dashed border-white/20 p-10 text-center">
+          <h2 className="text-xl font-bold">{t.empty}</h2><p className="mt-2 text-sm text-ozora-cream/70">{t.start}</p>
+        </section>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-2">
+              {[false, true].map((value) => <button key={String(value)} type="button" aria-pressed={past === value} onClick={() => setPast(value)} className={`min-h-11 rounded-full px-4 text-sm font-bold ${past === value ? 'bg-ozora-yellow text-ozora-ink' : 'bg-white/10'}`}>{value ? t.past : t.active} · {value ? rows.length - active : active}</button>)}
+            </div>
+            <label className="flex min-h-11 items-center gap-2 rounded-xl border border-white/15 px-3">
+              <Search size={16} aria-hidden="true" /><input value={query} onChange={(event) => setQuery(event.target.value)} aria-label={t.search} placeholder={t.search} className="bg-transparent text-sm" />
+            </label>
+          </div>
+          {visible.length === 0 && <p className="rounded-2xl border border-white/10 p-5 text-sm text-ozora-cream/70">{t.noMatches}</p>}
+          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {visible.map(({ tour, artist, talking, booked }) => {
+              const { startsOn, endsOn } = tourWindow(tour);
+              return <li key={tour.id}>
+                <a href={`/bookings/tours/${tour.id}`} className="block h-full rounded-2xl border border-white/10 bg-ozora-navy/60 p-5 hover:border-ozora-yellow/60">
+                  <div className="flex flex-wrap justify-between gap-2"><h2 className="text-xl font-bold">{artist}</h2><span className="text-xs font-semibold text-ozora-turquoise">{t[tour.availability]}</span></div>
+                  <p className="mt-2 text-sm">{shortRange(startsOn, endsOn, language)} · {startsOn.slice(0, 4)}{startsOn.slice(0, 4) !== endsOn.slice(0, 4) ? `–${endsOn.slice(0, 4)}` : ''}</p>
+                  <p className="text-xs text-ozora-cream/65">{t[tour.precision]}</p>
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-sm"><span>{talking} {t.talking} · {booked} {t.booked}</span><span className="inline-flex items-center gap-1 text-ozora-yellow">{t.manage}<ArrowRight size={14} aria-hidden="true" /></span></div>
+                </a>
+              </li>;
+            })}
+          </ul>
+        </>
+      )}
+    </main>
+  );
+}

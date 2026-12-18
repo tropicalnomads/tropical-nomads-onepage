@@ -11,6 +11,7 @@ import {
   type ProductionMark,
   type ProductionStatus,
 } from './production.ts';
+import { preferredSheetTitle } from './show-title.ts';
 
 export interface OverviewSplit {
   walletId: string;
@@ -405,8 +406,8 @@ function parseOverview(csv: string): OverviewShow[] {
 }
 
 function detailIdentity(name: string): { city: string; dateStart: string } | undefined {
-  if (/summer calling/i.test(name) && /08[./]05/.test(name)) {
-    return { city: 'Dublin', dateStart: '2027-05-08' };
+  if (/summer calling/i.test(name)) {
+    return undefined;
   }
   const match = /^(\S+)\s+.*?(\d{2})[./](\d{2})[./](\d{4})\s*$/.exec(name.trim());
   if (!match) {
@@ -1002,7 +1003,10 @@ export function parsePartyWorkbook(text: string, now: string): SheetWorkbook {
       return [];
     }
     const detail = parseDetail(tab.name, tab.csv, now);
-    return detail === undefined ? [] : [detail];
+    if (detail === undefined || detail.id === 'sheet-2026-11-28-berlin' || detail.id === 'sheet-2026-05-16-dublin') {
+      return [];
+    }
+    return [detail];
   });
   return { overview, details };
 }
@@ -1032,7 +1036,7 @@ export function mergeSheetProductions(overview: readonly Production[], details: 
       id: show.id,
       version: 1,
       mark: show.mark,
-      title: detail.title.trim() === '' ? show.title : detail.title,
+      title: preferredSheetTitle(show.title, detail.title, show.city, show.brand),
       venueName: detail.venueName.trim() === '' ? show.venueName : detail.venueName,
       city: show.city,
       status: detail.status === 'cancelled' || show.status === 'cancelled' ? 'cancelled' : show.status,

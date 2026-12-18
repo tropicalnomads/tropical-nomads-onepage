@@ -3,6 +3,7 @@
 import { ArrowLeft, ChevronDown, PanelLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { Locale } from 'tropical-nomads-shared';
+import { adminText } from '@web/i18n/copy';
 import { useLanguage } from '@web/i18n/provider';
 import { type EventPart } from '../event-parts';
 import { startYear } from '../year-board';
@@ -76,6 +77,7 @@ export function EventWorkspace({
   when,
   place,
   partySections,
+  promoted = false,
   status,
   children,
 }: {
@@ -85,6 +87,7 @@ export function EventWorkspace({
   when: string;
   place: string;
   partySections: boolean;
+  promoted?: boolean;
   status?: string;
   children: ReactNode;
 }) {
@@ -96,7 +99,12 @@ export function EventWorkspace({
   const visibleGroups = groups
     .map((group) => ({
       ...group,
-      parts: group.parts.filter((item) => partySections || !['offers', 'sales', 'lists', 'door', 'details'].includes(item)),
+      parts: group.parts.filter((item) => {
+        if (promoted) {
+          return item === 'details';
+        }
+        return partySections || !['offers', 'sales', 'lists', 'door', 'details'].includes(item);
+      }),
     }))
     .filter((group) => group.parts.length > 0);
   const sectionName = language === 'pt' ? 'Seções do evento' : 'Event sections';
@@ -127,7 +135,12 @@ export function EventWorkspace({
       <header className="mb-6 border-b border-white/10 pb-6">
           <h1 className="font-display text-3xl font-bold leading-tight text-ozora-cream sm:text-4xl">{title}</h1>
           <p className="mt-2 text-sm text-ozora-cream/70">{[place, prettyDate(when, language)].filter((item) => item !== '').join(' · ')}</p>
-          {status ? (
+          {promoted ? (
+            <>
+              <p className="mt-3 inline-flex rounded-full bg-ozora-turquoise/15 px-3 py-1 text-xs font-bold uppercase tracking-wide text-ozora-turquoise">{adminText(language, 'promotedSection')}</p>
+              <p className="mt-3 max-w-2xl text-sm text-ozora-cream/70">{adminText(language, 'promotedHelp')}</p>
+            </>
+          ) : status ? (
             <p className="mt-3 inline-flex rounded-full bg-ozora-yellow/15 px-3 py-1 text-xs font-bold uppercase tracking-wide text-ozora-yellow">{status}</p>
           ) : null}
       </header>

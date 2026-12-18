@@ -732,6 +732,10 @@ export async function insertStoredProduction(document: unknown): Promise<void> {
   ]);
 }
 
+export async function deleteStoredProduction(id: string): Promise<void> {
+  await db().query('delete from production where id = $1', [id]);
+}
+
 export async function updateStoredProductionIfVersion(document: unknown, expectedVersion: number): Promise<boolean> {
   const record = asRecord(document, 'production');
   const result = await db().query(
@@ -745,6 +749,33 @@ export async function updateStoredProductionIfVersion(document: unknown, expecte
     ],
   );
   return result.rowCount === 1;
+}
+
+const bookingsDeskId = 'desk';
+
+export async function readStoredBookings(): Promise<unknown | undefined> {
+  const rows = await db().query('select document from bookings_desk where id = $1', [bookingsDeskId]);
+  return rows.rows[0]?.document;
+}
+
+export async function replaceStoredBookings(document: unknown, nextVersion: number, expectedVersion: number): Promise<boolean> {
+  return withTransaction(async (client) => {
+    const updated = await client.query(
+      'update bookings_desk set version = $1, document = $2::jsonb where id = $3 and version = $4',
+      [nextVersion, JSON.stringify(document), bookingsDeskId, expectedVersion],
+    );
+    if (updated.rowCount === 1) {
+      return true;
+    }
+    if (expectedVersion !== 1) {
+      return false;
+    }
+    const inserted = await client.query(
+      'insert into bookings_desk (id, version, document) values ($1, $2, $3::jsonb) on conflict (id) do nothing',
+      [bookingsDeskId, nextVersion, JSON.stringify(document)],
+    );
+    return inserted.rowCount === 1;
+  });
 }
 
 export async function replaceStoredProductions(documents: readonly unknown[]): Promise<void> {

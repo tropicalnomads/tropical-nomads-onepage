@@ -23,6 +23,7 @@ const labels = {
     empty: 'Nobody is invited yet.',
     failed: 'The change was not saved.',
     draft: 'Publish the event before inviting door staff.',
+    unavailable: 'The check-in desk is available for events using Tropical Nomads ticketing.',
   },
   pt: {
     phase: 'Antes e durante o evento',
@@ -36,16 +37,19 @@ const labels = {
     empty: 'Ninguém foi convidado ainda.',
     failed: 'A alteração não foi salva.',
     draft: 'Publique o evento antes de convidar a equipe da porta.',
+    unavailable: 'O check-in está disponível para eventos com ingressos da Tropical Nomads.',
   },
 } satisfies Record<Locale, Record<string, string>>;
 
 export function PortariaInvites({
   partyId,
   published,
+  enabled,
   invites,
 }: {
   partyId: string;
   published: boolean;
+  enabled: boolean;
   invites: readonly PortariaInviteRow[];
 }) {
   const { language } = useLanguage();
@@ -88,9 +92,9 @@ export function PortariaInvites({
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-ozora-turquoise">{text.phase}</p>
           <h2 id="door-staff" className="mt-1 font-display text-xl font-bold text-ozora-cream">{text.title}</h2>
-          <p className="mt-1 text-sm text-ozora-cream/70">{published ? text.help : text.draft}</p>
+          <p className="mt-1 text-sm text-ozora-cream/70">{!published ? text.draft : enabled ? text.help : text.unavailable}</p>
         </div>
-        {published ? (
+        {enabled ? (
           <a href={`/check-in?event=${encodeURIComponent(partyId)}`} className="rounded-full border border-ozora-turquoise/40 px-4 py-2 text-sm font-bold text-ozora-turquoise hover:bg-ozora-turquoise/10">
             {text.checkIn}
           </a>
@@ -116,7 +120,7 @@ export function PortariaInvites({
             ))}
           </ul>
         ) : <p className="mt-2 text-sm text-ozora-cream/65">{text.empty}</p>}
-        {published ? (
+        {enabled ? (
           <form
             className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-end"
             onSubmit={(event) => {

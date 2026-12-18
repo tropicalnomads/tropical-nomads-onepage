@@ -18,7 +18,8 @@
     "./shop-pay-url": "./src/shop-pay-url.ts",
     "./artists": "./src/artists.ts",
     "./venues": "./src/venues.ts",
-    "./production": "./src/production.ts"
+    "./production": "./src/production.ts",
+    "./bookings": "./src/bookings.ts"
   },
   "scripts": {
     "dev": "node --watch src/main.ts",

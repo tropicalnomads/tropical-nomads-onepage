@@ -75,6 +75,27 @@ function nameList(value: unknown): string[] {
   return value.filter((item): item is string => typeof item === 'string' && item.trim() !== '');
 }
 
+function detailScore(profile: ArtistProfile): number {
+  const fields = [profile.bio, profile.bioPt ?? '', profile.photo ?? '', profile.soundcloud, profile.instagram, profile.website, profile.country, profile.livesIn ?? '', profile.flag ?? ''];
+  return fields.filter((field) => field.trim() !== '').length + profile.genres.length;
+}
+
+export function uniqueArtistProfiles(profiles: readonly ArtistProfile[]): ArtistProfile[] {
+  const kept: ArtistProfile[] = [];
+  for (const profile of profiles) {
+    const index = kept.findIndex((item) => item.id === profile.id);
+    if (index === -1) {
+      kept.push(profile);
+      continue;
+    }
+    const current = kept[index];
+    if (current && detailScore(profile) > detailScore(current)) {
+      kept[index] = profile;
+    }
+  }
+  return kept;
+}
+
 export function artistProfilesFrom(body: unknown): ArtistProfile[] {
   if (!isRecord(body) || !Array.isArray(body.artists)) {
     return [];
@@ -109,12 +130,15 @@ export function artistProfilesFrom(body: unknown): ArtistProfile[] {
       ...(photo ? { photo } : {}),
     });
   }
-  return profiles;
+  return uniqueArtistProfiles(profiles);
 }
 
 export function lineupArtists(names: readonly string[], artists: readonly Pick<ArtistProfile, 'id' | 'name'>[]): { name: string; artistId?: string }[] {
   return names.map((name) => {
-    const artist = artists.find((item) => item.name.trim().toLowerCase() === name.trim().toLowerCase());
+    if (name.trim() === '') {
+      return { name };
+    }
+    const artist = artists.find((item) => artistIdFromName(item.name) === artistIdFromName(name));
     return artist ? { name, artistId: artist.id } : { name };
   });
 }

@@ -6,7 +6,8 @@ import { loadSnapshot } from '@web/remote-store';
 import { formatMoney, settleShow, type Production } from 'tropical-nomads-shared';
 import type { AdminOrderView } from 'tropical-nomads-api/orders';
 import { YearHome, type YearPartyRow } from '../../src/components/YearHome';
-import { loadProductionList } from '../../src/production-actions';
+import { loadProductionList, syncSheetShowNames } from '../../src/production-actions';
+import { namedParties, showPlans } from '../../src/show-names';
 import { readStaff } from '../../src/staff';
 import { chooseYear, requestedYear, startYear, summarizeYear, yearsOf, type YearSaleFact } from '../../src/year-board';
 
@@ -73,12 +74,14 @@ export default async function EventsOverviewPage({ searchParams }: { searchParam
   }
   const params = await searchParams;
   const now = new Date();
-  const [parties, orders, snapshot, productions] = await Promise.all([
+  const [parties, orders, snapshot, loadedProductions] = await Promise.all([
     loadAdminEventList(),
     loadAllOrders(),
     loadSnapshot(),
     loadProductionList(),
   ]);
+  const productions = await syncSheetShowNames(loadedProductions, namedParties(parties));
+  const plans = new Map(showPlans(productions, parties).map((plan) => [plan.id, plan]));
   const facts = parties.flatMap((party) => {
     if (party.event.external === true) {
       return [];
@@ -146,21 +149,16 @@ export default async function EventsOverviewPage({ searchParams }: { searchParam
       },
     ];
   });
-  const used = new Set(
-    rows.flatMap((row) => {
-      const href = row.productionHref;
-      return href ? [href.replace('/production/', '')] : [];
-    }),
-  );
   const loose: YearPartyRow[] = productions.flatMap((production) => {
-    if (startYear(production.dateStart) !== year || used.has(production.id)) {
+    const plan = plans.get(production.id);
+    if (startYear(production.dateStart) !== year || plan?.listed !== true) {
       return [];
     }
     const money = moneyOf(production);
     return [
       {
         id: production.id,
-        title: production.title,
+        title: plan.title,
         dateStart: production.dateStart,
         place: [production.venueName, production.city].filter((part) => part !== '').join(', '),
         lineup: '',
@@ -168,6 +166,7 @@ export default async function EventsOverviewPage({ searchParams }: { searchParam
         tickets: '',
         lists: '',
         external: false,
+        ...(production.status === 'cancelled' ? { cancelled: true } : {}),
         productionHref: `/production/${production.id}`,
         result: money.result,
         resultCents: money.resultCents,

@@ -199,6 +199,7 @@ describe('production money', () => {
     const imported = productionsFromWorkbook(csv, now);
     const detail = imported.find((item) => item.dateStart === '2026-11-20');
     assert.ok(detail);
+    assert.equal(detail.title, 'Tropical Groove');
     assert.equal(detail.source, 'sheet');
     assert.equal(detail.budgetCents, 300000);
     assert.equal(detail.ticketGoal, 150);
@@ -285,5 +286,10 @@ describe('production money', () => {
     assert.equal(dublin.runs[0]?.at, '12:10');
     assert.equal(dublin.runs[0]?.origin, 'Aeroporto');
     assert.equal(dublin.runs[0]?.destination, 'Easy Hotel');
+  });
+
+  it('leaves a summer calling tab out of the shows', () => {
+    const imported = productionsFromWorkbook('## SUMMER CALLING 08.05.2027\n,TROPICAL GROOVE\n,BUDGET,1000\n', now);
+    assert.equal(imported.some((item) => item.dateStart === '2027-05-08'), false);
   });
 });

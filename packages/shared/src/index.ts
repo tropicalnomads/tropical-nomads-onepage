@@ -1,3 +1,4 @@
+export { rosterFind, rosterHit, rosterNeedle } from './check-in/search.ts';
 export { avatarByteLimit } from './account/avatar.ts';
 export {
   accountCanPurchase,
@@ -112,6 +113,9 @@ export {
   productionMarks,
   productionStatuses,
   productionsFromWorkbook,
+  normalizeSheetTitle,
+  planShowLinks,
+  preferredSheetTitle,
   scenarioKinds,
   scenarioTotals,
   seedWallets,
@@ -119,6 +123,35 @@ export {
   ticketsToCover,
   splitCsvLine,
   taskStatuses,
+} from './schema/index.ts';
+export {
+  barSpan,
+  boardArtists,
+  bookingsDeskFields,
+  buildScene,
+  dateWindow,
+  directContact,
+  emptyBookingsDesk,
+  europeanCountries,
+  europeCode,
+  foldName,
+  goabasePage,
+  goabaseSceneId,
+  inEurope,
+  mergeImported,
+  oursSceneId,
+  parseBookingsDesk,
+  parseStoredSceneParty,
+  rangesOverlap,
+  sceneFromCatalog,
+  sceneFromGoabase,
+  sceneRelationships,
+  pitchStatuses,
+  storedRelationships,
+  suggestForTour,
+  tourAvailabilities,
+  tourPrecisions,
+  tourWindow,
 } from './schema/index.ts';
 export type {
   ArtistBooking,
@@ -151,5 +184,26 @@ export type {
   WalletSettlement,
 } from './schema/production.ts';
 export type { OverviewShow, SheetWorkbook } from './schema/production-import.ts';
+export type {
+  ArtistBoard,
+  BoardArtist,
+  BoardRow,
+  BookingsDesk,
+  CatalogPartySource,
+  OursNote,
+  Pitch,
+  PitchStatus,
+  SceneContact,
+  SceneParty,
+  SceneRelationship,
+  StoredRelationship,
+  StoredSceneParty,
+  Suggestion,
+  Tour,
+  TourAvailability,
+  TourPrecision,
+  TourSuggestions,
+} from './schema/bookings.ts';
+export type { NamedParty, NamedShow, ShowNamePlan } from './schema/show-title.ts';
 export { hasToken, tokens } from './theme/tokens.ts';
 export type { TypeStep } from './theme/tokens.ts';

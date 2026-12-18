@@ -1,0 +1,171 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import {
+  importGoabaseWindow,
+  readBookingsScene,
+  saveFriendParty,
+  saveImportedContact,
+  saveOursNote,
+  saveTour,
+  setPitch,
+} from '../src/bookings.ts';
+
+const admin = { role: 'admin' as const, actorId: 'admin-1' };
+const eventsPath = fileURLToPath(new URL('../../one-pager/public/data/events.json', import.meta.url));
+
+function root(): string {
+  return mkdtempSync(join(tmpdir(), 'tn-bookings-'));
+}
+
+describe('bookings desk', () => {
+  it('keeps promoter contacts away from door and from the public events file', async () => {
+    const directory = root();
+    const before = readFileSync(eventsPath, 'utf8');
+    await assert.rejects(() => readBookingsScene({ role: 'door', actorId: 'door-1' }, directory), /bookings is not allowed/);
+    await assert.rejects(() => readBookingsScene({ role: 'user', actorId: 'user-1' }, directory), /bookings is not allowed/);
+    const saved = await saveFriendParty(
+      admin,
+      1,
+      {
+        title: 'Friends in Lisbon',
+        startsOn: '2026-06-12',
+        endsOn: '2026-06-13',
+        city: 'Lisbon',
+        country: 'Portugal',
+        isoCountry: 'PT',
+        email: 'book@example.com',
+        instagram: 'https://instagram.com/friends',
+      },
+      directory,
+    );
+    assert.equal(saved.desk.version, 2);
+    assert.equal(saved.party.contact?.email, 'book@example.com');
+    await assert.rejects(
+      () =>
+        saveFriendParty(
+          admin,
+          1,
+          {
+            title: 'Again',
+            startsOn: '2026-06-12',
+            endsOn: '2026-06-13',
+            city: 'Lisbon',
+            country: 'Portugal',
+            isoCountry: 'PT',
+          },
+          directory,
+        ),
+      /bookings was changed/,
+    );
+    const scene = await readBookingsScene(admin, directory);
+    assert.equal(scene.parties.some((party) => party.relationship === 'friend' && party.contact?.email === 'book@example.com'), true);
+    assert.equal(scene.parties.some((party) => party.relationship === 'ours' && party.id.startsWith('ours-')), true);
+    assert.equal(readFileSync(eventsPath, 'utf8'), before);
+    assert.equal(readFileSync(join(directory, 'bookings.json'), 'utf8').includes('book@example.com'), true);
+    assert.equal(before.includes('book@example.com'), false);
+  });
+
+  it('imports Goabase parties in the window without writing the public events file', async () => {
+    const directory = root();
+    const before = readFileSync(eventsPath, 'utf8');
+    const pages = [
+      {
+        partylist: [
+          {
+            id: 501,
+            nameParty: 'June forest',
+            dateStart: '2026-06-18T22:00:00+02:00',
+            dateEnd: '2026-06-19T06:00:00+02:00',
+            nameTown: 'Berlin',
+            nameCountry: 'Germany',
+            isoCountry: 'DE',
+            nameOrganizer: 'Forest',
+            urlOrganizer: 'https://www.instagram.com/forest.example',
+            urlPartyHtml: 'https://www.goabase.net/party/june-forest/501',
+            nameStatus: 'Scheduled',
+          },
+          {
+            id: 502,
+            nameParty: 'Too late',
+            dateStart: '2026-08-01T22:00:00+02:00',
+            nameTown: 'Berlin',
+            nameCountry: 'Germany',
+            isoCountry: 'DE',
+          },
+          {
+            id: 503,
+            nameParty: 'Cambodia',
+            dateStart: '2026-06-18T22:00:00+02:00',
+            nameTown: 'Siem Reap',
+            nameCountry: 'Cambodia',
+            isoCountry: 'KH',
+          },
+        ],
+      },
+      { partylist: [] },
+    ];
+    let calls = 0;
+    const imported = await importGoabaseWindow(admin, 1, '2026-06-01', '2026-06-30', directory, async (url) => {
+      assert.match(url, /offset=/);
+      const page = pages[calls] ?? { partylist: [] };
+      calls += 1;
+      return page;
+    });
+    assert.equal(imported.added, 1);
+    assert.equal(imported.desk.parties.length, 1);
+    assert.equal(imported.desk.parties[0]?.id, 'goabase-501');
+    const withMail = await saveImportedContact(admin, imported.desk.version, 'goabase-501', { email: 'forest@example.com' }, directory);
+    const again = await importGoabaseWindow(
+      admin,
+      withMail.version,
+      '2026-06-01',
+      '2026-06-30',
+      directory,
+      async () => ({
+        partylist: [
+          {
+            id: 501,
+            nameParty: 'June forest renamed',
+            dateStart: '2026-06-18T22:00:00+02:00',
+            dateEnd: '2026-06-19T06:00:00+02:00',
+            nameTown: 'Berlin',
+            nameCountry: 'Germany',
+            isoCountry: 'DE',
+            urlPartyHtml: 'https://www.goabase.net/party/june-forest/501',
+          },
+        ],
+      }),
+    );
+    assert.equal(again.updated, 1);
+    assert.equal(again.added, 0);
+    assert.equal(again.desk.parties[0]?.title, 'June forest renamed');
+    assert.equal(again.desk.parties[0]?.contact?.email, 'forest@example.com');
+    assert.equal(readFileSync(eventsPath, 'utf8'), before);
+  });
+
+  it('opens a tour and records a pitch against a real party', async () => {
+    const directory = root();
+    const events = JSON.parse(readFileSync(eventsPath, 'utf8')) as { events: { id: string; venue?: { country?: string } }[] };
+    const catalogId = events.events.find((event) => event.venue?.country === 'Ireland')?.id;
+    assert.ok(catalogId);
+    const noted = await saveOursNote(admin, 1, { catalogPartyId: catalogId, email: 'ours@example.com' }, directory);
+    const scene = await readBookingsScene(admin, directory);
+    const ours = scene.parties.find((party) => party.catalogPartyId === catalogId);
+    assert.equal(ours?.contact?.email, 'ours@example.com');
+    const tour = await saveTour(
+      admin,
+      noted.version,
+      { artistId: 'avan7', startsOn: '2026-06-01', endsOn: '2026-07-31', precision: 'month', availability: 'open' },
+      directory,
+    );
+    assert.equal(tour.artistId, 'avan7');
+    assert.ok(ours);
+    const pitched = await setPitch(admin, tour.desk.version, tour.id, ours.id, 'talking', directory);
+    assert.equal(pitched.pitches[0]?.status, 'talking');
+    assert.equal(readFileSync(eventsPath, 'utf8').includes('ours@example.com'), false);
+  });
+});

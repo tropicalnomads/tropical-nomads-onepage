@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { visibleEvents } from 'tropical-nomads-api/check-in';
+import { checkInPartyIds } from 'tropical-nomads-api/tickets';
 import { loadCalendarEvents } from '@web/events/load';
 import { loadSnapshot } from '@web/remote-store';
 import { DeniedScreen } from '../src/components/DeniedScreen';
@@ -12,7 +13,7 @@ export const dynamic = 'force-dynamic';
 
 async function doorHome(staff: Staff) {
   const [snapshot, cards] = await Promise.all([loadSnapshot(), loadCalendarEvents()]);
-  const partyIds = snapshot.parties.map((party) => party.id).filter((id) => id !== '');
+  const partyIds = checkInPartyIds(snapshot.parties, snapshot.tickets);
   const allowed = new Set(visibleEvents(staff, snapshot.invites, partyIds));
   const events = cards
     .filter((card) => allowed.has(card.id))

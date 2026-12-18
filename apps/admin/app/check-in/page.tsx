@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import { accountCanScan } from 'tropical-nomads-shared';
-import { eventRoster, searchRoster, visibleEvents } from 'tropical-nomads-api/check-in';
+import { eventRoster, visibleEvents } from 'tropical-nomads-api/check-in';
+import { checkInPartyIds } from 'tropical-nomads-api/tickets';
 import { ensuredGuestLists } from '@web/check-in/actions';
 import { readSessionSub, sessionCookieName } from '../../src/account/session';
 import { loadSnapshot } from '@web/remote-store';
@@ -11,7 +12,7 @@ import { redirect } from 'next/navigation';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
-export default async function CheckInPage({ searchParams }: { searchParams: Promise<{ event?: string | string[]; q?: string | string[] }> }) {
+export default async function CheckInPage({ searchParams }: { searchParams: Promise<{ event?: string; q?: string; mode?: string }> }) {
   const params = await searchParams;
   const eventId = typeof params.event === 'string' ? params.event : '';
   const query = typeof params.q === 'string' ? params.q : '';
@@ -35,9 +36,15 @@ export default async function CheckInPage({ searchParams }: { searchParams: Prom
       </main>
     );
   }
-  const partyIds = snapshot.parties.map((party) => party.id).filter((id) => id !== '');
+  const partyIds = checkInPartyIds(snapshot.parties, snapshot.tickets);
   const titles = new Map(snapshot.titles);
-  const events = visibleEvents(staff, snapshot.invites, partyIds).map((id) => ({ id, title: titles.get(id) ?? id }));
+  const allowed = new Set(visibleEvents(staff, snapshot.invites, partyIds));
+  const events = snapshot.parties.filter((party) => allowed.has(party.id)).map((party) => ({
+    id: party.id,
+    title: titles.get(party.id) ?? party.id,
+    dateStart: party.dateStart ?? '',
+    ...(party.timezone ? { timezone: party.timezone } : {}),
+  })).sort((left, right) => right.dateStart.localeCompare(left.dateStart));
   const selected = events.some((event) => event.id === eventId) ? eventId : undefined;
   const guestLists = selected ? await ensuredGuestLists(selected, staff) : snapshot.guestLists;
   const roster = selected
@@ -54,17 +61,21 @@ export default async function CheckInPage({ searchParams }: { searchParams: Prom
         partyIds,
       )
     : undefined;
-  const shown = roster && query.trim() !== '' ? searchRoster(roster, query, snapshot.accounts, snapshot.tickets) : roster;
+  const mode = params.mode === 'people' || query !== '' ? 'people' : 'scan';
   return (
     <main className="px-5 py-8 md:px-8">
       <div className="mx-auto max-w-5xl">
         <CheckInDesk
+          key={selected ?? 'choose'}
           events={events}
           partyId={selected}
+          unavailable={eventId !== '' && !selected}
+          mode={mode}
           query={query}
-          sold={shown?.sold ?? []}
-          guests={shown?.guests ?? []}
+          sold={roster?.sold ?? []}
+          guests={roster?.guests ?? []}
           lists={roster?.lists ?? []}
+          admitted={(roster?.sold ?? []).filter((row) => row.state === 'checked').length + (roster?.guests ?? []).filter((row) => row.state === 'checked').length}
         />
       </div>
     </main>

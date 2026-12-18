@@ -19,6 +19,7 @@ test('links both B2B performers and matches imported name variations', () => {
   assert.equal(artistBookingHref('/production/event', acts[1]!.key), '/production/event?part=lineup&artist=artist%3Ablazin-g');
   assert.equal(artistProfileHref(acts[0]!), '/admin/artists/shivaion');
   assert.equal(artistProfileHref(lineupAct('Guest DJ', artists)), '/admin/artists/guest?name=Guest+DJ');
+  assert.equal(lineupAct('Öcto (BR)', [{ id: 'octo', name: 'Octo', country: 'BR', genres: ['Progressive'] }]).key, 'artist:octo');
 });
 
 test('preserves a catalog act containing an ampersand and supports an uncataloged guest', () => {

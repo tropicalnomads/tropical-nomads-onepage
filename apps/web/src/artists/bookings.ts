@@ -1,6 +1,6 @@
 import { artistIdFromName } from 'tropical-nomads-shared';
 import rosterFile from './bookings-roster.json' with { type: 'json' };
-import { publishedArtistPhoto, type ArtistProfile } from './profile.ts';
+import { publishedArtistPhoto, uniqueArtistProfiles, type ArtistProfile } from './profile.ts';
 
 interface BookingsArtist {
   slug: string;
@@ -119,6 +119,15 @@ function profileFromBooking(artist: BookingsArtist): ArtistProfile {
   };
 }
 
+export function bookingsRosterIds(): readonly string[] {
+  const ids = new Set<string>();
+  for (const artist of bookingsRoster()) {
+    ids.add(artist.slug);
+    ids.add(artistIdFromName(artist.name));
+  }
+  return [...ids];
+}
+
 export function withBookingsArtists(profiles: readonly ArtistProfile[]): ArtistProfile[] {
   const roster = bookingsRoster();
   const matched = new Set<string>();
@@ -135,5 +144,5 @@ export function withBookingsArtists(profiles: readonly ArtistProfile[]): ArtistP
       next.push(profileFromBooking(artist));
     }
   }
-  return next;
+  return uniqueArtistProfiles(next);
 }

@@ -20,9 +20,11 @@ import {
   productionCurrencies,
   productionMarks,
   logisticsKinds,
+  planShowLinks,
   productionStatuses,
   scenarioKinds,
   taskStatuses,
+  type NamedParty,
   type Production,
   type ProductionBrand,
   type ProductionCurrency,
@@ -34,6 +36,7 @@ import { loadArtistProfiles } from '@web/artists/load';
 import { readTransfer, type TransferResult } from './balance-transfers';
 import { readExpense, readExpenseAmount, type ExpenseResult } from './expense-input';
 import { lineupActParts, lineupArtist, lineupGenres } from './lineup-artists';
+import { namedShows } from './show-names';
 import { loadAllOrders } from '@web/orders/load';
 
 const intents = [
@@ -153,6 +156,61 @@ export async function loadProductionList(): Promise<Production[]> {
     return await listProductions(current);
   } catch {
     return [];
+  }
+}
+
+let showNameSync: Promise<Production[]> | undefined;
+
+async function applyCommand(current: { role: 'admin'; actorId: string }, id: string, version: number, command: unknown): Promise<Production> {
+  if (!Number.isInteger(version)) {
+    throw new Error('production was not saved');
+  }
+  if (apiOrigin()) {
+    return callPrivate<Production>('change-production', { caller: current, id, version, command });
+  }
+  return commitProductionCommand(current, id, version, command);
+}
+
+async function writeShowNames(parties: readonly NamedParty[]): Promise<Production[]> {
+  const actor = await adminActor();
+  let productions = await loadProductionList();
+  if (!actor) {
+    return productions;
+  }
+  const plans = planShowLinks(namedShows(productions), parties);
+  for (const plan of plans) {
+    const current = productions.find((item) => item.id === plan.id);
+    if (!current) {
+      continue;
+    }
+    let saved = current;
+    if (plan.title !== current.title) {
+      saved = await applyCommand(actor, current.id, saved.version, { type: 'header', title: plan.title });
+    }
+    if (plan.partyId !== undefined && saved.partyId !== plan.partyId) {
+      saved = await applyCommand(actor, current.id, saved.version, { type: 'link-party', partyId: plan.partyId });
+    }
+    productions = productions.map((item) => (item.id === saved.id ? saved : item));
+  }
+  return productions;
+}
+
+export async function syncSheetShowNames(productions: readonly Production[], parties: readonly NamedParty[]): Promise<Production[]> {
+  const plans = planShowLinks(namedShows(productions), parties);
+  const changed = plans.some((plan) => {
+    const show = productions.find((item) => item.id === plan.id);
+    return show !== undefined && (show.title !== plan.title || (plan.partyId !== undefined && show.partyId !== plan.partyId));
+  });
+  if (!changed) {
+    return [...productions];
+  }
+  try {
+    showNameSync ??= writeShowNames(parties).finally(() => {
+      showNameSync = undefined;
+    });
+    return await showNameSync;
+  } catch {
+    return [...productions];
   }
 }
 

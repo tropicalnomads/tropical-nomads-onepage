@@ -20,6 +20,7 @@ export interface YearPartyRow {
   tickets: string;
   lists: string;
   external: boolean;
+  cancelled?: boolean;
   productionHref?: string;
   result?: string;
   resultCents?: number;
@@ -42,6 +43,7 @@ const labels: Record<
     short: string;
     sheet: string;
     loose: string;
+    cancelled: string;
     years: string;
   }
 > = {
@@ -59,6 +61,7 @@ const labels: Record<
     short: 'Still short',
     sheet: 'Bring the 2025–2026 sheet',
     loose: 'Not on the public site',
+    cancelled: 'Cancelled',
     years: 'Year',
   },
   pt: {
@@ -75,6 +78,7 @@ const labels: Record<
     short: 'Em aberto',
     sheet: 'Trazer a planilha de 2025–2026',
     loose: 'Fora do site',
+    cancelled: 'Cancelada',
     years: 'Ano',
   },
 };
@@ -129,7 +133,7 @@ function byDate(rows: readonly YearPartyRow[], direction: 'asc' | 'desc'): YearP
 function destination(row: YearPartyRow, kind: RowKind): string | undefined {
   switch (kind) {
     case 'party':
-      return `/admin/events/${row.id}`;
+      return row.external ? `/admin/events/${row.id}?part=details` : `/admin/events/${row.id}`;
     case 'production':
       return row.productionHref;
     default: {
@@ -220,7 +224,7 @@ function ShowRow({
         <span className="flex flex-wrap items-center gap-2">
           <span className="font-display text-lg font-bold leading-snug text-ozora-cream transition group-hover:text-ozora-yellow">{row.title}</span>
           {badge ? (
-            <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${row.external ? 'border-ozora-turquoise/30 bg-ozora-turquoise/10 text-ozora-turquoise' : phaseClass(row.phase)}`}>
+            <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${row.cancelled ? 'border-ozora-coral/30 bg-ozora-coral/10 text-ozora-coral' : row.external ? 'border-ozora-turquoise/30 bg-ozora-turquoise/10 text-ozora-turquoise' : phaseClass(row.phase)}`}>
               {badge}
             </span>
           ) : null}
@@ -407,7 +411,7 @@ export function YearHome({
           language={language}
           text={text}
         />
-        <ShowSection title={text.loose} rows={offSite} kind="production" locale={locale} language={language} text={text} />
+        <ShowSection title={text.loose} rows={offSite} kind="production" badgeFor={(row) => (row.cancelled ? text.cancelled : undefined)} locale={locale} language={language} text={text} />
         <form action={productionFormAction} className="mt-10 border-t border-white/10 pt-5">
           <input type="hidden" name="intent" value="import" />
           <input type="hidden" name="year" value={String(year)} />

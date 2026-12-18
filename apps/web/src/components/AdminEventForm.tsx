@@ -532,7 +532,7 @@ export function AdminEventForm({
         ) : shown === 'participants' ? (
           values.id ? <EventParticipants rows={participants} eventId={values.id} /> : null
         ) : shown === 'details' ? (
-          <div className={`${embed ? 'mt-2' : 'mt-8'} space-y-5`}>
+          <fieldset disabled={values.external === true} className={`${embed ? 'mt-2' : 'mt-8'} min-w-0 space-y-5 border-0 p-0`}>
             <header className="rounded-[2rem] border border-white/10 bg-[linear-gradient(135deg,rgba(17,94,89,0.22),rgba(4,12,24,0.72)_58%)] p-5 md:p-7">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-ozora-turquoise">{detail.eyebrow}</p>
               <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-ozora-cream md:text-3xl">{detail.title}</h2>
@@ -662,7 +662,7 @@ export function AdminEventForm({
                 ) : null}
               </div>
             </div>
-          </div>
+          </fieldset>
         ) : null}
         {shown === 'lineup' && !embed && !sharedLineup ? (
             <div className="mt-8">

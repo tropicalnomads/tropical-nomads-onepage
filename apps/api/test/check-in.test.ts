@@ -25,6 +25,7 @@ import {
   type CheckInCaller,
   type GuestListSaveInput,
 } from '../src/check-in.ts';
+import { checkInPartyIds } from '../src/tickets.ts';
 
 const now = '2026-11-08T21:00:00.000Z';
 const later = '2026-11-08T22:00:00.000Z';
@@ -92,6 +93,33 @@ function defaultInputs(lists: readonly { id: string; name: string }[]): GuestLis
 }
 
 describe('check-in', () => {
+  it('only enables published native ticketing events, even after their last offer closes or is removed', () => {
+    const offers = [{ name: 'Early', currency: 'EUR', amount: 15, capacity: 20, endsAt: '2020-01-01' }];
+    const ids = checkInPartyIds([
+      { id: 'native', offers },
+      { id: 'previous-sales' },
+      { id: 'draft', offers, publication: 'draft' },
+      { id: 'external', offers, external: true },
+      { id: 'external-only' },
+      { id: 'invalid', offers: [{ name: 'Early', currency: 'GBP', amount: 15, capacity: 20 }] },
+    ], [{ partyId: 'previous-sales' }, { partyId: 'draft' }, { partyId: 'external' }]);
+    assert.deepEqual(ids, ['native', 'previous-sales']);
+  });
+
+  it('finds the named ticket holder as well as the buyer, ignoring accents', () => {
+    const file = accounts();
+    const issued = { ...ticket(), ownerName: 'João Silva' };
+    const roster = eventRoster(file, [], [], [issued], [order()], [trace('confirmed')], [], admin, 'party-a', parties);
+    assert.equal(roster.sold[0]?.name, 'João Silva');
+    assert.equal(searchRoster(roster, 'joao').sold[0]?.ticketId, issued.id);
+    assert.equal(searchRoster(roster, 'ada').sold[0]?.ticketId, issued.id);
+    assert.equal(searchRoster(roster, 'ada@example.com').sold[0]?.ticketId, issued.id);
+    assert.equal(searchRoster(roster, issued.id.slice(0, 4)).sold[0]?.ticketId, issued.id);
+    assert.equal(searchRoster(roster, JSON.stringify({ id: issued.id, secret: issued.secret })).sold[0]?.ticketId, issued.id);
+    assert.equal(searchRoster(roster, 'other').sold.length, 0);
+    assert.equal(JSON.stringify(roster).includes(issued.secret), false);
+  });
+
   it('keeps a door invite on one event and lets an admin open without one', () => {
     const file = accounts();
     const invited = inviteDoor(file, [], admin, 'doe@example.com', ['party-a'], parties, now);
@@ -278,11 +306,12 @@ describe('check-in', () => {
     assert.equal(roster.guests[0]?.name, 'Mina Souza');
     assert.equal(roster.sold[0]?.state, 'unpaid');
     assert.equal(JSON.stringify(roster).includes('secret'), false);
-    const found = searchRoster(roster, 'mina', invited.file, [ticket()]);
+    const found = searchRoster(roster, 'mina');
     assert.equal(found.guests.length, 1);
+    assert.equal(searchRoster(roster, 'arti').guests.length, 1);
     assert.equal(found.sold.length, 0);
     const other = eventRoster(invited.file, invited.invites, withGuest, [ticket('secret-b', 'party-b', 'trace-2')], [], [], [], admin, 'party-b', parties);
-    const searched = searchRoster(other, 'mina', invited.file, []);
+    const searched = searchRoster(other, 'mina');
     assert.equal(searched.guests.length, 0);
     const guestId = withGuest[0]?.guests[0]?.id ?? '';
     const first = checkInGuest(invited.file, invited.invites, withGuest, [], door, 'party-a', guestId, parties, now);

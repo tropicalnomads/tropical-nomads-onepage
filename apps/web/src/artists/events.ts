@@ -1,4 +1,4 @@
-import { assignEventSlugs, publicHttpsUrl } from 'tropical-nomads-shared';
+import { artistIdFromName, assignEventSlugs, publicHttpsUrl } from 'tropical-nomads-shared';
 import { uploadedEventFlyer } from '../admin/event-image.ts';
 import { bannerSrc } from '../events/assets.ts';
 import type { ArtistEventCard } from './profile.ts';
@@ -16,8 +16,10 @@ function artistKey(name: string): string {
 }
 
 function sameArtist(name: string, artistName: string): boolean {
-  const wanted = artistKey(artistName);
-  return wanted !== '' && artistKey(name) === wanted;
+  if (name.trim() === '' || artistName.trim() === '') {
+    return false;
+  }
+  return artistIdFromName(name) === artistIdFromName(artistName);
 }
 
 function listedNames(value: unknown): string[] {

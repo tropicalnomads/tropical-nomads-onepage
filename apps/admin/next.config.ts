@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { NextConfig } from 'next';
+import { adminImageRewrites } from './src/image-rewrites.ts';
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const envFile = process.env.NODE_ENV === 'production' ? '.env.production' : '.env';
@@ -32,12 +33,7 @@ const nextConfig: NextConfig = {
   transpilePackages: ['tropical-nomads-shared', 'tropical-nomads-api', 'tropical-nomads-account'],
   outputFileTracingRoot: repoRoot,
   async rewrites() {
-    const publicOrigin = process.env.NODE_ENV === 'production' ? 'https://www.tropical-nomads.com' : 'http://127.0.0.1:3100';
-    return [
-      { source: '/catalog-assets/:path*', destination: `${publicOrigin}/catalog-assets/:path*` },
-      { source: '/events/media/:path*', destination: `${publicOrigin}/events/media/:path*` },
-      { source: '/shop/media/:path*', destination: `${publicOrigin}/shop/media/:path*` },
-    ];
+    return adminImageRewrites(process.env.NODE_ENV);
   },
 };
 

@@ -1,0 +1,209 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import { barSpan, directContact, europeanCountries, rangesOverlap, type SceneParty } from 'tropical-nomads-shared';
+import { useLanguage } from '@web/i18n/provider';
+import { bookingsFormAction } from '../bookings-actions';
+import { monthBounds, monthNames, shortRange } from '../bookings-format';
+
+const copy = {
+  en: {
+    title: 'Parties in Europe',
+    body: 'Your shows, friend crews, and parties imported from Goabase.',
+    add: 'Add a friend party',
+    year: 'Year',
+    country: 'Country',
+    month: 'Month',
+    all: 'All',
+    contact: 'Has email or Instagram',
+    ours: 'Ours',
+    friend: 'Friend',
+    imported: 'Imported',
+    empty: 'No parties match these filters.',
+    more: 'Show more parties',
+    list: 'List',
+    timeline: 'Timeline',
+    importTitle: 'Import from Goabase',
+    importBody: 'Upcoming psychedelic parties in Europe whose dates fall in this window. Running it again updates those rows and keeps contacts you already typed.',
+    from: 'From',
+    to: 'To',
+    import: 'Import',
+    importedNotice: 'Imported',
+    updatedNotice: 'updated',
+    conflict: 'This list changed while you were editing. Look again and retry.',
+    invalid: 'That could not be saved. Check the dates and try again.',
+    saved: 'Saved.',
+  },
+  pt: {
+    title: 'Festas na Europa',
+    body: 'As nossas, as de amigos e as importadas do Goabase.',
+    add: 'Adicionar festa de amigo',
+    year: 'Ano',
+    country: 'País',
+    month: 'Mês',
+    all: 'Todos',
+    contact: 'Tem e-mail ou Instagram',
+    ours: 'Nossa',
+    friend: 'Amigo',
+    imported: 'Importada',
+    empty: 'Nenhuma festa com esses filtros.',
+    more: 'Mostrar mais festas',
+    list: 'Lista',
+    timeline: 'Linha do tempo',
+    importTitle: 'Importar do Goabase',
+    importBody: 'Festas psicodélicas na Europa com data nesta janela. Rodar de novo atualiza essas linhas e mantém os contatos que você preencheu.',
+    from: 'De',
+    to: 'Até',
+    import: 'Importar',
+    importedNotice: 'Importadas',
+    updatedNotice: 'atualizadas',
+    conflict: 'A lista mudou enquanto você editava. Confira e tente de novo.',
+    invalid: 'Não foi possível salvar. Confira as datas e tente de novo.',
+    saved: 'Salvo.',
+  },
+} as const;
+
+const limit = 150;
+
+export function PartyCalendar({
+  parties,
+  version,
+  year,
+  notice,
+  added,
+  updated,
+}: {
+  parties: readonly SceneParty[];
+  version: number;
+  year: number;
+  notice?: string;
+  added?: string;
+  updated?: string;
+}) {
+  const { language } = useLanguage();
+  const text = copy[language];
+  const [country, setCountry] = useState('all');
+  const [month, setMonth] = useState('all');
+  const [contactOnly, setContactOnly] = useState(false);
+  const [timeline, setTimeline] = useState(false);
+  const [shown, setShown] = useState(limit);
+  const months = monthNames(language);
+  const visible = useMemo(() => {
+    return parties.filter((party) => {
+      if (!rangesOverlap(party.startsOn, party.endsOn, `${year}-01-01`, `${year}-12-31`)) {
+        return false;
+      }
+      if (country !== 'all' && party.isoCountry !== country) {
+        return false;
+      }
+      if (month !== 'all') {
+        const bounds = monthBounds(year, Number(month));
+        if (!rangesOverlap(party.startsOn, party.endsOn, bounds.start, bounds.end)) {
+          return false;
+        }
+      }
+      if (contactOnly && !directContact(party)) {
+        return false;
+      }
+      return true;
+    });
+  }, [parties, year, country, month, contactOnly]);
+  const rows = visible.slice(0, shown);
+  const tone = { ours: 'bg-ozora-turquoise', friend: 'bg-ozora-yellow', imported: 'bg-ozora-cream' } as const;
+  return (
+    <main className="px-4 py-6 md:px-8">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-3xl font-bold text-ozora-cream md:text-4xl">{text.title}</h1>
+          <p className="mt-2 max-w-xl text-sm text-ozora-cream/70">{text.body}</p>
+        </div>
+        <a href="/bookings/parties/new" className="rounded-full bg-ozora-yellow px-4 py-2 text-sm font-bold text-ozora-ink">{text.add}</a>
+      </div>
+      {notice === 'conflict' || notice === 'invalid' ? <p role="alert" className="mt-4 text-sm text-ozora-coral">{text[notice]}</p> : null}
+      {notice === 'saved' ? <p role="status" className="mt-4 text-sm text-ozora-turquoise">{text.saved}</p> : null}
+      {notice === 'imported' ? <p role="status" className="mt-4 text-sm text-ozora-turquoise">{text.importedNotice}: {added ?? '0'}. {text.updatedNotice}: {updated ?? '0'}.</p> : null}
+      <div className="mt-4 flex flex-wrap gap-2 text-sm">
+        {[year - 1, year, year + 1].map((item) => (
+          <a key={item} href={`/bookings/parties?year=${item}`} aria-current={item === year ? 'page' : undefined} className={`rounded-full px-3 py-1 font-bold ${item === year ? 'bg-ozora-yellow text-ozora-ink' : 'text-ozora-cream/70 hover:bg-white/10'}`}>{item}</a>
+        ))}
+      </div>
+      <div className="mt-4 flex flex-wrap gap-3">
+        <label className="text-sm text-ozora-cream/80">{text.country}
+          <select value={country} onChange={(event) => setCountry(event.target.value)} className="mt-1 block rounded-xl border border-white/15 bg-black/20 px-3 py-2 text-ozora-cream">
+            <option value="all">{text.all}</option>
+            {europeanCountries.map(([iso, name]) => <option key={iso} value={iso}>{name}</option>)}
+          </select>
+        </label>
+        <label className="text-sm text-ozora-cream/80">{text.month}
+          <select value={month} onChange={(event) => setMonth(event.target.value)} className="mt-1 block rounded-xl border border-white/15 bg-black/20 px-3 py-2 text-ozora-cream">
+            <option value="all">{text.all}</option>
+            {months.map((name, index) => <option key={index} value={String(index + 1)}>{name}</option>)}
+          </select>
+        </label>
+        <label className="flex items-center gap-2 self-end text-sm text-ozora-cream/80">
+          <input type="checkbox" checked={contactOnly} onChange={(event) => setContactOnly(event.target.checked)} />
+          {text.contact}
+        </label>
+      </div>
+      <ul className="mt-3 flex flex-wrap gap-3 text-xs font-semibold text-ozora-cream/80">
+        <li className="flex items-center gap-2"><span className="h-3 w-8 rounded-full bg-ozora-turquoise" />{text.ours}</li>
+        <li className="flex items-center gap-2"><span className="h-3 w-8 rounded-full bg-ozora-yellow" />{text.friend}</li>
+        <li className="flex items-center gap-2"><span className="h-3 w-8 rounded-full bg-ozora-cream" />{text.imported}</li>
+      </ul>
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        {[false, true].map((value) => <button key={String(value)} type="button" aria-pressed={timeline === value} onClick={() => setTimeline(value)} className={`min-h-10 rounded-full px-4 text-sm font-bold ${timeline === value ? 'bg-ozora-yellow text-ozora-ink' : 'bg-white/10'}`}>{value ? text.timeline : text.list}</button>)}
+      </div>
+      {rows.length === 0 ? <p className="mt-6 text-sm text-ozora-cream/70">{text.empty}</p> : !timeline ? (
+        <ul className="mt-4 divide-y divide-white/10 overflow-hidden rounded-2xl border border-white/10">
+          {rows.map((party) => <li key={party.id}>
+            <a href={`/bookings/parties/${party.id}`} className="grid gap-1 px-4 py-3 hover:bg-white/5 sm:grid-cols-[9rem_minmax(0,1fr)_auto] sm:items-center">
+              <span className="text-sm text-ozora-cream/75">{shortRange(party.startsOn, party.endsOn, language)}</span>
+              <span><span className="block font-bold">{party.title}</span><span className="text-sm text-ozora-cream/65">{party.city}, {party.country}</span></span>
+              <span className="inline-flex items-center gap-2 text-xs"><i aria-hidden="true" className={`size-2 rounded-full ${tone[party.relationship]}`} />{text[party.relationship]}</span>
+            </a>
+          </li>)}
+        </ul>
+      ) : (
+        <div className="mt-4 overflow-x-auto rounded-3xl border border-white/10">
+          <div className="min-w-[72rem]">
+            <div className="grid grid-cols-[18rem_minmax(0,1fr)]">
+              <div />
+              <div className="grid grid-cols-12 px-2 py-2 text-[11px] font-semibold uppercase text-ozora-cream/45">
+                {months.map((name, index) => <span key={index}>{name}</span>)}
+              </div>
+              {rows.map((party) => {
+                const span = barSpan(party.startsOn, party.endsOn, year);
+                return (
+                  <div key={party.id} className="contents">
+                    <a href={`/bookings/parties/${party.id}`} className="truncate border-t border-white/10 px-4 py-3 font-semibold text-ozora-cream hover:bg-white/5">{party.title}</a>
+                    <div className="relative border-t border-white/10">
+                      <div className="absolute inset-0 grid grid-cols-12">{Array.from({ length: 12 }, (_, index) => <span key={index} className="border-l border-white/5" />)}</div>
+                      {span ? (
+                        <a href={`/bookings/parties/${party.id}`} className={`absolute top-2 flex h-6 items-center overflow-hidden rounded-full px-2 text-[11px] font-bold text-ozora-ink ${tone[party.relationship]}`} style={{ left: `${span.left}%`, width: `${Math.max(span.width, 1.4)}%` }}>
+                          <span className="truncate">{party.city} · {shortRange(party.startsOn, party.endsOn, language)}</span>
+                        </a>
+                      ) : null}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+      {visible.length > shown && <button type="button" onClick={() => setShown(shown + limit)} className="mt-3 min-h-10 rounded-full border border-white/20 px-4 text-sm font-bold">{text.more} ({shown}/{visible.length})</button>}
+      <form action={bookingsFormAction} className="mt-8 max-w-xl rounded-3xl border border-white/10 bg-white/[0.03] p-5">
+        <h2 className="font-display text-xl font-bold text-ozora-cream">{text.importTitle}</h2>
+        <p className="mt-2 text-sm text-ozora-cream/70">{text.importBody}</p>
+        <input type="hidden" name="intent" value="import-goabase" />
+        <input type="hidden" name="version" value={version} />
+        <input type="hidden" name="returnTo" value={`/bookings/parties?year=${year}`} />
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <label className="text-sm text-ozora-cream/80">{text.from}<input className="mt-1 block w-full rounded-xl border border-white/15 bg-black/20 px-3 py-2" type="date" name="from" required defaultValue={`${year}-01-01`} /></label>
+          <label className="text-sm text-ozora-cream/80">{text.to}<input className="mt-1 block w-full rounded-xl border border-white/15 bg-black/20 px-3 py-2" type="date" name="to" required defaultValue={`${year}-12-31`} /></label>
+        </div>
+        <button type="submit" className="mt-4 rounded-full bg-ozora-yellow px-4 py-2 text-sm font-bold text-ozora-ink">{text.import}</button>
+      </form>
+    </main>
+  );
+}

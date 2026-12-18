@@ -116,6 +116,24 @@ describe('artist event history', () => {
     assert.equal(new Set(ids).size, ids.length);
   });
 
+  it('treats an accented spelling as the same artist', () => {
+    const history = artistEventHistory(
+      {
+        events: [
+          {
+            id: 'accent',
+            title: 'Terrace',
+            dateStart: '2026-07-02T20:00:00.000Z',
+            stages: [{ name: 'Terrace', artists: [{ name: 'Öcto' }] }],
+          },
+        ],
+      },
+      'Octo',
+      now,
+    );
+    assert.equal(history.upcoming[0]?.id, 'accent');
+  });
+
   it('sorts upcoming events forward and past events backward', () => {
     const history = artistEventHistory(events, 'Deutsch', now);
     assert.deepEqual(
@@ -316,6 +334,7 @@ describe('artist profile records', () => {
     assert.equal(fln.bio.length > 0, true);
     assert.equal(localizedArtistBio(afterJune, 'pt'), afterJune.bioPt);
     assert.equal(localizedArtistBio(deutsch, 'pt'), '');
-    assert.equal(profiles.filter((artist) => artist.photo === '/artist-portraits/octo.png').length, 2);
+    assert.equal(profiles.filter((artist) => artist.id === 'octo').length, 1);
+    assert.equal(profiles.find((artist) => artist.id === 'octo')?.photo, '/artist-portraits/octo.png');
   });
 });

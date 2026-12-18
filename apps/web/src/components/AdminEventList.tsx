@@ -79,11 +79,12 @@ export interface ArchiveShow {
   dateStart: string;
   place: string;
   lineup: string;
+  cancelled?: boolean;
 }
 
 const archiveCopy = {
-  en: { title: 'Parties from the spreadsheet', help: 'All party tabs, including the hidden ones. These are not on the public site.' },
-  pt: { title: 'Festas da planilha', help: 'Todas as abas de festa, incluindo as escondidas. Estas não estão no site público.' },
+  en: { title: 'Parties from the spreadsheet', help: 'All party tabs, including the hidden ones. These are not on the public site.', cancelled: 'Cancelled' },
+  pt: { title: 'Festas da planilha', help: 'Todas as abas de festa, incluindo as escondidas. Estas não estão no site público.', cancelled: 'Cancelada' },
 } as const;
 
 function ArchiveSection({ shows }: { shows: readonly ArchiveShow[] }) {
@@ -105,7 +106,10 @@ function ArchiveSection({ shows }: { shows: readonly ArchiveShow[] }) {
             <a href={`/production/${show.id}`} className="group grid gap-4 rounded-3xl border border-white/10 bg-ozora-navy/50 p-4 transition hover:border-ozora-turquoise/35 hover:bg-ozora-navy/75 sm:grid-cols-[6.5rem_minmax(0,1fr)_auto] sm:items-center sm:p-5">
               <span className="text-sm font-bold text-ozora-turquoise">{/^\d{4}-\d{2}-\d{2}/.test(show.dateStart) ? date.format(new Date(`${show.dateStart.slice(0, 10)}T00:00:00Z`)) : show.dateStart}</span>
               <span className="min-w-0">
-                <span className="block font-display text-lg font-bold text-ozora-cream group-hover:text-ozora-yellow">{show.title}</span>
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className="block font-display text-lg font-bold text-ozora-cream group-hover:text-ozora-yellow">{show.title}</span>
+                  {show.cancelled ? <span className="rounded-full border border-ozora-coral/30 bg-ozora-coral/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ozora-coral">{text.cancelled}</span> : null}
+                </span>
                 {show.place ? <span className="mt-2 flex items-center gap-1.5 text-sm text-ozora-cream/60"><MapPin size={15} className="text-ozora-coral" aria-hidden="true" />{show.place}</span> : null}
                 {show.lineup ? <span className="mt-2 flex items-start gap-1.5 text-sm text-ozora-cream/50"><Music2 size={15} className="mt-0.5 shrink-0 text-ozora-yellow" aria-hidden="true" /><span className="line-clamp-2">{show.lineup}</span></span> : null}
               </span>
@@ -235,7 +239,7 @@ function EventBoardRow({ party, now }: { party: ManagedParty; now: Date }) {
   return (
     <li>
       <a
-        href={`/admin/events/${party.id}`}
+        href={party.event.external === true ? `/admin/events/${party.id}?part=details` : `/admin/events/${party.id}`}
         className={`group grid gap-4 rounded-3xl border border-white/10 bg-ozora-navy/50 p-4 shadow-[0_16px_45px_rgba(0,0,0,0.12)] transition hover:-translate-y-0.5 hover:border-ozora-turquoise/35 hover:bg-ozora-navy/75 hover:shadow-[0_22px_55px_rgba(0,0,0,0.2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ozora-turquoise sm:items-center sm:p-5 ${
           flyerSrc
             ? 'grid-cols-[5.5rem_minmax(0,1fr)_4.25rem] items-stretch sm:grid-cols-[6.5rem_minmax(0,1fr)_5rem_auto]'
@@ -287,7 +291,7 @@ function EventBoardRow({ party, now }: { party: ManagedParty; now: Date }) {
               <span className="line-clamp-1">{details.lineup}</span>
             </span>
           ) : null}
-          {details.tickets ? (
+          {details.tickets && party.event.external !== true ? (
             <span className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-white/[0.07] pt-3 text-xs font-semibold text-ozora-cream/50">
               <span className="inline-flex items-center gap-1.5">
                 <Ticket size={14} aria-hidden="true" />

@@ -34,6 +34,22 @@ export interface TicketParty {
   offers?: unknown;
   sourceId?: string;
   publication?: 'draft' | 'published';
+  external?: boolean;
+  dateStart?: string;
+  timezone?: string;
+}
+
+export function checkInPartyIds(parties: readonly TicketParty[], tickets: readonly Pick<IssuedTicket, 'partyId'>[]): string[] {
+  const issued = new Set(tickets.map((ticket) => ticket.partyId));
+  return parties
+    .filter((party) => party.id.trim() !== '' && party.publication !== 'draft' && party.external !== true &&
+      (issued.has(party.id) || loteOffers(readTicketOffers(party.offers)).length > 0))
+    .map((party) => party.id);
+}
+
+export async function loadCheckInPartyIds(): Promise<string[]> {
+  const [parties, tickets] = await Promise.all([loadPublishedParties(), loadIssuedTickets()]);
+  return checkInPartyIds(parties, tickets);
 }
 
 export interface IssueInput {
@@ -64,6 +80,9 @@ export function partyFromPublished(event: PublishedEvent): TicketParty {
   const sourceId = event.source?.id;
   return {
     id: event.id,
+    dateStart: event.dateStart,
+    ...(event.timezone ? { timezone: event.timezone } : {}),
+    ...(event.external === true ? { external: true } : {}),
     ...(event.offers === undefined ? {} : { offers: event.offers }),
     ...(sourceId === undefined ? {} : { sourceId: String(sourceId) }),
   };

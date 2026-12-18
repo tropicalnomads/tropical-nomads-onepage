@@ -1,7 +1,7 @@
 'use server';
 
 import { commitAddGuest, commitEnsureGuestLists, commitGuestCheckIn, commitGuestList, commitRemoveGuest, commitScan, commitTicketCheckIn, commitUpdateGuest, type CheckInCaller, type CheckInOutcome } from 'tropical-nomads-api/check-in';
-import { loadPublishedParties } from 'tropical-nomads-api/tickets';
+import { loadCheckInPartyIds, loadPublishedParties } from 'tropical-nomads-api/tickets';
 import { accountCanScan, type GuestList } from 'tropical-nomads-shared';
 import { currentAccountSub } from '../account/actions';
 import { apiOrigin } from '../api-origin.ts';
@@ -83,7 +83,7 @@ export async function scanAction(partyId: string, payloadText: string): Promise<
     if (apiOrigin()) {
       return fromOutcome(await callPrivate<CheckInOutcome>('scan', { caller: actor, partyId, payload }));
     }
-    return fromOutcome(await commitScan(actor, partyId, payload, await parties(), new Date().toISOString()));
+    return fromOutcome(await commitScan(actor, partyId, payload, await loadCheckInPartyIds(), new Date().toISOString()));
   } catch {
     return { admitted: false, reason: 'denied' };
   }
@@ -103,7 +103,7 @@ export async function checkInTicketAction(formData: FormData): Promise<CheckInAc
         await callPrivate<CheckInOutcome>('check-in-ticket', { caller: actor, partyId: field(formData, 'partyId'), ticketId: field(formData, 'ticketId') }),
       );
     }
-    return fromOutcome(await commitTicketCheckIn(actor, field(formData, 'partyId'), field(formData, 'ticketId'), await parties(), new Date().toISOString()));
+    return fromOutcome(await commitTicketCheckIn(actor, field(formData, 'partyId'), field(formData, 'ticketId'), await loadCheckInPartyIds(), new Date().toISOString()));
   } catch {
     return { admitted: false, reason: 'denied' };
   }
@@ -123,7 +123,7 @@ export async function checkInGuestAction(formData: FormData): Promise<CheckInAct
         await callPrivate<CheckInOutcome>('check-in-guest', { caller: actor, partyId: field(formData, 'partyId'), guestId: field(formData, 'guestId') }),
       );
     }
-    return fromOutcome(await commitGuestCheckIn(actor, field(formData, 'partyId'), field(formData, 'guestId'), await parties(), new Date().toISOString()));
+    return fromOutcome(await commitGuestCheckIn(actor, field(formData, 'partyId'), field(formData, 'guestId'), await loadCheckInPartyIds(), new Date().toISOString()));
   } catch {
     return { admitted: false, reason: 'denied' };
   }

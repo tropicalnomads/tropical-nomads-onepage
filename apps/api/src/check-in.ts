@@ -13,6 +13,8 @@ import {
   parseGuestList,
   parsePaymentTrace,
   parseQrPayload,
+  rosterFind,
+  rosterNeedle,
   ticketSecretMatches,
   type CheckIn,
   type DoorInvite,
@@ -42,6 +44,7 @@ export interface SoldRow {
   name: string;
   offerName: string;
   state: 'unpaid' | 'checked' | 'open';
+  find: string;
 }
 
 export interface GuestRow {
@@ -52,6 +55,7 @@ export interface GuestRow {
   email?: string;
   observation?: string;
   state: 'checked' | 'open';
+  find: string;
 }
 
 export interface GuestInput {
@@ -689,11 +693,14 @@ export function eventRoster(
       const trace = traces.find((item) => item.id === ticket.traceId);
       const checked = ticketChecked(checkIns, ticket.id);
       const state: SoldRow['state'] = checked ? 'checked' : !trace || trace.status !== 'confirmed' ? 'unpaid' : 'open';
+      const offerName = offerFor(ticket, orders);
+      const order = orders.find((item) => item.traceId === ticket.traceId && item.userId === ticket.buyerId);
       return {
         ticketId: ticket.id,
-        name: names[0] ?? '',
-        offerName: offerFor(ticket, orders),
+        name: ticket.ownerName?.trim() || names[0] || '',
+        offerName,
         state,
+        find: rosterFind([ticket.id, ticket.ownerName, ticket.ownerEmail, profile?.email, ...names, offerName, order?.id]),
       };
     });
   const guests = lists
@@ -707,6 +714,7 @@ export function eventRoster(
         ...(guest.email ? { email: guest.email } : {}),
         ...(guest.observation ? { observation: guest.observation } : {}),
         state: guestChecked(checkIns, guest.id) ? ('checked' as const) : ('open' as const),
+        find: rosterFind([guest.id, list.id, list.name, list.channel, guest.name, guest.email, guest.observation]),
       })),
     );
   const listRows = lists
@@ -715,20 +723,17 @@ export function eventRoster(
   return { partyId, sold, guests, lists: listRows };
 }
 
-export function searchRoster(roster: EventRoster, query: string, file: AccountFile, tickets: readonly IssuedTicket[]): EventRoster {
-  const needle = query.trim().toLowerCase();
-  if (needle === '' || needle.length > nameLimit) {
+export function searchRoster(roster: EventRoster, query: string): EventRoster {
+  const needle = rosterNeedle(query);
+  if (needle === '') {
     return { partyId: roster.partyId, sold: [], guests: [], lists: roster.lists };
   }
-  const sold = roster.sold.filter((row) => {
-    const ticket = tickets.find((item) => item.id === row.ticketId);
-    const profile = ticket ? file.profiles.find((item) => item.sub === ticket.buyerId) : undefined;
-    return buyerNames(profile).some((name) => name.toLowerCase().includes(needle));
-  });
-  const guests = roster.guests.filter((row) =>
-    [row.name, row.listName, row.email ?? '', row.observation ?? ''].some((value) => value.toLowerCase().includes(needle)),
-  );
-  return { partyId: roster.partyId, sold, guests, lists: roster.lists };
+  return {
+    partyId: roster.partyId,
+    sold: roster.sold.filter((row) => row.find.includes(needle)),
+    guests: roster.guests.filter((row) => row.find.includes(needle)),
+    lists: roster.lists,
+  };
 }
 
 function storeCheckIn(
@@ -805,7 +810,7 @@ export function checkInTicket(
     return { checkIns: next, outcome: outcome(next, false, 'unpaid') };
   }
   const next = storeCheckIn(checkIns, { partyId, actorId: profile.sub, at: now, result: 'accepted', ticketId }, refs);
-  const buyerName = buyerNames(file.profiles.find((item) => item.sub === ticket.buyerId))[0];
+  const buyerName = ticket.ownerName?.trim() || buyerNames(file.profiles.find((item) => item.sub === ticket.buyerId))[0];
   return { checkIns: next, outcome: outcome(next, true, undefined, buyerName) };
 }
 

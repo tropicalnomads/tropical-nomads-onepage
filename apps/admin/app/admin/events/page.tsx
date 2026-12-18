@@ -2,7 +2,8 @@ import { AdminHubPage } from '@web/components/AdminHubPage';
 import { loadAdminEventList } from '@web/admin/actions';
 import type { Production } from 'tropical-nomads-shared';
 import { redirect } from 'next/navigation';
-import { loadProductionList } from '../../../src/production-actions';
+import { loadProductionList, syncSheetShowNames } from '../../../src/production-actions';
+import { namedParties, showPlans } from '../../../src/show-names';
 import { readStaff } from '../../../src/staff';
 
 export const dynamic = 'force-dynamic';
@@ -27,17 +28,25 @@ export default async function AdminEventsPage() {
   if (staff === 'denied' || staff.role === 'door') {
     redirect('/');
   }
-  const [productions, parties] = await Promise.all([loadProductionList(), loadAdminEventList()]);
-  const partyIds = new Set(parties.map((party) => party.id));
+  const [loadedProductions, parties] = await Promise.all([loadProductionList(), loadAdminEventList()]);
+  const names = namedParties(parties);
+  const productions = await syncSheetShowNames(loadedProductions, names);
+  const plans = new Map(showPlans(productions, parties).map((plan) => [plan.id, plan]));
   const archive = productions
-    .filter((production) => production.partyId === undefined || !partyIds.has(production.partyId))
-    .map((production) => ({
-      id: production.id,
-      title: production.title,
-      dateStart: production.dateStart,
-      place: [production.venueName, production.city].filter((part) => part !== '').join(', '),
-      lineup: lineupOf(production),
-    }))
+    .flatMap((production) => {
+      const plan = plans.get(production.id);
+      if (plan?.listed !== true) {
+        return [];
+      }
+      return [{
+        id: production.id,
+        title: plan.title,
+        dateStart: production.dateStart,
+        place: [production.venueName, production.city].filter((part) => part !== '').join(', '),
+        lineup: lineupOf(production),
+        ...(production.status === 'cancelled' ? { cancelled: true } : {}),
+      }];
+    })
     .sort((left, right) => right.dateStart.localeCompare(left.dateStart));
   return <AdminHubPage tab="events" archive={archive} />;
 }

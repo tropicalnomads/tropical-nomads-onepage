@@ -1,0 +1,229 @@
+'use server';
+
+import { refresh } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { readStaff } from './staff';
+import {
+  importGoabaseWindow,
+  readBookingsScene,
+  saveFriendParty,
+  saveImportedContact,
+  saveOursNote,
+  saveTour,
+  setPitch,
+  type BookingsScene,
+} from 'tropical-nomads-api/bookings';
+import { europeanCountries, pitchStatuses, tourAvailabilities, tourPrecisions } from 'tropical-nomads-shared';
+import { adminActor } from '@web/admin/actions';
+import { apiOrigin } from '@web/api-origin';
+import { callPrivate } from '@web/remote-store';
+import { loadArtistProfiles } from '@web/artists/load';
+import { tourFormDate } from './bookings-format';
+
+const intents = ['save-friend', 'save-note', 'save-imported-contact', 'save-tour', 'set-pitch', 'import-goabase'] as const;
+type Intent = (typeof intents)[number];
+
+function field(formData: FormData, name: string): string {
+  const value = formData.get(name);
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+function one<T extends string>(value: string, allowed: readonly T[]): T | undefined {
+  return allowed.find((item) => item === value);
+}
+
+function countryName(iso: string): string {
+  const found = europeanCountries.find(([code]) => code === iso);
+  if (!found) {
+    throw new Error('bookings was not saved');
+  }
+  return found[1];
+}
+
+function safePath(value: string, fallback: string): string {
+  if (value.startsWith('/bookings') && !value.includes('//') && !value.includes('\\') && !value.includes('://')) {
+    return value;
+  }
+  return fallback;
+}
+
+function withNotice(path: string, notice: string, extra?: Record<string, string>): string {
+  const [base, query] = path.split('?');
+  const params = new URLSearchParams(query ?? '');
+  params.set('notice', notice);
+  for (const [key, item] of Object.entries(extra ?? {})) {
+    params.set(key, item);
+  }
+  return `${base}?${params.toString()}`;
+}
+
+function isRedirect(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && 'digest' in error && String((error as { digest?: unknown }).digest).includes('NEXT_REDIRECT');
+}
+
+async function actor() {
+  const current = await adminActor();
+  if (!current) {
+    throw new Error('bookings is not allowed');
+  }
+  return current;
+}
+
+export async function requireBookingsAdmin(): Promise<void> {
+  const staff = await readStaff();
+  if (staff === 'signed-out') {
+    redirect('/account/sign-in');
+  }
+  if (staff === 'denied' || staff.role === 'door') {
+    redirect('/');
+  }
+}
+
+export async function loadBookingsScene(): Promise<BookingsScene | undefined> {
+  const current = await adminActor();
+  if (!current) {
+    return undefined;
+  }
+  if (apiOrigin()) {
+    return callPrivate<BookingsScene>('read-bookings', { caller: current });
+  }
+  return readBookingsScene(current);
+}
+
+export async function bookingsFormAction(formData: FormData): Promise<void> {
+  const intent = one(field(formData, 'intent'), intents);
+  const version = Number(field(formData, 'version'));
+  const fallback = safePath(field(formData, 'returnTo'), '/bookings');
+  let next = fallback;
+  try {
+    const current = await actor();
+    if (!intent || !Number.isInteger(version)) {
+      throw new Error('bookings was not saved');
+    }
+    next = await run(intent, current, version, formData, fallback);
+  } catch (error) {
+    if (isRedirect(error)) {
+      throw error;
+    }
+    const message = error instanceof Error ? error.message : '';
+    next = withNotice(fallback, message.includes('changed') ? 'conflict' : 'invalid');
+  }
+  refresh();
+  redirect(next);
+}
+
+async function run(
+  intent: Intent,
+  current: { role: 'admin'; actorId: string },
+  version: number,
+  formData: FormData,
+  fallback: string,
+): Promise<string> {
+  switch (intent) {
+    case 'save-friend': {
+      const iso = field(formData, 'isoCountry').toUpperCase();
+      const input = {
+        ...(field(formData, 'id') ? { id: field(formData, 'id') } : {}),
+        title: field(formData, 'title'),
+        startsOn: field(formData, 'startsOn'),
+        endsOn: field(formData, 'endsOn'),
+        city: field(formData, 'city'),
+        country: countryName(iso),
+        isoCountry: iso,
+        ...(field(formData, 'organizer') ? { organizer: field(formData, 'organizer') } : {}),
+        ...(field(formData, 'contactName') ? { contactName: field(formData, 'contactName') } : {}),
+        ...(field(formData, 'email') ? { email: field(formData, 'email') } : {}),
+        ...(field(formData, 'instagram') ? { instagram: field(formData, 'instagram') } : {}),
+        ...(field(formData, 'note') ? { note: field(formData, 'note') } : {}),
+      };
+      const saved = apiOrigin()
+        ? await callPrivate<{ party: { id: string } }>('save-friend-party', { caller: current, version, party: input })
+        : await saveFriendParty(current, version, input);
+      return withNotice(`/bookings/parties/${saved.party.id}`, 'saved');
+    }
+    case 'save-note': {
+      const input = {
+        catalogPartyId: field(formData, 'catalogPartyId'),
+        ...(field(formData, 'contactName') ? { contactName: field(formData, 'contactName') } : {}),
+        ...(field(formData, 'email') ? { email: field(formData, 'email') } : {}),
+        ...(field(formData, 'instagram') ? { instagram: field(formData, 'instagram') } : {}),
+        ...(field(formData, 'note') ? { note: field(formData, 'note') } : {}),
+      };
+      if (apiOrigin()) {
+        await callPrivate('save-ours-note', { caller: current, version, note: input });
+      } else {
+        await saveOursNote(current, version, input);
+      }
+      return withNotice(fallback, 'saved');
+    }
+    case 'save-imported-contact': {
+      const input = {
+        ...(field(formData, 'contactName') ? { contactName: field(formData, 'contactName') } : {}),
+        ...(field(formData, 'email') ? { email: field(formData, 'email') } : {}),
+        ...(field(formData, 'instagram') ? { instagram: field(formData, 'instagram') } : {}),
+        ...(field(formData, 'note') ? { note: field(formData, 'note') } : {}),
+      };
+      if (apiOrigin()) {
+        await callPrivate('save-imported-contact', { caller: current, version, id: field(formData, 'id'), note: input });
+      } else {
+        await saveImportedContact(current, version, field(formData, 'id'), input);
+      }
+      return withNotice(fallback, 'saved');
+    }
+    case 'save-tour': {
+      const precision = one(field(formData, 'precision'), tourPrecisions);
+      const availability = one(field(formData, 'availability'), tourAvailabilities);
+      if (!precision || !availability) {
+        throw new Error('bookings was not saved');
+      }
+      const id = field(formData, 'id');
+      const artistId = field(formData, 'artistId');
+      if (!id && !(await loadArtistProfiles()).some((artist) => artist.id === artistId)) {
+        throw new Error('bookings was not saved');
+      }
+      const input = {
+        ...(field(formData, 'id') ? { id: field(formData, 'id') } : {}),
+        artistId,
+        startsOn: tourFormDate(field(formData, 'startsOn'), precision, 'start'),
+        endsOn: tourFormDate(field(formData, 'endsOn'), precision, 'end'),
+        precision,
+        availability,
+        ...(field(formData, 'note') ? { note: field(formData, 'note') } : {}),
+      };
+      const saved = apiOrigin()
+        ? await callPrivate<{ id: string }>('save-tour', { caller: current, version, tour: input })
+        : await saveTour(current, version, input);
+      return withNotice(`/bookings/tours/${saved.id}`, 'saved');
+    }
+    case 'set-pitch': {
+      const status = one(field(formData, 'status'), pitchStatuses);
+      if (!status) {
+        throw new Error('bookings was not saved');
+      }
+      if (apiOrigin()) {
+        await callPrivate('set-pitch', {
+          caller: current,
+          version,
+          tourId: field(formData, 'tourId'),
+          scenePartyId: field(formData, 'scenePartyId'),
+          status,
+        });
+      } else {
+        await setPitch(current, version, field(formData, 'tourId'), field(formData, 'scenePartyId'), status);
+      }
+      return withNotice(fallback, 'saved');
+    }
+    case 'import-goabase': {
+      const from = field(formData, 'from');
+      const to = field(formData, 'to');
+      const saved = apiOrigin()
+        ? await callPrivate<{ added: number; updated: number }>('import-goabase', { caller: current, version, from, to })
+        : await importGoabaseWindow(current, version, from, to);
+      return withNotice('/bookings/parties', 'imported', { added: String(saved.added), updated: String(saved.updated), year: from.slice(0, 4) });
+    }
+    default: {
+      const unexpected: never = intent;
+      throw new Error(`bookings was not saved: ${String(unexpected)}`);
+    }
+  }
+}

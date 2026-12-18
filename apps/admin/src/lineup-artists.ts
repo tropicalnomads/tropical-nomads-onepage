@@ -3,7 +3,7 @@ import type { ArtistProfile } from '@web/artists/profile';
 export type LineupArtist = Pick<ArtistProfile, 'id' | 'name' | 'country' | 'isoCountry' | 'flag' | 'genres'>;
 
 function fold(name: string): string {
-  return name.trim().toLowerCase().replace(/['’]/g, '').replace(/\s+/g, ' ');
+  return name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase().replace(/['’]/g, '').replace(/\s+/g, ' ');
 }
 
 export function lineupArtist<T extends LineupArtist>(name: string, artists: readonly T[], id?: string): T | undefined {

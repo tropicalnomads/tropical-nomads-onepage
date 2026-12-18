@@ -10,7 +10,14 @@ it('keeps the chooser and account pages outside either workspace', () => {
 
 it('routes workspace links and distinguishes individual event tools from the catalog', () => {
   assert.deepEqual(adminLocation('/bookings'), { area: 'bookings', section: 'overview', eventDetail: false });
+  assert.deepEqual(adminLocation('/bookings/parties'), { area: 'bookings', section: 'parties', eventDetail: false });
+  assert.deepEqual(adminLocation('/bookings/parties/goabase-1'), { area: 'bookings', section: 'parties', eventDetail: false });
+  assert.deepEqual(adminLocation('/bookings/artists/avan7'), { area: 'bookings', section: 'artists', eventDetail: false });
+  for (const path of ['/bookings/tours', '/bookings/tours/new', '/bookings/tours/tour-1']) {
+    assert.deepEqual(adminLocation(path), { area: 'bookings', section: 'tours', eventDetail: false });
+  }
   assert.deepEqual(adminLocation('/events'), { area: 'events', section: 'overview', eventDetail: false });
+  assert.deepEqual(adminLocation('/finances'), { area: 'events', section: 'finances', eventDetail: false });
   for (const path of ['/admin/events', '/admin/events/new', '/production/new']) {
     assert.deepEqual(adminLocation(path), { area: 'events', section: 'catalog', eventDetail: false });
   }

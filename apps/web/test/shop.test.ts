@@ -7,7 +7,7 @@ import { catalogAsset, shirtSrc } from '../src/events/assets.ts';
 import { shopCopy } from '../src/i18n/shop-copy.ts';
 import { addShopLine, parseShopCart, readShopCartCount, setShopLineQuantity } from '../src/shop/cart.ts';
 import { catalogSizes } from '../src/shop/catalog.ts';
-import { productImageSrc } from '../src/shop/load-images.ts';
+import { loadShopImages, productImageSrc } from '../src/shop/load-images.ts';
 import { parseShopCatalog } from '../src/shop/load-products.ts';
 import { readShopConfirmation, shopConfirmationRecord, shopOrderMessage, shopTotal, shopWhatsappUrl, shopAddressComplete } from '../src/shop/order.ts';
 import { canonicalCountryName, countryChoices, postalLookupKey } from '../src/shop/postal.ts';
@@ -101,6 +101,23 @@ describe('shop', () => {
     );
     assert.equal(shirtSrc('/shop/HW_TEE_UV.webp'), '/catalog-assets/shop/HW_TEE_UV.webp');
     assert.equal(shirtSrc('/shop/PG_TEE_UV.webp'), '/catalog-assets/shop/PG_TEE_UV.webp');
+    assert.deepEqual(
+      loadShopImages([
+        { id: 'hw', image: '/shop/HW_TEE_UV.webp' },
+        { id: 'pg', image: '/shop/PG_TEE_UV.webp' },
+      ]),
+      {
+        hw: '/catalog-assets/shop/HW_TEE_UV.webp',
+        pg: '/catalog-assets/shop/PG_TEE_UV.webp',
+      },
+    );
+    const adminHubPage = readFileSync(new URL('../src/components/AdminHubPage.tsx', import.meta.url), 'utf8');
+    const adminHub = readFileSync(new URL('../src/components/AdminHub.tsx', import.meta.url), 'utf8');
+    const adminList = readFileSync(new URL('../src/components/AdminShopOrders.tsx', import.meta.url), 'utf8');
+    assert.equal(adminHubPage.includes('loadShopImages(products)'), true);
+    assert.equal(adminHub.includes('imageSources={imageSources}'), true);
+    assert.equal(adminList.includes('imageSources[product.id]'), true);
+    assert.equal(adminList.includes("startsWith('/shop/media/')"), false);
     assert.equal(catalogAsset('shop', '../events.json'), undefined);
     const webOrder = readFileSync(new URL('../src/shop/order.ts', import.meta.url), 'utf8');
     const webLoad = readFileSync(new URL('../src/shop/load-products.ts', import.meta.url), 'utf8');

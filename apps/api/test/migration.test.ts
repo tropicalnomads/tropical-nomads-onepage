@@ -39,6 +39,7 @@ const tableForSchema = {
   outsideParty: 'outside_party',
   artistOffer: 'artist_offer',
   production: 'production',
+  bookingsDesk: 'bookings_desk',
 } as const;
 
 describe('database migration', () => {

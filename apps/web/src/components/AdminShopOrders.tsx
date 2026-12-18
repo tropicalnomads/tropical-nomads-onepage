@@ -6,18 +6,11 @@ import { shopText } from '../i18n/shop-copy';
 import { useLanguage } from '../i18n/provider';
 import { publicHref } from '../seo/urls';
 import { shopAmountLabel, type ShopCatalogProduct } from '../shop/catalog';
+import type { ShopImageSources } from '../shop/images';
 import { ShopImagePlaceholder } from './ShopImagePlaceholder';
 import { Button } from './ui/Button';
 
-function adminProductImageSrc(product: ShopCatalogProduct): string | undefined {
-  if (!product.image.startsWith('/shop/media/')) {
-    return undefined;
-  }
-  const id = product.image.slice('/shop/media/'.length);
-  return id === product.id && /^[A-Za-z0-9_-]{1,40}$/.test(id) ? product.image : undefined;
-}
-
-export function AdminShopOrders({ products }: { products: readonly ShopCatalogProduct[] }) {
+export function AdminShopOrders({ products, imageSources }: { products: readonly ShopCatalogProduct[]; imageSources: ShopImageSources }) {
   const { language } = useLanguage();
   return (
     <>
@@ -33,7 +26,7 @@ export function AdminShopOrders({ products }: { products: readonly ShopCatalogPr
         {products.length === 0 ? <p className="mt-4 text-sm text-ozora-cream/65">{shopText(language, 'noProducts')}</p> : null}
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           {products.map((product) => {
-            const source = adminProductImageSrc(product);
+            const source = imageSources[product.id];
             return (
               <article key={product.id} className="flex gap-4 rounded-3xl border border-white/10 bg-ozora-navy/55 p-3">
                 <div className="flex aspect-[4/5] w-24 shrink-0 overflow-hidden rounded-2xl bg-black/25 p-2">
