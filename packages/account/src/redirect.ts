@@ -30,8 +30,10 @@ export function redirectUriForHost(configured: string | undefined, hostHeader: s
     case 'admin.tropical-nomads.com:443':
       return 'https://admin.tropical-nomads.com/account/callback';
     case '127.0.0.1:3100':
+    case 'localhost:3100':
       return 'http://127.0.0.1:3100/account/callback';
     case '127.0.0.1:3200':
+    case 'localhost:3200':
       return 'http://127.0.0.1:3200/account/callback';
     default:
       return allowedRedirect(configured ?? '');
