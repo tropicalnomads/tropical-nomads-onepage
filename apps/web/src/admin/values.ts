@@ -111,6 +111,32 @@ function text(value: unknown): string {
   return typeof value === 'string' ? value : '';
 }
 
+function eventLineupNames(event: ManagedParty['event']): string[] {
+  const names: string[] = [];
+  const add = (name: string) => {
+    const trimmed = name.trim();
+    if (trimmed !== '' && !names.some((item) => item.toLowerCase() === trimmed.toLowerCase())) {
+      names.push(trimmed);
+    }
+  };
+  for (const name of event.cardArtists ?? []) {
+    add(name);
+  }
+  if (Array.isArray(event.stages)) {
+    for (const stage of event.stages) {
+      if (!isRecord(stage) || !Array.isArray(stage.artists)) {
+        continue;
+      }
+      for (const artist of stage.artists) {
+        if (isRecord(artist) && typeof artist.name === 'string') {
+          add(artist.name);
+        }
+      }
+    }
+  }
+  return names;
+}
+
 export function emptyEventValues(): AdminEventValues {
   return {
     title: '',
@@ -157,7 +183,7 @@ export function eventValues(party: ManagedParty): AdminEventValues {
     venueCity: text(venue.city),
     description: text(party.event.description),
     imageUrl: uploadedEventFlyer(text(images?.full)) ?? bannerSrc(text(images?.bannerLocal)) ?? publicHttpsUrl(text(images?.full)) ?? '',
-    artists: (party.event.cardArtists ?? []).join('\n'),
+    artists: eventLineupNames(party.event).join('\n'),
     ...(party.event.headliners ? { headliners: [...party.event.headliners] } : {}),
     offers,
     ...(party.event.external === true ? { external: true } : {}),

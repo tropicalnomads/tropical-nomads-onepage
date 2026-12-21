@@ -30,7 +30,7 @@ export function ToursWorkspace({ rows, today }: { rows: TourRow[]; today: string
   const views = viewCopy[language];
   const [past, setPast] = useState(false);
   const [query, setQuery] = useState('');
-  const [view, setView] = useState<'list' | 'timeline'>('list');
+  const [view, setView] = useState<'list' | 'timeline'>('timeline');
   const active = rows.filter(({ tour }) => tourWindow(tour).endsOn >= today).length;
   const matches = rows.filter(({ artist }) => artist.toLowerCase().includes(query.trim().toLowerCase()));
   const visible = view === 'timeline' ? matches : matches.filter(({ tour }) => (tourWindow(tour).endsOn < today) === past)

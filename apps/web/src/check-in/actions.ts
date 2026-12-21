@@ -6,6 +6,7 @@ import { accountCanScan, type GuestList } from 'tropical-nomads-shared';
 import { currentAccountSub } from '../account/actions';
 import { apiOrigin } from '../api-origin.ts';
 import { callPrivate, currentAccounts } from '../remote-store.ts';
+import type { CheckInSubject } from './flow';
 
 export async function ensuredGuestLists(partyId: string, actor: CheckInCaller): Promise<GuestList[]> {
   if (apiOrigin()) {
@@ -18,6 +19,7 @@ export interface CheckInActionResult {
   admitted: boolean;
   reason?: CheckInOutcome['reason'] | 'denied';
   buyerName?: string;
+  checked?: CheckInSubject;
 }
 
 const blockedFields = new Set(['role', 'userId', 'result', 'reason', 'status', 'secret', 'actorId']);
@@ -61,10 +63,17 @@ async function parties(): Promise<string[]> {
 }
 
 function fromOutcome(outcome: CheckInOutcome): CheckInActionResult {
+  const record = outcome.admitted || outcome.reason === 'already used' ? outcome.checkIn : undefined;
+  const checked: CheckInSubject | undefined = record?.ticketId
+    ? { kind: 'ticket', id: record.ticketId }
+    : record?.guestId
+      ? { kind: 'guest', id: record.guestId }
+      : undefined;
   return {
     admitted: outcome.admitted,
     ...(outcome.reason ? { reason: outcome.reason } : {}),
     ...(outcome.buyerName ? { buyerName: outcome.buyerName } : {}),
+    ...(checked ? { checked } : {}),
   };
 }
 

@@ -664,6 +664,38 @@ export function AdminEventForm({
             </div>
           </fieldset>
         ) : null}
+        {shown === 'details' && values.external ? (
+          <div className="mt-5">
+            <AdminSection icon={<Music2 size={20} aria-hidden="true" />} title={text('lineup')}>
+              {lineup.length === 0 ? <p className="text-sm text-ozora-cream/55">{text('lineupEmpty')}</p> : null}
+              <div className="space-y-3">
+                {lineup.map((entry) => {
+                  const artist = catalog.find((item) => item.id === entry.artistId);
+                  return (
+                    <article key={`${entry.artistId ?? 'name'}-${entry.name}`} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-black/20 p-3">
+                      {entry.headliner ? <Star size={16} className="shrink-0 text-ozora-yellow" fill="currentColor" aria-hidden="true" /> : null}
+                      <ArtistFace artist={artist} />
+                      <div className="flex min-w-0 flex-1 items-center gap-2">
+                        {entry.artistId ? (
+                          <a href={`/admin/artists/${entry.artistId}`} className="min-w-0 truncate font-bold text-ozora-cream hover:text-ozora-yellow">
+                            {entry.name}
+                          </a>
+                        ) : (
+                          <p className="min-w-0 truncate font-bold">{entry.name}</p>
+                        )}
+                        <CountryMark
+                          flag={displayedCountryFlag(artist?.isoCountry, artist?.flag)}
+                          className="shrink-0 text-xs text-ozora-cream/55"
+                          flagClassName="h-2.5 w-3.5 shrink-0 rounded-[2px]"
+                        />
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </AdminSection>
+          </div>
+        ) : null}
         {shown === 'lineup' && !embed && !sharedLineup ? (
             <div className="mt-8">
               <AdminSection icon={<Music2 size={20} aria-hidden="true" />} title={text('lineup')} help={text('lineupHelp')}>

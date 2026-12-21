@@ -15,7 +15,7 @@ export const runtime = 'nodejs';
 export default async function CheckInPage({ searchParams }: { searchParams: Promise<{ event?: string; q?: string; mode?: string }> }) {
   const params = await searchParams;
   const eventId = typeof params.event === 'string' ? params.event : '';
-  const query = typeof params.q === 'string' ? params.q : '';
+  const query = typeof params.q === 'string' ? params.q.slice(0, 500) : '';
   const jar = await cookies();
   const sub = readSessionSub(jar.get(sessionCookieName)?.value);
   if (!sub) {
@@ -63,8 +63,8 @@ export default async function CheckInPage({ searchParams }: { searchParams: Prom
     : undefined;
   const mode = params.mode === 'people' || query !== '' ? 'people' : 'scan';
   return (
-    <main className="px-5 py-8 md:px-8">
-      <div className="mx-auto max-w-5xl">
+    <main className="px-3 py-4 sm:px-6 sm:py-6">
+      <div className="mx-auto max-w-3xl">
         <CheckInDesk
           key={selected ?? 'choose'}
           events={events}
@@ -75,7 +75,6 @@ export default async function CheckInPage({ searchParams }: { searchParams: Prom
           sold={roster?.sold ?? []}
           guests={roster?.guests ?? []}
           lists={roster?.lists ?? []}
-          admitted={(roster?.sold ?? []).filter((row) => row.state === 'checked').length + (roster?.guests ?? []).filter((row) => row.state === 'checked').length}
         />
       </div>
     </main>
