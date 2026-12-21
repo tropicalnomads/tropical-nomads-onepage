@@ -12,6 +12,13 @@ function field(formData: FormData, name: string): string {
   return typeof value === 'string' ? value : '';
 }
 
+function jsonList(value: string): unknown {
+  if (value.trim() === '') {
+    return [];
+  }
+  return JSON.parse(value) as unknown;
+}
+
 function genres(value: string): string[] {
   return value
     .split(',')
@@ -54,6 +61,17 @@ export async function saveArtistAction(formData: FormData): Promise<ArtistFormRe
       soundcloud: field(formData, 'soundcloud'),
       instagram: field(formData, 'instagram'),
       website: field(formData, 'website'),
+      facebook: field(formData, 'facebook'),
+      mixcloud: field(formData, 'mixcloud'),
+      spotify: field(formData, 'spotify'),
+      beatport: field(formData, 'beatport'),
+      bandcamp: field(formData, 'bandcamp'),
+      tiktok: field(formData, 'tiktok'),
+      act: field(formData, 'act'),
+      tier: field(formData, 'tier'),
+      sets: jsonList(field(formData, 'sets')),
+      releases: jsonList(field(formData, 'releases')),
+      projects: jsonList(field(formData, 'projects')),
       imageAction: image.imageAction,
       ...(image.imageBase64 ? { imageBase64: image.imageBase64 } : {}),
     };

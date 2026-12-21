@@ -315,7 +315,10 @@ describe('artist profile records', () => {
           photo: '/artist-portraits/after-june.png',
           instagram: 'https://www.instagram.com/keep-after-june/',
           soundcloud: 'https://soundcloud.com/after-june-music',
+          act: 'live',
           sets: [{ label: 'Hipnodreams', href: 'https://www.youtube.com/watch?v=-H85pgjo0oA' }],
+          releases: [{ label: 'The Future of Children', href: 'https://shivaionmusic.bandcamp.com/track/the-future-of-children', releasedAt: '2025-01-31', image: '/artists/shivaion/future-of-children.jpg' }],
+          projects: [{ label: 'Psy Groove', href: 'https://www.instagram.com/psy.groove/' }],
         },
         { name: 'Deutsch', genres: ['Progressive'] },
         { name: 'Octo', photo: '/artist-portraits/octo.png' },
@@ -335,6 +338,9 @@ describe('artist profile records', () => {
     assert.equal(afterJune.bioPt?.includes('Júlio Locatelli Piva'), true);
     assert.equal(afterJune.instagram, 'https://www.instagram.com/keep-after-june/');
     assert.equal(afterJune.soundcloud, 'https://soundcloud.com/after-june-music');
+    assert.equal(afterJune.act, 'live');
+    assert.equal(afterJune.releases?.[0]?.label, 'The Future of Children');
+    assert.equal(afterJune.projects?.[0]?.label, 'Psy Groove');
     assert.equal(deutsch.bio, '');
     assert.equal(deutsch.photo, undefined);
     assert.deepEqual(deutsch.genres, ['Progressive']);

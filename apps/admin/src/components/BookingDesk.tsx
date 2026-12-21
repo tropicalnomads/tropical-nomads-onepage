@@ -83,6 +83,7 @@ const copy = {
     ourParty: 'Our party',
     importedParty: 'Imported party',
     page: 'Goabase page',
+    lineup: 'Lineup',
     conflict: 'This changed while you were editing. Look again and retry.',
     invalid: 'That could not be saved. Check the fields and try again.',
     saved: 'Saved.',
@@ -143,6 +144,7 @@ const copy = {
     ourParty: 'Festa nossa',
     importedParty: 'Festa importada',
     page: 'Página no Goabase',
+    lineup: 'Lineup',
     conflict: 'Isso mudou enquanto você editava. Confira e tente de novo.',
     invalid: 'Não foi possível salvar. Confira os campos e tente de novo.',
     saved: 'Salvo.',
@@ -262,6 +264,7 @@ export function PartyDesk({ party, version, notice }: { party?: SceneParty; vers
         {party && <p className="mb-1 text-xs font-bold uppercase text-ozora-yellow">{heading}</p>}
         <h1 className="font-display text-3xl font-bold text-ozora-cream">{party?.title ?? heading}</h1>
         {party && <p className="mt-2 text-sm text-ozora-cream/75">{party.city}, {party.country} · {shortRange(party.startsOn, party.endsOn, language)}{party.organizer ? ` · ${party.organizer}` : ''}</p>}
+        {party && party.lineupNames.length > 0 ? <p className="mt-3 text-sm text-ozora-cream"><span className="font-semibold text-ozora-turquoise">{text.lineup}: </span>{party.lineupNames.join(' · ')}</p> : null}
       </header>
       {party?.sourceUrl?.startsWith('https://') ? <a href={party.sourceUrl} className="text-sm font-semibold text-ozora-turquoise hover:underline">{text.page}</a> : null}
       <form action={bookingsFormAction} className="grid gap-3">

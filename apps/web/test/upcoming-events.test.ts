@@ -66,7 +66,7 @@ describe('upcoming events', () => {
     const legacy = events.find((event) => event.id === '118148');
     assert.ok(legacy);
     assert.equal(legacy.headliners, undefined);
-    assert.deepEqual(eventHeadliners(legacy), ['ARAM', 'Technology']);
+    assert.deepEqual(eventHeadliners(legacy), ['Aram', 'Technology']);
   });
 
   it('serves a banner file and refuses a path outside that directory', () => {

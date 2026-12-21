@@ -83,7 +83,111 @@ async function fetchJson<T>(path: string): Promise<T> {
   return (await response.json()) as T;
 }
 
+function text(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function contentLinks(value: unknown): ArtistContentLink[] | undefined {
+  if (!Array.isArray(value)) {
+    return undefined;
+  }
+  const links = value.flatMap((item) => {
+    if (!isRecord(item) || text(item.label) === '' || text(item.href) === '') {
+      return [];
+    }
+    return [{
+      label: text(item.label),
+      href: text(item.href),
+      ...(text(item.releasedAt) ? { releasedAt: text(item.releasedAt) } : {}),
+      ...(text(item.badge) ? { badge: text(item.badge) } : {}),
+      ...(text(item.image) ? { image: text(item.image) } : {}),
+    }];
+  });
+  return links.length > 0 ? links : undefined;
+}
+
+function catalogPhoto(photo: string, slug: string): string | undefined {
+  if (photo === `/artists/media/${slug}`) {
+    return `https://www.tropical-nomads.com${photo}`;
+  }
+  if (photo.startsWith('/artist-portraits/') || photo.startsWith('/artists/')) {
+    return photo;
+  }
+  return undefined;
+}
+
+export function artistFromCatalog(value: unknown): Artist | undefined {
+  if (!isRecord(value) || text(value.name) === '') {
+    return undefined;
+  }
+  const slug = text(value.id) || slugify(text(value.name));
+  const tier = value.tier === 'founder' || value.tier === 'roster' ? value.tier : undefined;
+  if (!slug || !tier) {
+    return undefined;
+  }
+  const links = isRecord(value.links) ? value.links : {};
+  const image = catalogPhoto(text(value.photo), slug);
+  const sets = contentLinks(value.sets);
+  const releases = contentLinks(value.releases);
+  const projects = contentLinks(value.projects);
+  return {
+    slug,
+    name: text(value.name),
+    role: text(value.role),
+    base: text(value.base),
+    ...(text(value.isoCountry) ? { isoCountry: text(value.isoCountry) } : {}),
+    act: value.act === 'dj' ? 'dj' : 'live',
+    genres: Array.isArray(value.genres) ? value.genres.filter((genre): genre is string => typeof genre === 'string' && genre.trim() !== '') : [],
+    bio: { en: text(value.bio), pt: text(value.bioPt) || text(value.bio) },
+    ...(image ? { image } : {}),
+    ...(text(value.website) ? { website: text(value.website) } : {}),
+    links: {
+      ...(text(value.instagram) ? { instagram: text(value.instagram) } : {}),
+      ...(text(links.facebook) ? { facebook: text(links.facebook) } : {}),
+      ...(text(value.soundcloud) ? { soundcloud: text(value.soundcloud) } : {}),
+      ...(text(links.mixcloud) ? { mixcloud: text(links.mixcloud) } : {}),
+      ...(text(links.youtube) ? { youtube: text(links.youtube) } : {}),
+      ...(text(links.spotify) ? { spotify: text(links.spotify) } : {}),
+      ...(text(links.beatport) ? { beatport: text(links.beatport) } : {}),
+      ...(text(links.bandcamp) ? { bandcamp: text(links.bandcamp) } : {}),
+      ...(text(links.tiktok) ? { tiktok: text(links.tiktok) } : {}),
+      ...(text(links.pressKit) ? { pressKit: text(links.pressKit) } : {}),
+    },
+    ...(sets ? { sets } : {}),
+    ...(releases ? { releases } : {}),
+    ...(projects ? { projects } : {}),
+    tier,
+  };
+}
+
+async function loadCatalogRoster(): Promise<Artist[]> {
+  const response = await fetch(`${__API_BASE__}/artists`, { cache: 'no-store' });
+  if (!response.ok) {
+    throw new Error('Failed to fetch artists');
+  }
+  const body: unknown = await response.json();
+  if (!isRecord(body) || !Array.isArray(body.artists)) {
+    throw new Error('Failed to fetch artists');
+  }
+  return body.artists.flatMap((artist) => {
+    const mapped = artistFromCatalog(artist);
+    return mapped ? [mapped] : [];
+  });
+}
+
 export async function loadRoster(): Promise<Artist[]> {
+  try {
+    const artists = await loadCatalogRoster();
+    if (artists.length > 0) {
+      return artists;
+    }
+  } catch {
+    // The bundled roster keeps the public pages up when the catalog cannot be read.
+  }
   const file = await fetchJson<RosterFile>('/data/roster.json');
   return file.artists;
 }

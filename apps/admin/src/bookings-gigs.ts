@@ -1,4 +1,4 @@
-import { foldName, type BookingsDesk, type SceneParty } from 'tropical-nomads-shared';
+import { artistIdFromName, foldName, type BookingsDesk, type SceneParty } from 'tropical-nomads-shared';
 
 type GigArtist = { id: string; name: string };
 export type RosterGig = Pick<SceneParty, 'id' | 'title' | 'startsOn' | 'endsOn' | 'city' | 'country'> & {
@@ -25,17 +25,30 @@ export function rosterGigs(desk: BookingsDesk, parties: readonly SceneParty[], r
   const globalIds = new Set(outsideEurope.map((party) => party.id));
   return [...parties, ...outsideEurope].flatMap(({ id, title, startsOn, endsOn, city, country, relationship, lineupNames, catalogPartyId }) => {
     const billed = new Set<string>();
+    const guests: GigArtist[] = [];
     if (relationship === 'ours') {
       for (const name of lineupNames) {
         const candidates = rosterByName.get(foldName(name));
-        if (candidates?.length === 1) billed.add(candidates[0].id);
+        if (candidates?.length === 1) {
+          billed.add(candidates[0].id);
+          continue;
+        }
+        if (candidates && candidates.length > 1) continue;
+        const guestId = artistIdFromName(name);
+        if (guestId && !guests.some((guest) => guest.id === guestId)) guests.push({ id: guestId, name });
       }
     }
     const booked = bookings.get(id);
     const artists = [...new Set([...billed, ...(booked ?? [])])].flatMap((artistId) => {
       const artist = rosterById.get(artistId);
       return artist ? [{ id: artist.id, name: artist.name, onLineup: billed.has(artistId), booked: booked?.has(artistId) ?? false }] : [];
-    }).sort((left, right) => left.name.localeCompare(right.name));
+    });
+    for (const guest of guests) {
+      if (!artists.some((artist) => artist.id === guest.id)) {
+        artists.push({ id: guest.id, name: guest.name, onLineup: true, booked: false });
+      }
+    }
+    artists.sort((left, right) => left.name.localeCompare(right.name));
     const href = globalIds.has(id) && catalogPartyId
       ? `/admin/events/${encodeURIComponent(catalogPartyId)}`
       : `/bookings/parties/${encodeURIComponent(id)}`;

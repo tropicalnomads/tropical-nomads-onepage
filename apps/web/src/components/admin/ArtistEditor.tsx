@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { saveArtistAction } from '../../admin/artist-actions';
 import { artistGenreLimit, genreChoices, toggleArtistGenre } from '../../artists/genres';
-import type { ArtistProfile } from '../../artists/profile';
+import type { ArtistProfile, ArtistProfileLink } from '../../artists/profile';
 import { artistCropSize } from '../../shop/crop-image';
 import { adminText } from '../../i18n/copy';
 import { useLanguage } from '../../i18n/provider';
@@ -40,6 +40,17 @@ export function ArtistEditor({
   const [soundcloud, setSoundcloud] = useState(artist?.soundcloud ?? '');
   const [instagram, setInstagram] = useState(artist?.instagram ?? '');
   const [website, setWebsite] = useState(artist?.website ?? '');
+  const [facebook, setFacebook] = useState(artist?.links?.facebook ?? '');
+  const [mixcloud, setMixcloud] = useState(artist?.links?.mixcloud ?? '');
+  const [spotify, setSpotify] = useState(artist?.links?.spotify ?? '');
+  const [beatport, setBeatport] = useState(artist?.links?.beatport ?? '');
+  const [bandcamp, setBandcamp] = useState(artist?.links?.bandcamp ?? '');
+  const [tiktok, setTiktok] = useState(artist?.links?.tiktok ?? '');
+  const [act, setAct] = useState(artist?.act ?? '');
+  const [tier, setTier] = useState(artist?.tier ?? '');
+  const [sets, setSets] = useState<ArtistProfileLink[]>(artist?.sets ?? []);
+  const [releases, setReleases] = useState<ArtistProfileLink[]>(artist?.releases ?? []);
+  const [projects, setProjects] = useState<ArtistProfileLink[]>(artist?.projects ?? []);
   const [preview, setPreview] = useState<string | undefined>(artist?.photo);
   const [imageFile, setImageFile] = useState<File>();
   const [imageRemoved, setImageRemoved] = useState(false);
@@ -62,6 +73,17 @@ export function ArtistEditor({
     setSoundcloud(artist?.soundcloud ?? '');
     setInstagram(artist?.instagram ?? '');
     setWebsite(artist?.website ?? '');
+    setFacebook(artist?.links?.facebook ?? '');
+    setMixcloud(artist?.links?.mixcloud ?? '');
+    setSpotify(artist?.links?.spotify ?? '');
+    setBeatport(artist?.links?.beatport ?? '');
+    setBandcamp(artist?.links?.bandcamp ?? '');
+    setTiktok(artist?.links?.tiktok ?? '');
+    setAct(artist?.act ?? '');
+    setTier(artist?.tier ?? '');
+    setSets(artist?.sets ?? []);
+    setReleases(artist?.releases ?? []);
+    setProjects(artist?.projects ?? []);
     setPreview(artist?.photo);
     setImageFile(undefined);
     setImageRemoved(false);
@@ -106,6 +128,17 @@ export function ArtistEditor({
     data.set('soundcloud', soundcloud);
     data.set('instagram', instagram);
     data.set('website', website);
+    data.set('facebook', facebook);
+    data.set('mixcloud', mixcloud);
+    data.set('spotify', spotify);
+    data.set('beatport', beatport);
+    data.set('bandcamp', bandcamp);
+    data.set('tiktok', tiktok);
+    data.set('act', act);
+    data.set('tier', tier);
+    data.set('sets', JSON.stringify(sets.filter((item) => item.label.trim() && item.href.trim())));
+    data.set('releases', JSON.stringify(releases.filter((item) => item.label.trim() && item.href.trim())));
+    data.set('projects', JSON.stringify(projects.filter((item) => item.label.trim() && item.href.trim())));
     data.set('imageAction', imageRemoved ? 'remove' : 'keep');
     if (imageFile) {
       data.set('image', imageFile);
@@ -219,6 +252,22 @@ export function ArtistEditor({
                 {language === 'pt' ? 'Base' : 'Base'}
                 <input maxLength={120} value={base} onChange={(event) => setBase(event.target.value)} className={`${adminFieldClass} mt-2`} />
               </label>
+              <label className="block text-sm font-bold">
+                {language === 'pt' ? 'Tipo' : 'Act'}
+                <select value={act} onChange={(event) => setAct(event.target.value)} className={`${adminFieldClass} mt-2`}>
+                  <option value="">{language === 'pt' ? 'Não definido' : 'Not set'}</option>
+                  <option value="dj">DJ</option>
+                  <option value="live">Live</option>
+                </select>
+              </label>
+              <label className="block text-sm font-bold">
+                {language === 'pt' ? 'Roster público' : 'Public roster'}
+                <select value={tier} onChange={(event) => setTier(event.target.value)} className={`${adminFieldClass} mt-2`}>
+                  <option value="">{language === 'pt' ? 'Fora do roster' : 'Not on the roster'}</option>
+                  <option value="roster">Roster</option>
+                  <option value="founder">{language === 'pt' ? 'Fundador' : 'Founder'}</option>
+                </select>
+              </label>
               </section>
               <section aria-label={adminText(language, 'genres')} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:p-5">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -296,7 +345,23 @@ export function ArtistEditor({
                 {language === 'pt' ? 'Press kit' : 'Press kit'}
                 <input value={pressKit} onChange={(event) => setPressKit(event.target.value)} placeholder="https://" className={`${adminFieldClass} mt-2`} />
               </label>
+              {([
+                ['Facebook', facebook, setFacebook],
+                ['Mixcloud', mixcloud, setMixcloud],
+                ['Spotify', spotify, setSpotify],
+                ['Beatport', beatport, setBeatport],
+                ['Bandcamp', bandcamp, setBandcamp],
+                ['TikTok', tiktok, setTiktok],
+              ] as const).map(([label, value, setValue]) => (
+                <label key={label} className="block text-sm font-bold">
+                  {label}
+                  <input value={value} onChange={(event) => setValue(event.target.value)} placeholder="https://" className={`${adminFieldClass} mt-2`} />
+                </label>
+              ))}
               </section>
+              <ContentListEditor title={language === 'pt' ? 'Mixes' : 'Mixes'} items={sets} onChange={setSets} language={language} />
+              <ContentListEditor title={language === 'pt' ? 'Lançamentos' : 'Releases'} items={releases} onChange={setReleases} language={language} details />
+              <ContentListEditor title={language === 'pt' ? 'Projetos' : 'Projects'} items={projects} onChange={setProjects} language={language} />
             </div>
           </div>
         </div>
@@ -309,5 +374,48 @@ export function ArtistEditor({
       </form>
     </dialog>,
     document.body,
+  );
+}
+
+function ContentListEditor({
+  title,
+  items,
+  onChange,
+  language,
+  details = false,
+}: {
+  title: string;
+  items: ArtistProfileLink[];
+  onChange: (items: ArtistProfileLink[]) => void;
+  language: string;
+  details?: boolean;
+}) {
+  return (
+    <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:p-5">
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="font-display text-lg font-bold">{title}</h3>
+        <button type="button" className="text-sm font-semibold text-ozora-turquoise" onClick={() => onChange([...items, { label: '', href: '' }])}>
+          {language === 'pt' ? 'Adicionar' : 'Add'}
+        </button>
+      </div>
+      <div className="mt-3 space-y-3">
+        {items.map((item, index) => (
+          <div key={`${title}-${index}`} className="grid gap-2 sm:grid-cols-2">
+            <input value={item.label} placeholder={language === 'pt' ? 'Nome' : 'Label'} onChange={(event) => onChange(items.map((current, itemIndex) => itemIndex === index ? { ...current, label: event.target.value } : current))} className={adminFieldClass} />
+            <input value={item.href} placeholder="https://" onChange={(event) => onChange(items.map((current, itemIndex) => itemIndex === index ? { ...current, href: event.target.value } : current))} className={adminFieldClass} />
+            {details ? (
+              <>
+                <input value={item.badge ?? ''} placeholder={language === 'pt' ? 'Selo' : 'Badge'} onChange={(event) => onChange(items.map((current, itemIndex) => itemIndex === index ? { ...current, badge: event.target.value } : current))} className={adminFieldClass} />
+                <input value={item.releasedAt ?? ''} placeholder="2025-01-31" onChange={(event) => onChange(items.map((current, itemIndex) => itemIndex === index ? { ...current, releasedAt: event.target.value } : current))} className={adminFieldClass} />
+                <input value={item.image ?? ''} placeholder={language === 'pt' ? 'Imagem' : 'Image'} onChange={(event) => onChange(items.map((current, itemIndex) => itemIndex === index ? { ...current, image: event.target.value } : current))} className={`${adminFieldClass} sm:col-span-2`} />
+              </>
+            ) : null}
+            <button type="button" className="w-fit text-sm font-semibold text-ozora-coral" onClick={() => onChange(items.filter((_, itemIndex) => itemIndex !== index))}>
+              {language === 'pt' ? 'Remover' : 'Remove'}
+            </button>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }

@@ -19,8 +19,27 @@ export interface ArtistSaveInput {
   soundcloud: string;
   instagram: string;
   website: string;
+  facebook?: string;
+  mixcloud?: string;
+  spotify?: string;
+  beatport?: string;
+  bandcamp?: string;
+  tiktok?: string;
+  act?: 'dj' | 'live' | '';
+  tier?: 'founder' | 'roster' | '';
+  sets?: ArtistContentSave[];
+  releases?: ArtistContentSave[];
+  projects?: ArtistContentSave[];
   imageAction: 'keep' | 'replace' | 'remove';
   imageBytes?: Uint8Array;
+}
+
+export interface ArtistContentSave {
+  label: string;
+  href: string;
+  badge?: string;
+  releasedAt?: string;
+  image?: string;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -47,6 +66,69 @@ function readIsoCountry(value: Record<string, unknown>): string | undefined {
     throw new Error('artist was not saved');
   }
   return iso;
+}
+
+function optionalHttps(value: unknown): string | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (typeof value !== 'string') {
+    throw new Error('artist was not saved');
+  }
+  const text = value.trim();
+  if (text === '') {
+    return '';
+  }
+  const href = httpsProfileUrl(text);
+  if (!href) {
+    throw new Error('artist was not saved');
+  }
+  return href;
+}
+
+function contentImage(value: string): string | undefined {
+  const text = value.trim();
+  if (text === '') {
+    return undefined;
+  }
+  if (text.startsWith('/artists/') && !text.includes('..') && text.length <= 200) {
+    return text;
+  }
+  return httpsProfileUrl(text);
+}
+
+function contentList(value: unknown): ArtistContentSave[] | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (!Array.isArray(value) || value.length > 40) {
+    throw new Error('artist was not saved');
+  }
+  const links: ArtistContentSave[] = [];
+  for (const item of value) {
+    if (!isRecord(item) || typeof item.label !== 'string' || typeof item.href !== 'string') {
+      throw new Error('artist was not saved');
+    }
+    const label = cleanLine(item.label, 120);
+    const href = httpsProfileUrl(item.href.trim());
+    if (label === '' || !href) {
+      throw new Error('artist was not saved');
+    }
+    const badge = typeof item.badge === 'string' ? cleanLine(item.badge, 40) : '';
+    const releasedAt = typeof item.releasedAt === 'string' ? cleanLine(item.releasedAt, 32) : '';
+    const image = typeof item.image === 'string' ? contentImage(item.image) : undefined;
+    if (typeof item.image === 'string' && item.image.trim() !== '' && !image) {
+      throw new Error('artist was not saved');
+    }
+    links.push({
+      label,
+      href,
+      ...(badge ? { badge } : {}),
+      ...(releasedAt ? { releasedAt } : {}),
+      ...(image ? { image } : {}),
+    });
+  }
+  return links;
 }
 
 function stringList(value: unknown): string[] {
@@ -109,6 +191,10 @@ export function readArtistSave(value: unknown): ArtistSaveInput {
   }
   const imageAction = value.imageAction === 'replace' || value.imageAction === 'remove' || value.imageAction === 'keep' ? value.imageAction : 'keep';
   const imageBase64 = typeof value.imageBase64 === 'string' ? value.imageBase64 : '';
+  const act = value.act === undefined ? undefined : value.act === 'dj' || value.act === 'live' || value.act === '' ? value.act : undefined;
+  const tier = value.tier === undefined ? undefined : value.tier === 'founder' || value.tier === 'roster' || value.tier === '' ? value.tier : undefined;
+  if (value.act !== undefined && act === undefined) throw new Error('artist was not saved');
+  if (value.tier !== undefined && tier === undefined) throw new Error('artist was not saved');
   return {
     id: requestedId,
     name,
@@ -125,6 +211,17 @@ export function readArtistSave(value: unknown): ArtistSaveInput {
     soundcloud,
     instagram: instagram === '' ? '' : (httpsProfileUrl(instagram, 'instagram.com') ?? ''),
     website: website === '' ? '' : (httpsProfileUrl(website) ?? ''),
+    ...(optionalHttps(value.facebook) === undefined ? {} : { facebook: optionalHttps(value.facebook) }),
+    ...(optionalHttps(value.mixcloud) === undefined ? {} : { mixcloud: optionalHttps(value.mixcloud) }),
+    ...(optionalHttps(value.spotify) === undefined ? {} : { spotify: optionalHttps(value.spotify) }),
+    ...(optionalHttps(value.beatport) === undefined ? {} : { beatport: optionalHttps(value.beatport) }),
+    ...(optionalHttps(value.bandcamp) === undefined ? {} : { bandcamp: optionalHttps(value.bandcamp) }),
+    ...(optionalHttps(value.tiktok) === undefined ? {} : { tiktok: optionalHttps(value.tiktok) }),
+    ...(act === undefined ? {} : { act }),
+    ...(tier === undefined ? {} : { tier }),
+    ...(contentList(value.sets) === undefined ? {} : { sets: contentList(value.sets) }),
+    ...(contentList(value.releases) === undefined ? {} : { releases: contentList(value.releases) }),
+    ...(contentList(value.projects) === undefined ? {} : { projects: contentList(value.projects) }),
     imageAction: imageBase64 !== '' ? 'replace' : imageAction,
   };
 }
@@ -162,8 +259,30 @@ export function withProfile(existing: Record<string, unknown>, input: ArtistSave
   else links.youtube = input.youtube;
   if (input.pressKit === '') delete links.pressKit;
   else links.pressKit = input.pressKit;
+  for (const key of ['facebook', 'mixcloud', 'spotify', 'beatport', 'bandcamp', 'tiktok'] as const) {
+    const value = input[key];
+    if (value === undefined) continue;
+    if (value === '') delete links[key];
+    else links[key] = value;
+  }
   if (Object.keys(links).length === 0) delete next.links;
   else next.links = links;
+  if (input.act === '') delete next.act;
+  else if (input.act) next.act = input.act;
+  if (input.tier === '') delete next.tier;
+  else if (input.tier) next.tier = input.tier;
+  if (input.sets) {
+    if (input.sets.length === 0) delete next.sets;
+    else next.sets = input.sets;
+  }
+  if (input.releases) {
+    if (input.releases.length === 0) delete next.releases;
+    else next.releases = input.releases;
+  }
+  if (input.projects) {
+    if (input.projects.length === 0) delete next.projects;
+    else next.projects = input.projects;
+  }
   if (input.soundcloud === '') {
     delete next.soundcloud;
   } else {

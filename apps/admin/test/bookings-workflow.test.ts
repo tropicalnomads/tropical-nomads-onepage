@@ -76,5 +76,6 @@ it('groups roster gigs by event and keeps worldwide lineups and confirmed pitche
   assert.deepEqual(gigs[1].artists, [
     { id: 'ana', name: 'Ána', onLineup: true, booked: true },
     { id: 'bob', name: 'Bob', onLineup: false, booked: true },
+    { id: 'unrepresented-guest', name: 'Unrepresented Guest', onLineup: true, booked: false },
   ]);
 });

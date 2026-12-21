@@ -20,6 +20,12 @@ export interface ApiError {
   error: string;
 }
 
+const bookingsOrigins = new Set([
+  'https://bookings.tropical-nomads.com',
+  'http://127.0.0.1:5173',
+  'http://localhost:5173',
+]);
+
 export function parseToday(value: string): Date {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     throw new Error('today must be YYYY-MM-DD');
@@ -205,7 +211,7 @@ export const api = new Hono()
         baseUri: ["'none'"],
         frameAncestors: ["'none'"],
       },
-      crossOriginResourcePolicy: 'same-origin',
+      crossOriginResourcePolicy: false,
       referrerPolicy: 'no-referrer',
       xFrameOptions: 'DENY',
     }),
@@ -214,9 +220,28 @@ export const api = new Hono()
     await next();
     c.header('Content-Type', 'application/json; charset=utf-8');
     c.header('Cache-Control', 'no-store');
+    const origin = c.req.header('origin') ?? '';
+    const sharedCatalog = new URL(c.req.url).pathname === '/artists' && bookingsOrigins.has(origin);
+    c.header('Cross-Origin-Resource-Policy', sharedCatalog ? 'cross-origin' : 'same-origin');
+    if (sharedCatalog) {
+      c.header('Access-Control-Allow-Origin', origin);
+      c.header('Vary', 'Origin');
+    }
   })
   .use('*', async (c, next) => {
     const pathname = new URL(c.req.url).pathname;
+    if (c.req.method === 'OPTIONS' && pathname === '/artists' && bookingsOrigins.has(c.req.header('origin') ?? '')) {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          'Access-Control-Allow-Origin': c.req.header('origin') ?? '',
+          'Access-Control-Allow-Methods': 'GET, HEAD',
+          'Access-Control-Allow-Headers': 'content-type',
+          Vary: 'Origin',
+          'Cross-Origin-Resource-Policy': 'cross-origin',
+        },
+      });
+    }
     if (c.req.method !== 'GET' && c.req.method !== 'HEAD' && !(c.req.method === 'POST' && pathname === '/private')) {
       return c.json({ error: 'method not allowed' } satisfies ApiError, 405);
     }

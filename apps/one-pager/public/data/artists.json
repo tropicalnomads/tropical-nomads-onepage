@@ -278,7 +278,7 @@
       "countryFlag": "🇧🇷"
     },
     {
-      "name": "ARAM",
+      "name": "Aram",
       "isoCountry": "BR",
       "countryFlag": "🇧🇷",
       "genres": [
@@ -603,7 +603,7 @@
       ]
     },
     {
-      "name": "CIB & CIMI"
+      "name": "Cib & Cimi"
     },
     {
       "name": "Corralo",
@@ -1181,7 +1181,7 @@
       ]
     },
     {
-      "name": "POLZITIV"
+      "name": "Polzitiv"
     },
     {
       "name": "Psychological",
@@ -1216,7 +1216,7 @@
       ]
     },
     {
-      "name": "PSYKADELICA"
+      "name": "Psykadelica"
     },
     {
       "name": "Psyloverse",
@@ -1880,7 +1880,7 @@
     },
     {
       "id": "maxx",
-      "name": "MAXX",
+      "name": "Maxx",
       "genres": [
         "Brasilidades"
       ]

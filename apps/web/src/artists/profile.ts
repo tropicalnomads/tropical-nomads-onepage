@@ -20,7 +20,18 @@ export interface ArtistProfile {
   base?: string;
   tier?: 'founder' | 'roster';
   links?: { facebook?: string; youtube?: string; spotify?: string; beatport?: string; bandcamp?: string; mixcloud?: string; tiktok?: string; pressKit?: string };
-  sets?: { label: string; href: string; badge?: string }[];
+  act?: 'dj' | 'live';
+  sets?: ArtistProfileLink[];
+  releases?: ArtistProfileLink[];
+  projects?: ArtistProfileLink[];
+}
+
+export interface ArtistProfileLink {
+  label: string;
+  href: string;
+  badge?: string;
+  releasedAt?: string;
+  image?: string;
 }
 
 export interface ArtistEventCard {
@@ -71,6 +82,24 @@ export function localizedArtistBio(artist: { bio: string; bioPt?: string }, lang
       return unexpected;
     }
   }
+}
+
+function profileLinks(value: unknown): ArtistProfileLink[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value.flatMap((item) => {
+    if (!isRecord(item) || text(item.label) === '' || text(item.href) === '') {
+      return [];
+    }
+    return [{
+      label: text(item.label),
+      href: text(item.href),
+      ...(text(item.badge) ? { badge: text(item.badge) } : {}),
+      ...(text(item.releasedAt) ? { releasedAt: text(item.releasedAt) } : {}),
+      ...(text(item.image) ? { image: text(item.image) } : {}),
+    }];
+  });
 }
 
 function nameList(value: unknown): string[] {
@@ -128,10 +157,9 @@ export function artistProfilesFrom(body: unknown): ArtistProfile[] {
       ...(text(item.links.tiktok) ? { tiktok: text(item.links.tiktok) } : {}),
       ...(text(item.links.pressKit) ? { pressKit: text(item.links.pressKit) } : {}),
     } : undefined;
-    const sets = Array.isArray(item.sets) ? item.sets.flatMap((set) => {
-      if (!isRecord(set) || text(set.label) === '' || text(set.href) === '') return [];
-      return [{ label: text(set.label), href: text(set.href), ...(text(set.badge) ? { badge: text(set.badge) } : {}) }];
-    }) : [];
+    const sets = profileLinks(item.sets);
+    const releases = profileLinks(item.releases);
+    const projects = profileLinks(item.projects);
     profiles.push({
       id,
       name,
@@ -151,7 +179,10 @@ export function artistProfilesFrom(body: unknown): ArtistProfile[] {
       ...(item.tier === 'founder' || item.tier === 'roster' ? { tier: item.tier } : {}),
       ...(text(item.base) ? { base: text(item.base) } : {}),
       ...(links && Object.keys(links).length > 0 ? { links } : {}),
+      ...(item.act === 'dj' || item.act === 'live' ? { act: item.act } : {}),
       ...(sets.length > 0 ? { sets } : {}),
+      ...(releases.length > 0 ? { releases } : {}),
+      ...(projects.length > 0 ? { projects } : {}),
     });
   }
   return uniqueArtistProfiles(profiles);

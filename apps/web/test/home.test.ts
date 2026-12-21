@@ -109,7 +109,7 @@ describe('homepage catalog', () => {
       [
         'Tropical Groove: Pre-Halloween 2nd Edition with FNX',
         'Tropical Nomads Showcase — Athens',
-        'Tropical Nomads presents: Technology & ARAM',
+        'Tropical Nomads presents: Technology & Aram',
       ],
     );
     const groove = upcoming[0];

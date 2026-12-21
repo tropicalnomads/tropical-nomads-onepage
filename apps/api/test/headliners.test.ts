@@ -17,7 +17,7 @@ const expectedHeadliners = {
   '117257': ['Candelas', 'Cosmic Brothers Project', 'Texo'],
   '117712': ['Avan7', 'Back to Mars', 'Brain Damage', 'Psychological', 'Yesca'],
   '117713': ['Avan7', 'Brain Damage', 'Frostbite', 'Psychological'],
-  '118006': ['ARAM', 'Deutsch', 'Jungle Rumble', 'Technology'],
+  '118006': ['Aram', 'Deutsch', 'Jungle Rumble', 'Technology'],
   '118352': ['3rd Vision', 'FNX', 'Valkyrie'],
   'forest-shankara-sacred-pulse-2026': [
     'Alien Coffee',
