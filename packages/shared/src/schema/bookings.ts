@@ -182,6 +182,7 @@ export interface Suggestion {
 export interface TourSuggestions {
   open: Suggestion[];
   booked: Suggestion[];
+  passed: Suggestion[];
   alreadyPlaying: Suggestion[];
 }
 
@@ -441,6 +442,7 @@ export function suggestForTour(tour: Tour, parties: readonly SceneParty[], pitch
   const pitchFor = new Map(forTour.map((pitch) => [pitch.scenePartyId, pitch]));
   const open: Suggestion[] = [];
   const booked: Suggestion[] = [];
+  const passed: Suggestion[] = [];
   const alreadyPlaying: Suggestion[] = [];
   for (const party of parties) {
     const pitch = pitchFor.get(party.id);
@@ -457,15 +459,20 @@ export function suggestForTour(tour: Tour, parties: readonly SceneParty[], pitch
     if (!rangesOverlap(window.startsOn, window.endsOn, party.startsOn, party.endsOn) || !inEurope(party.isoCountry, party.country)) {
       continue;
     }
-    if (pitch?.status === 'passed' || pitch?.status === 'booked') {
+    if (pitch?.status === 'passed') {
+      passed.push({ party, pitch });
+      continue;
+    }
+    if (pitch?.status === 'booked') {
       continue;
     }
     open.push({ party, ...(pitch ? { pitch } : {}) });
   }
   open.sort(byRankThenDate);
   booked.sort((left, right) => left.party.startsOn.localeCompare(right.party.startsOn) || left.party.title.localeCompare(right.party.title));
+  passed.sort((left, right) => left.party.startsOn.localeCompare(right.party.startsOn) || left.party.title.localeCompare(right.party.title));
   alreadyPlaying.sort((left, right) => left.party.startsOn.localeCompare(right.party.startsOn) || left.party.title.localeCompare(right.party.title));
-  return { open, booked, alreadyPlaying };
+  return { open, booked, passed, alreadyPlaying };
 }
 
 export function boardArtists(artists: readonly BoardArtist[], tours: readonly Tour[], today: string, year: number): ArtistBoard {

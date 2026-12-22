@@ -238,7 +238,7 @@ async function deliverSes(message: BookingMailMessage, region: string): Promise<
 export async function listBookingMail(sessionSub: string | undefined, root?: string): Promise<BookingMailSend[]> {
   await requireBookingMailAdmin(sessionSub, root);
   const records = await loadSends(root);
-  return [...records].sort((left, right) => right.at.localeCompare(left.at)).slice(0, 40);
+  return [...records].sort((left, right) => right.at.localeCompare(left.at)).slice(0, 200);
 }
 
 export async function sendBookingMail(

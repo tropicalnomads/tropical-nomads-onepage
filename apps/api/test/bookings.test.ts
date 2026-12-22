@@ -167,6 +167,10 @@ describe('bookings desk', () => {
     assert.ok(ours);
     const pitched = await setPitch(admin, tour.desk.version, tour.id, ours.id, 'talking', directory);
     assert.equal(pitched.pitches[0]?.status, 'talking');
+    const booked = await setPitch(admin, 1, tour.id, ours.id, 'booked', directory);
+    assert.equal(booked.pitches[0]?.status, 'booked');
+    const cleared = await setPitch(admin, booked.version, tour.id, ours.id, 'open', directory);
+    assert.equal(cleared.pitches.length, 0);
     assert.equal(readFileSync(eventsPath, 'utf8').includes('ours@example.com'), false);
   });
 

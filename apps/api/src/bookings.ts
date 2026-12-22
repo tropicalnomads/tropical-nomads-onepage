@@ -192,14 +192,14 @@ function queue<T>(root: string | undefined, work: () => Promise<T>): Promise<T> 
   return usingDatabase(root) ? queueDatabase(work) : queueJson(work);
 }
 
-async function updateDesk(caller: BookingsCaller, expectedVersion: number, change: (desk: BookingsDesk) => BookingsDesk, root?: string): Promise<BookingsDesk> {
+async function updateDesk(caller: BookingsCaller, expectedVersion: number | undefined, change: (desk: BookingsDesk) => BookingsDesk, root?: string): Promise<BookingsDesk> {
   assertAdmin(caller);
-  if (!Number.isInteger(expectedVersion) || expectedVersion < 1) {
+  if (expectedVersion !== undefined && (!Number.isInteger(expectedVersion) || expectedVersion < 1)) {
     throw new Error(rejected);
   }
   return queue(root, async () => {
     const current = await readDesk(root);
-    if (current.version !== expectedVersion) {
+    if (expectedVersion !== undefined && current.version !== expectedVersion) {
       throw new Error(changed);
     }
     const next = parseBookingsDesk({ ...change(current), version: current.version + 1 });
@@ -460,18 +460,23 @@ export async function setPitch(
   root?: string,
 ): Promise<BookingsDesk> {
   const nextStatus = (['talking', 'booked', 'passed'] as const).find((item) => item === status);
-  if (!nextStatus) {
+  const clear = status === 'open';
+  if (!nextStatus && !clear) {
     throw new Error(rejected);
   }
   const scene = await readBookingsScene(caller, root);
   if (!scene.desk.tours.some((tour) => tour.id === tourId) || !scene.parties.some((party) => party.id === scenePartyId)) {
     throw new Error(rejected);
   }
-  if (scene.desk.version !== version) {
-    throw new Error(changed);
-  }
-  return updateDesk(caller, version, (desk) => {
+  void version;
+  return updateDesk(caller, undefined, (desk) => {
     const current = desk.pitches.find((pitch) => pitch.tourId === tourId && pitch.scenePartyId === scenePartyId);
+    if (clear) {
+      return current ? { ...desk, pitches: desk.pitches.filter((pitch) => pitch.id !== current.id) } : desk;
+    }
+    if (!nextStatus) {
+      throw new Error(rejected);
+    }
     const pitch = {
       id: current?.id ?? newId('pitch'),
       tourId,

@@ -242,7 +242,8 @@ async function run(
       return withNotice('/bookings/tours', 'deleted');
     }
     case 'set-pitch': {
-      const status = one(field(formData, 'status'), pitchStatuses);
+      const requested = field(formData, 'status');
+      const status = requested === 'open' ? 'open' : one(requested, pitchStatuses);
       if (!status) {
         throw new Error('bookings was not saved');
       }
@@ -257,7 +258,7 @@ async function run(
       } else {
         await setPitch(current, version, field(formData, 'tourId'), field(formData, 'scenePartyId'), status);
       }
-      return withNotice(fallback, 'saved');
+      return fallback;
     }
     case 'import-goabase': {
       const from = field(formData, 'from');

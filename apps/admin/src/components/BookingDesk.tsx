@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useFormStatus } from 'react-dom';
 import {
   directContact,
   europeanCountries,
@@ -12,6 +13,7 @@ import {
   type SceneParty,
   type Suggestion,
   type Tour,
+  type TourSuggestions,
 } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
 import { artistGroupLabels, type ArtistGroup } from '../artist-groups';
@@ -19,6 +21,7 @@ import { bookingsFormAction } from '../bookings-actions';
 import { shortRange, tourDateRange } from '../bookings-format';
 import type { RosterGig } from '../bookings-gigs';
 import { artistCommitments, dateConflict } from '../bookings-logistics';
+import { deliveredMailIndex, partyEmail, partyMailState, partyMailedAt, type MailSendRef, type PartyMailState } from '../bookings-outreach';
 import { ArtistAvatar } from './ArtistAvatar';
 import { DeleteTourButton } from './DeleteTourButton';
 import { TourForm } from './TourForm';
@@ -53,9 +56,16 @@ const copy = {
     suggestionsBody: 'Friends first, then our own shows, then imported parties you can actually reach.',
     already: 'Already on the bill',
     booked: 'Booked',
-    open: 'Open',
-    talking: 'Talking',
+    open: 'Not contacted',
+    talking: 'Contacted',
     passed: 'Passed',
+    emailed: 'Email sent',
+    unsent: 'No email sent',
+    noEmail: 'No email on file',
+    writeEmail: 'Write email',
+    outreach: 'Outreach',
+    allOutreach: 'All parties',
+    clearStatus: 'Click again to clear',
     friend: 'Friend',
     ours: 'Our party',
     contact: 'Has a contact',
@@ -114,9 +124,16 @@ const copy = {
     suggestionsBody: 'Amigos primeiro, depois as nossas, depois as importadas com quem dá para falar.',
     already: 'Já está no lineup',
     booked: 'Fechada',
-    open: 'Em aberto',
-    talking: 'Conversando',
+    open: 'Sem contato',
+    talking: 'Contatado',
     passed: 'Dispensada',
+    emailed: 'E-mail enviado',
+    unsent: 'E-mail não enviado',
+    noEmail: 'Sem e-mail',
+    writeEmail: 'Escrever e-mail',
+    outreach: 'Contato',
+    allOutreach: 'Todas as festas',
+    clearStatus: 'Clique de novo para limpar',
     friend: 'Amigo',
     ours: 'Festa nossa',
     contact: 'Tem contato',
@@ -154,6 +171,7 @@ const copy = {
 
 type Text = (typeof copy)[keyof typeof copy];
 type Scene = { desk: BookingsDesk; parties: readonly SceneParty[] };
+type OutreachFilter = 'all' | 'uncontacted' | 'contacted' | 'emailed' | 'unsent';
 
 export function ArtistDesk({ artist, profile, tours, tourId, today, notice, gigCount, nextGig }: {
   artist: BoardArtist & { group: ArtistGroup }; profile?: { photo?: string }; tours: readonly Tour[]; tourId?: string; today: string; notice?: string; gigCount: number; nextGig?: RosterGig;
@@ -212,6 +230,7 @@ export function TourDesk({
   artists,
   artist,
   scene,
+  sends = [],
   presetArtistId,
   notice,
 }: {
@@ -219,6 +238,7 @@ export function TourDesk({
   artists: readonly (BoardArtist & { group?: ArtistGroup })[];
   artist?: BoardArtist;
   scene: Scene;
+  sends?: readonly MailSendRef[];
   presetArtistId?: string;
   notice?: string;
 }) {
@@ -248,7 +268,7 @@ export function TourDesk({
             {tour.note && <><h2 className="font-bold">{text.route}</h2><p className="my-2 whitespace-pre-wrap break-words text-sm text-ozora-cream/75">{tour.note}</p></>}
             <details open={notice === 'invalid' || notice === 'conflict' ? true : undefined}><summary className="cursor-pointer py-2 text-sm font-bold text-ozora-yellow">{text.editTour}</summary>{form}</details>
           </aside>
-          <SuggestionList text={text} suggestions={suggestions} commitments={commitments} version={scene.desk.version} tourId={tour.id} returnTo={`/bookings/tours/${tour.id}`} language={language} />
+          <SuggestionList text={text} suggestions={suggestions} commitments={commitments} version={scene.desk.version} tourId={tour.id} returnTo={`/bookings/tours/${tour.id}`} language={language} sends={sends} />
         </div>
       ) : form}
     </main>
@@ -316,36 +336,88 @@ function SuggestionList({
   tourId,
   returnTo,
   language,
+  sends,
 }: {
   text: Text;
-  suggestions: { open: Suggestion[]; booked: Suggestion[]; alreadyPlaying: Suggestion[] };
+  suggestions: TourSuggestions;
   commitments: readonly SceneParty[];
   version: number;
   tourId: string;
   returnTo: string;
   language: 'en' | 'pt';
+  sends: readonly MailSendRef[];
 }) {
   const [country, setCountry] = useState('');
   const [free, setFree] = useState(false);
-  const countries = [...new Map(suggestions.open.map(({ party }) => [party.isoCountry, party.country])).entries()]
+  const [outreach, setOutreach] = useState<OutreachFilter>('all');
+  const mailed = useMemo(() => deliveredMailIndex(sends), [sends]);
+  const uncontacted = suggestions.open.filter((row) => row.pitch?.status !== 'talking');
+  const contacted = suggestions.open.filter((row) => row.pitch?.status === 'talking');
+  const pool = [...suggestions.open, ...suggestions.passed];
+  const countries = [...new Map(pool.map(({ party }) => [party.isoCountry, party.country])).entries()]
     .sort((a, b) => a[1].localeCompare(b[1]));
-  const visible = suggestions.open.filter(({ party }) =>
-    (!country || party.isoCountry === country) && (!free || !dateConflict(party, commitments)));
+  const matches = (row: Suggestion) =>
+    (!country || row.party.isoCountry === country)
+    && (!free || !dateConflict(row.party, commitments))
+    && matchesOutreach(row, outreach, mailed);
+  const visibleUncontacted = uncontacted.filter(matches);
+  const visibleContacted = contacted.filter(matches);
+  const visiblePassed = suggestions.passed.filter(matches);
+  const emailed = pool.filter((row) => partyMailState(row.party, mailed) === 'sent').length;
+  const unsent = pool.filter((row) => partyMailState(row.party, mailed) === 'unsent').length;
+  const showFilters = pool.length > 0;
   return (
     <section className="flex min-w-0 flex-col gap-5 lg:col-start-1 lg:row-start-1">
       <div>
         <h2 className="font-display text-xl font-bold text-ozora-cream">{text.suggestions}</h2>
         <p className="mt-1 text-sm text-ozora-cream/70">{text.suggestionsBody}</p>
+        <p className="mt-2 text-sm text-ozora-cream/80">
+          {uncontacted.length} {text.open.toLowerCase()} · {contacted.length} {text.talking.toLowerCase()} · {suggestions.booked.length} {text.booked.toLowerCase()} · {suggestions.passed.length} {text.passed.toLowerCase()} · {emailed} {text.emailed.toLowerCase()} · {unsent} {text.unsent.toLowerCase()}
+        </p>
       </div>
-      {suggestions.open.length > 0 && <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-white/10 p-3">
+      {showFilters && <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-white/10 p-3">
         <label className="text-sm">{text.filterCountry}<NativeSelect className={field} value={country} onChange={(event) => setCountry(event.target.value)}><option value="">{text.allCountries}</option>{countries.map(([iso, name]) => <option key={iso} value={iso}>{name}</option>)}</NativeSelect></label>
+        <label className="text-sm">{text.outreach}<NativeSelect className={field} value={outreach} onChange={(event) => setOutreach(event.target.value as OutreachFilter)}>
+          <option value="all">{text.allOutreach}</option>
+          <option value="uncontacted">{text.open}</option>
+          <option value="contacted">{text.talking}</option>
+          <option value="emailed">{text.emailed}</option>
+          <option value="unsent">{text.unsent}</option>
+        </NativeSelect></label>
         <label className="flex min-h-10 items-center gap-2 text-sm"><input type="checkbox" checked={free} onChange={(event) => setFree(event.target.checked)} />{text.freeDates}</label>
       </div>}
-      <SuggestionGroup title={text.open} text={text} rows={visible} commitments={commitments} version={version} tourId={tourId} returnTo={returnTo} language={language} empty={suggestions.open.length ? text.filteredEmpty : text.none} actions />
-      <SuggestionGroup title={text.booked} text={text} rows={suggestions.booked} version={version} tourId={tourId} returnTo={returnTo} language={language} actions />
-      <SuggestionGroup title={text.already} text={text} rows={suggestions.alreadyPlaying} version={version} tourId={tourId} returnTo={returnTo} language={language} actions={false} />
+      {(outreach === 'all' || outreach === 'uncontacted' || outreach === 'emailed' || outreach === 'unsent') && (
+        <SuggestionGroup title={text.open} text={text} rows={visibleUncontacted} commitments={commitments} version={version} tourId={tourId} returnTo={returnTo} language={language} mailed={mailed} empty={visibleUncontacted.length === 0 && (country || free || outreach !== 'all') && uncontacted.length > 0 ? text.filteredEmpty : suggestions.open.length === 0 && suggestions.booked.length === 0 && suggestions.passed.length === 0 ? text.none : undefined} actions />
+      )}
+      {(outreach === 'all' || outreach === 'contacted' || outreach === 'emailed' || outreach === 'unsent') && (
+        <SuggestionGroup title={text.talking} text={text} rows={visibleContacted} commitments={commitments} version={version} tourId={tourId} returnTo={returnTo} language={language} mailed={mailed} actions />
+      )}
+      <SuggestionGroup title={text.booked} text={text} rows={suggestions.booked} version={version} tourId={tourId} returnTo={returnTo} language={language} mailed={mailed} actions />
+      {(outreach === 'all' || outreach === 'emailed' || outreach === 'unsent') && (
+        <SuggestionGroup title={text.passed} text={text} rows={visiblePassed} commitments={commitments} version={version} tourId={tourId} returnTo={returnTo} language={language} mailed={mailed} actions />
+      )}
+      <SuggestionGroup title={text.already} text={text} rows={suggestions.alreadyPlaying} version={version} tourId={tourId} returnTo={returnTo} language={language} mailed={mailed} actions={false} />
     </section>
   );
+}
+
+function matchesOutreach(row: Suggestion, outreach: OutreachFilter, mailed: ReadonlyMap<string, string>): boolean {
+  switch (outreach) {
+    case 'all':
+      return true;
+    case 'uncontacted':
+      return row.pitch?.status !== 'talking';
+    case 'contacted':
+      return row.pitch?.status === 'talking';
+    case 'emailed':
+      return partyMailState(row.party, mailed) === 'sent';
+    case 'unsent':
+      return partyMailState(row.party, mailed) === 'unsent';
+    default: {
+      const unexpected: never = outreach;
+      return unexpected;
+    }
+  }
 }
 
 function SuggestionGroup({
@@ -357,6 +429,7 @@ function SuggestionGroup({
   tourId,
   returnTo,
   language,
+  mailed,
   empty,
   actions,
 }: {
@@ -368,6 +441,7 @@ function SuggestionGroup({
   tourId: string;
   returnTo: string;
   language: 'en' | 'pt';
+  mailed: ReadonlyMap<string, string>;
   empty?: string;
   actions: boolean;
 }) {
@@ -382,15 +456,22 @@ function SuggestionGroup({
           const email = row.party.contact?.email;
           const mail = mailHref(email);
           const href = instagramHref(row.party.contact?.instagram);
+          const writeTo = partyEmail(row.party);
+          const mailState = partyMailState(row.party, mailed);
+          const mailedAt = partyMailedAt(row.party, mailed);
           const kind = row.party.relationship === 'friend' ? text.friend : row.party.relationship === 'ours' ? text.ours : directContact(row.party) ? text.contact : text.link;
           return (
             <li key={row.party.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <a href={`/bookings/parties/${row.party.id}`} className="font-semibold text-ozora-cream hover:underline">{row.party.title}</a>
                 <p className="text-xs text-ozora-cream/70">{kind} · {[row.party.city, row.party.country].filter(Boolean).join(', ')} · {shortRange(row.party.startsOn, row.party.endsOn, language)}</p>
+                <p className="mt-1 flex flex-wrap gap-2 text-xs font-semibold">
+                  <span className={mailStateClass(mailState)}>{mailStateLabel(mailState, text)}{mailedAt ? ` · ${shortMailDate(mailedAt, language)}` : ''}</span>
+                </p>
                 {dateConflict(row.party, commitments) && <p className="mt-1 text-xs font-semibold text-ozora-yellow">{text.overlap}</p>}
                 <p className="mt-1 flex flex-wrap gap-3 text-sm">
                   {email && mail ? <a className="text-ozora-turquoise hover:underline" href={mail}>{email}</a> : null}
+                  {writeTo ? <a className="text-ozora-turquoise hover:underline" href={`/bookings/mail?to=${encodeURIComponent(writeTo)}`}>{text.writeEmail}</a> : null}
                   {href ? <a className="text-ozora-turquoise hover:underline" href={href}>{text.instagram}</a> : null}
                   {row.party.sourceUrl?.startsWith('https://') ? <a className="text-ozora-turquoise hover:underline" href={row.party.sourceUrl}>{text.page}</a> : null}
                 </p>
@@ -402,9 +483,9 @@ function SuggestionGroup({
                   <input type="hidden" name="tourId" value={tourId} />
                   <input type="hidden" name="scenePartyId" value={row.party.id} />
                   <input type="hidden" name="returnTo" value={returnTo} />
-                  <StatusButton status="talking" current={row.pitch?.status} label={text.talking} />
-                  <StatusButton status="booked" current={row.pitch?.status} label={text.booked} />
-                  <StatusButton status="passed" current={row.pitch?.status} label={text.passed} />
+                  <StatusButton status="talking" current={row.pitch?.status} label={text.talking} clearLabel={text.clearStatus} />
+                  <StatusButton status="booked" current={row.pitch?.status} label={text.booked} clearLabel={text.clearStatus} />
+                  <StatusButton status="passed" current={row.pitch?.status} label={text.passed} clearLabel={text.clearStatus} />
                 </form>
               ) : null}
             </li>
@@ -415,13 +496,70 @@ function SuggestionGroup({
   );
 }
 
-function StatusButton({ status, current, label }: { status: PitchStatus; current?: PitchStatus; label: string }) {
+function StatusButton({ status, current, label, clearLabel }: { status: PitchStatus; current?: PitchStatus; label: string; clearLabel: string }) {
+  const { pending } = useFormStatus();
   const on = current === status;
   return (
-    <button type="submit" name="status" value={status} aria-pressed={on} className={`rounded-full px-3 py-1 text-xs font-bold ${on ? 'bg-ozora-yellow text-ozora-ink' : 'bg-white/10 text-ozora-cream'}`}>
+    <button type="submit" name="status" value={on ? 'open' : status} aria-pressed={on} title={on ? clearLabel : label} disabled={pending} className={`rounded-full px-3 py-1 text-xs font-bold disabled:opacity-60 ${statusClass(status, on)}`}>
       {label}
     </button>
   );
+}
+
+function statusClass(status: PitchStatus, on: boolean): string {
+  if (!on) {
+    return 'bg-white/10 text-ozora-cream';
+  }
+  switch (status) {
+    case 'talking':
+      return 'bg-ozora-turquoise text-ozora-ink';
+    case 'booked':
+      return 'bg-ozora-yellow text-ozora-ink';
+    case 'passed':
+      return 'bg-ozora-coral text-ozora-ink';
+    default: {
+      const unexpected: never = status;
+      return unexpected;
+    }
+  }
+}
+
+function mailStateLabel(state: PartyMailState, text: Text): string {
+  switch (state) {
+    case 'sent':
+      return text.emailed;
+    case 'unsent':
+      return text.unsent;
+    case 'none':
+      return text.noEmail;
+    default: {
+      const unexpected: never = state;
+      return unexpected;
+    }
+  }
+}
+
+function mailStateClass(state: PartyMailState): string {
+  switch (state) {
+    case 'sent':
+      return 'rounded-full bg-ozora-turquoise/20 px-2 py-0.5 text-ozora-turquoise';
+    case 'unsent':
+      return 'rounded-full bg-ozora-yellow/15 px-2 py-0.5 text-ozora-yellow';
+    case 'none':
+      return 'rounded-full bg-white/10 px-2 py-0.5 text-ozora-cream/60';
+    default: {
+      const unexpected: never = state;
+      return unexpected;
+    }
+  }
+}
+
+function shortMailDate(value: string, language: 'en' | 'pt'): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+  return date.toLocaleDateString(language === 'pt' ? 'pt-BR' : 'en-GB');
 }
 
 function Notice({ notice, text }: { notice?: string; text: Text }) {

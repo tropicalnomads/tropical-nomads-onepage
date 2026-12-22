@@ -100,10 +100,15 @@ function noticeFor(error: string, text: (typeof copy)[keyof typeof copy]): strin
   return text.invalid;
 }
 
-export function MailDesk({ sends }: { sends: readonly SendRow[] }) {
+function startingAddresses(value: string | undefined): string[] {
+  const address = value?.trim().toLowerCase() ?? '';
+  return mailbox.test(address) ? [address] : [];
+}
+
+export function MailDesk({ sends, initialTo }: { sends: readonly SendRow[]; initialTo?: string }) {
   const { language } = useLanguage();
   const text = copy[language];
-  const [to, setTo] = useState<string[]>([]);
+  const [to, setTo] = useState<string[]>(() => startingAddresses(initialTo));
   const [cc, setCc] = useState<string[]>([]);
   const [toDraft, setToDraft] = useState('');
   const [ccDraft, setCcDraft] = useState('');

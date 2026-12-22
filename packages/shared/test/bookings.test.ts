@@ -97,6 +97,7 @@ describe('tour suggestions', () => {
     assert.deepEqual(suggestions.open.map((item) => item.party.title), ['Talking']);
     assert.equal(suggestions.open[0]?.pitch?.status, 'talking');
     assert.deepEqual(suggestions.booked.map((item) => item.party.title), ['Booked']);
+    assert.deepEqual(suggestions.passed.map((item) => item.party.title), ['Passed']);
   });
 
   it('places a January day at the start of a non-leap year', () => {

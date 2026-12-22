@@ -5,6 +5,7 @@ import { artistGroup } from '../src/artist-groups.ts';
 import { tourDateRange, tourFormDate } from '../src/bookings-format.ts';
 import { rosterGigs } from '../src/bookings-gigs.ts';
 import { artistCommitments, dateConflict } from '../src/bookings-logistics.ts';
+import { deliveredMailIndex, partyMailState } from '../src/bookings-outreach.ts';
 
 it('distinguishes the signed roster, known partners, touring guests and other event artists', () => {
   const roster = new Set(['after-june', 'signed']);
@@ -78,4 +79,16 @@ it('groups roster gigs by event and keeps worldwide lineups and confirmed pitche
     { id: 'bob', name: 'Bob', onLineup: false, booked: true },
     { id: 'unrepresented-guest', name: 'Unrepresented Guest', onLineup: true, booked: false },
   ]);
+});
+
+it('marks a party as emailed only after a delivered send to its contact address', () => {
+  const mailed = deliveredMailIndex([
+    { to: ['Book@Example.com'], cc: [], status: 'delivered', at: '2026-12-01T10:00:00.000Z' },
+    { to: ['later@example.com'], cc: ['book@example.com'], status: 'failed', at: '2026-12-02T10:00:00.000Z' },
+    { to: ['other@example.com'], cc: [], status: 'delivered', at: '2026-12-03T10:00:00.000Z' },
+  ]);
+  assert.equal(partyMailState({ contact: { email: 'book@example.com' } }, mailed), 'sent');
+  assert.equal(partyMailState({ contact: { email: 'later@example.com' } }, mailed), 'unsent');
+  assert.equal(partyMailState({ contact: { email: 'missing@example.com' } }, mailed), 'unsent');
+  assert.equal(partyMailState({}, mailed), 'none');
 });
