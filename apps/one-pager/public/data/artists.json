@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "generatedAt": "2026-11-06T08:17:41.613Z",
-  "count": 143,
+  "count": 144,
   "artists": [
     {
       "name": "+Ripley",
@@ -1755,6 +1755,60 @@
       "name": "Yesca",
       "isoCountry": "BR",
       "countryFlag": "🇧🇷"
+    },
+    {
+      "name": "Yuri Pacheko",
+      "isoCountry": "PT",
+      "countryFlag": "🇵🇹",
+      "genres": [
+        "Psy-techno",
+        "Hypnotic"
+      ],
+      "bio": "Yuri Pacheko's artistic project was born from a genuine need for self-expression. In music, he found a place of refuge, confrontation and healing. What began as a personal transformation evolved into a desire to share with others what music had given him.\n\nHis experiences at underground parties and major international festivals such as Boom and Ozora deepened his connection to electronic music culture and the psychedelic universe.\n\nRooted in the hypnotic side of psy-techno, his music comes from an honest and personal place. Each production and DJ set is crafted with intention and dedication, seeking to offer the audience a space for connection, release and transformation.",
+      "bioPt": "O projeto artístico de Yuri Pacheko nasceu de uma necessidade genuína de autoexpressão. Na música, ele encontrou um lugar de refúgio, confronto e cura. O que começou como uma transformação pessoal evoluiu para o desejo de partilhar com os outros aquilo que a música lhe tinha dado.\n\nAs suas experiências em festas underground e em grandes festivais internacionais como o Boom e o Ozora aprofundaram a sua ligação à cultura da música eletrónica e ao universo psicadélico.\n\nEnraizada no lado hipnótico do psy-techno, a sua música vem de um lugar honesto e pessoal. Cada produção e cada set de DJ são feitos com intenção e dedicação, procurando oferecer ao público um espaço de conexão, libertação e transformação.",
+      "photo": "/artist-portraits/yuri-pacheko.jpg",
+      "instagram": "https://www.instagram.com/yuripacheko/",
+      "soundcloud": "https://soundcloud.com/yuripacheko",
+      "id": "yuri-pacheko",
+      "role": "Artist",
+      "base": "Portugal",
+      "act": "dj",
+      "tier": "roster",
+      "links": {
+        "spotify": "https://open.spotify.com/artist/6hjMVDE8g8Yq1NGtsFWWFE",
+        "tiktok": "https://www.tiktok.com/@yuripacheko",
+        "beatport": "https://www.beatport.com/artist/yuri-pacheko/2447824",
+        "pressKit": "https://drive.google.com/drive/folders/1X6iUaLytMcScPAdBYfeQF_B6jnWq3xRk"
+      },
+      "sets": [
+        {
+          "label": "Psy/hypnotic techno set (Yuri Pacheko)",
+          "href": "https://soundcloud.com/yuripacheko/psy-hypnotic-techno-set",
+          "badge": "NEW"
+        },
+        {
+          "label": "PSY TECH DJ SET 130-138 bpm",
+          "href": "https://soundcloud.com/yuripacheko/psy-tech-dj-set-130-138-bpm"
+        },
+        {
+          "label": "PSY TECHNO (SYNK safe journey)",
+          "href": "https://soundcloud.com/yuripacheko/synk-safe-journey"
+        }
+      ],
+      "releases": [
+        {
+          "label": "Truth Disorder",
+          "href": "https://www.beatport.com/track/truth-disorder/30191014"
+        },
+        {
+          "label": "Truth Disorder (SYMO Remix)",
+          "href": "https://www.beatport.com/track/truth-disorder/30191015"
+        },
+        {
+          "label": "Internal Conflict",
+          "href": "https://www.beatport.com/track/internal-conflict/30191013"
+        }
+      ]
     },
     {
       "name": "Zintek",
