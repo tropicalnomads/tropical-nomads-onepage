@@ -387,7 +387,7 @@ function SuggestionList({
         <label className="flex min-h-10 items-center gap-2 text-sm"><input type="checkbox" checked={free} onChange={(event) => setFree(event.target.checked)} />{text.freeDates}</label>
       </div>}
       {(outreach === 'all' || outreach === 'uncontacted' || outreach === 'emailed' || outreach === 'unsent') && (
-        <SuggestionGroup title={text.open} text={text} rows={visibleUncontacted} commitments={commitments} version={version} tourId={tourId} returnTo={returnTo} language={language} mailed={mailed} empty={visibleUncontacted.length === 0 && (country || free || outreach !== 'all') && uncontacted.length > 0 ? text.filteredEmpty : suggestions.open.length === 0 && suggestions.booked.length === 0 && suggestions.passed.length === 0 ? text.none : undefined} actions />
+        <SuggestionGroup title={text.open} text={text} rows={visibleUncontacted} commitments={commitments} version={version} tourId={tourId} returnTo={returnTo} language={language} mailed={mailed} empty={visibleUncontacted.length === 0 && visibleContacted.length === 0 && visiblePassed.length === 0 && (country || free || outreach !== 'all') ? text.filteredEmpty : suggestions.open.length === 0 && suggestions.booked.length === 0 && suggestions.passed.length === 0 ? text.none : undefined} actions />
       )}
       {(outreach === 'all' || outreach === 'contacted' || outreach === 'emailed' || outreach === 'unsent') && (
         <SuggestionGroup title={text.talking} text={text} rows={visibleContacted} commitments={commitments} version={version} tourId={tourId} returnTo={returnTo} language={language} mailed={mailed} actions />
@@ -466,7 +466,7 @@ function SuggestionGroup({
                 <a href={`/bookings/parties/${row.party.id}`} className="font-semibold text-ozora-cream hover:underline">{row.party.title}</a>
                 <p className="text-xs text-ozora-cream/70">{kind} · {[row.party.city, row.party.country].filter(Boolean).join(', ')} · {shortRange(row.party.startsOn, row.party.endsOn, language)}</p>
                 <p className="mt-1 flex flex-wrap gap-2 text-xs font-semibold">
-                  <span className={mailStateClass(mailState)}>{mailStateLabel(mailState, text)}{mailedAt ? ` · ${shortMailDate(mailedAt, language)}` : ''}</span>
+                  <span className={mailStateClass(mailState)}>{mailStateLabel(mailState, text)}{mailedAt ? ` · ${shortMailDate(mailedAt)}` : ''}</span>
                 </p>
                 {dateConflict(row.party, commitments) && <p className="mt-1 text-xs font-semibold text-ozora-yellow">{text.overlap}</p>}
                 <p className="mt-1 flex flex-wrap gap-3 text-sm">
@@ -554,12 +554,8 @@ function mailStateClass(state: PartyMailState): string {
   }
 }
 
-function shortMailDate(value: string, language: 'en' | 'pt'): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return value;
-  }
-  return date.toLocaleDateString(language === 'pt' ? 'pt-BR' : 'en-GB');
+function shortMailDate(value: string): string {
+  return /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : value;
 }
 
 function Notice({ notice, text }: { notice?: string; text: Text }) {
