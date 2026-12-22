@@ -8,7 +8,7 @@ const region = 'eu-central-1';
 const family = 'tropical-nomads-api';
 const cluster = 'tropical-nomads';
 const service = 'tropical-nomads-api';
-const requiredSecrets = ['DB_USER', 'DB_PASSWORD', 'ACCOUNT_SESSION_SECRET'];
+const requiredSecrets = ['DB_USER', 'DB_PASSWORD', 'ACCOUNT_SESSION_SECRET', 'TICKET_QR_KEY'];
 
 const imagePattern =
   /^[0-9]{12}\.dkr\.ecr\.eu-central-1\.amazonaws\.com\/tropical-nomads-api:[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/;

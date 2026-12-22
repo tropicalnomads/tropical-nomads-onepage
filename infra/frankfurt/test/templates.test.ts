@@ -201,6 +201,8 @@ describe('Frankfurt templates', () => {
     assert.match(task, /ValueFrom: !Sub "\$\{DbSecretArn\}:password::"/);
     assert.match(task, /ValueFrom: !Sub "\$\{DbSecretArn\}:username::"/);
     assert.match(task, /ACCOUNT_SESSION_SECRET/);
+    assert.match(task, /TICKET_QR_KEY/);
+    assert.match(task, /TicketQrSecretArn/);
     assert.equal(vpc.includes('AWS::EC2::NatGateway'), false);
     assert.equal(deploy.includes('load-balancer.yaml'), false);
     assert.match(bastion, /AssociatePublicIpAddress: false/);
@@ -249,6 +251,7 @@ describe('Frankfurt templates', () => {
     assert.match(iam, /cognito-idp:ListUsers/);
     assert.match(iam, /ses:SendEmail/);
     assert.match(iam, /identity\/tropical-nomads.com/);
+    assert.match(iam, /TicketQrSecretArn/);
     assert.match(iam, /ses:FromAddress/);
     assert.match(iam, /bookings@tropical-nomads.com/);
     assert.equal(iam.includes('ses:*'), false);

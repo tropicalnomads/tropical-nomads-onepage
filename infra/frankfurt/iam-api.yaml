@@ -12,6 +12,11 @@ Parameters:
     Description: Session secret ARN. Do not commit the value.
     AllowedPattern: "^arn:aws:secretsmanager:eu-central-1:[0-9]{12}:secret:.+"
     NoEcho: true
+  TicketQrSecretArn:
+    Type: String
+    Description: Ticket QR secret ARN. Do not commit the value.
+    AllowedPattern: "^arn:aws:secretsmanager:eu-central-1:[0-9]{12}:secret:.+"
+    NoEcho: true
   AssetsBucketArn:
     Type: String
     Description: Private assets bucket ARN. Do not commit the value.
@@ -53,6 +58,7 @@ Resources:
                 Resource:
                   - !Ref DbSecretArn
                   - !Ref SessionSecretArn
+                  - !Ref TicketQrSecretArn
 
   TaskRole:
     Type: AWS::IAM::Role

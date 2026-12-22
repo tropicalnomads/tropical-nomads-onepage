@@ -25,6 +25,11 @@ Parameters:
     Description: Session secret ARN. Do not commit the value.
     AllowedPattern: "^arn:aws:secretsmanager:eu-central-1:[0-9]{12}:secret:.+"
     NoEcho: true
+  TicketQrSecretArn:
+    Type: String
+    Description: Ticket QR secret ARN. Do not commit the value.
+    AllowedPattern: "^arn:aws:secretsmanager:eu-central-1:[0-9]{12}:secret:.+"
+    NoEcho: true
   AssetsBucketName:
     Type: String
     Description: Private assets bucket name. Do not commit the value.
@@ -89,6 +94,8 @@ Resources:
               ValueFrom: !Sub "${DbSecretArn}:password::"
             - Name: ACCOUNT_SESSION_SECRET
               ValueFrom: !Ref SessionSecretArn
+            - Name: TICKET_QR_KEY
+              ValueFrom: !Ref TicketQrSecretArn
           LogConfiguration:
             LogDriver: awslogs
             Options:

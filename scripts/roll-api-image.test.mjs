@@ -41,6 +41,7 @@ function currentTask() {
           { name: 'DB_USER', valueFrom: 'arn:aws:secretsmanager:eu-central-1:000000000000:secret:db:username::' },
           { name: 'DB_PASSWORD', valueFrom: 'arn:aws:secretsmanager:eu-central-1:000000000000:secret:db:password::' },
           { name: 'ACCOUNT_SESSION_SECRET', valueFrom: 'arn:aws:secretsmanager:eu-central-1:000000000000:secret:session' },
+          { name: 'TICKET_QR_KEY', valueFrom: 'arn:aws:secretsmanager:eu-central-1:000000000000:secret:ticket-qr' },
         ],
         logConfiguration: {
           logDriver: 'awslogs',
@@ -93,5 +94,13 @@ describe('task definition image roll', () => {
       (item) => item.name !== 'DB_PASSWORD',
     );
     assert.throws(() => taskDefinitionForImage(source, image), /DB_PASSWORD/);
+  });
+
+  it('rejects a task that dropped the ticket QR key wiring', () => {
+    const source = currentTask();
+    source.containerDefinitions[0].secrets = source.containerDefinitions[0].secrets.filter(
+      (item) => item.name !== 'TICKET_QR_KEY',
+    );
+    assert.throws(() => taskDefinitionForImage(source, image), /TICKET_QR_KEY/);
   });
 });
