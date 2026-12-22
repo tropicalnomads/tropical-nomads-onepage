@@ -20,6 +20,7 @@ import { shortRange, tourDateRange } from '../bookings-format';
 import type { RosterGig } from '../bookings-gigs';
 import { artistCommitments, dateConflict } from '../bookings-logistics';
 import { ArtistAvatar } from './ArtistAvatar';
+import { DeleteTourButton } from './DeleteTourButton';
 import { TourForm } from './TourForm';
 import { NativeSelect } from '@web/components/ui/NativeSelect';
 
@@ -232,9 +233,14 @@ export function TourDesk({
       <a href="/bookings/tours" className="w-fit text-sm font-semibold text-ozora-turquoise hover:underline">← {text.tourBack}</a>
       <Notice notice={notice} text={text} />
       <header className="rounded-3xl border border-white/10 bg-gradient-to-br from-ozora-yellow/10 to-ozora-navy p-6">
-        <h1 className="font-display text-4xl font-bold text-ozora-cream">{tour ? artist?.name ?? tour.artistId : text.newTour}</h1>
-        <p className="mt-2 text-sm text-ozora-cream/75">{tour && window ? `${tourDateRange(window.startsOn, window.endsOn, tour.precision, language)} · ${tour.availability === 'open' ? text.available : text.closed}` : text.tourIntro}</p>
-        {artist && <a className="mt-3 inline-block text-sm text-ozora-turquoise hover:underline" href={`/bookings/artists/${artist.id}`}>{text.profile}</a>}
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h1 className="font-display text-4xl font-bold text-ozora-cream">{tour ? artist?.name ?? tour.artistId : text.newTour}</h1>
+            <p className="mt-2 text-sm text-ozora-cream/75">{tour && window ? `${tourDateRange(window.startsOn, window.endsOn, tour.precision, language)} · ${tour.availability === 'open' ? text.available : text.closed}` : text.tourIntro}</p>
+            {artist && <a className="mt-3 inline-block text-sm text-ozora-turquoise hover:underline" href={`/bookings/artists/${artist.id}`}>{text.profile}</a>}
+          </div>
+          {tour ? <DeleteTourButton tourId={tour.id} version={scene.desk.version} title={artist?.name ?? tour.artistId} /> : null}
+        </div>
       </header>
       {tour && suggestions ? (
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">

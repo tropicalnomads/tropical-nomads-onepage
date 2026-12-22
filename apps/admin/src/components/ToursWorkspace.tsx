@@ -8,8 +8,8 @@ import { tourDateRange } from '../bookings-format';
 import { ToursTimeline } from './ToursTimeline';
 
 const copy = {
-  en: { title: 'Tours', intro: 'Plan an artist’s travel window and follow each booking from first contact to confirmation.', create: 'New Tour', active: 'Current & upcoming', past: 'Past', search: 'Search by artist', empty: 'No tours yet', start: 'Choose an artist and their dates in Europe to start finding parties.', noMatches: 'No tours in this view.', open: 'Available', closed: 'Dates locked', month: 'Month estimate', dates: 'Exact dates', talking: 'in conversation', booked: 'booked', manage: 'Open tour' },
-  pt: { title: 'Tours', intro: 'Planeje as datas de viagem de cada artista e acompanhe os bookings do primeiro contato à confirmação.', create: 'Nova tour', active: 'Em andamento e futuras', past: 'Encerradas', search: 'Buscar por artista', empty: 'Nenhuma tour criada', start: 'Escolha o artista e as datas na Europa para começar a encontrar festas.', noMatches: 'Nenhuma tour nesta visualização.', open: 'Disponível', closed: 'Datas fechadas', month: 'Meses aproximados', dates: 'Datas exatas', talking: 'em conversa', booked: 'fechadas', manage: 'Abrir tour' },
+  en: { title: 'Tours', intro: 'Plan an artist’s travel window and follow each booking from first contact to confirmation.', create: 'New Tour', active: 'Current & upcoming', past: 'Past', search: 'Search by artist', empty: 'No tours yet', start: 'Choose an artist and their dates in Europe to start finding parties.', noMatches: 'No tours in this view.', open: 'Available', closed: 'Dates locked', month: 'Month estimate', dates: 'Exact dates', talking: 'in conversation', booked: 'booked', manage: 'Open tour', deleted: 'Tour deleted.' },
+  pt: { title: 'Tours', intro: 'Planeje as datas de viagem de cada artista e acompanhe os bookings do primeiro contato à confirmação.', create: 'Nova tour', active: 'Em andamento e futuras', past: 'Encerradas', search: 'Buscar por artista', empty: 'Nenhuma tour criada', start: 'Escolha o artista e as datas na Europa para começar a encontrar festas.', noMatches: 'Nenhuma tour nesta visualização.', open: 'Disponível', closed: 'Datas fechadas', month: 'Meses aproximados', dates: 'Datas exatas', talking: 'em conversa', booked: 'fechadas', manage: 'Abrir tour', deleted: 'Tour apagada.' },
 };
 
 const viewCopy = {
@@ -24,7 +24,7 @@ interface TourRow {
   booked: number;
 }
 
-export function ToursWorkspace({ rows, today }: { rows: TourRow[]; today: string }) {
+export function ToursWorkspace({ rows, today, notice }: { rows: TourRow[]; today: string; notice?: string }) {
   const { language } = useLanguage();
   const t = copy[language];
   const views = viewCopy[language];
@@ -46,6 +46,7 @@ export function ToursWorkspace({ rows, today }: { rows: TourRow[]; today: string
         </div>
         <a href="/bookings/tours/new" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-ozora-yellow px-5 font-bold text-ozora-ink"><Plus size={18} aria-hidden="true" />{t.create}</a>
       </header>
+      {notice === 'deleted' ? <p role="status" className="text-sm text-ozora-turquoise">{t.deleted}</p> : null}
       {rows.length === 0 ? (
         <section className="rounded-3xl border border-dashed border-white/20 p-10 text-center">
           <h2 className="text-xl font-bold">{t.empty}</h2><p className="mt-2 text-sm text-ozora-cream/70">{t.start}</p>

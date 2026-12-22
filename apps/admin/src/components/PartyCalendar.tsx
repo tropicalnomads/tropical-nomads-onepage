@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { barSpan, directContact, europeanCountries, rangesOverlap, type SceneParty } from 'tropical-nomads-shared';
+import { barSpan, directContact, europeanCountries, rangesOverlap, sceneRelationships, type SceneParty, type SceneRelationship } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
 import { bookingsFormAction } from '../bookings-actions';
 import { monthBounds, monthNames, shortRange } from '../bookings-format';
@@ -20,6 +20,8 @@ const copy = {
     ours: 'Ours',
     friend: 'Friend',
     imported: 'Imported',
+    hide: 'Hide',
+    show: 'Show',
     empty: 'No parties match these filters.',
     more: 'Show more parties',
     list: 'List',
@@ -47,6 +49,8 @@ const copy = {
     ours: 'Nossa',
     friend: 'Amigo',
     imported: 'Importada',
+    hide: 'Ocultar',
+    show: 'Mostrar',
     empty: 'Nenhuma festa com esses filtros.',
     more: 'Mostrar mais festas',
     list: 'Lista',
@@ -65,6 +69,18 @@ const copy = {
 } as const;
 
 const limit = 150;
+const tone = { ours: 'bg-ozora-turquoise', friend: 'bg-ozora-yellow', imported: 'bg-ozora-cream' } as const;
+const outline = { ours: 'border-ozora-turquoise', friend: 'border-ozora-yellow', imported: 'border-ozora-cream' } as const;
+
+function toggleHidden(current: ReadonlySet<SceneRelationship>, relationship: SceneRelationship): Set<SceneRelationship> {
+  const next = new Set(current);
+  if (next.has(relationship)) {
+    next.delete(relationship);
+  } else {
+    next.add(relationship);
+  }
+  return next;
+}
 
 export function PartyCalendar({
   parties,
@@ -86,6 +102,7 @@ export function PartyCalendar({
   const [country, setCountry] = useState('all');
   const [month, setMonth] = useState('all');
   const [contactOnly, setContactOnly] = useState(false);
+  const [hidden, setHidden] = useState<ReadonlySet<SceneRelationship>>(() => new Set());
   const [timeline, setTimeline] = useState(false);
   const [shown, setShown] = useState(limit);
   const months = monthNames(language);
@@ -106,11 +123,13 @@ export function PartyCalendar({
       if (contactOnly && !directContact(party)) {
         return false;
       }
+      if (hidden.has(party.relationship)) {
+        return false;
+      }
       return true;
     });
-  }, [parties, year, country, month, contactOnly]);
+  }, [parties, year, country, month, contactOnly, hidden]);
   const rows = visible.slice(0, shown);
-  const tone = { ours: 'bg-ozora-turquoise', friend: 'bg-ozora-yellow', imported: 'bg-ozora-cream' } as const;
   return (
     <main className="px-4 py-6 md:px-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -147,9 +166,23 @@ export function PartyCalendar({
         </label>
       </div>
       <ul className="mt-3 flex flex-wrap gap-3 text-xs font-semibold text-ozora-cream/80">
-        <li className="flex items-center gap-2"><span className="h-3 w-8 rounded-full bg-ozora-turquoise" />{text.ours}</li>
-        <li className="flex items-center gap-2"><span className="h-3 w-8 rounded-full bg-ozora-yellow" />{text.friend}</li>
-        <li className="flex items-center gap-2"><span className="h-3 w-8 rounded-full bg-ozora-cream" />{text.imported}</li>
+        {sceneRelationships.map((relationship) => {
+          const off = hidden.has(relationship);
+          return (
+            <li key={relationship}>
+              <button
+                type="button"
+                aria-pressed={!off}
+                aria-label={`${off ? text.show : text.hide} ${text[relationship]}`}
+                onClick={() => setHidden((current) => toggleHidden(current, relationship))}
+                className={`flex min-h-8 items-center gap-2 rounded-full px-1 py-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ozora-yellow ${off ? 'text-ozora-cream/40' : 'hover:bg-white/10'}`}
+              >
+                <span className={`h-3 w-8 rounded-full border ${off ? `${outline[relationship]} bg-transparent` : `${tone[relationship]} border-transparent`}`} />
+                {text[relationship]}
+              </button>
+            </li>
+          );
+        })}
       </ul>
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {[false, true].map((value) => <button key={String(value)} type="button" aria-pressed={timeline === value} onClick={() => setTimeline(value)} className={`min-h-10 rounded-full px-4 text-sm font-bold ${timeline === value ? 'bg-ozora-yellow text-ozora-ink' : 'bg-white/10'}`}>{value ? text.timeline : text.list}</button>)}

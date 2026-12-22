@@ -434,6 +434,23 @@ export async function saveTour(caller: BookingsCaller, version: number, input: T
   return { ...tour, desk };
 }
 
+export async function deleteTour(caller: BookingsCaller, version: number, id: string, root?: string): Promise<BookingsDesk> {
+  const tourId = id.trim();
+  if (!tourId) {
+    throw new Error(rejected);
+  }
+  return updateDesk(caller, version, (desk) => {
+    if (!desk.tours.some((tour) => tour.id === tourId)) {
+      throw new Error(rejected);
+    }
+    return {
+      ...desk,
+      tours: desk.tours.filter((tour) => tour.id !== tourId),
+      pitches: desk.pitches.filter((pitch) => pitch.tourId !== tourId),
+    };
+  }, root);
+}
+
 export async function setPitch(
   caller: BookingsCaller,
   version: number,

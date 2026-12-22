@@ -47,6 +47,7 @@ import { placeShopOrder, readShopPurchase } from './shop-orders.ts';
 import { markOrderPaid } from './shop-stock.ts';
 import { saveArtistProfile } from './artists.ts';
 import {
+  deleteTour,
   importGoabaseWindow,
   readBookingsScene,
   saveFriendParty,
@@ -679,6 +680,14 @@ async function runAction(action: string, input: unknown, sessionSub: string | un
       }
       const caller = adminCaller(input.caller, sub);
       return saveTour(caller, input.version, tourInput(input.tour));
+    }
+    case 'delete-tour': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input) || typeof input.version !== 'number') {
+        throw new Error('bookings was not saved');
+      }
+      const caller = adminCaller(input.caller, sub);
+      return deleteTour(caller, input.version, text(input.id, 'bookings'));
     }
     case 'set-pitch': {
       const sub = requireSignedIn(sessionSub);

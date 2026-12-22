@@ -4,9 +4,9 @@ import { loadBookingsScene, requireBookingsAdmin } from '../../../src/bookings-a
 import { todayIso } from '../../../src/bookings-format';
 import { ToursWorkspace } from '../../../src/components/ToursWorkspace';
 
-export default async function ToursPage() {
+export default async function ToursPage({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
   await requireBookingsAdmin();
-  const [scene, artists] = await Promise.all([loadBookingsScene(), loadArtistProfiles()]);
+  const [scene, artists, query] = await Promise.all([loadBookingsScene(), loadArtistProfiles(), searchParams]);
   if (!scene) redirect('/');
   const names = new Map(artists.map((artist) => [artist.id, artist.name]));
   const counts = new Map<string, { talking: number; booked: number }>();
@@ -16,7 +16,7 @@ export default async function ToursPage() {
     count[pitch.status]++;
     counts.set(pitch.tourId, count);
   }
-  return <ToursWorkspace today={todayIso()} rows={scene.desk.tours.map((tour) => ({
+  return <ToursWorkspace today={todayIso()} notice={query.notice} rows={scene.desk.tours.map((tour) => ({
     tour,
     artist: names.get(tour.artistId) ?? tour.artistId,
     ...(counts.get(tour.id) ?? { talking: 0, booked: 0 }),

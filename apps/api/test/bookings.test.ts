@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import {
   importGoabaseWindow,
   readBookingsScene,
+  deleteTour,
   saveFriendParty,
   saveImportedContact,
   saveOursNote,
@@ -167,5 +168,37 @@ describe('bookings desk', () => {
     const pitched = await setPitch(admin, tour.desk.version, tour.id, ours.id, 'talking', directory);
     assert.equal(pitched.pitches[0]?.status, 'talking');
     assert.equal(readFileSync(eventsPath, 'utf8').includes('ours@example.com'), false);
+  });
+
+  it('deletes a tour and the pitches that belonged to it', async () => {
+    const directory = root();
+    const events = JSON.parse(readFileSync(eventsPath, 'utf8')) as { events: { id: string; venue?: { country?: string } }[] };
+    const catalogId = events.events.find((event) => event.venue?.country === 'Ireland')?.id;
+    assert.ok(catalogId);
+    const noted = await saveOursNote(admin, 1, { catalogPartyId: catalogId, email: 'ours@example.com' }, directory);
+    const scene = await readBookingsScene(admin, directory);
+    const ours = scene.parties.find((party) => party.catalogPartyId === catalogId);
+    assert.ok(ours);
+    const kept = await saveTour(
+      admin,
+      noted.version,
+      { artistId: 'avan7', startsOn: '2026-06-01', endsOn: '2026-07-31', precision: 'month', availability: 'open' },
+      directory,
+    );
+    const removed = await saveTour(
+      admin,
+      kept.desk.version,
+      { artistId: 'other', startsOn: '2026-08-01', endsOn: '2026-08-31', precision: 'month', availability: 'open' },
+      directory,
+    );
+    const pitchedKept = await setPitch(admin, removed.desk.version, kept.id, ours.id, 'talking', directory);
+    const pitchedRemoved = await setPitch(admin, pitchedKept.version, removed.id, ours.id, 'booked', directory);
+    await assert.rejects(() => deleteTour({ role: 'door', actorId: 'door-1' }, pitchedRemoved.version, removed.id, directory), /bookings is not allowed/);
+    await assert.rejects(() => deleteTour(admin, pitchedRemoved.version, 'missing-tour', directory), /bookings was not saved/);
+    const desk = await deleteTour(admin, pitchedRemoved.version, removed.id, directory);
+    assert.equal(desk.tours.some((tour) => tour.id === removed.id), false);
+    assert.equal(desk.tours.some((tour) => tour.id === kept.id), true);
+    assert.deepEqual(desk.pitches.map((pitch) => pitch.tourId), [kept.id]);
+    await assert.rejects(() => deleteTour(admin, pitchedRemoved.version, kept.id, directory), /bookings was changed/);
   });
 });

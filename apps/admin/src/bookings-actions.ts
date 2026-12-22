@@ -4,6 +4,7 @@ import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { readStaff } from './staff';
 import {
+  deleteTour,
   importGoabaseWindow,
   readBookingsScene,
   saveFriendParty,
@@ -21,7 +22,7 @@ import { callPrivate } from '@web/remote-store';
 import { loadArtistProfiles } from '@web/artists/load';
 import { tourFormDate } from './bookings-format';
 
-const intents = ['save-friend', 'save-note', 'save-imported-contact', 'save-tour', 'set-pitch', 'import-goabase'] as const;
+const intents = ['save-friend', 'save-note', 'save-imported-contact', 'save-tour', 'delete-tour', 'set-pitch', 'import-goabase'] as const;
 type Intent = (typeof intents)[number];
 
 function field(formData: FormData, name: string): string {
@@ -227,6 +228,18 @@ async function run(
         ? await callPrivate<{ id: string }>('save-tour', { caller: current, version, tour: input })
         : await saveTour(current, version, input);
       return withNotice(`/bookings/tours/${saved.id}`, 'saved');
+    }
+    case 'delete-tour': {
+      const id = field(formData, 'id');
+      if (!id) {
+        throw new Error('bookings was not saved');
+      }
+      if (apiOrigin()) {
+        await callPrivate('delete-tour', { caller: current, version, id });
+      } else {
+        await deleteTour(current, version, id);
+      }
+      return withNotice('/bookings/tours', 'deleted');
     }
     case 'set-pitch': {
       const status = one(field(formData, 'status'), pitchStatuses);
