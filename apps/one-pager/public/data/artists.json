@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "generatedAt": "2026-11-06T08:17:41.613Z",
-  "count": 144,
+  "count": 145,
   "artists": [
     {
       "name": "+Ripley",
@@ -1748,6 +1748,62 @@
         {
           "label": "The Roots of Morning Psytrance 🌱 Classic Full-On Mix (Ep. 2)",
           "href": "https://www.youtube.com/watch?v=S799a-GX8W4"
+        }
+      ]
+    },
+    {
+      "name": "X-Side",
+      "isoCountry": "MX",
+      "countryFlag": "🇲🇽",
+      "genres": [
+        "Psytrance"
+      ],
+      "bio": "X-Side is the musical endeavor of Luis Cruz from Mexico. The intense scene in Mexico City gave him all the inspiration he needed to sharpen his skills and to start creating some maddening tracks.\n\nAfter some time spent experimenting, he finally found a sound that is truly his: energetic, fast paced, relentless, rumbling awesomeness. It's a spinning, topsy turvy laser show turned into music, yet precise enough to target single neurons at will. Eat a light meal because you'll be moving plenty to the unrelenting kick and bass with heavy mass. This is fir anyone who likes to shake it properly until the end of the night.\n\nX-Side Music allowed him to play across Europe and it caught the interests of legendary producers with whom he got to share views and ideas and work on amazing collaborative tracks.\n\nThis is a rolling rock that won't be stopped. It's only gonna get better.",
+      "bioPt": "X-Side é o projeto musical de Luis Cruz, do México. A intensa cena da Cidade do México deu a ele toda a inspiração de que precisava para afiar suas habilidades e começar a criar faixas enlouquecedoras.\n\nDepois de um tempo experimentando, ele finalmente encontrou um som que é verdadeiramente seu: energético, acelerado, implacável, uma maravilha estrondosa. É um show de lasers giratório e vertiginoso transformado em música, mas preciso o bastante para atingir neurônios um a um. Coma uma refeição leve, porque você vai se mexer bastante com o bumbo e o baixo implacáveis e de grande massa. Isto é para quem gosta de se sacudir direito até o fim da noite.\n\nA música de X-Side permitiu que ele tocasse pela Europa e chamou a atenção de produtores lendários, com quem pôde compartilhar visões e ideias e trabalhar em faixas colaborativas incríveis.\n\nIsto é uma pedra rolando que não vai parar. Só vai ficar melhor.",
+      "photo": "/artist-portraits/x-side.jpg",
+      "instagram": "https://www.instagram.com/luis_xside",
+      "soundcloud": "https://soundcloud.com/x_sidemusic",
+      "id": "x-side",
+      "role": "Artist",
+      "base": "Mexico City, Mexico",
+      "act": "dj",
+      "tier": "roster",
+      "links": {
+        "facebook": "https://www.facebook.com/x.side.music",
+        "youtube": "https://www.youtube.com/watch?v=kFXBHeYp3fU",
+        "spotify": "https://open.spotify.com/artist/6qnor3a61EUFYAO8cHPzJR",
+        "bandcamp": "https://x-side-music.bandcamp.com",
+        "pressKit": "https://drive.google.com/drive/folders/1YSmhIx4nBvVHJZ5r5dcqSyi-egjpmPmQ"
+      },
+      "sets": [
+        {
+          "label": "X-SIDE (Sonoora Records / Quantum Sorcery Records) Set",
+          "href": "https://www.youtube.com/watch?v=kFXBHeYp3fU"
+        }
+      ],
+      "releases": [
+        {
+          "label": "Electric Experience",
+          "href": "https://open.spotify.com/track/3bWC2M7a9XV5zIrXGbkriv",
+          "badge": "NEW"
+        },
+        {
+          "label": "Hypnotic Vibration",
+          "href": "https://open.spotify.com/album/5vCm3tGjrv4UaoWPVr4EwO"
+        },
+        {
+          "label": "The Station",
+          "href": "https://open.spotify.com/track/7DU2LZEY5Mh0DNwdPMBRr8"
+        },
+        {
+          "label": "Nothing Stays the Same",
+          "href": "https://open.spotify.com/track/0QiR2eSZIo2XuzEWlwAJ9H"
+        }
+      ],
+      "projects": [
+        {
+          "label": "Quantum Sorcery Records",
+          "href": "https://quantumsorceryrecords.bandcamp.com/"
         }
       ]
     },
