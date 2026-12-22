@@ -13,6 +13,7 @@ import {
   setPitch,
   type BookingsScene,
 } from 'tropical-nomads-api/bookings';
+import { listBookingMail, sendBookingMail, type BookingMailSend } from 'tropical-nomads-api/booking-mail';
 import { europeanCountries, pitchStatuses, tourAvailabilities, tourPrecisions } from 'tropical-nomads-shared';
 import { adminActor } from '@web/admin/actions';
 import { apiOrigin } from '@web/api-origin';
@@ -88,6 +89,38 @@ export async function loadBookingsScene(): Promise<BookingsScene | undefined> {
     return callPrivate<BookingsScene>('read-bookings', { caller: current });
   }
   return readBookingsScene(current);
+}
+
+export async function loadBookingMail(): Promise<BookingMailSend[]> {
+  const current = await adminActor();
+  if (!current) {
+    return [];
+  }
+  if (apiOrigin()) {
+    return callPrivate<BookingMailSend[]>('list-booking-mail', { caller: current });
+  }
+  return listBookingMail(current.actorId);
+}
+
+export async function sendBookingMailAction(input: {
+  to: string[];
+  cc: string[];
+  subject: string;
+  body: string;
+}): Promise<{ ok: true } | { ok: false; error: string }> {
+  try {
+    const current = await actor();
+    if (apiOrigin()) {
+      await callPrivate('send-booking-mail', { caller: current, ...input });
+    } else {
+      await sendBookingMail(current.actorId, { caller: current, ...input });
+    }
+    refresh();
+    return { ok: true };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'mail was not sent';
+    return { ok: false, error: message };
+  }
 }
 
 export async function bookingsFormAction(formData: FormData): Promise<void> {

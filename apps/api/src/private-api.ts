@@ -62,6 +62,7 @@ import {
 import { saveVenue } from './venues.ts';
 import { loadCatalogImages, loadShopProducts } from './s3-load.ts';
 import { notifyTicketHolders } from './ticket-mail.ts';
+import { listBookingMail, sendBookingMail } from './booking-mail.ts';
 import { commitTicket, loadCheckInPartyIds, loadIssuedTickets, loadOrders, loadPartyTitles, loadPublishedParties } from './tickets.ts';
 
 export interface PrivateResponse {
@@ -638,6 +639,14 @@ async function runAction(action: string, input: unknown, sessionSub: string | un
       const sub = requireSignedIn(sessionSub);
       const caller = adminCaller(isRecord(input) ? input.caller : undefined, sub);
       return readBookingsScene(caller);
+    }
+    case 'list-booking-mail': {
+      const sub = requireSignedIn(sessionSub);
+      return listBookingMail(sub);
+    }
+    case 'send-booking-mail': {
+      const sub = requireSignedIn(sessionSub);
+      return sendBookingMail(sub, input);
     }
     case 'save-friend-party': {
       const sub = requireSignedIn(sessionSub);

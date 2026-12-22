@@ -1,11 +1,12 @@
 'use client';
 
-import { Plus, ReceiptText, Search, X } from 'lucide-react';
+import { Camera, ImageUp, Plus, ReceiptText, Search, X } from 'lucide-react';
 import { type FormEvent, type KeyboardEvent, type ReactNode, useEffect, useRef, useState, useTransition } from 'react';
 import { costCategories, type CostCategory, type Production } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
 import { expenseCategory, expenseLedger, expenseMatches, readExpense, readExpenseAmount, type ExpenseResult } from '../expense-input';
-import { removeExpense, saveExpense, updateExpenseAmount, updateExpenseDetail } from '../production-actions';
+import { removeExpense, readReceiptAction, saveExpense, updateExpenseAmount, updateExpenseDetail } from '../production-actions';
+import type { ReceiptReadResult, ReceiptSuggestion } from '../receipt-read';
 import { NativeSelect } from '@web/components/ui/NativeSelect';
 
 const copy = {
@@ -18,6 +19,15 @@ const copy = {
     descriptionExample: 'e.g. Stage lighting rental', payer: 'Payer', choosePayer: 'Select a payer',
     category: 'Category', chooseCategory: 'Select a category', date: 'Expense date (optional)',
     invoice: 'Invoice received', noInvoice: 'No invoice', amountHint: 'Enter at least one amount. Leave actual blank if it isn’t known yet. Use a decimal point or comma, without thousands separators.',
+    photo: 'Take a photo of the receipt', upload: 'Upload receipt image', reading: 'Reading receipt…',
+    receiptHelp: 'The photo fills the form. Check the fields, choose the payer, then save.',
+    receiptReady: 'Receipt read. Check the fields before saving.',
+    receiptCurrency: 'This receipt is in {currency}. Enter the amount in {eventCurrency} yourself.',
+    receiptDenied: 'Only an admin can read a receipt.',
+    receiptUnconfigured: 'Receipt reading is not configured. Enter the expense manually.',
+    receiptInvalid: 'Use a JPEG, PNG, or WebP photo of the receipt.',
+    receiptUnreadable: 'Could not read that receipt. Enter the expense manually.',
+    receiptFailed: 'Could not read the receipt. Enter the expense manually.',
     categoriesTitle: 'Category totals', categoriesEmpty: 'Category totals will appear after you add an expense.',
     records: 'Expense records', editAmount: 'Double-click to change', editHint: 'Double-click a description, category, payer, date, forecast, or actual amount to change it. Click the invoice label to switch it. Press Enter to save.', search: 'Search expenses', searchExample: 'Description, payer, category or date',
     status: 'Status', allCategories: 'All categories', allStatuses: 'All statuses',
@@ -48,6 +58,15 @@ const copy = {
     descriptionExample: 'Ex.: aluguer de iluminação do palco', payer: 'Pagador', choosePayer: 'Seleciona um pagador',
     category: 'Categoria', chooseCategory: 'Seleciona uma categoria', date: 'Data da despesa (opcional)',
     invoice: 'Fatura recebida', noInvoice: 'Sem fatura', amountHint: 'Indica pelo menos um valor. Deixa o valor real em branco se ainda não o souberes. Usa ponto ou vírgula decimal, sem separadores de milhares.',
+    photo: 'Tirar foto da nota', upload: 'Enviar imagem da nota', reading: 'A ler a nota…',
+    receiptHelp: 'A foto preenche o formulário. Confere os campos, escolhe o pagador e guarda.',
+    receiptReady: 'Nota lida. Confere os campos antes de guardar.',
+    receiptCurrency: 'Esta nota está em {currency}. Indica o valor em {eventCurrency}.',
+    receiptDenied: 'Só um admin pode ler uma nota.',
+    receiptUnconfigured: 'A leitura de notas não está configurada. Preenche a despesa manualmente.',
+    receiptInvalid: 'Usa uma foto JPEG, PNG ou WebP da nota.',
+    receiptUnreadable: 'Não foi possível ler essa nota. Preenche a despesa manualmente.',
+    receiptFailed: 'Não foi possível ler a nota. Preenche a despesa manualmente.',
     categoriesTitle: 'Totais por categoria', categoriesEmpty: 'Os totais por categoria aparecem após adicionares uma despesa.',
     records: 'Registo de despesas', editAmount: 'Clica duas vezes para alterar', editHint: 'Clica duas vezes na descrição, categoria, pagador, data, previsão ou valor real para alterar. Clica na fatura para mudar o estado. Prime Enter para guardar.', search: 'Pesquisar despesas', searchExample: 'Descrição, pagador, categoria ou data',
     status: 'Estado', allCategories: 'Todas as categorias', allStatuses: 'Todos os estados',
@@ -79,6 +98,44 @@ const secondary = 'rounded-full border border-white/20 px-3 py-2 text-xs font-bo
 const moneyClass = 'break-words font-bold tabular-nums';
 const emptyFilters = { query: '', category: '', status: '' };
 const expenseHash = '#add-expense';
+const receiptEdge = 1600;
+
+async function compressReceipt(file: File): Promise<File | undefined> {
+  const bitmap = await createImageBitmap(file).catch(() => undefined);
+  if (!bitmap) return undefined;
+  const scale = Math.min(1, receiptEdge / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const context = canvas.getContext('2d');
+  if (!context) {
+    bitmap.close();
+    return undefined;
+  }
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.82));
+  return blob ? new File([blob], 'receipt.jpg', { type: 'image/jpeg' }) : undefined;
+}
+
+function receiptError(result: Extract<ReceiptReadResult, { ok: false }>): 'receiptDenied' | 'receiptUnconfigured' | 'receiptInvalid' | 'receiptUnreadable' | 'receiptFailed' {
+  switch (result.error) {
+    case 'denied':
+      return 'receiptDenied';
+    case 'unconfigured':
+      return 'receiptUnconfigured';
+    case 'invalidImage':
+      return 'receiptInvalid';
+    case 'unreadable':
+      return 'receiptUnreadable';
+    case 'failed':
+      return 'receiptFailed';
+    default: {
+      const unexpected: never = result.error;
+      return unexpected;
+    }
+  }
+}
 const categoryColors = {
   food: '253 186 116',
   art: '240 171 252',
@@ -268,12 +325,21 @@ export function CostsPanel({ production }: { production: Production }) {
   const [filters, setFilters] = useState(emptyFilters);
   const [confirmId, setConfirmId] = useState<string>();
   const [saving, setSaving] = useState(false);
+  const [reading, setReading] = useState(false);
   const [addNotice, setAddNotice] = useState<ExpenseResult>();
+  const [receiptNotice, setReceiptNotice] = useState<ReturnType<typeof receiptError> | 'receiptReady' | 'receiptCurrency'>();
+  const [receiptCurrency, setReceiptCurrency] = useState<string>();
   const [removeNotice, setRemoveNotice] = useState<ExpenseResult>();
   const [pending, startTransition] = useTransition();
   const dialog = useRef<HTMLDialogElement>(null);
   const addButton = useRef<HTMLButtonElement>(null);
   const descriptionInput = useRef<HTMLInputElement>(null);
+  const categoryInput = useRef<HTMLSelectElement>(null);
+  const actualInput = useRef<HTMLInputElement>(null);
+  const dateInput = useRef<HTMLInputElement>(null);
+  const invoiceInput = useRef<HTMLInputElement>(null);
+  const photoInput = useRef<HTMLInputElement>(null);
+  const uploadInput = useRef<HTMLInputElement>(null);
   const { rows, payerNames, forecast, actual, categories } = expenseLedger(production);
   const visible = rows.filter((line) => expenseMatches(line, filters, [payerNames.get(line.walletId) ?? '', text.categories[expenseCategory(line)]]));
   const difference = actual - forecast;
@@ -304,10 +370,45 @@ export function CostsPanel({ production }: { production: Production }) {
 
   function closeDialog() {
     dialog.current?.close();
+    setReceiptNotice(undefined);
+    setReceiptCurrency(undefined);
     if (window.location.hash === expenseHash) {
       window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}`);
     }
     addButton.current?.focus({ preventScroll: true });
+  }
+
+  function applyReceipt(suggestion: ReceiptSuggestion) {
+    if (suggestion.description && descriptionInput.current) descriptionInput.current.value = suggestion.description;
+    if (suggestion.category && categoryInput.current) categoryInput.current.value = suggestion.category;
+    if (suggestion.actual && actualInput.current) actualInput.current.value = suggestion.actual;
+    if (suggestion.date && dateInput.current) dateInput.current.value = suggestion.date;
+    if (invoiceInput.current) invoiceInput.current.checked = suggestion.hasInvoice || invoiceInput.current.checked;
+    setReceiptCurrency(suggestion.currencyMismatch ? suggestion.currency : undefined);
+    setReceiptNotice(suggestion.currencyMismatch ? 'receiptCurrency' : 'receiptReady');
+  }
+
+  async function readReceipt(file: File | undefined) {
+    if (!file || reading || saving) return;
+    setReceiptNotice(undefined);
+    setReceiptCurrency(undefined);
+    setReading(true);
+    try {
+      const compressed = await compressReceipt(file);
+      if (!compressed) {
+        setReceiptNotice('receiptInvalid');
+        return;
+      }
+      const data = new FormData();
+      data.set('receipt', compressed);
+      const result = await readReceiptAction(production.currency, data);
+      if (result.ok) applyReceipt(result.suggestion);
+      else setReceiptNotice(receiptError(result));
+    } catch {
+      setReceiptNotice('receiptFailed');
+    } finally {
+      setReading(false);
+    }
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -388,6 +489,8 @@ export function CostsPanel({ production }: { production: Production }) {
           </div>
           <button ref={addButton} type="button" aria-haspopup="dialog" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-ozora-yellow px-4 py-2 text-sm font-bold text-ozora-ink hover:brightness-110" onClick={() => {
             setAddNotice(undefined);
+            setReceiptNotice(undefined);
+            setReceiptCurrency(undefined);
             dialog.current?.showModal();
             descriptionInput.current?.focus();
           }}>
@@ -424,13 +527,41 @@ export function CostsPanel({ production }: { production: Production }) {
             </button>
           </div>
           {!production.wallets.length ? <p className={`mt-2 ${muted}`}>{text.noPayers}</p> : null}
+          <div className="mt-4 rounded-2xl border border-white/10 bg-black/20 p-3">
+            <p className={muted}>{text.receiptHelp}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button type="button" disabled={reading || saving || pending || !production.wallets.length} onClick={() => photoInput.current?.click()} className={`${secondary} inline-flex min-h-11 items-center gap-2 px-4`}>
+                <Camera size={16} aria-hidden="true" />{reading ? text.reading : text.photo}
+              </button>
+              <button type="button" disabled={reading || saving || pending || !production.wallets.length} onClick={() => uploadInput.current?.click()} className={`${secondary} inline-flex min-h-11 items-center gap-2 px-4`}>
+                <ImageUp size={16} aria-hidden="true" />{text.upload}
+              </button>
+            </div>
+            <input ref={photoInput} type="file" accept="image/*" capture="environment" className="sr-only" onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = '';
+              void readReceipt(file);
+            }} />
+            <input ref={uploadInput} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = '';
+              void readReceipt(file);
+            }} />
+            {receiptNotice ? (
+              <p role={receiptNotice === 'receiptReady' ? 'status' : 'alert'} className={`mt-3 text-sm font-semibold ${receiptNotice === 'receiptReady' ? 'text-ozora-turquoise' : 'text-ozora-coral'}`}>
+                {receiptNotice === 'receiptCurrency'
+                  ? text.receiptCurrency.replaceAll('{currency}', receiptCurrency ?? '').replaceAll('{eventCurrency}', production.currency)
+                  : text[receiptNotice]}
+              </p>
+            ) : null}
+          </div>
           <form method="post" onSubmit={submit} className="mt-4">
-            <fieldset disabled={pending || !production.wallets.length} className="grid min-w-0 gap-4 sm:grid-cols-2">
+            <fieldset disabled={pending || reading || !production.wallets.length} className="grid min-w-0 gap-4 sm:grid-cols-2">
               <div className="min-w-0 sm:col-span-2">
                 <Field name={text.description}><input ref={descriptionInput} name="description" placeholder={text.descriptionExample} required className={input} /></Field>
               </div>
               <Field name={text.category}>
-                <NativeSelect name="category" required defaultValue="" className={input}>
+                <NativeSelect ref={categoryInput} name="category" required defaultValue="" className={input}>
                   <option value="" disabled>{text.chooseCategory}</option>
                   {costCategories.map((category) => <option key={category} value={category}>{text.categories[category]}</option>)}
                 </NativeSelect>
@@ -446,13 +577,13 @@ export function CostsPanel({ production }: { production: Production }) {
                   <input name="forecast" inputMode="decimal" aria-describedby="expense-amount-hint" className={input} />
                 </Field>
                 <Field name={`${text.actual} (${production.currency})`}>
-                  <input name="actual" inputMode="decimal" aria-describedby="expense-amount-hint" className={input} />
+                  <input ref={actualInput} name="actual" inputMode="decimal" aria-describedby="expense-amount-hint" className={input} />
                 </Field>
                 <p id="expense-amount-hint" className={`${muted} sm:col-span-2`}>{text.amountHint}</p>
               </div>
-              <Field name={text.date}><input name="at" type="date" className={`${input} appearance-none`} /></Field>
+              <Field name={text.date}><input ref={dateInput} name="at" type="date" className={`${input} appearance-none`} /></Field>
               <label className="flex items-center gap-2 self-end py-2.5 text-sm font-semibold text-ozora-cream/85">
-                <input type="checkbox" name="hasInvoice" className="h-4 w-4 accent-ozora-turquoise" />{text.invoice}
+                <input ref={invoiceInput} type="checkbox" name="hasInvoice" className="h-4 w-4 accent-ozora-turquoise" />{text.invoice}
               </label>
             </fieldset>
             {addNotice && addNotice !== 'saved' ? (

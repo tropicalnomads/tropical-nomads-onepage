@@ -26,6 +26,8 @@ import { callPrivate } from '@web/remote-store';
 import { loadArtistProfiles } from '@web/artists/load';
 import { readTransfer, type TransferResult } from './balance-transfers';
 import { readExpense, readExpenseAmount, type ExpenseResult } from './expense-input';
+import { eventCurrency, readReceiptImage, type ReceiptReadResult } from './receipt-read';
+import { readReceiptWithGrok } from './receipt-grok';
 import { lineupActParts, lineupArtist, lineupGenres } from './lineup-artists';
 import { namedShows } from './show-names';
 import { loadAllOrders } from '@web/orders/load';
@@ -636,6 +638,17 @@ export async function saveTransfer(id: string, version: number, data: FormData):
   }
   refresh();
   return 'saved';
+}
+
+export async function readReceiptAction(currency: string, data: FormData): Promise<ReceiptReadResult> {
+  const current = await adminActor();
+  if (!current) return { ok: false, error: 'denied' };
+  const expected = eventCurrency(currency);
+  const file = data.get('receipt');
+  if (!expected || !(file instanceof File)) return { ok: false, error: 'invalidImage' };
+  const image = readReceiptImage(new Uint8Array(await file.arrayBuffer()));
+  if (!image) return { ok: false, error: 'invalidImage' };
+  return readReceiptWithGrok(image, expected);
 }
 
 export async function saveExpense(id: string, version: number, data: FormData): Promise<ExpenseResult> {

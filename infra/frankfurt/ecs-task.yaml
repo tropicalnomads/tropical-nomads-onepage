@@ -78,6 +78,10 @@ Resources:
               Value: !Ref UserPoolId
             - Name: COGNITO_REGION
               Value: eu-central-1
+            - Name: BOOKING_MAIL_FROM
+              Value: Tropical Nomads Bookings <bookings@tropical-nomads.com>
+            - Name: BOOKING_MAIL_REGION
+              Value: eu-central-1
           Secrets:
             - Name: DB_USER
               ValueFrom: !Sub "${DbSecretArn}:username::"

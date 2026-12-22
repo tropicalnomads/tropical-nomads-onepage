@@ -34,6 +34,7 @@ This folder holds short procedures for people working on Tropical Nomads.
 - [amplify-web.md](amplify-web.md) — the new web app's Amplify app. www stays the one-pager.
 - [ecs-api.md](ecs-api.md) — the private API container on Fargate.
 - [party-ops.md](party-ops.md) — how admin plans a show on the phone: money, tasks, lineup, and the sheet import.
+- [receipt-photo.md](receipt-photo.md) — photograph a receipt to fill an event expense, then review and save.
 
 A file belongs here when the procedure is real. Product decisions stay in the [master plan](../master-plan.md). Package, deploy, and data structure stay in [architecture](../architecture/monorepo-and-data.md). The [documentation index](../README.md) says which folder to use. The delivery sequence is [ticket-delivery.md](ticket-delivery.md) and the notes template is [implementation-notes.md](implementation-notes.md). Those two files are the procedures that were on tag `product-plan-v1`.
 

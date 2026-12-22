@@ -112,6 +112,16 @@ Resources:
                   - cognito-idp:ListUsers
                   - cognito-idp:AdminDeleteUser
                 Resource: !Sub "arn:${AWS::Partition}:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/*"
+              - Effect: Allow
+                Action:
+                  - ses:SendEmail
+                  - ses:SendRawEmail
+                Resource: !Sub "arn:${AWS::Partition}:ses:eu-central-1:${AWS::AccountId}:identity/tropical-nomads.com"
+                Condition:
+                  StringEquals:
+                    ses:FromAddress:
+                      - bookings@tropical-nomads.com
+                      - Tropical Nomads Bookings <bookings@tropical-nomads.com>
 
 Outputs:
   ExecutionRoleArn:

@@ -2,7 +2,7 @@
 
 import {
   ArrowLeft, CalendarDays, CalendarRange, ChevronDown, ChevronRight, ClipboardList, LayoutDashboard,
-  LogOut, Menu, QrCode, ShoppingBag, UsersRound, Wallet,
+  LogOut, Mail, Menu, QrCode, ShoppingBag, UsersRound, Wallet,
 } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
@@ -16,12 +16,12 @@ const copy = {
   en: {
     events: 'Events', bookings: 'Bookings', door: 'Door staff', menu: 'Menu', workspace: 'Workspace navigation',
     switchArea: 'Switch workspace', signOut: 'Sign out', overview: 'Overview', finances: 'Finances', catalog: 'Event catalog',
-    artists: 'Artists', tours: 'Tours', shop: 'Shop', orders: 'Orders', scan: 'Check-in', parties: 'Parties', assigned: 'Assigned events',
+    artists: 'Artists', tours: 'Tours', mail: 'Mail', shop: 'Shop', orders: 'Orders', scan: 'Check-in', parties: 'Parties', assigned: 'Assigned events',
   },
   pt: {
     events: 'Eventos', bookings: 'Bookings', door: 'Portaria', menu: 'Menu', workspace: 'Navegação da área',
     switchArea: 'Trocar de área', signOut: 'Sair', overview: 'Visão geral', finances: 'Finanças', catalog: 'Catálogo de eventos',
-    artists: 'Artistas', tours: 'Tours', shop: 'Loja', orders: 'Pedidos', scan: 'Validar ingressos', parties: 'Festas', assigned: 'Eventos atribuídos',
+    artists: 'Artistas', tours: 'Tours', mail: 'E-mail', shop: 'Loja', orders: 'Pedidos', scan: 'Validar ingressos', parties: 'Festas', assigned: 'Eventos atribuídos',
   },
 } satisfies Record<Locale, Record<WorkArea | AdminSection | 'door' | 'menu' | 'workspace' | 'switchArea' | 'signOut' | 'assigned', string>>;
 
@@ -42,6 +42,7 @@ const bookingLinks = [
   { id: 'tours', href: '/bookings/tours', icon: CalendarRange },
   { id: 'parties', href: '/bookings/parties', icon: CalendarDays },
   { id: 'artists', href: '/bookings/artists', icon: UsersRound },
+  { id: 'mail', href: '/bookings/mail', icon: Mail },
 ] as const;
 const doorLinks = [
   { id: 'assigned', href: '/', icon: CalendarDays },

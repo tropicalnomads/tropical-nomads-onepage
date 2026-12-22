@@ -830,7 +830,12 @@
       "genres": [
         "Full-On",
         "Psytrance"
-      ]
+      ],
+      "id": "fnx",
+      "role": "Artist",
+      "base": "Brazil",
+      "act": "live",
+      "tier": "roster"
     },
     {
       "name": "Frostbite",
@@ -1587,7 +1592,12 @@
       "bioPt": "Sollus Live é o projeto de Guilherme Rodrigo, artista de Rio do Sul, Brasil, que desenvolve sua identidade no Progressive Psytrance melódico há mais de uma década. Com influências do jazz, blues, rock e música clássica, cria produções profundas e atmosféricas que já ultrapassaram 230 mil reproduções.\n\nSeu som já passou pelas pistas da Natural Forest, Savanna, D’ Lud, D’ Club e Elemental E-music, com lançamentos pela Goa Records, Sting Records, Blacktarj e Parábola Music. Cada apresentação ao vivo combina melodia e energia em uma jornada sonora imersiva.",
       "photo": "/artist-portraits/sollus-live.png",
       "instagram": "https://www.instagram.com/solluslivemusic/",
-      "soundcloud": "https://soundcloud.com/solluslive"
+      "soundcloud": "https://soundcloud.com/solluslive",
+      "id": "sollus-live",
+      "role": "Artist",
+      "base": "Brazil",
+      "act": "live",
+      "tier": "roster"
     },
     {
       "name": "Sylent Hill",

@@ -82,6 +82,9 @@ describe('access matrix', () => {
     assert.equal(decideAccess({ action: 'create-party', role: 'admin', actorId: '  ' }).effect, 'deny');
     assert.equal(decideAccess({ action: 'grant-admin', role: 'user', actorId: 'user-1' }).effect, 'deny');
     assert.equal(decideAccess({ action: 'grant-door', role: 'door', actorId: 'door-1' }).effect, 'deny');
+    assert.equal(decideAccess({ action: 'manage-bookings', role: 'admin', actorId: 'admin-1' }).effect, 'allow');
+    assert.equal(decideAccess({ action: 'manage-bookings', role: 'door', actorId: 'door-1' }).effect, 'deny');
+    assert.equal(decideAccess({ action: 'manage-bookings', role: 'user', actorId: 'user-1' }).effect, 'deny');
     assert.deepEqual(decideAccess({ action: 'invite-door', role: 'admin', actorId: 'admin-1' }), {
       effect: 'allow',
       actorId: 'admin-1',

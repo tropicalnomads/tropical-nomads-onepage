@@ -8,4 +8,6 @@ Bring the 2025–2026 sheet is on the year list. It replaces shows that came fro
 
 Door staff do not open these screens. The records stay out of the public site. Run `pnpm --filter tropical-nomads-api test` after a change to the money rules.
 
+Add expense can read a receipt photo when `XAI_API_KEY` is set. See [receipt-photo.md](receipt-photo.md). The photo only fills the form.
+
 The next change must not put a production on the published events file, let door read who is short, or add a transfer into the show result.

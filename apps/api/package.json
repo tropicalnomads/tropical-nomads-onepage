@@ -20,7 +20,8 @@
     "./venues": "./src/venues.ts",
     "./production": "./src/production.ts",
     "./sheet-overview": "./src/sheet-overview.ts",
-    "./bookings": "./src/bookings.ts"
+    "./bookings": "./src/bookings.ts",
+    "./booking-mail": "./src/booking-mail.ts"
   },
   "scripts": {
     "dev": "node --watch src/main.ts",

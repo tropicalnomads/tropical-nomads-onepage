@@ -481,6 +481,69 @@ export function insertEmailSend(record: {
   });
 }
 
+export function insertBookingMailSend(record: {
+  id: string;
+  actorId: string;
+  recipient: string;
+  subject: string;
+  status: string;
+  at: string;
+}): Promise<void> {
+  return queueDatabase(async () => {
+    await db().query(
+      `insert into booking_mail_send (id, actor_id, recipient, subject, status, at, document)
+       values ($1, $2, $3, $4, $5, $6, $7::jsonb)`,
+      [record.id, record.actorId, record.recipient, record.subject, record.status, record.at, JSON.stringify(record)],
+    );
+  });
+}
+
+export async function listBookingMailSends(): Promise<
+  {
+    id: string;
+    actorId: string;
+    to: string[];
+    cc: string[];
+    recipient: string;
+    subject: string;
+    status: 'delivered' | 'failed';
+    at: string;
+  }[]
+> {
+  const result = await db().query('select document from booking_mail_send order by at desc limit 200');
+  return result.rows.flatMap((row) => {
+    const document = row.document;
+    if (typeof document !== 'object' || document === null || Array.isArray(document)) {
+      return [];
+    }
+    const record = document as Record<string, unknown>;
+    if (
+      typeof record.id !== 'string' ||
+      typeof record.actorId !== 'string' ||
+      !Array.isArray(record.to) ||
+      !Array.isArray(record.cc) ||
+      typeof record.recipient !== 'string' ||
+      typeof record.subject !== 'string' ||
+      (record.status !== 'delivered' && record.status !== 'failed') ||
+      typeof record.at !== 'string'
+    ) {
+      return [];
+    }
+    return [
+      {
+        id: record.id,
+        actorId: record.actorId,
+        to: record.to.filter((item): item is string => typeof item === 'string'),
+        cc: record.cc.filter((item): item is string => typeof item === 'string'),
+        recipient: record.recipient,
+        subject: record.subject,
+        status: record.status,
+        at: record.at,
+      },
+    ];
+  });
+}
+
 export async function closeStoredDatabase(): Promise<void> {
   if (!pool) {
     return;

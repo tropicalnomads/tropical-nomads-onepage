@@ -247,6 +247,14 @@ describe('Frankfurt templates', () => {
     assert.match(iam, /\$\{AssetsBucketArn\}\/artists\/\*/);
     assert.match(iam, /cognito-idp:AdminDeleteUser/);
     assert.match(iam, /cognito-idp:ListUsers/);
+    assert.match(iam, /ses:SendEmail/);
+    assert.match(iam, /identity\/tropical-nomads.com/);
+    assert.match(iam, /ses:FromAddress/);
+    assert.match(iam, /bookings@tropical-nomads.com/);
+    assert.equal(iam.includes('ses:*'), false);
+    assert.match(task, /BOOKING_MAIL_FROM/);
+    assert.match(task, /BOOKING_MAIL_REGION/);
+    assert.match(task, /eu-central-1/);
     assert.match(iam, /s3:prefix/);
     assert.equal(iam.includes('Action: "s3:*"'), false);
     assert.match(task, /ASSETS_BUCKET/);
