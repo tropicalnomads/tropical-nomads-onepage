@@ -2,6 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import type { GuestListSaveInput } from 'tropical-nomads-api/check-in';
+import { eventFlyerByteLimit } from 'tropical-nomads-shared';
 import { commitDeleteParty, commitPartyPublication, commitPartySave, loadAdminParties } from 'tropical-nomads-api/parties';
 import type { ManagedParty, PartyOfferInput, PartyPublication, PartySaveInput } from 'tropical-nomads-api/parties';
 import { currentAccountSub } from '../account/actions';
@@ -71,7 +72,7 @@ function guestListRows(formData: FormData): GuestListSaveInput[] | undefined {
 async function imagePayload(formData: FormData): Promise<{ imageAction: 'keep' | 'replace' | 'remove'; imageBase64?: string }> {
   const image = formData.get('image');
   if (image instanceof File && image.size > 0) {
-    if (image.size > 5_000_000) {
+    if (image.size > eventFlyerByteLimit) {
       throw new Error('event was not saved');
     }
     const bytes = new Uint8Array(await image.arrayBuffer());

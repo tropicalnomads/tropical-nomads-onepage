@@ -20,18 +20,18 @@ function folder(kind: CatalogImageKind): 'events' | 'artists' {
 }
 
 export function decodeCatalogImage(value: string): Uint8Array {
-  if (value.length > 7_000_000) {
+  if (value.length > 28_000_000) {
     throw new Error('image was not stored');
   }
   const bytes = new Uint8Array(Buffer.from(value, 'base64'));
-  if (!shopImageType(bytes)) {
+  if (!shopImageType(bytes, 20_000_000)) {
     throw new Error('image was not stored');
   }
   return bytes;
 }
 
 export async function putCatalogImage(kind: CatalogImageKind, id: string, bytes: Uint8Array): Promise<void> {
-  const contentType = shopImageType(bytes);
+  const contentType = shopImageType(bytes, kind === 'event' ? 20_000_000 : 5_000_000);
   if (!idPattern.test(id) || !contentType) {
     throw new Error('image was not stored');
   }
@@ -123,7 +123,7 @@ export async function readCatalogImage(kind: CatalogImageKind, id: string): Prom
     return undefined;
   }
   const payload = new Uint8Array(bytes);
-  if (!shopImageType(payload)) {
+  if (!shopImageType(payload, kind === 'event' ? 20_000_000 : 5_000_000)) {
     return undefined;
   }
   return { contentType, bytes: payload };

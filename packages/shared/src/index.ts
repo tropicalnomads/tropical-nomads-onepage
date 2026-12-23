@@ -1,5 +1,5 @@
 export { rosterFind, rosterHit, rosterNeedle } from './check-in/search.ts';
-export { avatarByteLimit } from './account/avatar.ts';
+export { avatarByteLimit, eventFlyerByteLimit } from './account/avatar.ts';
 export {
   accountCanPurchase,
   accountCanScan,

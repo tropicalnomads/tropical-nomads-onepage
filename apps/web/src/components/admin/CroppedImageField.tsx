@@ -48,6 +48,7 @@ export function CroppedImageField({
   disabled = false,
   presentation = 'panel',
   cropShape = 'rect',
+  byteLimit = avatarByteLimit,
   onInvalid,
   onChange,
 }: {
@@ -60,6 +61,7 @@ export function CroppedImageField({
   disabled?: boolean;
   presentation?: CroppedImagePresentation;
   cropShape?: CroppedImageCropShape;
+  byteLimit?: number;
   onInvalid?: (reason: 'too-large' | 'invalid') => void;
   onChange: (next: CroppedImageChange) => void;
 }) {
@@ -119,7 +121,7 @@ export function CroppedImageField({
     if (!file || disabled) {
       return;
     }
-    if (file.size > avatarByteLimit) {
+    if (file.size > byteLimit) {
       setImageError(labels.invalid);
       onInvalid?.('too-large');
       event.target.value = '';

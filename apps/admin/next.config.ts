@@ -25,7 +25,7 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   experimental: {
     serverActions: {
-      bodySizeLimit: '16mb',
+      bodySizeLimit: '24mb',
     },
   },
   typedRoutes: false,

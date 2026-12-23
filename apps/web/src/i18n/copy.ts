@@ -257,6 +257,7 @@ export interface AdminCopy {
   noImage: string;
   imagePlaceholder: string;
   imageInvalid: string;
+  eventImageInvalid: string;
   imageHelp: string;
   cropImage: string;
   cropHelp: string;
@@ -1003,6 +1004,7 @@ export const shellCopy: Record<Locale, ShellCopy> = {
       noImage: 'No flyer yet',
       imagePlaceholder: 'JPG, PNG, or WebP. Cropped to the event card.',
       imageInvalid: 'Use a JPG, PNG, or WebP under 5 MB.',
+      eventImageInvalid: 'Use a JPG, PNG, or WebP under 20 MB.',
       imageHelp: 'This is the image on the event card.',
       cropImage: 'Crop flyer',
       cropHelp: 'Drag and zoom until the flyer fills the frame.',
@@ -1522,6 +1524,7 @@ export const shellCopy: Record<Locale, ShellCopy> = {
       noImage: 'Ainda sem cartaz',
       imagePlaceholder: 'JPG, PNG ou WebP. Recortada para o cartão do evento.',
       imageInvalid: 'Use JPG, PNG ou WebP até 5 MB.',
+      eventImageInvalid: 'Use JPG, PNG ou WebP até 20 MB.',
       imageHelp: 'Esta é a imagem no cartão do evento.',
       cropImage: 'Recortar cartaz',
       cropHelp: 'Arraste e amplie até o cartaz preencher o quadro.',

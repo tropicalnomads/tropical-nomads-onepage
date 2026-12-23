@@ -2,7 +2,7 @@
 
 import { ArrowDown, ArrowRight, ArrowUp, CalendarDays, FileText, MapPin, Music2, Pencil, Plus, Star, Ticket, Trash2, UserPlus } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
-import { loteOffers, loteStatuses, type LoteOffer, type LoteStatus } from 'tropical-nomads-shared';
+import { eventFlyerByteLimit, loteOffers, loteStatuses, type LoteOffer, type LoteStatus } from 'tropical-nomads-shared';
 import { savePartyAction, type PartyFormResult } from '../admin/actions';
 import { eventWhenLabel, type EventPhase } from '../admin/event-board';
 import { initialEventTab, type EventDashboardModel } from '../admin/event-dashboard';
@@ -692,10 +692,11 @@ export function AdminEventForm({
                   aspectClass="aspect-[3/4]"
                   output={eventCropSize}
                   fileName="flyer.webp"
+                  byteLimit={eventFlyerByteLimit}
                   labels={{
                     title: text('flyer'), ratio: text('flyerRatio'), remove: text('removeImage'), noImage: text('noImage'),
                     placeholder: text('imagePlaceholder'), replace: text('replaceImage'), upload: text('uploadImage'),
-                    help: text('imageHelp'), invalid: text('imageInvalid'), cropTitle: text('cropImage'), cropHelp: text('cropHelp'),
+                    help: text('imageHelp'), invalid: text('eventImageInvalid'), cropTitle: text('cropImage'), cropHelp: text('cropHelp'),
                     cancel: text('cancel'), zoom: text('zoom'), cropping: text('croppingImage'), use: text('useImage'),
                   }}
                   onChange={(next) => {

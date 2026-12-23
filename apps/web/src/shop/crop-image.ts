@@ -43,7 +43,7 @@ export async function croppedImage(source: string, crop: Area, size: { width: nu
   context.fillRect(0, 0, size.width, size.height);
   context.drawImage(image, crop.x, crop.y, crop.width, crop.height, 0, 0, size.width, size.height);
   const blob = await canvasBlob(canvas);
-  if (blob.size > 5_000_000) {
+  if (blob.size > 20_000_000) {
     throw new Error('image is too large');
   }
   return new File([blob], fileName, { type: 'image/webp' });

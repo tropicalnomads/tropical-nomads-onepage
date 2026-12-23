@@ -1,6 +1,7 @@
 import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 
 const imageLimit = 5_000_000;
+const eventImageLimit = 20_000_000;
 const productIdPattern = /^[A-Za-z0-9_-]{1,40}$/;
 const mediaIdPattern = /^[A-Za-z0-9_-]{1,80}$/;
 const bucketPattern = /^tropical-nomads-assets-[0-9]{12}$/;
@@ -50,8 +51,8 @@ export function catalogObjectKey(folder: 'events' | 'artists', id: string): stri
   }
 }
 
-export function shopImageType(bytes: Uint8Array): ShopImageType | undefined {
-  if (bytes.length < 12 || bytes.length > imageLimit) {
+export function shopImageType(bytes: Uint8Array, limit = imageLimit): ShopImageType | undefined {
+  if (bytes.length < 12 || bytes.length > limit) {
     return undefined;
   }
   if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
@@ -143,10 +144,23 @@ export async function deleteShopImage(productId: string): Promise<void> {
   await s3().send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
 }
 
+function catalogImageLimit(folder: 'events' | 'artists'): number {
+  switch (folder) {
+    case 'events':
+      return eventImageLimit;
+    case 'artists':
+      return imageLimit;
+    default: {
+      const unexpected: never = folder;
+      return unexpected;
+    }
+  }
+}
+
 export async function putCatalogObject(folder: 'events' | 'artists', id: string, bytes: Uint8Array): Promise<void> {
   const bucket = assetsBucketName();
   const key = catalogObjectKey(folder, id);
-  const contentType = shopImageType(bytes);
+  const contentType = shopImageType(bytes, catalogImageLimit(folder));
   if (!bucket || !key || !contentType) {
     throw new Error('image was not stored');
   }
@@ -168,7 +182,7 @@ export async function readCatalogObject(folder: 'events' | 'artists', id: string
   }
   try {
     const response = await s3().send(new GetObjectCommand({ Bucket: bucket, Key: key }));
-    if (typeof response.ContentLength === 'number' && response.ContentLength > imageLimit) {
+    if (typeof response.ContentLength === 'number' && response.ContentLength > catalogImageLimit(folder)) {
       return undefined;
     }
     const payload = response.Body;
@@ -176,7 +190,7 @@ export async function readCatalogObject(folder: 'events' | 'artists', id: string
       return undefined;
     }
     const bytes = new Uint8Array(await payload.transformToByteArray());
-    const contentType = shopImageType(bytes);
+    const contentType = shopImageType(bytes, catalogImageLimit(folder));
     if (!contentType) {
       return undefined;
     }
