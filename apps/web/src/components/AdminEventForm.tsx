@@ -203,6 +203,9 @@ const detailsText = {
     publishTitle: 'Publish this event?',
     publishBody: 'This event will be public on www.tropical-nomads.com. Anyone can see the name, date, venue, flyer, lineup and tickets.',
     publishConfirm: 'Publish event',
+    unpublishTitle: 'Unpublish this event?',
+    unpublishBody: 'This event will leave www.tropical-nomads.com and stay in admin as a draft. It stays hidden until you publish it again.',
+    unpublishConfirm: 'Unpublish event',
     publishCancel: 'Cancel',
   },
   pt: {
@@ -219,6 +222,9 @@ const detailsText = {
     publishTitle: 'Publicar este evento?',
     publishBody: 'Este evento ficará público em www.tropical-nomads.com. Qualquer pessoa poderá ver o nome, a data, o local, o cartaz, o lineup e os ingressos.',
     publishConfirm: 'Publicar evento',
+    unpublishTitle: 'Despublicar este evento?',
+    unpublishBody: 'Este evento sai de www.tropical-nomads.com e fica no admin como rascunho. Continua oculto até voltares a publicar.',
+    unpublishConfirm: 'Despublicar evento',
     publishCancel: 'Cancelar',
   },
 } as const;
@@ -307,6 +313,7 @@ export function AdminEventForm({
   const [detailsError, setDetailsError] = useState<'venueRequired' | 'timezoneRequired' | 'invalidSchedule'>();
   const [pending, setPending] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
+  const [unpublishOpen, setUnpublishOpen] = useState(false);
   const publishTitleId = useId();
   const publishBodyId = useId();
   const publishCancelRef = useRef<HTMLButtonElement>(null);
@@ -405,13 +412,14 @@ export function AdminEventForm({
   }
 
   useEffect(() => {
-    if (!publishOpen) {
+    if (!publishOpen && !unpublishOpen) {
       return;
     }
     publishCancelRef.current?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setPublishOpen(false);
+        setUnpublishOpen(false);
       }
     };
     const previousOverflow = document.body.style.overflow;
@@ -421,9 +429,9 @@ export function AdminEventForm({
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', onKey);
     };
-  }, [publishOpen]);
+  }, [publishOpen, unpublishOpen]);
 
-  async function saveForm(intent: 'save' | 'publish'): Promise<void> {
+  async function saveForm(intent: 'save' | 'publish' | 'unpublish'): Promise<void> {
     if (pending) return;
     setDetailsError(undefined);
     const data = new FormData();
@@ -484,7 +492,7 @@ export function AdminEventForm({
       window.location.assign(`/admin/events/${saved.id}`);
       return;
     }
-    if (saved.notice === 'saved' && intent === 'publish') {
+    if (saved.notice === 'saved' && (intent === 'publish' || intent === 'unpublish')) {
       window.location.reload();
     }
   }
@@ -1064,9 +1072,14 @@ export function AdminEventForm({
             </div>
             <div className="grid grid-cols-2 gap-2 md:flex md:shrink-0">
               {alreadyPublished(phase) ? (
-                <Button type="submit" name="intent" value="save" disabled={pending} className="col-span-2 min-w-40">
-                  {pending ? text('saving') : text('saveChanges')}
-                </Button>
+                <>
+                  <Button type="submit" name="intent" value="save" disabled={pending} className="min-w-0 md:min-w-32">
+                    {pending ? text('saving') : text('saveChanges')}
+                  </Button>
+                  <Button type="button" tone="ghost" disabled={pending} className="min-w-0 md:min-w-32" onClick={() => setUnpublishOpen(true)}>
+                    {text('unpublish')}
+                  </Button>
+                </>
               ) : (
                 <>
                   <Button type="submit" name="intent" value="save" tone="ghost" disabled={pending} className="min-w-0 md:min-w-32">
@@ -1090,9 +1103,14 @@ export function AdminEventForm({
               </div>
             ) : null}
             {alreadyPublished(phase) ? (
-              <Button type="submit" name="intent" value="save" disabled={pending} className="min-w-40">
-                {pending ? text('saving') : text('saveChanges')}
-              </Button>
+              <>
+                <Button type="submit" name="intent" value="save" disabled={pending} className="min-w-40">
+                  {pending ? text('saving') : text('saveChanges')}
+                </Button>
+                <Button type="button" tone="ghost" disabled={pending} className="min-w-40" onClick={() => setUnpublishOpen(true)}>
+                  {text('unpublish')}
+                </Button>
+              </>
             ) : (
               <>
                 <Button type="submit" name="intent" value="save" tone="ghost" disabled={pending} className="min-w-40">
@@ -1108,32 +1126,43 @@ export function AdminEventForm({
           </div>
         ) : null}
       </form>
-      {publishOpen ? (
+      {publishOpen || unpublishOpen ? (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
           onClick={(event) => {
             if (event.target === event.currentTarget) {
               setPublishOpen(false);
+              setUnpublishOpen(false);
             }
           }}
         >
           <div role="dialog" aria-modal="true" aria-labelledby={publishTitleId} aria-describedby={publishBodyId} className="w-full max-w-md rounded-3xl border border-white/10 bg-ozora-navy p-6 shadow-2xl">
-            <h2 id={publishTitleId} className="font-display text-2xl font-bold text-ozora-cream">{detail.publishTitle}</h2>
-            <p id={publishBodyId} className="mt-3 text-sm leading-6 text-ozora-cream/75">{detail.publishBody}</p>
+            <h2 id={publishTitleId} className="font-display text-2xl font-bold text-ozora-cream">{unpublishOpen ? detail.unpublishTitle : detail.publishTitle}</h2>
+            <p id={publishBodyId} className="mt-3 text-sm leading-6 text-ozora-cream/75">{unpublishOpen ? detail.unpublishBody : detail.publishBody}</p>
             <div className="mt-6 flex flex-wrap justify-end gap-3">
-              <button ref={publishCancelRef} type="button" onClick={() => setPublishOpen(false)} className="min-h-11 rounded-full border border-white/15 px-4 text-sm font-bold text-ozora-cream hover:bg-white/10">
+              <button
+                ref={publishCancelRef}
+                type="button"
+                onClick={() => {
+                  setPublishOpen(false);
+                  setUnpublishOpen(false);
+                }}
+                className="min-h-11 rounded-full border border-white/15 px-4 text-sm font-bold text-ozora-cream hover:bg-white/10"
+              >
                 {detail.publishCancel}
               </button>
               <button
                 type="button"
                 disabled={pending}
                 onClick={() => {
+                  const next = unpublishOpen ? 'unpublish' : 'publish';
                   setPublishOpen(false);
-                  void saveForm('publish');
+                  setUnpublishOpen(false);
+                  void saveForm(next);
                 }}
-                className="min-h-11 rounded-full bg-ozora-yellow px-4 text-sm font-bold text-ozora-ink disabled:opacity-60"
+                className={`min-h-11 rounded-full px-4 text-sm font-bold text-ozora-ink disabled:opacity-60 ${unpublishOpen ? 'bg-ozora-coral' : 'bg-ozora-yellow'}`}
               >
-                {pending ? text('saving') : detail.publishConfirm}
+                {pending ? text('saving') : unpublishOpen ? detail.unpublishConfirm : detail.publishConfirm}
               </button>
             </div>
           </div>

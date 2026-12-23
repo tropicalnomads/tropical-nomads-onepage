@@ -109,6 +109,8 @@ describe('admin event board', () => {
     assert.equal(shellCopy.pt.admin.draft, 'Rascunho');
     assert.equal(shellCopy.en.admin.published, 'Published');
     assert.equal(shellCopy.pt.admin.published, 'Publicado');
+    assert.equal(shellCopy.en.admin.unpublish, 'Unpublish');
+    assert.equal(shellCopy.pt.admin.unpublish, 'Despublicar');
     assert.deepEqual(Object.keys(shellCopy.en.admin).sort(), Object.keys(shellCopy.pt.admin).sort());
     for (const key of ['comingUp', 'endedSection', 'statusCount', 'ticketType', 'ticketTypes', 'ticketFrom', 'ticketCapacity'] as const) {
       assert.notEqual(shellCopy.en.admin[key].trim(), '', key);

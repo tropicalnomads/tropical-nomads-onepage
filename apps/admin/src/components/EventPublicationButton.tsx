@@ -8,34 +8,34 @@ import { useLanguage } from '@web/i18n/provider';
 const copy = {
   en: {
     publish: 'Publish',
-    hide: 'Hide',
+    unpublish: 'Unpublish',
     publishTitle: 'Publish this event?',
-    hideTitle: 'Hide this event?',
+    unpublishTitle: 'Unpublish this event?',
     publishBody:
       '“{title}” will be public on www.tropical-nomads.com. Anyone can see the name, date, venue, flyer, lineup and tickets. Save any edits first if you still have unsaved changes.',
-    hideBody:
+    unpublishBody:
       '“{title}” will leave www.tropical-nomads.com and stay in admin as a draft. It stays hidden until you publish it again.',
     cancel: 'Cancel',
     publishConfirm: 'Publish event',
-    hideConfirm: 'Hide event',
+    unpublishConfirm: 'Unpublish event',
     publishing: 'Publishing…',
-    hiding: 'Hiding…',
+    unpublishing: 'Unpublishing…',
     failed: 'The event could not be updated. Try again.',
   },
   pt: {
     publish: 'Publicar',
-    hide: 'Ocultar',
+    unpublish: 'Despublicar',
     publishTitle: 'Publicar este evento?',
-    hideTitle: 'Ocultar este evento?',
+    unpublishTitle: 'Despublicar este evento?',
     publishBody:
       '“{title}” ficará público em www.tropical-nomads.com. Qualquer pessoa poderá ver o nome, a data, o local, o cartaz, o lineup e os ingressos. Salve as alterações antes, se ainda houver edições por guardar.',
-    hideBody:
+    unpublishBody:
       '“{title}” sai de www.tropical-nomads.com e fica no admin como rascunho. Continua oculto até voltares a publicar.',
     cancel: 'Cancelar',
     publishConfirm: 'Publicar evento',
-    hideConfirm: 'Ocultar evento',
+    unpublishConfirm: 'Despublicar evento',
     publishing: 'Publicando…',
-    hiding: 'Ocultando…',
+    unpublishing: 'Despublicando…',
     failed: 'Não foi possível atualizar o evento. Tente de novo.',
   },
 } as const;
@@ -91,7 +91,7 @@ export function EventPublicationButton({
             : 'inline-flex min-h-11 items-center rounded-full border border-white/15 px-4 text-sm font-bold text-ozora-cream hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ozora-yellow'
         }
       >
-        {publishing ? text.publish : text.hide}
+        {publishing ? text.publish : text.unpublish}
       </button>
       {open ? (
         <div
@@ -103,8 +103,8 @@ export function EventPublicationButton({
           }}
         >
           <div role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId} className="w-full max-w-md rounded-3xl border border-white/10 bg-ozora-navy p-6 shadow-2xl">
-            <h2 id={titleId} className="font-display text-2xl font-bold text-ozora-cream">{publishing ? text.publishTitle : text.hideTitle}</h2>
-            <p id={descriptionId} className="mt-3 text-sm leading-6 text-ozora-cream/75">{(publishing ? text.publishBody : text.hideBody).replace('{title}', title)}</p>
+            <h2 id={titleId} className="font-display text-2xl font-bold text-ozora-cream">{publishing ? text.publishTitle : text.unpublishTitle}</h2>
+            <p id={descriptionId} className="mt-3 text-sm leading-6 text-ozora-cream/75">{(publishing ? text.publishBody : text.unpublishBody).replace('{title}', title)}</p>
             {error ? <p role="alert" className="mt-3 text-sm text-ozora-coral">{text.failed}</p> : null}
             <form
               className="mt-6 flex flex-wrap justify-end gap-3"
@@ -121,8 +121,8 @@ export function EventPublicationButton({
                 {text.cancel}
               </button>
               <Confirm
-                label={publishing ? text.publishConfirm : text.hideConfirm}
-                pendingLabel={publishing ? text.publishing : text.hiding}
+                label={publishing ? text.publishConfirm : text.unpublishConfirm}
+                pendingLabel={publishing ? text.publishing : text.unpublishing}
                 publishing={publishing}
               />
             </form>

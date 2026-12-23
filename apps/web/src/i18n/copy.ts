@@ -182,6 +182,7 @@ export interface AdminCopy {
   save: string;
   saveChanges: string;
   publish: string;
+  unpublish: string;
   draft: string;
   published: string;
   ended: string;
@@ -927,6 +928,7 @@ export const shellCopy: Record<Locale, ShellCopy> = {
       save: 'Save draft',
       saveChanges: 'Save changes',
       publish: 'Publish',
+      unpublish: 'Unpublish',
       draft: 'Draft',
       published: 'Published',
       ended: 'Ended',
@@ -1445,6 +1447,7 @@ export const shellCopy: Record<Locale, ShellCopy> = {
       save: 'Salvar rascunho',
       saveChanges: 'Salvar alterações',
       publish: 'Publicar',
+      unpublish: 'Despublicar',
       draft: 'Rascunho',
       published: 'Publicado',
       ended: 'Encerrado',

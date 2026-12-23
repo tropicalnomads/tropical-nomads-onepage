@@ -51,6 +51,7 @@ describe('event editor', () => {
     assert.equal(form.includes('venueId'), true);
     assert.equal(form.includes("text('saveChanges')"), true);
     assert.equal(form.includes('publishTitle'), true);
+    assert.equal(form.includes('unpublishTitle'), true);
     assert.equal(form.includes('www.tropical-nomads.com'), true);
     const venueSection = form.indexOf("title={text('place')}");
     const scheduleSection = form.indexOf('title={detail.schedule}');
