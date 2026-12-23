@@ -3,7 +3,7 @@
 import { ArrowDown, ArrowRight, ArrowUp, CalendarDays, FileText, MapPin, Music2, Pencil, Plus, Star, Ticket, Trash2, UserPlus } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { eventFlyerByteLimit, loteOffers, loteStatuses, type LoteOffer, type LoteStatus } from 'tropical-nomads-shared';
-import { savePartyAction, type PartyFormResult } from '../admin/actions';
+import { savePartyAction, setEventPublicationAction, type PartyFormResult } from '../admin/actions';
 import { eventWhenLabel, type EventPhase } from '../admin/event-board';
 import { initialEventTab, type EventDashboardModel } from '../admin/event-dashboard';
 import type { ParticipantRow } from '../admin/event-participants';
@@ -431,7 +431,21 @@ export function AdminEventForm({
     };
   }, [publishOpen, unpublishOpen]);
 
-  async function saveForm(intent: 'save' | 'publish' | 'unpublish'): Promise<void> {
+  async function unpublishEvent(): Promise<void> {
+    if (!values.id || pending) {
+      return;
+    }
+    setPending(true);
+    const result = await setEventPublicationAction(values.id, 'draft');
+    setPending(false);
+    if (result === 'saved') {
+      window.location.reload();
+      return;
+    }
+    setResult({ notice: 'invalid' });
+  }
+
+  async function saveForm(intent: 'save' | 'publish'): Promise<void> {
     if (pending) return;
     setDetailsError(undefined);
     const data = new FormData();
@@ -492,7 +506,7 @@ export function AdminEventForm({
       window.location.assign(`/admin/events/${saved.id}`);
       return;
     }
-    if (saved.notice === 'saved' && (intent === 'publish' || intent === 'unpublish')) {
+    if (saved.notice === 'saved' && intent === 'publish') {
       window.location.reload();
     }
   }
@@ -1156,10 +1170,14 @@ export function AdminEventForm({
                 type="button"
                 disabled={pending}
                 onClick={() => {
-                  const next = unpublishOpen ? 'unpublish' : 'publish';
+                  const hiding = unpublishOpen;
                   setPublishOpen(false);
                   setUnpublishOpen(false);
-                  void saveForm(next);
+                  if (hiding) {
+                    void unpublishEvent();
+                    return;
+                  }
+                  void saveForm('publish');
                 }}
                 className={`min-h-11 rounded-full px-4 text-sm font-bold text-ozora-ink disabled:opacity-60 ${unpublishOpen ? 'bg-ozora-coral' : 'bg-ozora-yellow'}`}
               >
