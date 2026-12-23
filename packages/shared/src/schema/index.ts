@@ -115,12 +115,16 @@ export {
   boardArtists,
   bookingsDeskFields,
   buildScene,
+  collapseDuplicateParties,
   dateWindow,
   directContact,
   emptyBookingsDesk,
   europeanCountries,
   europeCode,
   foldName,
+  worldCode,
+  worldCountries,
+  goabaseIdFromUrl,
   goabasePage,
   goabaseSceneId,
   inEurope,
@@ -139,6 +143,8 @@ export {
   tourPrecisions,
   tourWindow,
 } from './bookings.ts';
+export { artistOfferDraft } from './bookings-offer.ts';
+export type { ArtistOfferDraft, OfferArtist } from './bookings-offer.ts';
 export { declareLookup, lookups } from './lookups.ts';
 export { containsCardNumber } from './result.ts';
 export { parseConsents, parseProfiles, parseStockCounts } from './unique.ts';

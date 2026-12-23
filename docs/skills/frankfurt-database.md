@@ -20,19 +20,19 @@ The API image copies `database/` and the public catalog. Do not copy `data/opera
 
 `pnpm dev:web` runs the website on `http://127.0.0.1:3100` with `API_BASE_URL=https://api.tropical-nomads.com`. It does not start the API and does not open a database. Cognito lines and `ACCOUNT_SESSION_SECRET` stay in the gitignored `.env`.
 
-`pnpm dev` runs the website and the API. The API reads a PostgreSQL 16 service on this machine. The gitignored `.env` holds:
+For local API changes with hosted data:
 
-- `API_BASE_URL=http://127.0.0.1:3101`
-- `DB_HOST=127.0.0.1`
-- `DB_PORT=5432`
-- `DB_NAME=postgres`
-- `DB_USER=tn_app`
-- `DB_PASSWORD` for that local role
-- `DB_SSL=false`
-- `DB_STARTUP_CHECK=true`
+1. Install AWS CLI v2 and the Session Manager plugin (`winget install --id Amazon.SessionManagerPlugin --exact` on Windows). Use AWS credentials for `EXPECTED_AWS_ACCOUNT` in the gitignored `.env`. The `tropical-nomads` account administrator can set up its scoped port-forwarding policy with `node database/setup-tunnel-iam.mjs`.
+2. Free `127.0.0.1:5432` if local PostgreSQL is running. On this Windows machine, `postgresql-x64-16` can stay stopped with Manual startup. This does not delete the local database.
+3. Run `pnpm db:tunnel` and wait for `Frankfurt database verified`. The tunnel starts a one-off Fargate relay if there is no running database bastion. It downloads the public Frankfurt RDS CA to a gitignored file and verifies the certificate against the RDS hostname. It refreshes the database keys in `.env` only after a successful connection.
+4. In a separate terminal, run `pnpm dev:admin` for admin (`http://127.0.0.1:3200`) or `pnpm dev` for web (`http://127.0.0.1:3100`). Both use the local API at `http://127.0.0.1:3101`. Startup checks for a verified database connection, so a stopped tunnel or a plain local PostgreSQL listener does not look like a working Frankfurt connection.
 
-Leave `DB_TLS_SERVERNAME` unset. The password stays in `.env`. Apply `node database/migrate.mjs` and `node database/seed.mjs` to this local database.
+Keep the tunnel terminal open while using the apps. Ctrl+C ends the session and stops its relay task. A relay also expires after 12 hours; rerun `pnpm db:tunnel` to reconnect or refresh a rotated password.
 
-`database/tunnel.sh` can still open a private session to Frankfurt. The dev commands do not run it. Do not work around a missing session by making the database public.
+To run both frontends, start `pnpm dev:admin` first, then `pnpm --filter tropical-nomads-web dev` in a third terminal. Web uses `API_BASE_URL=http://127.0.0.1:3101` from `.env` and shares admin's running API.
+
+There is one shared Frankfurt database. Edits through local admin change the same records as the deployed apps. Starting the tunnel or the apps does not run migrations or seeds. Do not run these commands to initialize local development once `.env` points at Frankfurt.
+
+The API's SQL integration tests are opt-in. To run them, point the gitignored `.env.test.local` at a disposable, migrated PostgreSQL instance on a different local port (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_SSL=false`). The tests do not read the app's `.env`, so they never use its shared Frankfurt settings.
 
 The next change must not set `PubliclyAccessible`, add `0.0.0.0/0` on 5432, turn on Multi-AZ, or commit a password, a connection string, or an account id.

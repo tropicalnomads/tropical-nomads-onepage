@@ -53,6 +53,7 @@ import {
   saveFriendParty,
   saveImportedContact,
   saveOursNote,
+  savePitchNote,
   saveTour,
   setPitch,
   type ContactInput,
@@ -740,6 +741,14 @@ async function runAction(action: string, input: unknown, sessionSub: string | un
       const caller = adminCaller(input.caller, sub);
       return setPitch(caller, input.version, text(input.tourId, 'bookings'), text(input.scenePartyId, 'bookings'), text(input.status, 'bookings'));
     }
+    case 'save-pitch-note': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input) || typeof input.version !== 'number') {
+        throw new Error('bookings was not saved');
+      }
+      const caller = adminCaller(input.caller, sub);
+      return savePitchNote(caller, input.version, text(input.tourId, 'bookings'), text(input.scenePartyId, 'bookings'), typeof input.note === 'string' ? input.note : '');
+    }
     case 'import-goabase': {
       const sub = requireSignedIn(sessionSub);
       if (!isRecord(input) || typeof input.version !== 'number') {
@@ -793,6 +802,7 @@ function friendInput(value: Record<string, unknown>): FriendInput {
     country: text(value.country, 'bookings'),
     isoCountry: text(value.isoCountry, 'bookings'),
     ...(optionalText(value, 'organizer') === undefined ? {} : { organizer: optionalText(value, 'organizer') }),
+    ...(optionalText(value, 'sourceUrl') === undefined ? {} : { sourceUrl: optionalText(value, 'sourceUrl') }),
     ...(optionalText(value, 'contactName') === undefined ? {} : { contactName: optionalText(value, 'contactName') }),
     ...(optionalText(value, 'email') === undefined ? {} : { email: optionalText(value, 'email') }),
     ...(optionalText(value, 'instagram') === undefined ? {} : { instagram: optionalText(value, 'instagram') }),

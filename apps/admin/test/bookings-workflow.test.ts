@@ -5,7 +5,8 @@ import { artistGroup } from '../src/artist-groups.ts';
 import { tourDateRange, tourFormDate } from '../src/bookings-format.ts';
 import { rosterGigs } from '../src/bookings-gigs.ts';
 import { artistCommitments, dateConflict } from '../src/bookings-logistics.ts';
-import { deliveredMailIndex, partyMailState } from '../src/bookings-outreach.ts';
+import { groupByMonth, offerDrafts, overlappingTours } from '../src/bookings-offer.ts';
+import { deliveredMailIndex, deliveredPartyMailIndex, partyMailState } from '../src/bookings-outreach.ts';
 
 it('distinguishes the signed roster, known partners, touring guests and other event artists', () => {
   const roster = new Set(['after-june', 'signed']);
@@ -91,4 +92,31 @@ it('marks a party as emailed only after a delivered send to its contact address'
   assert.equal(partyMailState({ contact: { email: 'later@example.com' } }, mailed), 'unsent');
   assert.equal(partyMailState({ contact: { email: 'missing@example.com' } }, mailed), 'unsent');
   assert.equal(partyMailState({}, mailed), 'none');
+});
+
+it('marks a party as emailed from a send stored against that party id', () => {
+  const sends = [
+    { to: ['other@example.com'], cc: [], status: 'delivered', at: '2026-12-04T10:00:00.000Z', partyId: 'friend-1' },
+  ];
+  const mailed = deliveredMailIndex(sends);
+  const partyMailed = deliveredPartyMailIndex(sends);
+  assert.equal(partyMailState({ id: 'friend-1', contact: { email: 'book@example.com' } }, mailed, partyMailed), 'sent');
+  assert.equal(partyMailState({ id: 'friend-2', contact: { email: 'book@example.com' } }, mailed, partyMailed), 'unsent');
+});
+
+it('prefills an offer draft and groups overlapping tour parties by month', () => {
+  const party = {
+    id: 'friend-1', title: 'Montijo', relationship: 'friend' as const, startsOn: '2027-02-06', endsOn: '2027-02-06',
+    city: 'Montijo', country: 'Portugal', isoCountry: 'PT', lineupNames: [], contact: { email: 'book@example.com' },
+  };
+  const tour = {
+    id: 'tour-1', artistId: 'shivaion', startsOn: '2027-01-15', endsOn: '2027-02-20', precision: 'dates' as const,
+    availability: 'open' as const, region: 'europe' as const,
+  };
+  assert.equal(overlappingTours(party, [tour]).length, 1);
+  const drafts = offerDrafts(party, tour, { name: 'Shivaion', pressKit: 'https://shivaion.tropical-nomads.com' });
+  assert.equal(drafts.en.to, 'book@example.com');
+  assert.match(drafts.en.body, /Shivaion/);
+  assert.match(drafts.pt.body, /Shivaion/);
+  assert.deepEqual(groupByMonth([{ party }, { party: { ...party, startsOn: '2027-03-01' } }]).map(([month]) => month), ['2027-02', '2027-03']);
 });

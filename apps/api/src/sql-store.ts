@@ -508,6 +508,9 @@ export async function listBookingMailSends(): Promise<
     subject: string;
     status: 'delivered' | 'failed';
     at: string;
+    partyId?: string;
+    tourId?: string;
+    artistId?: string;
   }[]
 > {
   const result = await db().query('select document from booking_mail_send order by at desc limit 200');
@@ -539,6 +542,9 @@ export async function listBookingMailSends(): Promise<
         subject: record.subject,
         status: record.status,
         at: record.at,
+        ...(typeof record.partyId === 'string' ? { partyId: record.partyId } : {}),
+        ...(typeof record.tourId === 'string' ? { tourId: record.tourId } : {}),
+        ...(typeof record.artistId === 'string' ? { artistId: record.artistId } : {}),
       },
     ];
   });

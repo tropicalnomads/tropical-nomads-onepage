@@ -127,16 +127,21 @@ export {
   taskStatuses,
 } from './schema/index.ts';
 export {
+  artistOfferDraft,
   barSpan,
   boardArtists,
   bookingsDeskFields,
   buildScene,
+  collapseDuplicateParties,
   dateWindow,
   directContact,
   emptyBookingsDesk,
   europeanCountries,
   europeCode,
   foldName,
+  worldCode,
+  worldCountries,
+  goabaseIdFromUrl,
   goabasePage,
   goabaseSceneId,
   inEurope,
@@ -207,6 +212,7 @@ export type {
   TourPrecision,
   TourSuggestions,
 } from './schema/bookings.ts';
+export type { ArtistOfferDraft, OfferArtist } from './schema/bookings-offer.ts';
 export type { NamedParty, NamedShow, ShowNamePlan } from './schema/show-title.ts';
 export { hasToken, tokens } from './theme/tokens.ts';
 export type { TypeStep } from './theme/tokens.ts';

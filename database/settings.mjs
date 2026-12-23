@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readRdsCa } from './rds-ca.mjs';
 
 export function databaseSettings(env = process.env) {
   const host = env.DB_HOST?.trim() ?? '';
@@ -21,10 +21,9 @@ export function sslConfig(servername, env = process.env) {
   if (value !== '' && value !== 'true') {
     throw new Error('DB_SSL must be true or false');
   }
-  const caPath = '/etc/ssl/rds-global-bundle.pem';
   return {
     rejectUnauthorized: true,
     servername,
-    ...(existsSync(caPath) ? { ca: readFileSync(caPath, 'utf8') } : {}),
+    ...readRdsCa(),
   };
 }

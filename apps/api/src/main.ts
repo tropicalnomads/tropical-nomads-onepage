@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { databaseReachable, databaseSettings, databaseSsl } from './database.ts';
+import { checkDatabaseTunnel, databaseReachable, databaseSettings, databaseSsl } from './database.ts';
 import { apiHostname, listen } from './server.ts';
 
 const localEnv = resolve(dirname(fileURLToPath(import.meta.url)), '../../../.env');
@@ -40,6 +40,7 @@ const database = checkDatabase ? databaseSettings() : undefined;
 if (checkDatabase && database === undefined) {
   throw new Error('DB_STARTUP_CHECK requires complete database settings');
 }
+const tunnelConnected = await checkDatabaseTunnel();
 const server = await listen(port, hostname);
 let stopping = false;
 let shutdownTimer: NodeJS.Timeout | undefined;
@@ -70,9 +71,6 @@ server.on('close', () => {
 });
 process.stdout.write(`API listening on ${hostname}:${port}\n`);
 
-if (database !== undefined) {
-  const connected = await databaseReachable(database);
-  if (connected) {
-    process.stdout.write('database connected\n');
-  }
+if (tunnelConnected || (database !== undefined && await databaseReachable(database))) {
+  process.stdout.write('database connected\n');
 }

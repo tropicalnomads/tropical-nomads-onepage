@@ -2,6 +2,7 @@
 
 import { Mail, Send, ShieldCheck, X } from 'lucide-react';
 import { useMemo, useState, type KeyboardEvent } from 'react';
+import type { ArtistOfferDraft, Locale } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
 import { sendBookingMailAction } from '../bookings-actions';
 
@@ -49,6 +50,14 @@ const copy = {
     limit: 'This desk has reached its hourly send limit.',
     sandbox: 'Mail was not sent. SES may still be in sandbox, or the send was refused.',
     remove: 'Remove',
+    offer: 'Artist offer',
+    offerHelp: 'This draft offers the artist to the party. Edit anything before you send.',
+    language: 'Draft language',
+    english: 'English',
+    portuguese: 'Portuguese',
+    pickTour: 'Choose which tour to offer',
+    back: 'Back',
+    sentBack: 'Back to the tour',
   },
   pt: {
     kicker: 'Bookings / E-mail',
@@ -80,6 +89,14 @@ const copy = {
     limit: 'Esta mesa atingiu o limite de envios por hora.',
     sandbox: 'O e-mail não foi enviado. O SES ainda pode estar em sandbox, ou o envio foi recusado.',
     remove: 'Remover',
+    offer: 'Oferta de artista',
+    offerHelp: 'Este rascunho oferece o artista à festa. Edite o que quiser antes de enviar.',
+    language: 'Idioma do rascunho',
+    english: 'Inglês',
+    portuguese: 'Português',
+    pickTour: 'Escolha a tour para oferecer',
+    back: 'Voltar',
+    sentBack: 'Voltar à tour',
   },
 } as const;
 
@@ -105,21 +122,49 @@ function startingAddresses(value: string | undefined): string[] {
   return mailbox.test(address) ? [address] : [];
 }
 
-export function MailDesk({ sends, initialTo }: { sends: readonly SendRow[]; initialTo?: string }) {
+export function MailDesk({
+  sends,
+  initialTo,
+  drafts,
+  offer,
+  tourChoices = [],
+  partyId,
+  backHref,
+}: {
+  sends: readonly SendRow[];
+  initialTo?: string;
+  drafts?: Record<Locale, ArtistOfferDraft>;
+  offer?: { partyId: string; tourId: string; artistId: string; partyTitle: string; artistName: string };
+  tourChoices?: readonly { id: string; artist: string }[];
+  partyId?: string;
+  backHref?: string;
+}) {
   const { language } = useLanguage();
   const text = copy[language];
-  const [to, setTo] = useState<string[]>(() => startingAddresses(initialTo));
+  const start = drafts?.[language];
+  const [to, setTo] = useState<string[]>(() => startingAddresses(start?.to ?? initialTo));
   const [cc, setCc] = useState<string[]>([]);
   const [toDraft, setToDraft] = useState('');
   const [ccDraft, setCcDraft] = useState('');
-  const [subject, setSubject] = useState('');
-  const [body, setBody] = useState('');
+  const [draftLanguage, setDraftLanguage] = useState<Locale>(language);
+  const [subject, setSubject] = useState(start?.subject ?? '');
+  const [body, setBody] = useState(start?.body ?? '');
   const [confirm, setConfirm] = useState(false);
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState('');
   const ready = to.length > 0 && subject.trim() !== '' && body.trim() !== '';
   const previewTo = useMemo(() => to.join(', '), [to]);
   const previewCc = useMemo(() => cc.join(', '), [cc]);
+
+  function applyDraft(nextLanguage: Locale) {
+    if (!drafts) {
+      return;
+    }
+    const next = drafts[nextLanguage];
+    setDraftLanguage(nextLanguage);
+    setSubject(next.subject);
+    setBody(next.body);
+  }
 
   function commit(kind: 'to' | 'cc', value: string) {
     if (kind === 'to') {
@@ -141,7 +186,13 @@ export function MailDesk({ sends, initialTo }: { sends: readonly SendRow[]; init
   async function send() {
     setPending(true);
     setNotice('');
-    const result = await sendBookingMailAction({ to, cc, subject, body });
+    const result = await sendBookingMailAction({
+      to,
+      cc,
+      subject,
+      body,
+      ...(offer ? { partyId: offer.partyId, tourId: offer.tourId, artistId: offer.artistId } : {}),
+    });
     setPending(false);
     setConfirm(false);
     if (!result.ok) {
@@ -160,8 +211,23 @@ export function MailDesk({ sends, initialTo }: { sends: readonly SendRow[]; init
       <header className="rounded-3xl border border-white/10 bg-gradient-to-br from-ozora-yellow/15 via-ozora-navy/70 to-ozora-navy p-6 sm:p-8">
         <p className="mb-3 text-xs font-bold uppercase tracking-widest text-ozora-turquoise">{text.kicker}</p>
         <h1 className="font-display text-4xl font-bold text-ozora-cream md:text-5xl">{text.title}</h1>
-        <p className="mt-2 max-w-2xl text-sm text-ozora-cream/75">{text.intro}</p>
+        <p className="mt-2 max-w-2xl text-sm text-ozora-cream/75">{offer ? text.offerHelp : text.intro}</p>
+        {offer ? <p className="mt-3 text-sm font-semibold text-ozora-yellow">{text.offer}: {offer.artistName} · {offer.partyTitle}</p> : null}
+        {backHref ? <a href={backHref} className="mt-3 inline-block text-sm font-semibold text-ozora-turquoise hover:underline">{notice === text.sent ? text.sentBack : text.back}</a> : null}
       </header>
+
+      {tourChoices.length > 0 && partyId ? (
+        <section className="rounded-2xl border border-white/10 bg-ozora-navy/60 p-4">
+          <h2 className="font-bold">{text.pickTour}</h2>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {tourChoices.map((choice) => (
+              <li key={choice.id}>
+                <a href={`/bookings/mail?party=${encodeURIComponent(partyId)}&tour=${encodeURIComponent(choice.id)}`} className="inline-block rounded-full bg-white/10 px-3 py-2 text-sm font-bold hover:bg-white/15">{choice.artist}</a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {notice ? <p className="rounded-2xl border border-white/10 bg-ozora-navy/70 px-4 py-3 text-sm text-ozora-cream">{notice}</p> : null}
 
@@ -183,6 +249,17 @@ export function MailDesk({ sends, initialTo }: { sends: readonly SendRow[]; init
             onDraft={setCcDraft} onCommit={() => commit('cc', ccDraft)} onKey={(event) => onChipKey('cc', event)}
             onRemove={(address) => setCc((current) => current.filter((item) => item !== address))} />
 
+          {drafts ? (
+            <div className="flex flex-wrap gap-2">
+              <span className="self-center text-sm font-semibold text-ozora-cream/80">{text.language}</span>
+              {(['en', 'pt'] as const).map((value) => (
+                <button key={value} type="button" aria-pressed={draftLanguage === value} onClick={() => applyDraft(value)}
+                  className={`min-h-10 rounded-full px-3 text-sm font-bold ${draftLanguage === value ? 'bg-ozora-yellow text-ozora-ink' : 'bg-white/10'}`}>
+                  {value === 'en' ? text.english : text.portuguese}
+                </button>
+              ))}
+            </div>
+          ) : null}
           <label className="block">
             <span className="text-sm font-semibold text-ozora-cream/80">{text.subject}</span>
             <input className={`${fieldClass} mt-2`} maxLength={140} value={subject} onChange={(event) => setSubject(event.target.value)} />

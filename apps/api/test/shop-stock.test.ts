@@ -1,19 +1,14 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
-import { existsSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { describe, it } from 'node:test';
 import pg from 'pg';
 import { parseOrder, parsePaymentTrace } from 'tropical-nomads-shared';
 import { databaseSettings, databaseTls } from '../src/database.ts';
 import { closeStoredDatabase } from '../src/sql-store.ts';
 import { commitOrderPaid, markOrderPaid, reconcileUnpaidShopStock, shopStockAdjustments, type StockLedgerEntry, type StockOrder } from '../src/shop-stock.ts';
+import { loadTestEnvironment } from './test-environment.ts';
 
-const envFile = resolve(dirname(fileURLToPath(import.meta.url)), '../../../.env');
-if (existsSync(envFile)) {
-  process.loadEnvFile(envFile);
-}
+loadTestEnvironment();
 
 const now = '2026-11-12T15:00:00.000Z';
 

@@ -7,7 +7,7 @@ type TourRow = { tour: Tour; artist: string; talking: number; booked: number };
 export function ToursTimeline({ rows, language, labels }: {
   rows: readonly TourRow[];
   language: Locale;
-  labels: Record<'timeline' | 'open' | 'closed' | 'month' | 'dates', string>;
+  labels: Record<'timeline' | 'open' | 'closed' | 'month' | 'dates' | 'talking' | 'booked', string>;
 }) {
   return (
     <div className="space-y-6">
@@ -32,13 +32,14 @@ export function ToursTimeline({ rows, language, labels }: {
                   </div>
                 </div>
                 <ul>
-                  {segments.map(({ row: { tour, artist }, startsOn, endsOn, left, width }) => (
+                  {segments.map(({ row: { tour, artist, talking, booked }, startsOn, endsOn, left, width }) => (
                     <li key={tour.id} className="border-t border-white/10">
                       <a href={`/bookings/tours/${tour.id}`} className="group grid grid-cols-[11rem_minmax(0,1fr)] hover:bg-white/5 focus-visible:outline focus-visible:-outline-offset-2 focus-visible:outline-ozora-yellow sm:grid-cols-[15rem_minmax(0,1fr)]">
                         <div className="sticky left-0 z-10 border-r border-white/10 bg-ozora-navy px-3 py-3 group-hover:text-ozora-yellow">
                           <span className="block break-words font-bold">{artist}</span>
                           <span className="block text-xs text-ozora-cream/75">{tourDateRange(startsOn, endsOn, tour.precision, language)}</span>
                           <span className="block text-xs text-ozora-cream/65">{labels[tour.availability]} · {labels[tour.precision]}</span>
+                          <span className="block text-xs text-ozora-cream/65">{talking} {labels.talking} · {booked} {labels.booked}</span>
                         </div>
                         <div aria-hidden="true" className="relative min-h-14">
                           {months.slice(1).map(({ label, left: line }) => <span key={label} style={{ left: `${line}%` }} className="absolute inset-y-0 border-l border-white/10" />)}

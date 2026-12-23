@@ -30,6 +30,9 @@ export interface BookingMailSend {
   subject: string;
   status: BookingMailStatus;
   at: string;
+  partyId?: string;
+  tourId?: string;
+  artistId?: string;
 }
 
 export interface BookingMailDraft {
@@ -37,6 +40,9 @@ export interface BookingMailDraft {
   cc: string[];
   subject: string;
   body: string;
+  partyId?: string;
+  tourId?: string;
+  artistId?: string;
 }
 
 export interface BookingMailMessage {
@@ -125,16 +131,39 @@ export function readBookingMailDraft(input: unknown): BookingMailDraft {
   if (!isRecord(input)) {
     throw new Error(refused);
   }
-  const allowed = new Set(['caller', 'to', 'cc', 'subject', 'body']);
+  const allowed = new Set(['caller', 'to', 'cc', 'subject', 'body', 'partyId', 'tourId', 'artistId']);
   if (Object.keys(input).some((key) => !allowed.has(key))) {
     throw new Error(refused);
   }
+  const partyId = optionalId(input.partyId);
+  const tourId = optionalId(input.tourId);
+  const artistId = optionalId(input.artistId);
   return {
     to: addressList(input.to, true),
     cc: addressList(input.cc ?? [], false),
     subject: plainText(input.subject, subjectLimit, false),
     body: plainText(input.body, bodyLimit, true),
+    ...(partyId ? { partyId } : {}),
+    ...(tourId ? { tourId } : {}),
+    ...(artistId ? { artistId } : {}),
   };
+}
+
+function optionalId(value: unknown): string | undefined {
+  if (value === undefined || value === null || value === '') {
+    return undefined;
+  }
+  if (typeof value !== 'string') {
+    throw new Error(refused);
+  }
+  const id = value.trim();
+  if (id === '') {
+    return undefined;
+  }
+  if (!/^[A-Za-z0-9_-]{1,96}$/.test(id)) {
+    throw new Error(refused);
+  }
+  return id;
 }
 
 export async function requireBookingMailAdmin(sessionSub: string | undefined, root?: string): Promise<string> {
@@ -179,7 +208,10 @@ function isSend(value: unknown): value is BookingMailSend {
     typeof value.recipient === 'string' &&
     typeof value.subject === 'string' &&
     (value.status === 'delivered' || value.status === 'failed') &&
-    typeof value.at === 'string'
+    typeof value.at === 'string' &&
+    (value.partyId === undefined || typeof value.partyId === 'string') &&
+    (value.tourId === undefined || typeof value.tourId === 'string') &&
+    (value.artistId === undefined || typeof value.artistId === 'string')
   );
 }
 
@@ -284,6 +316,9 @@ export async function sendBookingMail(
     subject: draft.subject,
     status,
     at: now,
+    ...(draft.partyId ? { partyId: draft.partyId } : {}),
+    ...(draft.tourId ? { tourId: draft.tourId } : {}),
+    ...(draft.artistId ? { artistId: draft.artistId } : {}),
   };
   await saveSend(record, options.root);
   if (status !== 'delivered') {

@@ -6,6 +6,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import fkill from 'fkill';
+import { checkDatabaseTunnel } from '../apps/api/src/database.ts';
 
 const execFileAsync = promisify(execFile);
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -187,9 +188,20 @@ async function clearServicePort(port, service, label) {
 }
 
 async function main() {
+  const webOnly = process.argv.includes('--web-only');
+  if (!webOnly) {
+    await checkDatabaseTunnel();
+  }
+  if (process.argv.includes('--check-db')) {
+    return;
+  }
   const apiPort = apiPortFromEnv();
   await clearNextLock();
   await clearServicePort(webPort, 'tropical-nomads-web', 'web server');
+  if (webOnly) {
+    process.stdout.write(`[dev] port ${webPort} is ready\n`);
+    return;
+  }
   await clearServicePort(apiPort, 'tropical-nomads-api', 'API server');
   process.stdout.write(`[dev] ports ${webPort} and ${apiPort} are ready\n`);
 }

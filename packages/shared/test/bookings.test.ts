@@ -7,10 +7,14 @@ import {
   dateWindow,
   mergeImported,
   parseBookingsDesk,
+  parseStoredSceneParty,
+  artistOfferDraft,
+  collapseDuplicateParties,
   sceneFromCatalog,
   sceneFromGoabase,
   suggestForTour,
   tourWindow,
+  worldCode,
   type SceneParty,
   type StoredSceneParty,
   type Tour,
@@ -80,6 +84,58 @@ describe('tour suggestions', () => {
     assert.equal(suggestions.alreadyPlaying[0]?.party.title, 'Our June');
   });
 
+  it('collapses an imported Goabase row into the matching our party and keeps the richer contact', () => {
+    const ours = party({
+      id: 'ours-118352',
+      relationship: 'ours',
+      title: 'New Year Utrecht',
+      startsOn: '2026-06-20',
+      catalogPartyId: '118352',
+      sourceUrl: 'https://www.goabase.net/party/new-year/118352',
+      goabaseId: '118352',
+      contact: { instagram: 'https://www.instagram.com/pgp/' },
+    });
+    const imported = party({
+      id: 'goabase-118352',
+      relationship: 'imported',
+      title: 'New Year Utrecht imported',
+      startsOn: '2026-06-20',
+      sourceUrl: 'https://www.goabase.net/party/new-year/118352',
+      goabaseId: '118352',
+      contact: { email: 'book@pgp.example' },
+    });
+    const collapsed = collapseDuplicateParties([ours, imported]);
+    assert.deepEqual(collapsed.parties.map((item) => item.id), ['ours-118352']);
+    assert.equal(collapsed.parties[0]?.contact?.email, 'book@pgp.example');
+    assert.equal(collapsed.parties[0]?.contact?.instagram, 'https://www.instagram.com/pgp/');
+    const suggestions = suggestForTour(avan, [ours, imported], [{ id: 'pitch-abcdef01', tourId: avan.id, scenePartyId: imported.id, status: 'talking' }], 'Avan7');
+    assert.equal(suggestions.open.length, 1);
+    assert.equal(suggestions.open[0]?.party.id, 'ours-118352');
+    assert.equal(suggestions.open[0]?.pitch?.status, 'talking');
+  });
+
+  it('builds an artist offer with party details and optional press-kit links', () => {
+    const partyRow = party({
+      id: 'friend-abcdef01',
+      relationship: 'friend',
+      title: 'Carnival party Montijo',
+      startsOn: '2027-02-06',
+      city: 'Montijo',
+      country: 'Portugal',
+      isoCountry: 'PT',
+      contact: { name: 'Joaquim', email: 'book@example.com' },
+    });
+    const draft = artistOfferDraft(partyRow, avan, { name: 'Avan7', pressKit: 'https://avan7.tropical-nomads.com', soundcloud: 'https://soundcloud.com/avan7' }, 'en');
+    assert.equal(draft.to, 'book@example.com');
+    assert.match(draft.subject, /Avan7/);
+    assert.match(draft.body, /Carnival party Montijo/);
+    assert.match(draft.body, /https:\/\/avan7\.tropical-nomads\.com/);
+    assert.match(draft.body, /SoundCloud/);
+    const bare = artistOfferDraft(partyRow, avan, { name: 'Avan7' }, 'pt');
+    assert.equal(bare.body.includes('Press kit'), false);
+    assert.match(bare.body, /Olá Joaquim/);
+  });
+
   it('drops passed and booked parties from the open list and keeps a conversation', () => {
     const friend = party({ id: 'friend-abcdef01', relationship: 'friend', title: 'Talking', startsOn: '2026-06-10' });
     const passed = party({ id: 'friend-abcdef02', relationship: 'friend', title: 'Passed', startsOn: '2026-06-11' });
@@ -95,6 +151,19 @@ describe('tour suggestions', () => {
       'Avan7',
     );
     assert.deepEqual(suggestions.open.map((item) => item.party.title), ['Talking']);
+    const brazil = party({
+      id: 'friend-abcdef03',
+      relationship: 'friend',
+      title: 'Universo Paralello',
+      startsOn: '2026-06-14',
+      city: 'Ituberá',
+      country: 'Brazil',
+      isoCountry: 'BR',
+    });
+    assert.deepEqual(
+      suggestForTour(avan, [brazil], [], 'Avan7').open.map((item) => item.party.id),
+      [],
+    );
     assert.equal(suggestions.open[0]?.pitch?.status, 'talking');
     assert.deepEqual(suggestions.booked.map((item) => item.party.title), ['Booked']);
     assert.deepEqual(suggestions.passed.map((item) => item.party.title), ['Passed']);
@@ -208,6 +277,31 @@ describe('scene parties', () => {
     assert.equal(merged.parties[0]?.id, friend.id);
     assert.equal(merged.parties[1]?.title, 'X-Tatic');
     assert.equal(merged.parties[1]?.contact?.email, 'book@example.com');
+  });
+
+  it('accepts a worldwide friend party and still refuses a secret', () => {
+    assert.equal(worldCode('BR', 'Brazil'), 'BR');
+    assert.equal(worldCode('', 'United States'), 'US');
+    const brazil = parseStoredSceneParty({
+      id: 'friend-abcdef01',
+      relationship: 'friend',
+      title: 'Universo Paralello',
+      startsOn: '2026-12-27',
+      endsOn: '2027-01-04',
+      city: 'Ituberá',
+      country: 'Brazil',
+      isoCountry: 'BR',
+      sourceUrl: 'https://universoparalello.org/',
+    });
+    assert.equal(brazil.ok, true);
+    const parsed = parseBookingsDesk({
+      version: 1,
+      parties: brazil.ok ? [brazil.value] : [],
+      notes: [],
+      tours: [],
+      pitches: [],
+    });
+    assert.equal(parsed.ok, true);
   });
 
   it('refuses a secret and a party outside Europe', () => {

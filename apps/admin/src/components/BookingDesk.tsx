@@ -3,26 +3,33 @@
 import { useMemo, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import {
+  artistOfferDraft,
   directContact,
-  europeanCountries,
+  rangesOverlap,
   suggestForTour,
+  worldCountries,
   tourWindow,
+  type ArtistOfferDraft,
   type BoardArtist,
   type BookingsDesk,
+  type OfferArtist,
   type PitchStatus,
   type SceneParty,
   type Suggestion,
   type Tour,
+  type TourAvailability,
   type TourSuggestions,
 } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
 import { artistGroupLabels, type ArtistGroup } from '../artist-groups';
 import { bookingsFormAction } from '../bookings-actions';
-import { shortRange, tourDateRange } from '../bookings-format';
+import { monthNames, shortRange, tourDateRange } from '../bookings-format';
 import type { RosterGig } from '../bookings-gigs';
 import { artistCommitments, dateConflict } from '../bookings-logistics';
-import { deliveredMailIndex, partyEmail, partyMailState, partyMailedAt, type MailSendRef, type PartyMailState } from '../bookings-outreach';
+import { groupByMonth, offerMailHref } from '../bookings-offer';
+import { deliveredMailIndex, deliveredPartyMailIndex, partyEmail, partyMailState, partyMailedAt, type MailSendRef, type PartyMailState } from '../bookings-outreach';
 import { ArtistAvatar } from './ArtistAvatar';
+import { CopyOfferButton } from './CopyOfferButton';
 import { DeleteTourButton } from './DeleteTourButton';
 import { TourForm } from './TourForm';
 import { NativeSelect } from '@web/components/ui/NativeSelect';
@@ -63,6 +70,16 @@ const copy = {
     unsent: 'No email sent',
     noEmail: 'No email on file',
     writeEmail: 'Write email',
+    offerArtist: 'Offer artist',
+    copyOffer: 'Copy offer',
+    copied: 'Copied',
+    itinerary: 'Itinerary',
+    itineraryEmpty: 'No confirmed or contacted dates yet.',
+    closedHint: 'Dates are locked. Booked and contacted parties stay visible.',
+    hasEmail: 'Has email',
+    hasInstagram: 'Has Instagram',
+    pitchNote: 'Pitch note',
+    overlappingTours: 'Tours that fit these dates',
     outreach: 'Outreach',
     allOutreach: 'All parties',
     clearStatus: 'Click again to clear',
@@ -88,12 +105,13 @@ const copy = {
     city: 'City',
     country: 'Country',
     organizer: 'Organizer',
+    sourceUrl: 'Official page',
     contactName: 'Contact name',
     addFriend: 'Add a friend party',
     editFriend: 'Friend party',
     ourParty: 'Our party',
     importedParty: 'Imported party',
-    page: 'Goabase page',
+    page: 'Party page',
     lineup: 'Lineup',
     conflict: 'This changed while you were editing. Look again and retry.',
     invalid: 'That could not be saved. Check the fields and try again.',
@@ -131,6 +149,16 @@ const copy = {
     unsent: 'E-mail não enviado',
     noEmail: 'Sem e-mail',
     writeEmail: 'Escrever e-mail',
+    offerArtist: 'Oferecer artista',
+    copyOffer: 'Copiar oferta',
+    copied: 'Copiado',
+    itinerary: 'Itinerário',
+    itineraryEmpty: 'Ainda não há datas fechadas ou em conversa.',
+    closedHint: 'As datas estão fechadas. Festas fechadas e em conversa continuam visíveis.',
+    hasEmail: 'Tem e-mail',
+    hasInstagram: 'Tem Instagram',
+    pitchNote: 'Nota do pitch',
+    overlappingTours: 'Tours que cabem nestas datas',
     outreach: 'Contato',
     allOutreach: 'Todas as festas',
     clearStatus: 'Clique de novo para limpar',
@@ -156,12 +184,13 @@ const copy = {
     city: 'Cidade',
     country: 'País',
     organizer: 'Organizador',
+    sourceUrl: 'Página oficial',
     contactName: 'Nome do contato',
     addFriend: 'Adicionar festa de amigo',
     editFriend: 'Festa de amigo',
     ourParty: 'Festa nossa',
     importedParty: 'Festa importada',
-    page: 'Página no Goabase',
+    page: 'Página da festa',
     lineup: 'Lineup',
     conflict: 'Isso mudou enquanto você editava. Confira e tente de novo.',
     invalid: 'Não foi possível salvar. Confira os campos e tente de novo.',
@@ -172,6 +201,15 @@ const copy = {
 type Text = (typeof copy)[keyof typeof copy];
 type Scene = { desk: BookingsDesk; parties: readonly SceneParty[] };
 type OutreachFilter = 'all' | 'uncontacted' | 'contacted' | 'emailed' | 'unsent';
+type ContactFilter = 'all' | 'email' | 'instagram';
+type PartyOffer = {
+  tourId: string;
+  artistId: string;
+  artistName: string;
+  availability: TourAvailability;
+  drafts: Record<'en' | 'pt', ArtistOfferDraft>;
+  status?: PitchStatus;
+};
 
 export function ArtistDesk({ artist, profile, tours, tourId, today, notice, gigCount, nextGig }: {
   artist: BoardArtist & { group: ArtistGroup }; profile?: { photo?: string }; tours: readonly Tour[]; tourId?: string; today: string; notice?: string; gigCount: number; nextGig?: RosterGig;
@@ -236,7 +274,7 @@ export function TourDesk({
 }: {
   tour?: Tour;
   artists: readonly (BoardArtist & { group?: ArtistGroup })[];
-  artist?: BoardArtist;
+  artist?: BoardArtist & Partial<OfferArtist>;
   scene: Scene;
   sends?: readonly MailSendRef[];
   presetArtistId?: string;
@@ -248,6 +286,7 @@ export function TourDesk({
   const window = tour ? tourWindow(tour) : undefined;
   const commitments = artist ? artistCommitments(scene.desk, scene.parties, artist) : [];
   const form = <TourForm tour={tour} artists={artists} presetArtistId={presetArtistId} version={scene.desk.version} />;
+  const offerArtist: OfferArtist | undefined = artist ? { name: artist.name, ...(artist.pressKit ? { pressKit: artist.pressKit } : {}), ...(artist.soundcloud ? { soundcloud: artist.soundcloud } : {}), ...(artist.instagram ? { instagram: artist.instagram } : {}), ...(artist.website ? { website: artist.website } : {}) } : undefined;
   return (
     <main className={`mx-auto flex w-full flex-col gap-6 px-4 py-6 md:px-8 ${tour ? 'max-w-6xl' : 'max-w-2xl'}`}>
       <a href="/bookings/tours" className="w-fit text-sm font-semibold text-ozora-turquoise hover:underline">← {text.tourBack}</a>
@@ -268,14 +307,14 @@ export function TourDesk({
             {tour.note && <><h2 className="font-bold">{text.route}</h2><p className="my-2 whitespace-pre-wrap break-words text-sm text-ozora-cream/75">{tour.note}</p></>}
             <details open={notice === 'invalid' || notice === 'conflict' ? true : undefined}><summary className="cursor-pointer py-2 text-sm font-bold text-ozora-yellow">{text.editTour}</summary>{form}</details>
           </aside>
-          <SuggestionList text={text} suggestions={suggestions} commitments={commitments} version={scene.desk.version} tourId={tour.id} returnTo={`/bookings/tours/${tour.id}`} language={language} sends={sends} />
+          <SuggestionList text={text} suggestions={suggestions} commitments={commitments} version={scene.desk.version} tour={tour} artist={offerArtist} returnTo={`/bookings/tours/${tour.id}`} language={language} sends={sends} />
         </div>
       ) : form}
     </main>
   );
 }
 
-export function PartyDesk({ party, version, notice }: { party?: SceneParty; version: number; notice?: string }) {
+export function PartyDesk({ party, version, notice, offers = [] }: { party?: SceneParty; version: number; notice?: string; offers?: readonly PartyOffer[] }) {
   const { language } = useLanguage();
   const text = copy[language];
   const relationship = party?.relationship ?? 'friend';
@@ -310,10 +349,11 @@ export function PartyDesk({ party, version, notice }: { party?: SceneParty; vers
             <label className={label}>{text.city}<input className={field} name="city" required maxLength={80} defaultValue={party?.city} /></label>
             <label className={label}>{text.country}
               <NativeSelect className={field} name="isoCountry" defaultValue={party?.isoCountry ?? 'DE'}>
-                {europeanCountries.map(([iso, name]) => <option key={iso} value={iso}>{name}</option>)}
+                {worldCountries.map(([iso, name]) => <option key={iso} value={iso}>{name}</option>)}
               </NativeSelect>
             </label>
             <label className={label}>{text.organizer}<input className={field} name="organizer" maxLength={120} defaultValue={party?.organizer} /></label>
+            <label className={label}>{text.sourceUrl}<input className={field} name="sourceUrl" type="url" maxLength={300} defaultValue={party?.sourceUrl} /></label>
           </>
         ) : null}
         <label className={label}>{text.contactName}<input className={field} name="contactName" maxLength={120} defaultValue={party?.contact?.name} /></label>
@@ -324,6 +364,23 @@ export function PartyDesk({ party, version, notice }: { party?: SceneParty; vers
       </form>
       {party?.contact?.email && mailHref(party.contact.email) ? <a href={mailHref(party.contact.email)} className="text-sm font-semibold text-ozora-turquoise hover:underline">{party.contact.email}</a> : null}
       {href ? <a href={href} className="text-sm font-semibold text-ozora-turquoise hover:underline">{text.instagram}</a> : null}
+      {party && offers.length > 0 ? (
+        <section className="rounded-2xl border border-white/10 bg-ozora-navy/60 p-4">
+          <h2 className="font-bold">{text.overlappingTours}</h2>
+          <ul className="mt-3 space-y-3">
+            {offers.map((offer) => (
+              <li key={offer.tourId} className="rounded-xl border border-white/10 p-3">
+                <a href={`/bookings/tours/${offer.tourId}`} className="font-semibold hover:underline">{offer.artistName}</a>
+                {offer.status ? <p className="mt-1 text-xs text-ozora-cream/70">{text[offer.status === 'talking' ? 'talking' : offer.status]}</p> : null}
+                <p className="mt-2 flex flex-wrap gap-3 text-sm">
+                  {partyEmail(party) && offer.availability === 'open' ? <a className="font-semibold text-ozora-turquoise hover:underline" href={offerMailHref(party.id, offer.tourId)}>{text.offerArtist}</a> : null}
+                  <CopyOfferButton text={offer.drafts[language].body} label={text.copyOffer} copiedLabel={text.copied} />
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </main>
   );
 }
@@ -333,7 +390,8 @@ function SuggestionList({
   suggestions,
   commitments,
   version,
-  tourId,
+  tour,
+  artist,
   returnTo,
   language,
   sends,
@@ -342,35 +400,59 @@ function SuggestionList({
   suggestions: TourSuggestions;
   commitments: readonly SceneParty[];
   version: number;
-  tourId: string;
+  tour: Tour;
+  artist?: OfferArtist;
   returnTo: string;
   language: 'en' | 'pt';
   sends: readonly MailSendRef[];
 }) {
+  const window = tourWindow(tour);
+  const closed = tour.availability === 'closed';
   const [country, setCountry] = useState('');
-  const [free, setFree] = useState(false);
+  const [free, setFree] = useState(() => commitments.some((gig) => rangesOverlap(window.startsOn, window.endsOn, gig.startsOn, gig.endsOn)));
   const [outreach, setOutreach] = useState<OutreachFilter>('all');
+  const [contact, setContact] = useState<ContactFilter>('all');
   const mailed = useMemo(() => deliveredMailIndex(sends), [sends]);
+  const partyMailed = useMemo(() => deliveredPartyMailIndex(sends), [sends]);
   const uncontacted = suggestions.open.filter((row) => row.pitch?.status !== 'talking');
   const contacted = suggestions.open.filter((row) => row.pitch?.status === 'talking');
-  const pool = [...suggestions.open, ...suggestions.passed];
+  const pool = [...suggestions.open, ...suggestions.passed, ...suggestions.booked];
   const countries = [...new Map(pool.map(({ party }) => [party.isoCountry, party.country])).entries()]
     .sort((a, b) => a[1].localeCompare(b[1]));
   const matches = (row: Suggestion) =>
     (!country || row.party.isoCountry === country)
     && (!free || !dateConflict(row.party, commitments))
-    && matchesOutreach(row, outreach, mailed);
+    && matchesOutreach(row, outreach, mailed, partyMailed)
+    && matchesContact(row, contact);
   const visibleUncontacted = uncontacted.filter(matches);
   const visibleContacted = contacted.filter(matches);
   const visiblePassed = suggestions.passed.filter(matches);
-  const emailed = pool.filter((row) => partyMailState(row.party, mailed) === 'sent').length;
-  const unsent = pool.filter((row) => partyMailState(row.party, mailed) === 'unsent').length;
+  const visibleBooked = suggestions.booked.filter(matches);
+  const emailed = pool.filter((row) => partyMailState(row.party, mailed, partyMailed) === 'sent').length;
+  const unsent = pool.filter((row) => partyMailState(row.party, mailed, partyMailed) === 'unsent').length;
+  const itinerary = [...suggestions.alreadyPlaying, ...suggestions.booked, ...contacted]
+    .sort((left, right) => left.party.startsOn.localeCompare(right.party.startsOn) || left.party.title.localeCompare(right.party.title));
   const showFilters = pool.length > 0;
+  const groupProps = { text, commitments, version, tour, artist, returnTo, language, mailed, partyMailed, closed };
   return (
     <section className="flex min-w-0 flex-col gap-5 lg:col-start-1 lg:row-start-1">
       <div>
+        <h2 className="font-display text-xl font-bold text-ozora-cream">{text.itinerary}</h2>
+        {itinerary.length === 0 ? <p className="mt-2 text-sm text-ozora-cream/70">{text.itineraryEmpty}</p> : (
+          <ol className="mt-3 divide-y divide-white/10 overflow-hidden rounded-2xl border border-white/10">
+            {itinerary.map((row) => (
+              <li key={`itinerary-${row.party.id}`} className="px-4 py-3">
+                <a href={`/bookings/parties/${row.party.id}`} className="font-semibold hover:underline">{row.party.title}</a>
+                <p className="text-xs text-ozora-cream/70">{[row.party.city, row.party.country].filter(Boolean).join(', ')} · {shortRange(row.party.startsOn, row.party.endsOn, language)}</p>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+      <div>
         <h2 className="font-display text-xl font-bold text-ozora-cream">{text.suggestions}</h2>
         <p className="mt-1 text-sm text-ozora-cream/70">{text.suggestionsBody}</p>
+        {closed ? <p className="mt-2 text-sm text-ozora-yellow">{text.closedHint}</p> : null}
         <p className="mt-2 text-sm text-ozora-cream/80">
           {uncontacted.length} {text.open.toLowerCase()} · {contacted.length} {text.talking.toLowerCase()} · {suggestions.booked.length} {text.booked.toLowerCase()} · {suggestions.passed.length} {text.passed.toLowerCase()} · {emailed} {text.emailed.toLowerCase()} · {unsent} {text.unsent.toLowerCase()}
         </p>
@@ -384,24 +466,44 @@ function SuggestionList({
           <option value="emailed">{text.emailed}</option>
           <option value="unsent">{text.unsent}</option>
         </NativeSelect></label>
+        <label className="text-sm">{text.contact}<NativeSelect className={field} value={contact} onChange={(event) => setContact(event.target.value as ContactFilter)}>
+          <option value="all">{text.allOutreach}</option>
+          <option value="email">{text.hasEmail}</option>
+          <option value="instagram">{text.hasInstagram}</option>
+        </NativeSelect></label>
         <label className="flex min-h-10 items-center gap-2 text-sm"><input type="checkbox" checked={free} onChange={(event) => setFree(event.target.checked)} />{text.freeDates}</label>
       </div>}
-      {(outreach === 'all' || outreach === 'uncontacted' || outreach === 'emailed' || outreach === 'unsent') && (
-        <SuggestionGroup title={text.open} text={text} rows={visibleUncontacted} commitments={commitments} version={version} tourId={tourId} returnTo={returnTo} language={language} mailed={mailed} empty={visibleUncontacted.length === 0 && visibleContacted.length === 0 && visiblePassed.length === 0 && (country || free || outreach !== 'all') ? text.filteredEmpty : suggestions.open.length === 0 && suggestions.booked.length === 0 && suggestions.passed.length === 0 ? text.none : undefined} actions />
+      {!closed && (outreach === 'all' || outreach === 'uncontacted' || outreach === 'emailed' || outreach === 'unsent') && (
+        <SuggestionGroup title={text.open} rows={visibleUncontacted} empty={visibleUncontacted.length === 0 && visibleContacted.length === 0 && visiblePassed.length === 0 && (country || free || outreach !== 'all' || contact !== 'all') ? text.filteredEmpty : suggestions.open.length === 0 && suggestions.booked.length === 0 && suggestions.passed.length === 0 ? text.none : undefined} actions {...groupProps} />
       )}
       {(outreach === 'all' || outreach === 'contacted' || outreach === 'emailed' || outreach === 'unsent') && (
-        <SuggestionGroup title={text.talking} text={text} rows={visibleContacted} commitments={commitments} version={version} tourId={tourId} returnTo={returnTo} language={language} mailed={mailed} actions />
+        <SuggestionGroup title={text.talking} rows={visibleContacted} actions {...groupProps} />
       )}
-      <SuggestionGroup title={text.booked} text={text} rows={suggestions.booked} version={version} tourId={tourId} returnTo={returnTo} language={language} mailed={mailed} actions />
+      <SuggestionGroup title={text.booked} rows={visibleBooked} actions {...groupProps} />
       {(outreach === 'all' || outreach === 'emailed' || outreach === 'unsent') && (
-        <SuggestionGroup title={text.passed} text={text} rows={visiblePassed} commitments={commitments} version={version} tourId={tourId} returnTo={returnTo} language={language} mailed={mailed} actions />
+        <SuggestionGroup title={text.passed} rows={visiblePassed} actions {...groupProps} />
       )}
-      <SuggestionGroup title={text.already} text={text} rows={suggestions.alreadyPlaying} version={version} tourId={tourId} returnTo={returnTo} language={language} mailed={mailed} actions={false} />
+      <SuggestionGroup title={text.already} rows={suggestions.alreadyPlaying} actions={false} {...groupProps} />
     </section>
   );
 }
 
-function matchesOutreach(row: Suggestion, outreach: OutreachFilter, mailed: ReadonlyMap<string, string>): boolean {
+function matchesContact(row: Suggestion, contact: ContactFilter): boolean {
+  switch (contact) {
+    case 'all':
+      return true;
+    case 'email':
+      return Boolean(partyEmail(row.party));
+    case 'instagram':
+      return Boolean(row.party.contact?.instagram);
+    default: {
+      const unexpected: never = contact;
+      return unexpected;
+    }
+  }
+}
+
+function matchesOutreach(row: Suggestion, outreach: OutreachFilter, mailed: ReadonlyMap<string, string>, partyMailed: ReadonlyMap<string, string>): boolean {
   switch (outreach) {
     case 'all':
       return true;
@@ -410,9 +512,9 @@ function matchesOutreach(row: Suggestion, outreach: OutreachFilter, mailed: Read
     case 'contacted':
       return row.pitch?.status === 'talking';
     case 'emailed':
-      return partyMailState(row.party, mailed) === 'sent';
+      return partyMailState(row.party, mailed, partyMailed) === 'sent';
     case 'unsent':
-      return partyMailState(row.party, mailed) === 'unsent';
+      return partyMailState(row.party, mailed, partyMailed) === 'unsent';
     default: {
       const unexpected: never = outreach;
       return unexpected;
@@ -426,72 +528,101 @@ function SuggestionGroup({
   rows,
   commitments = [],
   version,
-  tourId,
+  tour,
+  artist,
   returnTo,
   language,
   mailed,
+  partyMailed,
   empty,
   actions,
+  closed,
 }: {
   title: string;
   text: Text;
   rows: readonly Suggestion[];
   commitments?: readonly SceneParty[];
   version: number;
-  tourId: string;
+  tour: Tour;
+  artist?: OfferArtist;
   returnTo: string;
   language: 'en' | 'pt';
   mailed: ReadonlyMap<string, string>;
+  partyMailed: ReadonlyMap<string, string>;
   empty?: string;
   actions: boolean;
+  closed: boolean;
 }) {
   if (rows.length === 0) {
     return empty ? <p className="text-sm text-ozora-cream/60">{empty}</p> : null;
   }
+  const months = groupByMonth(rows);
+  const monthLabel = monthNames(language);
   return (
-    <div>
+    <div className="space-y-4">
       <h3 className="text-xs font-bold uppercase tracking-wider text-ozora-cream/55">{title} {rows.length}</h3>
-      <ul className="mt-2 divide-y divide-white/10 overflow-hidden rounded-2xl border border-white/10">
-        {rows.map((row) => {
-          const email = row.party.contact?.email;
-          const mail = mailHref(email);
-          const href = instagramHref(row.party.contact?.instagram);
-          const writeTo = partyEmail(row.party);
-          const mailState = partyMailState(row.party, mailed);
-          const mailedAt = partyMailedAt(row.party, mailed);
-          const kind = row.party.relationship === 'friend' ? text.friend : row.party.relationship === 'ours' ? text.ours : directContact(row.party) ? text.contact : text.link;
-          return (
-            <li key={row.party.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0">
-                <a href={`/bookings/parties/${row.party.id}`} className="font-semibold text-ozora-cream hover:underline">{row.party.title}</a>
-                <p className="text-xs text-ozora-cream/70">{kind} · {[row.party.city, row.party.country].filter(Boolean).join(', ')} · {shortRange(row.party.startsOn, row.party.endsOn, language)}</p>
-                <p className="mt-1 flex flex-wrap gap-2 text-xs font-semibold">
-                  <span className={mailStateClass(mailState)}>{mailStateLabel(mailState, text)}{mailedAt ? ` · ${shortMailDate(mailedAt)}` : ''}</span>
-                </p>
-                {dateConflict(row.party, commitments) && <p className="mt-1 text-xs font-semibold text-ozora-yellow">{text.overlap}</p>}
-                <p className="mt-1 flex flex-wrap gap-3 text-sm">
-                  {email && mail ? <a className="text-ozora-turquoise hover:underline" href={mail}>{email}</a> : null}
-                  {writeTo ? <a className="text-ozora-turquoise hover:underline" href={`/bookings/mail?to=${encodeURIComponent(writeTo)}`}>{text.writeEmail}</a> : null}
-                  {href ? <a className="text-ozora-turquoise hover:underline" href={href}>{text.instagram}</a> : null}
-                  {row.party.sourceUrl?.startsWith('https://') ? <a className="text-ozora-turquoise hover:underline" href={row.party.sourceUrl}>{text.page}</a> : null}
-                </p>
-              </div>
-              {actions ? (
-                <form action={bookingsFormAction} className="flex flex-wrap gap-2">
-                  <input type="hidden" name="intent" value="set-pitch" />
-                  <input type="hidden" name="version" value={version} />
-                  <input type="hidden" name="tourId" value={tourId} />
-                  <input type="hidden" name="scenePartyId" value={row.party.id} />
-                  <input type="hidden" name="returnTo" value={returnTo} />
-                  <StatusButton status="talking" current={row.pitch?.status} label={text.talking} clearLabel={text.clearStatus} />
-                  <StatusButton status="booked" current={row.pitch?.status} label={text.booked} clearLabel={text.clearStatus} />
-                  <StatusButton status="passed" current={row.pitch?.status} label={text.passed} clearLabel={text.clearStatus} />
-                </form>
-              ) : null}
-            </li>
-          );
-        })}
-      </ul>
+      {months.map(([month, group]) => (
+        <div key={`${title}-${month}`}>
+          {months.length > 1 ? <p className="mb-2 text-sm font-semibold capitalize text-ozora-cream/70">{monthLabel[Number(month.slice(5, 7)) - 1]} {month.slice(0, 4)}</p> : null}
+          <ul className="divide-y divide-white/10 overflow-hidden rounded-2xl border border-white/10">
+            {group.map((row) => {
+              const email = row.party.contact?.email;
+              const mail = mailHref(email);
+              const href = instagramHref(row.party.contact?.instagram);
+              const writeTo = partyEmail(row.party);
+              const mailState = partyMailState(row.party, mailed, partyMailed);
+              const mailedAt = partyMailedAt(row.party, mailed, partyMailed);
+              const kind = row.party.relationship === 'friend' ? text.friend : row.party.relationship === 'ours' ? text.ours : directContact(row.party) ? text.contact : text.link;
+              const draft = artist ? artistOfferDraft(row.party, tour, artist, language) : undefined;
+              const canOffer = Boolean(writeTo && artist && !closed);
+              return (
+                <li key={row.party.id} className="flex flex-col gap-2 px-4 py-3">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0">
+                      <a href={`/bookings/parties/${row.party.id}`} className="font-semibold text-ozora-cream hover:underline">{row.party.title}</a>
+                      <p className="text-xs text-ozora-cream/70">{kind} · {[row.party.city, row.party.country].filter(Boolean).join(', ')} · {shortRange(row.party.startsOn, row.party.endsOn, language)}</p>
+                      <p className="mt-1 flex flex-wrap gap-2 text-xs font-semibold">
+                        <span className={mailStateClass(mailState)}>{mailStateLabel(mailState, text)}{mailedAt ? ` · ${shortMailDate(mailedAt)}` : ''}</span>
+                      </p>
+                      {dateConflict(row.party, commitments) && <p className="mt-1 text-xs font-semibold text-ozora-yellow">{text.overlap}</p>}
+                      <p className="mt-1 flex flex-wrap gap-3 text-sm">
+                        {email && mail ? <a className="text-ozora-turquoise hover:underline" href={mail}>{email}</a> : null}
+                        {canOffer ? <a className="font-semibold text-ozora-turquoise hover:underline" href={offerMailHref(row.party.id, tour.id)}>{text.offerArtist}</a> : null}
+                        {draft ? <CopyOfferButton text={draft.body} label={text.copyOffer} copiedLabel={text.copied} /> : null}
+                        {href ? <a className="text-ozora-turquoise hover:underline" href={href}>{text.instagram}</a> : null}
+                        {row.party.sourceUrl?.startsWith('https://') ? <a className="text-ozora-turquoise hover:underline" href={row.party.sourceUrl}>{text.page}</a> : null}
+                      </p>
+                    </div>
+                    {actions ? (
+                      <form action={bookingsFormAction} className="flex flex-wrap gap-2">
+                        <input type="hidden" name="intent" value="set-pitch" />
+                        <input type="hidden" name="version" value={version} />
+                        <input type="hidden" name="tourId" value={tour.id} />
+                        <input type="hidden" name="scenePartyId" value={row.party.id} />
+                        <input type="hidden" name="returnTo" value={returnTo} />
+                        <StatusButton status="talking" current={row.pitch?.status} label={text.talking} clearLabel={text.clearStatus} />
+                        <StatusButton status="booked" current={row.pitch?.status} label={text.booked} clearLabel={text.clearStatus} />
+                        <StatusButton status="passed" current={row.pitch?.status} label={text.passed} clearLabel={text.clearStatus} />
+                      </form>
+                    ) : null}
+                  </div>
+                  {actions ? (
+                    <form action={bookingsFormAction} className="flex flex-wrap items-end gap-2">
+                      <input type="hidden" name="intent" value="save-pitch-note" />
+                      <input type="hidden" name="version" value={version} />
+                      <input type="hidden" name="tourId" value={tour.id} />
+                      <input type="hidden" name="scenePartyId" value={row.party.id} />
+                      <input type="hidden" name="returnTo" value={returnTo} />
+                      <label className="min-w-0 flex-1 text-xs text-ozora-cream/70">{text.pitchNote}<input className={field} name="note" maxLength={500} defaultValue={row.pitch?.note} /></label>
+                      <button type="submit" className="min-h-10 rounded-full bg-white/10 px-3 text-xs font-bold">{text.save}</button>
+                    </form>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
     </div>
   );
 }

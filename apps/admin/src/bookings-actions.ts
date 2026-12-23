@@ -10,19 +10,20 @@ import {
   saveFriendParty,
   saveImportedContact,
   saveOursNote,
+  savePitchNote,
   saveTour,
   setPitch,
   type BookingsScene,
 } from 'tropical-nomads-api/bookings';
 import { listBookingMail, sendBookingMail, type BookingMailSend } from 'tropical-nomads-api/booking-mail';
-import { europeanCountries, pitchStatuses, tourAvailabilities, tourPrecisions } from 'tropical-nomads-shared';
+import { pitchStatuses, tourAvailabilities, tourPrecisions, worldCountries } from 'tropical-nomads-shared';
 import { adminActor } from '@web/admin/actions';
 import { apiOrigin } from '@web/api-origin';
 import { callPrivate } from '@web/remote-store';
 import { loadArtistProfiles } from '@web/artists/load';
 import { tourFormDate } from './bookings-format';
 
-const intents = ['save-friend', 'save-note', 'save-imported-contact', 'save-tour', 'delete-tour', 'set-pitch', 'import-goabase'] as const;
+const intents = ['save-friend', 'save-note', 'save-imported-contact', 'save-tour', 'delete-tour', 'set-pitch', 'save-pitch-note', 'import-goabase'] as const;
 type Intent = (typeof intents)[number];
 
 function field(formData: FormData, name: string): string {
@@ -35,7 +36,7 @@ function one<T extends string>(value: string, allowed: readonly T[]): T | undefi
 }
 
 function countryName(iso: string): string {
-  const found = europeanCountries.find(([code]) => code === iso);
+  const found = worldCountries.find(([code]) => code === iso);
   if (!found) {
     throw new Error('bookings was not saved');
   }
@@ -108,6 +109,9 @@ export async function sendBookingMailAction(input: {
   cc: string[];
   subject: string;
   body: string;
+  partyId?: string;
+  tourId?: string;
+  artistId?: string;
 }): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
     const current = await actor();
@@ -116,12 +120,36 @@ export async function sendBookingMailAction(input: {
     } else {
       await sendBookingMail(current.actorId, { caller: current, ...input });
     }
+    if (input.tourId && input.partyId) {
+      await markOfferTalking(current, input.tourId, input.partyId);
+    }
     refresh();
     return { ok: true };
   } catch (error) {
     const message = error instanceof Error ? error.message : 'mail was not sent';
     return { ok: false, error: message };
   }
+}
+
+async function markOfferTalking(current: { role: 'admin'; actorId: string }, tourId: string, partyId: string): Promise<void> {
+  const scene = apiOrigin()
+    ? await callPrivate<BookingsScene>('read-bookings', { caller: current })
+    : await readBookingsScene(current);
+  const pitch = scene.desk.pitches.find((item) => item.tourId === tourId && item.scenePartyId === partyId);
+  if (pitch) {
+    return;
+  }
+  if (apiOrigin()) {
+    await callPrivate('set-pitch', {
+      caller: current,
+      version: scene.desk.version,
+      tourId,
+      scenePartyId: partyId,
+      status: 'talking',
+    });
+    return;
+  }
+  await setPitch(current, scene.desk.version, tourId, partyId, 'talking');
 }
 
 export async function bookingsFormAction(formData: FormData): Promise<void> {
@@ -165,6 +193,7 @@ async function run(
         country: countryName(iso),
         isoCountry: iso,
         ...(field(formData, 'organizer') ? { organizer: field(formData, 'organizer') } : {}),
+        ...(field(formData, 'sourceUrl') ? { sourceUrl: field(formData, 'sourceUrl') } : {}),
         ...(field(formData, 'contactName') ? { contactName: field(formData, 'contactName') } : {}),
         ...(field(formData, 'email') ? { email: field(formData, 'email') } : {}),
         ...(field(formData, 'instagram') ? { instagram: field(formData, 'instagram') } : {}),
@@ -259,6 +288,20 @@ async function run(
         await setPitch(current, version, field(formData, 'tourId'), field(formData, 'scenePartyId'), status);
       }
       return fallback;
+    }
+    case 'save-pitch-note': {
+      if (apiOrigin()) {
+        await callPrivate('save-pitch-note', {
+          caller: current,
+          version,
+          tourId: field(formData, 'tourId'),
+          scenePartyId: field(formData, 'scenePartyId'),
+          note: field(formData, 'note'),
+        });
+      } else {
+        await savePitchNote(current, version, field(formData, 'tourId'), field(formData, 'scenePartyId'), field(formData, 'note'));
+      }
+      return withNotice(fallback, 'saved');
     }
     case 'import-goabase': {
       const from = field(formData, 'from');

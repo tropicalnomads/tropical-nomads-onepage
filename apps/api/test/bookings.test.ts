@@ -11,6 +11,7 @@ import {
   saveFriendParty,
   saveImportedContact,
   saveOursNote,
+  savePitchNote,
   saveTour,
   setPitch,
 } from '../src/bookings.ts';
@@ -68,6 +69,30 @@ describe('bookings desk', () => {
     assert.equal(readFileSync(eventsPath, 'utf8'), before);
     assert.equal(readFileSync(join(directory, 'bookings.json'), 'utf8').includes('book@example.com'), true);
     assert.equal(before.includes('book@example.com'), false);
+  });
+
+  it('saves a worldwide friend party with an official page', async () => {
+    const directory = root();
+    const saved = await saveFriendParty(
+      admin,
+      1,
+      {
+        title: 'Universo Paralello',
+        startsOn: '2026-12-27',
+        endsOn: '2027-01-04',
+        city: 'Ituberá',
+        country: 'Brazil',
+        isoCountry: 'BR',
+        organizer: 'Universo Paralello',
+        sourceUrl: 'https://universoparalello.org/',
+        instagram: 'https://www.instagram.com/universoparalello/',
+      },
+      directory,
+    );
+    assert.equal(saved.party.isoCountry, 'BR');
+    assert.equal(saved.party.sourceUrl, 'https://universoparalello.org/');
+    const scene = await readBookingsScene(admin, directory);
+    assert.equal(scene.parties.some((party) => party.title === 'Universo Paralello' && party.isoCountry === 'BR'), true);
   });
 
   it('imports Goabase parties in the window without writing the public events file', async () => {
@@ -167,9 +192,12 @@ describe('bookings desk', () => {
     assert.ok(ours);
     const pitched = await setPitch(admin, tour.desk.version, tour.id, ours.id, 'talking', directory);
     assert.equal(pitched.pitches[0]?.status, 'talking');
-    const booked = await setPitch(admin, 1, tour.id, ours.id, 'booked', directory);
+    const booked = await setPitch(admin, pitched.version, tour.id, ours.id, 'booked', directory);
+    await assert.rejects(() => setPitch(admin, pitched.version, tour.id, ours.id, 'talking', directory), /bookings was changed/);
     assert.equal(booked.pitches[0]?.status, 'booked');
-    const cleared = await setPitch(admin, booked.version, tour.id, ours.id, 'open', directory);
+    const pitchNoted = await savePitchNote(admin, booked.version, tour.id, ours.id, 'Asked for a Friday slot', directory);
+    assert.equal(pitchNoted.pitches[0]?.note, 'Asked for a Friday slot');
+    const cleared = await setPitch(admin, pitchNoted.version, tour.id, ours.id, 'open', directory);
     assert.equal(cleared.pitches.length, 0);
     assert.equal(readFileSync(eventsPath, 'utf8').includes('ours@example.com'), false);
   });

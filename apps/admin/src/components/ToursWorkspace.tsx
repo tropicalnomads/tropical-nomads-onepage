@@ -73,7 +73,7 @@ export function ToursWorkspace({ rows, today, notice }: { rows: TourRow[]; today
               const { startsOn, endsOn } = tourWindow(tour);
               return <li key={tour.id}>
                 <a href={`/bookings/tours/${tour.id}`} className="block h-full rounded-2xl border border-white/10 bg-ozora-navy/60 p-5 hover:border-ozora-yellow/60">
-                  <div className="flex flex-wrap justify-between gap-2"><h2 className="text-xl font-bold">{artist}</h2><span className="text-xs font-semibold text-ozora-turquoise">{t[tour.availability]}</span></div>
+                  <div className="flex flex-wrap justify-between gap-2"><h2 className="text-xl font-bold">{artist}</h2><span className={`text-xs font-semibold ${tour.availability === 'closed' ? 'text-ozora-yellow' : 'text-ozora-turquoise'}`}>{t[tour.availability]}</span></div>
                   <p className="mt-2 text-sm">{tourDateRange(startsOn, endsOn, tour.precision, language)}</p>
                   <p className="text-xs text-ozora-cream/65">{t[tour.precision]}</p>
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-sm"><span>{talking} {t.talking} · {booked} {t.booked}</span><span className="inline-flex items-center gap-1 text-ozora-yellow">{t.manage}<ArrowRight size={14} aria-hidden="true" /></span></div>

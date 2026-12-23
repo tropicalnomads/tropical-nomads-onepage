@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { writeAccounts } from '../src/accounts.ts';
 import { api } from '../src/app.ts';
@@ -16,11 +15,9 @@ import {
   type BookingMailMessage,
 } from '../src/booking-mail.ts';
 import { handlePrivate } from '../src/private-api.ts';
+import { loadTestEnvironment } from './test-environment.ts';
 
-const envFile = resolve(dirname(fileURLToPath(import.meta.url)), '../../../.env');
-if (existsSync(envFile)) {
-  process.loadEnvFile(envFile);
-}
+loadTestEnvironment();
 
 const now = '2026-12-22T12:00:00.000Z';
 
@@ -117,6 +114,20 @@ describe('booking mail', () => {
     const stored = readFileSync(join(root, 'booking-mail.json'), 'utf8');
     assert.equal(stored.includes('We can play'), false);
     assert.equal(stored.includes('promoter@example.com'), true);
+  });
+
+  it('records party, tour, and artist ids on an offer send', async () => {
+    const root = rootWithAccounts();
+    const saved = await sendBookingMail('admin-1', draft({ partyId: 'friend-1', tourId: 'tour-1', artistId: 'avan7' }), {
+      root,
+      now,
+      deliver: async () => undefined,
+    });
+    assert.equal(saved.partyId, 'friend-1');
+    assert.equal(saved.tourId, 'tour-1');
+    assert.equal(saved.artistId, 'avan7');
+    const listed = await listBookingMail('admin-1', root);
+    assert.equal(listed[0]?.partyId, 'friend-1');
   });
 
   it('refuses signed-out, user, door, and disabled admin callers', async () => {

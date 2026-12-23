@@ -8,6 +8,7 @@ data
 **/.env
 **/.env.*
 **/*.pem
+**/*.pem.local
 **/*.key
 apps/web/**
 !apps/web/package.json

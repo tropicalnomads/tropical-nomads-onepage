@@ -52,6 +52,7 @@ export interface FriendInput {
   country: string;
   isoCountry: string;
   organizer?: string;
+  sourceUrl?: string;
   contactName?: string;
   email?: string;
   instagram?: string;
@@ -215,6 +216,25 @@ function text(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
 }
 
+function httpsUrl(value: unknown): string | undefined {
+  const raw = text(value);
+  if (raw === '') {
+    return undefined;
+  }
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== 'https:') {
+      throw new Error(rejected);
+    }
+    return url.toString().slice(0, 300);
+  } catch (error) {
+    if (error instanceof Error && error.message === rejected) {
+      throw error;
+    }
+    throw new Error(rejected);
+  }
+}
+
 function contactFrom(input: ContactInput): SceneContact | undefined {
   const contact: SceneContact = {};
   const name = text(input.contactName);
@@ -335,6 +355,7 @@ export async function saveFriendParty(caller: BookingsCaller, version: number, i
     if (input.id && (!existing || existing.relationship !== 'friend')) {
       throw new Error(rejected);
     }
+    const sourceUrl = httpsUrl(input.sourceUrl);
     const parsed = parseStoredSceneParty({
       id,
       relationship: 'friend',
@@ -345,6 +366,7 @@ export async function saveFriendParty(caller: BookingsCaller, version: number, i
       country: input.country,
       isoCountry: input.isoCountry,
       ...(text(input.organizer) ? { organizer: text(input.organizer) } : {}),
+      ...(sourceUrl ? { sourceUrl } : {}),
       ...(contact ? { contact } : {}),
     });
     if (!parsed.ok) {
@@ -468,8 +490,7 @@ export async function setPitch(
   if (!scene.desk.tours.some((tour) => tour.id === tourId) || !scene.parties.some((party) => party.id === scenePartyId)) {
     throw new Error(rejected);
   }
-  void version;
-  return updateDesk(caller, undefined, (desk) => {
+  return updateDesk(caller, version, (desk) => {
     const current = desk.pitches.find((pitch) => pitch.tourId === tourId && pitch.scenePartyId === scenePartyId);
     if (clear) {
       return current ? { ...desk, pitches: desk.pitches.filter((pitch) => pitch.id !== current.id) } : desk;
@@ -483,6 +504,41 @@ export async function setPitch(
       scenePartyId,
       status: nextStatus satisfies PitchStatus,
       ...(current?.note ? { note: current.note } : {}),
+    };
+    const pitches = current
+      ? desk.pitches.map((item) => (item.id === current.id ? pitch : item))
+      : [...desk.pitches, pitch];
+    return { ...desk, pitches };
+  }, root);
+}
+
+export async function savePitchNote(
+  caller: BookingsCaller,
+  version: number,
+  tourId: string,
+  scenePartyId: string,
+  note: string,
+  root?: string,
+): Promise<BookingsDesk> {
+  const scene = await readBookingsScene(caller, root);
+  if (!scene.desk.tours.some((tour) => tour.id === tourId) || !scene.parties.some((party) => party.id === scenePartyId)) {
+    throw new Error(rejected);
+  }
+  const text = note.trim().replace(/\r\n/g, '\n');
+  if (text.length > 500 || /[\u0000-\u0008\u000b-\u001f]/.test(text)) {
+    throw new Error(rejected);
+  }
+  return updateDesk(caller, version, (desk) => {
+    const current = desk.pitches.find((pitch) => pitch.tourId === tourId && pitch.scenePartyId === scenePartyId);
+    if (!current && text === '') {
+      return desk;
+    }
+    const pitch = {
+      id: current?.id ?? newId('pitch'),
+      tourId,
+      scenePartyId,
+      status: current?.status ?? ('talking' satisfies PitchStatus),
+      ...(text ? { note: text } : {}),
     };
     const pitches = current
       ? desk.pitches.map((item) => (item.id === current.id ? pitch : item))

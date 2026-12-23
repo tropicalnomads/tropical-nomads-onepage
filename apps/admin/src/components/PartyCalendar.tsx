@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { barSpan, directContact, europeanCountries, rangesOverlap, sceneRelationships, type SceneParty, type SceneRelationship } from 'tropical-nomads-shared';
+import { barSpan, directContact, rangesOverlap, sceneRelationships, worldCountries, type SceneParty, type SceneRelationship } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
 import { bookingsFormAction } from '../bookings-actions';
 import { monthBounds, monthNames, shortRange } from '../bookings-format';
@@ -9,14 +9,15 @@ import { NativeSelect } from '@web/components/ui/NativeSelect';
 
 const copy = {
   en: {
-    title: 'Parties in Europe',
-    body: 'Your shows, friend crews, and parties imported from Goabase.',
+    title: 'Parties',
+    body: 'Your shows, friend crews, worldwide festivals, and parties imported from Goabase.',
     add: 'Add a friend party',
     year: 'Year',
     country: 'Country',
     month: 'Month',
     all: 'All',
     contact: 'Has email or Instagram',
+    instagram: 'Instagram',
     ours: 'Ours',
     friend: 'Friend',
     imported: 'Imported',
@@ -38,14 +39,15 @@ const copy = {
     saved: 'Saved.',
   },
   pt: {
-    title: 'Festas na Europa',
-    body: 'As nossas, as de amigos e as importadas do Goabase.',
+    title: 'Festas',
+    body: 'As nossas, as de amigos, festivais pelo mundo e as importadas do Goabase.',
     add: 'Adicionar festa de amigo',
     year: 'Ano',
     country: 'País',
     month: 'Mês',
     all: 'Todos',
     contact: 'Tem e-mail ou Instagram',
+    instagram: 'Instagram',
     ours: 'Nossa',
     friend: 'Amigo',
     imported: 'Importada',
@@ -151,7 +153,7 @@ export function PartyCalendar({
         <label className="text-sm text-ozora-cream/80">{text.country}
           <NativeSelect value={country} onChange={(event) => setCountry(event.target.value)} className="mt-1 block rounded-xl border border-white/15 bg-black/20 px-3 py-2 text-ozora-cream">
             <option value="all">{text.all}</option>
-            {europeanCountries.map(([iso, name]) => <option key={iso} value={iso}>{name}</option>)}
+            {worldCountries.map(([iso, name]) => <option key={iso} value={iso}>{name}</option>)}
           </NativeSelect>
         </label>
         <label className="text-sm text-ozora-cream/80">{text.month}
@@ -192,7 +194,11 @@ export function PartyCalendar({
           {rows.map((party) => <li key={party.id}>
             <a href={`/bookings/parties/${party.id}`} className="grid gap-1 px-4 py-3 hover:bg-white/5 sm:grid-cols-[9rem_minmax(0,1fr)_auto] sm:items-center">
               <span className="text-sm text-ozora-cream/75">{shortRange(party.startsOn, party.endsOn, language)}</span>
-              <span><span className="block font-bold">{party.title}</span><span className="text-sm text-ozora-cream/65">{party.city}, {party.country}</span></span>
+              <span>
+                <span className="block font-bold">{party.title}</span>
+                <span className="text-sm text-ozora-cream/65">{party.city}, {party.country}</span>
+                {party.contact?.email || party.contact?.instagram ? <span className="mt-1 block text-xs text-ozora-turquoise">{[party.contact.email, party.contact.instagram ? text.instagram : undefined].filter(Boolean).join(' · ')}</span> : null}
+              </span>
               <span className="inline-flex items-center gap-2 text-xs"><i aria-hidden="true" className={`size-2 rounded-full ${tone[party.relationship]}`} />{text[party.relationship]}</span>
             </a>
           </li>)}

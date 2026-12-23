@@ -1,9 +1,8 @@
-import { existsSync, readFileSync } from 'node:fs';
 import pg from 'pg';
 import type { ConnectionOptions } from 'node:tls';
+import { readRdsCa } from '../../../database/rds-ca.mjs';
 
 const { Client } = pg;
-const rdsCaPath = '/etc/ssl/rds-global-bundle.pem';
 
 export interface DatabaseSettings {
   host: string;
@@ -52,7 +51,7 @@ export function databaseTls(env: Record<string, string | undefined> = process.en
       return {
         rejectUnauthorized: true,
         servername,
-        ...(existsSync(rdsCaPath) ? { ca: readFileSync(rdsCaPath, 'utf8') } : {}),
+        ...readRdsCa(),
       };
     }
     default: {
@@ -66,6 +65,21 @@ export function usingDatabase(root?: string, env: Record<string, string | undefi
   return root === undefined && databaseSettings(env) !== undefined;
 }
 
+/** A loopback TCP listener alone cannot distinguish the tunnel from local Postgres. */
+export async function checkDatabaseTunnel(env: Record<string, string | undefined> = process.env): Promise<boolean> {
+  if (!env.DB_TLS_SERVERNAME?.trim()) {
+    return false;
+  }
+  const settings = databaseSettings(env);
+  if (settings?.host !== '127.0.0.1' || databaseSsl(env) !== 'require' || env.TROPICAL_NOMADS_OPERATIONAL_ROOT?.trim()) {
+    throw new Error('Frankfurt tunnel needs loopback database settings, TLS, and no operational JSON override');
+  }
+  if (!(await databaseReachable(settings, env))) {
+    throw new Error('Frankfurt database unavailable. Run pnpm db:tunnel and keep it open.');
+  }
+  return true;
+}
+
 /** A rotated database password is only loaded when the process starts. Exit so the service starts a new task. */
 export function abandonOnDatabaseAuthFailure(error: unknown): void {
   const code = typeof error === 'object' && error !== null && 'code' in error ? String((error as { code?: unknown }).code) : '';
@@ -76,14 +90,17 @@ export function abandonOnDatabaseAuthFailure(error: unknown): void {
   process.exit(1);
 }
 
-export async function databaseReachable(settings: DatabaseSettings): Promise<boolean> {
+export async function databaseReachable(
+  settings: DatabaseSettings,
+  env: Record<string, string | undefined> = process.env,
+): Promise<boolean> {
   const client = new Client({
     host: settings.host,
     port: settings.port,
     user: settings.user,
     password: settings.password,
     database: settings.database,
-    ssl: databaseTls(),
+    ssl: databaseTls(env),
     connectionTimeoutMillis: 8000,
   });
   try {

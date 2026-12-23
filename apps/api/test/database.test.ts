@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { createServer } from 'node:net';
 import { describe, it } from 'node:test';
-import { databaseSettings, databaseTls } from '../src/database.ts';
+import { checkDatabaseTunnel, databaseSettings, databaseTls } from '../src/database.ts';
 
 describe('database settings', () => {
   it('reads the host and the secret values from the environment only', () => {
@@ -35,5 +37,33 @@ describe('database settings', () => {
       assert.equal(named.servername, 'db.internal');
     }
     assert.throws(() => databaseTls({ DB_SSL: 'off' }), /DB_SSL must be true or false/);
+  });
+});
+
+describe('Frankfurt tunnel startup', () => {
+  const env = {
+    DB_HOST: '127.0.0.1',
+    DB_USER: 'tn_app',
+    DB_PASSWORD: 'test',
+    DB_SSL: 'true',
+    DB_TLS_SERVERNAME: 'rds.example',
+  };
+
+  it('leaves local-only modes alone and rejects tunnel overrides', async () => {
+    assert.equal(await checkDatabaseTunnel({ DB_SSL: 'false' }), false);
+    await assert.rejects(checkDatabaseTunnel({ ...env, DB_SSL: 'false' }), /needs loopback database settings, TLS/);
+    await assert.rejects(checkDatabaseTunnel({ ...env, TROPICAL_NOMADS_OPERATIONAL_ROOT: 'fixtures' }), /no operational JSON override/);
+  });
+
+  it('does not accept a listener that refuses PostgreSQL TLS', async (t) => {
+    const server = createServer((socket) => {
+      socket.on('error', () => socket.destroy());
+      socket.once('data', () => socket.end('N'));
+    }).listen(0, '127.0.0.1');
+    t.after(() => new Promise<void>((resolve) => server.close(() => resolve())));
+    await once(server, 'listening');
+    const address = server.address();
+    assert.ok(address && typeof address === 'object');
+    await assert.rejects(checkDatabaseTunnel({ ...env, DB_PORT: String(address.port) }), /Run pnpm db:tunnel/);
   });
 });

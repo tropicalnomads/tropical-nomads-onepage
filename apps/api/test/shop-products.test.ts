@@ -1,8 +1,5 @@
 import assert from 'node:assert/strict';
 import { createHmac, randomBytes } from 'node:crypto';
-import { existsSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { describe, it } from 'node:test';
 import pg from 'pg';
 import { api } from '../src/app.ts';
@@ -22,11 +19,9 @@ import {
   requireShopAdmin,
   saveShopProduct,
 } from '../src/shop-products.ts';
+import { loadTestEnvironment } from './test-environment.ts';
 
-const envFile = resolve(dirname(fileURLToPath(import.meta.url)), '../../../.env');
-if (existsSync(envFile)) {
-  process.loadEnvFile(envFile);
-}
+loadTestEnvironment();
 
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 const catalogIds = new Set(['hw', 'pg']);

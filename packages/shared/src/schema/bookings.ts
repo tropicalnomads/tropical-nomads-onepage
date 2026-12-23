@@ -81,10 +81,277 @@ const countryAliases: Record<string, string> = {
   'russian federation': 'RU',
 };
 
+const worldCountryAliases: Record<string, string> = {
+  ...countryAliases,
+  usa: 'US',
+  us: 'US',
+  'u s': 'US',
+  'u s a': 'US',
+  'united states': 'US',
+  'united states of america': 'US',
+  brasil: 'BR',
+  'south korea': 'KR',
+  korea: 'KR',
+  'north korea': 'KP',
+};
+
+const worldIsoCodes = [
+  'AD', 'AE', 'AF', 'AG', 'AI', 'AL', 'AM', 'AO', 'AQ', 'AR', 'AS', 'AT', 'AU', 'AW', 'AX', 'AZ',
+  'BA', 'BB', 'BD', 'BE', 'BF', 'BG', 'BH', 'BI', 'BJ', 'BL', 'BM', 'BN', 'BO', 'BQ', 'BR', 'BS', 'BT', 'BV', 'BW', 'BY', 'BZ',
+  'CA', 'CC', 'CD', 'CF', 'CG', 'CH', 'CI', 'CK', 'CL', 'CM', 'CN', 'CO', 'CR', 'CU', 'CV', 'CW', 'CX', 'CY', 'CZ',
+  'DE', 'DJ', 'DK', 'DM', 'DO', 'DZ',
+  'EC', 'EE', 'EG', 'EH', 'ER', 'ES', 'ET',
+  'FI', 'FJ', 'FK', 'FM', 'FO', 'FR',
+  'GA', 'GB', 'GD', 'GE', 'GF', 'GG', 'GH', 'GI', 'GL', 'GM', 'GN', 'GP', 'GQ', 'GR', 'GS', 'GT', 'GU', 'GW', 'GY',
+  'HK', 'HM', 'HN', 'HR', 'HT', 'HU',
+  'ID', 'IE', 'IL', 'IM', 'IN', 'IO', 'IQ', 'IR', 'IS', 'IT',
+  'JE', 'JM', 'JO', 'JP',
+  'KE', 'KG', 'KH', 'KI', 'KM', 'KN', 'KP', 'KR', 'KW', 'KY', 'KZ',
+  'LA', 'LB', 'LC', 'LI', 'LK', 'LR', 'LS', 'LT', 'LU', 'LV', 'LY',
+  'MA', 'MC', 'MD', 'ME', 'MF', 'MG', 'MH', 'MK', 'ML', 'MM', 'MN', 'MO', 'MP', 'MQ', 'MR', 'MS', 'MT', 'MU', 'MV', 'MW', 'MX', 'MY', 'MZ',
+  'NA', 'NC', 'NE', 'NF', 'NG', 'NI', 'NL', 'NO', 'NP', 'NR', 'NU', 'NZ',
+  'OM',
+  'PA', 'PE', 'PF', 'PG', 'PH', 'PK', 'PL', 'PM', 'PN', 'PR', 'PS', 'PT', 'PW', 'PY',
+  'QA',
+  'RE', 'RO', 'RS', 'RU', 'RW',
+  'SA', 'SB', 'SC', 'SD', 'SE', 'SG', 'SH', 'SI', 'SJ', 'SK', 'SL', 'SM', 'SN', 'SO', 'SR', 'SS', 'ST', 'SV', 'SX', 'SY', 'SZ',
+  'TC', 'TD', 'TF', 'TG', 'TH', 'TJ', 'TK', 'TL', 'TM', 'TN', 'TO', 'TR', 'TT', 'TV', 'TW', 'TZ',
+  'UA', 'UG', 'UM', 'US', 'UY', 'UZ',
+  'VA', 'VC', 'VE', 'VG', 'VI', 'VN', 'VU',
+  'WF', 'WS',
+  'XK',
+  'YE', 'YT',
+  'ZA', 'ZM', 'ZW',
+] as const;
+
+const europeNameByIso = new Map<string, string>(europeanCountries);
+const worldCountryNames: Record<string, string> = {
+  AE: 'United Arab Emirates',
+  AF: 'Afghanistan',
+  AG: 'Antigua & Barbuda',
+  AI: 'Anguilla',
+  AM: 'Armenia',
+  AO: 'Angola',
+  AQ: 'Antarctica',
+  AR: 'Argentina',
+  AS: 'American Samoa',
+  AU: 'Australia',
+  AW: 'Aruba',
+  AX: 'Åland Islands',
+  AZ: 'Azerbaijan',
+  BB: 'Barbados',
+  BD: 'Bangladesh',
+  BF: 'Burkina Faso',
+  BH: 'Bahrain',
+  BI: 'Burundi',
+  BJ: 'Benin',
+  BL: 'St. Barthélemy',
+  BM: 'Bermuda',
+  BN: 'Brunei',
+  BO: 'Bolivia',
+  BQ: 'Caribbean Netherlands',
+  BR: 'Brazil',
+  BS: 'Bahamas',
+  BT: 'Bhutan',
+  BV: 'Bouvet Island',
+  BW: 'Botswana',
+  BZ: 'Belize',
+  CA: 'Canada',
+  CC: 'Cocos (Keeling) Islands',
+  CD: 'Congo - Kinshasa',
+  CF: 'Central African Republic',
+  CG: 'Congo - Brazzaville',
+  CI: 'Côte d’Ivoire',
+  CK: 'Cook Islands',
+  CL: 'Chile',
+  CM: 'Cameroon',
+  CN: 'China',
+  CO: 'Colombia',
+  CR: 'Costa Rica',
+  CU: 'Cuba',
+  CV: 'Cape Verde',
+  CW: 'Curaçao',
+  CX: 'Christmas Island',
+  DJ: 'Djibouti',
+  DM: 'Dominica',
+  DO: 'Dominican Republic',
+  DZ: 'Algeria',
+  EC: 'Ecuador',
+  EG: 'Egypt',
+  EH: 'Western Sahara',
+  ER: 'Eritrea',
+  ET: 'Ethiopia',
+  FJ: 'Fiji',
+  FK: 'Falkland Islands',
+  FM: 'Micronesia',
+  FO: 'Faroe Islands',
+  GA: 'Gabon',
+  GD: 'Grenada',
+  GE: 'Georgia',
+  GF: 'French Guiana',
+  GG: 'Guernsey',
+  GH: 'Ghana',
+  GI: 'Gibraltar',
+  GL: 'Greenland',
+  GM: 'Gambia',
+  GN: 'Guinea',
+  GP: 'Guadeloupe',
+  GQ: 'Equatorial Guinea',
+  GS: 'South Georgia & South Sandwich Islands',
+  GT: 'Guatemala',
+  GU: 'Guam',
+  GW: 'Guinea-Bissau',
+  GY: 'Guyana',
+  HK: 'Hong Kong SAR China',
+  HM: 'Heard & McDonald Islands',
+  HN: 'Honduras',
+  HT: 'Haiti',
+  ID: 'Indonesia',
+  IL: 'Israel',
+  IM: 'Isle of Man',
+  IN: 'India',
+  IO: 'British Indian Ocean Territory',
+  IQ: 'Iraq',
+  IR: 'Iran',
+  JE: 'Jersey',
+  JM: 'Jamaica',
+  JO: 'Jordan',
+  JP: 'Japan',
+  KE: 'Kenya',
+  KG: 'Kyrgyzstan',
+  KH: 'Cambodia',
+  KI: 'Kiribati',
+  KM: 'Comoros',
+  KN: 'St. Kitts & Nevis',
+  KP: 'North Korea',
+  KR: 'South Korea',
+  KW: 'Kuwait',
+  KY: 'Cayman Islands',
+  KZ: 'Kazakhstan',
+  LA: 'Laos',
+  LB: 'Lebanon',
+  LC: 'St. Lucia',
+  LK: 'Sri Lanka',
+  LR: 'Liberia',
+  LS: 'Lesotho',
+  LY: 'Libya',
+  MA: 'Morocco',
+  MF: 'St. Martin',
+  MG: 'Madagascar',
+  MH: 'Marshall Islands',
+  ML: 'Mali',
+  MM: 'Myanmar (Burma)',
+  MN: 'Mongolia',
+  MO: 'Macao SAR China',
+  MP: 'Northern Mariana Islands',
+  MQ: 'Martinique',
+  MR: 'Mauritania',
+  MS: 'Montserrat',
+  MU: 'Mauritius',
+  MV: 'Maldives',
+  MW: 'Malawi',
+  MX: 'Mexico',
+  MY: 'Malaysia',
+  MZ: 'Mozambique',
+  NA: 'Namibia',
+  NC: 'New Caledonia',
+  NE: 'Niger',
+  NF: 'Norfolk Island',
+  NG: 'Nigeria',
+  NI: 'Nicaragua',
+  NP: 'Nepal',
+  NR: 'Nauru',
+  NU: 'Niue',
+  NZ: 'New Zealand',
+  OM: 'Oman',
+  PA: 'Panama',
+  PE: 'Peru',
+  PF: 'French Polynesia',
+  PG: 'Papua New Guinea',
+  PH: 'Philippines',
+  PK: 'Pakistan',
+  PM: 'St. Pierre & Miquelon',
+  PN: 'Pitcairn Islands',
+  PR: 'Puerto Rico',
+  PS: 'Palestinian Territories',
+  PW: 'Palau',
+  PY: 'Paraguay',
+  QA: 'Qatar',
+  RE: 'Réunion',
+  RW: 'Rwanda',
+  SA: 'Saudi Arabia',
+  SB: 'Solomon Islands',
+  SC: 'Seychelles',
+  SD: 'Sudan',
+  SG: 'Singapore',
+  SH: 'St. Helena',
+  SJ: 'Svalbard & Jan Mayen',
+  SL: 'Sierra Leone',
+  SN: 'Senegal',
+  SO: 'Somalia',
+  SR: 'Suriname',
+  SS: 'South Sudan',
+  ST: 'São Tomé & Príncipe',
+  SV: 'El Salvador',
+  SX: 'Sint Maarten',
+  SY: 'Syria',
+  SZ: 'Eswatini',
+  TC: 'Turks & Caicos Islands',
+  TD: 'Chad',
+  TF: 'French Southern Territories',
+  TG: 'Togo',
+  TH: 'Thailand',
+  TJ: 'Tajikistan',
+  TK: 'Tokelau',
+  TL: 'Timor-Leste',
+  TM: 'Turkmenistan',
+  TN: 'Tunisia',
+  TO: 'Tonga',
+  TR: 'Türkiye',
+  TT: 'Trinidad & Tobago',
+  TV: 'Tuvalu',
+  TW: 'Taiwan',
+  TZ: 'Tanzania',
+  UG: 'Uganda',
+  UM: 'U.S. Outlying Islands',
+  US: 'United States',
+  UY: 'Uruguay',
+  UZ: 'Uzbekistan',
+  VC: 'St. Vincent & Grenadines',
+  VE: 'Venezuela',
+  VG: 'British Virgin Islands',
+  VI: 'U.S. Virgin Islands',
+  VN: 'Vietnam',
+  VU: 'Vanuatu',
+  WF: 'Wallis & Futuna',
+  WS: 'Samoa',
+  YE: 'Yemen',
+  YT: 'Mayotte',
+  ZA: 'South Africa',
+  ZM: 'Zambia',
+  ZW: 'Zimbabwe',
+};
+
+function worldCountryName(iso: string): string | undefined {
+  return europeNameByIso.get(iso) ?? worldCountryNames[iso];
+}
+
+export const worldCountries: readonly (readonly [string, string])[] = worldIsoCodes
+  .flatMap((iso) => {
+    const name = worldCountryName(iso);
+    return name ? [[iso, name] as const] : [];
+  })
+  .sort((left, right) => left[1].localeCompare(right[1], 'en'));
+
 const countryByIso = new Map<string, string>(europeanCountries);
 const isoByCountry = new Map<string, string>([
   ...europeanCountries.map(([iso, name]) => [fold(name), iso] as const),
   ...Object.entries(countryAliases),
+]);
+const worldByIso = new Map<string, string>(worldCountries);
+const isoByWorldCountry = new Map<string, string>([
+  ...worldCountries.map(([iso, name]) => [fold(name), iso] as const),
+  ...Object.entries(worldCountryAliases),
 ]);
 
 export interface SceneContact {
@@ -239,11 +506,23 @@ export function europeCode(isoCountry: string, country: string): string | undefi
   if (countryByIso.has(iso)) {
     return iso;
   }
-  return isoByCountry.get(fold(country));
+  const named = isoByCountry.get(fold(country));
+  return named && countryByIso.has(named) ? named : undefined;
 }
 
 export function inEurope(isoCountry: string, country: string): boolean {
   return europeCode(isoCountry, country) !== undefined;
+}
+
+export function worldCode(isoCountry: string, country: string): string | undefined {
+  const iso = isoCountry.trim().toUpperCase();
+  if (iso === 'UK') {
+    return 'GB';
+  }
+  if (worldByIso.has(iso)) {
+    return iso;
+  }
+  return isoByWorldCountry.get(fold(country));
 }
 
 export function tourWindow(tour: Pick<Tour, 'startsOn' | 'endsOn' | 'precision'>): { startsOn: string; endsOn: string } {
@@ -419,6 +698,10 @@ export function sceneFromCatalog(source: CatalogPartySource, note?: OursNote, sc
   }
   if (source.goabaseUrl?.trim()) {
     party.sourceUrl = source.goabaseUrl.trim();
+    const goabaseId = goabaseIdFromUrl(party.sourceUrl);
+    if (goabaseId) {
+      party.goabaseId = goabaseId;
+    }
   }
   if (note?.note?.trim()) {
     party.contact = { ...party.contact, note: note.note.trim() };
@@ -436,15 +719,73 @@ export function buildScene(catalog: readonly CatalogPartySource[], desk: Booking
   return [...ours, ...stored].sort((left, right) => left.startsOn.localeCompare(right.startsOn) || left.title.localeCompare(right.title) || left.id.localeCompare(right.id));
 }
 
+export function goabaseIdFromUrl(url: string | undefined): string | undefined {
+  if (!url) {
+    return undefined;
+  }
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'https:' || parsed.hostname.replace(/^www\./, '') !== 'goabase.net') {
+      return undefined;
+    }
+    const parts = parsed.pathname.split('/').filter(Boolean);
+    const last = parts[parts.length - 1] ?? '';
+    return goabaseIdPattern.test(last) ? last : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function collapseDuplicateParties(parties: readonly SceneParty[]): { parties: SceneParty[]; aliases: Map<string, string> } {
+  const oursByGoabase = new Map<string, SceneParty>();
+  const oursByUrl = new Map<string, SceneParty>();
+  for (const party of parties) {
+    if (party.relationship !== 'ours') {
+      continue;
+    }
+    const goabaseId = party.goabaseId ?? goabaseIdFromUrl(party.sourceUrl);
+    if (goabaseId) {
+      oursByGoabase.set(goabaseId, party);
+    }
+    if (party.sourceUrl) {
+      oursByUrl.set(party.sourceUrl, party);
+    }
+  }
+  const aliases = new Map<string, string>();
+  const merged = new Map<string, SceneParty>();
+  for (const party of parties) {
+    if (party.relationship !== 'imported') {
+      continue;
+    }
+    const goabaseId = party.goabaseId ?? goabaseIdFromUrl(party.sourceUrl);
+    const ours = (goabaseId ? oursByGoabase.get(goabaseId) : undefined) ?? (party.sourceUrl ? oursByUrl.get(party.sourceUrl) : undefined);
+    if (!ours) {
+      continue;
+    }
+    aliases.set(party.id, ours.id);
+    merged.set(ours.id, mergeCollapsedParty(merged.get(ours.id) ?? ours, party));
+  }
+  return {
+    parties: parties.flatMap((party) => {
+      if (aliases.has(party.id)) {
+        return [];
+      }
+      return [merged.get(party.id) ?? party];
+    }),
+    aliases,
+  };
+}
+
 export function suggestForTour(tour: Tour, parties: readonly SceneParty[], pitches: readonly Pitch[], artistName: string): TourSuggestions {
+  const collapsed = collapseDuplicateParties(parties);
   const window = tourWindow(tour);
   const forTour = pitches.filter((pitch) => pitch.tourId === tour.id);
-  const pitchFor = new Map(forTour.map((pitch) => [pitch.scenePartyId, pitch]));
+  const pitchFor = new Map(forTour.map((pitch) => [collapsed.aliases.get(pitch.scenePartyId) ?? pitch.scenePartyId, pitch]));
   const open: Suggestion[] = [];
   const booked: Suggestion[] = [];
   const passed: Suggestion[] = [];
   const alreadyPlaying: Suggestion[] = [];
-  for (const party of parties) {
+  for (const party of collapsed.parties) {
     const pitch = pitchFor.get(party.id);
     const playing = party.relationship === 'ours' && party.lineupNames.some((name) => sameArtistName(name, artistName));
     if (playing) {
@@ -599,6 +940,17 @@ export function mergeImported(
 
 export function directContact(party: Pick<SceneParty, 'contact'>): boolean {
   return Boolean(party.contact?.email || party.contact?.instagram);
+}
+
+function mergeCollapsedParty(ours: SceneParty, imported: SceneParty): SceneParty {
+  const contact = mergeContact(ours.contact, imported.contact);
+  return {
+    ...ours,
+    ...(ours.organizer || imported.organizer ? { organizer: ours.organizer ?? imported.organizer } : {}),
+    ...(contact ? { contact } : {}),
+    ...(ours.sourceUrl || imported.sourceUrl ? { sourceUrl: ours.sourceUrl ?? imported.sourceUrl } : {}),
+    ...(ours.goabaseId || imported.goabaseId ? { goabaseId: ours.goabaseId ?? imported.goabaseId } : {}),
+  };
 }
 
 function storedScene(party: StoredSceneParty): SceneParty {
@@ -893,7 +1245,7 @@ function cleanDate(value: unknown, field: string, errors: string[]): string | un
 
 function cleanIso(value: unknown, country: string | undefined, errors: string[]): string | undefined {
   const raw = typeof value === 'string' ? value : '';
-  const iso = europeCode(raw, country ?? '');
+  const iso = worldCode(raw, country ?? '');
   if (!iso) {
     errors.push('isoCountry is required');
     return undefined;
