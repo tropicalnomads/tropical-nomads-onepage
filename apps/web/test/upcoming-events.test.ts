@@ -28,7 +28,10 @@ describe('upcoming events', () => {
         assert.equal(new URL(event.timetableUrl).origin, 'https://timetable.tropical-nomads.com');
       }
       if (event.bannerSrc) {
-        assert.equal(event.bannerSrc.startsWith('/catalog-assets/banners/'), true);
+        assert.equal(
+          event.bannerSrc.startsWith('/catalog-assets/banners/') || /^\/events\/media\/[A-Za-z0-9_-]{1,80}$/.test(event.bannerSrc),
+          true,
+        );
         assert.equal(event.bannerSrc.includes('..'), false);
       }
       for (const partner of event.partners) {
@@ -52,7 +55,7 @@ describe('upcoming events', () => {
     };
     const events = await loadCalendarEvents();
     const curated = stored.events.filter((event) => Array.isArray(event.headliners));
-    assert.equal(curated.length, 12);
+    assert.equal(curated.length, 13);
     for (const source of curated) {
       const loaded = events.find((event) => event.id === source.id);
       assert.ok(loaded, source.id);

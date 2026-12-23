@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowDown, ArrowRight, ArrowUp, CalendarDays, FileText, MapPin, Music2, Pencil, Plus, Star, Ticket, Trash2, UserPlus } from 'lucide-react';
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { loteOffers, loteStatuses, type LoteOffer, type LoteStatus } from 'tropical-nomads-shared';
 import { savePartyAction, type PartyFormResult } from '../admin/actions';
 import { eventWhenLabel, type EventPhase } from '../admin/event-board';
@@ -199,7 +199,11 @@ const detailsText = {
     lineupHelp: 'Manage stages, sets and artist profiles in the Lineup workspace.', openLineup: 'Open Lineup',
     venueRequired: 'Choose a venue before saving.', timezoneRequired: 'Choose the event time zone before saving.',
     invalidSchedule: 'Check the start and end times. The end must be after the start, using a local time that exists in this time zone.',
-    saveHelp: 'Save a draft or publish when the event is ready.', liveHelp: 'Saved changes update the public event page.',
+    saveHelp: 'Save a draft. Publish when the event is ready for www.tropical-nomads.com.', liveHelp: 'Saved changes update the public event page.',
+    publishTitle: 'Publish this event?',
+    publishBody: 'This event will be public on www.tropical-nomads.com. Anyone can see the name, date, venue, flyer, lineup and tickets.',
+    publishConfirm: 'Publish event',
+    publishCancel: 'Cancel',
   },
   pt: {
     eyebrow: 'Configuração do evento', title: 'Detalhes do evento', intro: 'Define o que aparece na página pública: nome, descrição, local, datas e cartaz.',
@@ -211,7 +215,11 @@ const detailsText = {
     lineupHelp: 'Gere palcos, atuações e perfis dos artistas na área de Lineup.', openLineup: 'Abrir Lineup',
     venueRequired: 'Seleciona um local antes de guardar.', timezoneRequired: 'Seleciona o fuso horário antes de guardar.',
     invalidSchedule: 'Verifica os horários. O fim deve ser depois do início e ambas as horas devem existir neste fuso horário.',
-    saveHelp: 'Guarda um rascunho ou publica quando o evento estiver pronto.', liveHelp: 'As alterações guardadas atualizam a página pública do evento.',
+    saveHelp: 'Guarda um rascunho. Publica quando o evento estiver pronto para www.tropical-nomads.com.', liveHelp: 'As alterações guardadas atualizam a página pública do evento.',
+    publishTitle: 'Publicar este evento?',
+    publishBody: 'Este evento ficará público em www.tropical-nomads.com. Qualquer pessoa poderá ver o nome, a data, o local, o cartaz, o lineup e os ingressos.',
+    publishConfirm: 'Publicar evento',
+    publishCancel: 'Cancelar',
   },
 } as const;
 
@@ -298,6 +306,10 @@ export function AdminEventForm({
   const [result, setResult] = useState<PartyFormResult | null>(null);
   const [detailsError, setDetailsError] = useState<'venueRequired' | 'timezoneRequired' | 'invalidSchedule'>();
   const [pending, setPending] = useState(false);
+  const [publishOpen, setPublishOpen] = useState(false);
+  const publishTitleId = useId();
+  const publishBodyId = useId();
+  const publishCancelRef = useRef<HTMLButtonElement>(null);
   const text = (key: Parameters<typeof adminText>[1]) => adminText(language, key);
   const detail = detailsText[language];
   const statuses = useMemo(() => loteStatuses(catalogFrom(types, timezone), sold, new Date()), [sold, timezone, types]);
@@ -392,12 +404,28 @@ export function AdminEventForm({
     );
   }
 
-  async function onSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
-    event.preventDefault();
+  useEffect(() => {
+    if (!publishOpen) {
+      return;
+    }
+    publishCancelRef.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setPublishOpen(false);
+      }
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [publishOpen]);
+
+  async function saveForm(intent: 'save' | 'publish'): Promise<void> {
     if (pending) return;
     setDetailsError(undefined);
-    const submitter = event.nativeEvent instanceof SubmitEvent ? event.nativeEvent.submitter : null;
-    const intent = submitter instanceof HTMLButtonElement ? submitter.value : 'save';
     const data = new FormData();
     if (values.id) {
       data.set('id', values.id);
@@ -454,7 +482,22 @@ export function AdminEventForm({
     setPending(false);
     if (saved.notice === 'saved' && saved.id && saved.id !== values.id) {
       window.location.assign(`/admin/events/${saved.id}`);
+      return;
     }
+    if (saved.notice === 'saved' && intent === 'publish') {
+      window.location.reload();
+    }
+  }
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault();
+    const submitter = event.nativeEvent instanceof SubmitEvent ? event.nativeEvent.submitter : null;
+    const intent = submitter instanceof HTMLButtonElement && submitter.value === 'publish' ? 'publish' : 'save';
+    if (intent === 'publish') {
+      setPublishOpen(true);
+      return;
+    }
+    await saveForm('save');
   }
 
   const whenLabel = eventWhenLabel(
@@ -1029,7 +1072,7 @@ export function AdminEventForm({
                   <Button type="submit" name="intent" value="save" tone="ghost" disabled={pending} className="min-w-0 md:min-w-32">
                     {pending ? text('saving') : text('save')}
                   </Button>
-                  <Button type="submit" name="intent" value="publish" disabled={pending} className="min-w-0 md:min-w-32">
+                  <Button type="button" disabled={pending} className="min-w-0 md:min-w-32" onClick={() => setPublishOpen(true)}>
                     {text('publish')}
                   </Button>
                 </>
@@ -1055,7 +1098,7 @@ export function AdminEventForm({
                 <Button type="submit" name="intent" value="save" tone="ghost" disabled={pending} className="min-w-40">
                   {pending ? text('saving') : text('save')}
                 </Button>
-                <Button type="submit" name="intent" value="publish" disabled={pending} className="min-w-40">
+                <Button type="button" disabled={pending} className="min-w-40" onClick={() => setPublishOpen(true)}>
                   {text('publish')}
                 </Button>
               </>
@@ -1065,6 +1108,37 @@ export function AdminEventForm({
           </div>
         ) : null}
       </form>
+      {publishOpen ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) {
+              setPublishOpen(false);
+            }
+          }}
+        >
+          <div role="dialog" aria-modal="true" aria-labelledby={publishTitleId} aria-describedby={publishBodyId} className="w-full max-w-md rounded-3xl border border-white/10 bg-ozora-navy p-6 shadow-2xl">
+            <h2 id={publishTitleId} className="font-display text-2xl font-bold text-ozora-cream">{detail.publishTitle}</h2>
+            <p id={publishBodyId} className="mt-3 text-sm leading-6 text-ozora-cream/75">{detail.publishBody}</p>
+            <div className="mt-6 flex flex-wrap justify-end gap-3">
+              <button ref={publishCancelRef} type="button" onClick={() => setPublishOpen(false)} className="min-h-11 rounded-full border border-white/15 px-4 text-sm font-bold text-ozora-cream hover:bg-white/10">
+                {detail.publishCancel}
+              </button>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => {
+                  setPublishOpen(false);
+                  void saveForm('publish');
+                }}
+                className="min-h-11 rounded-full bg-ozora-yellow px-4 text-sm font-bold text-ozora-ink disabled:opacity-60"
+              >
+                {pending ? text('saving') : detail.publishConfirm}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
       <ArtistEditor
         artist={editing}
         open={editorOpen}

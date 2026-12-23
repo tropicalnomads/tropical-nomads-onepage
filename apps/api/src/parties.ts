@@ -61,6 +61,7 @@ export interface PartySaveInput {
   offers: PartyOfferInput[];
   guestLists?: GuestListSaveInput[];
   publish: boolean;
+  unpublish?: boolean;
 }
 
 interface CleanParty {
@@ -77,6 +78,7 @@ interface CleanParty {
   headliners?: string[];
   offers: { name: string; amount: number; currency: 'EUR'; capacity: number; ticket?: string; endsAt?: string }[];
   publish: boolean;
+  unpublish: boolean;
 }
 
 const fileName = 'managed-parties.json';
@@ -226,6 +228,9 @@ function cleanInput(input: PartySaveInput): CleanParty {
   if (id !== '' && !/^[A-Za-z0-9_-]{1,80}$/.test(id)) {
     throw new Error('event was not saved');
   }
+  if (input.publish && input.unpublish === true) {
+    throw new Error('event was not saved');
+  }
   const timezone = input.timezone.trim();
   if (knownTimeZone(timezone) !== timezone) {
     throw new Error('event was not saved');
@@ -254,6 +259,7 @@ function cleanInput(input: PartySaveInput): CleanParty {
     ...(typeof input.headliners === 'string' ? { headliners: cleanHeadliners(input.headliners, artists) } : {}),
     offers: cleanOffers(input.offers),
     publish: input.publish,
+    unpublish: input.unpublish === true,
   };
 }
 
@@ -354,9 +360,15 @@ function withRevision(party: ManagedParty, actorId: string, at: string, event: P
   };
 }
 
-function publicationAfter(current: PartyPublication, publish: boolean): PartyPublication {
+function publicationAfter(current: PartyPublication, publish: boolean, unpublish: boolean): PartyPublication {
+  if (publish && unpublish) {
+    throw new Error('event was not saved');
+  }
   if (publish) {
     return 'published';
+  }
+  if (unpublish) {
+    return 'draft';
   }
   switch (current) {
     case 'draft':
@@ -367,6 +379,19 @@ function publicationAfter(current: PartyPublication, publish: boolean): PartyPub
       return unexpected;
     }
   }
+}
+
+function venueIdOf(event: PublishedEvent): string {
+  const venue = event.venue;
+  if (typeof venue !== 'object' || venue === null || Array.isArray(venue) || !('id' in venue) || typeof venue.id !== 'string') {
+    return '';
+  }
+  return venue.id.trim();
+}
+
+function readyToPublish(event: PublishedEvent): boolean {
+  const venueId = venueIdOf(event);
+  return event.title.trim() !== '' && event.dateStart.trim() !== '' && venueId !== '' && venueId !== 'unassigned';
 }
 
 /**
@@ -420,7 +445,7 @@ export function saveManagedParty(
     caller.actorId,
     now,
     withSlug(applyInput(base.event, cleaned, base.id, venues), cleaned.title, managed, catalog),
-    publicationAfter(base.publication, cleaned.publish),
+    publicationAfter(base.publication, cleaned.publish, cleaned.unpublish),
     base.origin === 'catalog' ? true : cleaned.offers.length > 0 || base.offersManaged,
   );
   const next = existing ? managed.map((party) => (party.id === saved.id ? saved : party)) : [...managed, saved];
@@ -640,6 +665,73 @@ export async function commitPartySave(input: PartySaveInput, file: AccountFile, 
   await storeSavedGuestLists(file, caller, result.saved.id, input, offerNamesOf(result.saved.event.offers), now, directory);
   await storeFlyer(result.saved.id, input);
   return result.saved;
+}
+
+function publicationTarget(party: ManagedParty, publication: PartyPublication): ManagedParty {
+  if (party.event.external === true) {
+    throw new Error('event was not saved');
+  }
+  if (publication === 'published' && !readyToPublish(party.event)) {
+    throw new Error('event was not saved');
+  }
+  return party;
+}
+
+/** Flip a saved party between draft and published without rewriting the event. */
+export async function commitPartyPublication(
+  id: string,
+  publication: PartyPublication,
+  file: AccountFile,
+  caller: PartyCaller,
+  now = new Date().toISOString(),
+  root?: string,
+): Promise<ManagedParty> {
+  requireAdmin(file, caller);
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) {
+    throw new Error('event was not saved');
+  }
+  switch (publication) {
+    case 'draft':
+    case 'published':
+      break;
+    default: {
+      const unexpected: never = publication;
+      throw new Error(unexpected);
+    }
+  }
+  if (usingDatabase(root)) {
+    return queueDatabase(async () => {
+      const current = await readDatabaseParties();
+      const party = current.find((item) => item.id === id);
+      if (!party) {
+        throw new Error('event was not saved');
+      }
+      publicationTarget(party, publication);
+      const saved = withRevision(party, caller.actorId, now, party.event, publication, party.offersManaged);
+      await upsertStoredParty({
+        origin: saved.origin,
+        publication: saved.publication,
+        revisions: saved.revisions,
+        offersManaged: saved.offersManaged,
+        event: { ...saved.event } as Record<string, unknown>,
+      });
+      return saved;
+    });
+  }
+  const directory = root ?? operationalDirectory();
+  const catalog = readEvents().events;
+  const managed = readManagedPartyFile(directory);
+  const listed = adminPartyList(catalog, managed).find((item) => item.id === id);
+  if (!listed) {
+    throw new Error('event was not saved');
+  }
+  publicationTarget(listed, publication);
+  const saved = withRevision(listed, caller.actorId, now, listed.event, publication, listed.offersManaged);
+  const next = managed.some((party) => party.id === saved.id)
+    ? managed.map((party) => (party.id === saved.id ? saved : party))
+    : [...managed, saved];
+  writeManagedPartyFile(next, directory);
+  return saved;
 }
 
 async function recordsOrEmpty<T>(load: () => Promise<T[]>): Promise<T[]> {

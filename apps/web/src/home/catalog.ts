@@ -1,8 +1,7 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { assignEventSlugs, eventSaleChoice, eventSlug, getEventTimetableUrl } from 'tropical-nomads-shared';
-import { bannerSrc, onePagerPublicDir, partnerLogoSrc } from '../events/assets.ts';
+import { bannerSrc, partnerLogoSrc } from '../events/assets.ts';
 import { offersWithRemaining } from '../events/offers.ts';
+import { readPublishedJson } from '../published-json.ts';
 import type { HomeCatalog, HomeEvent, HomeMediaLink, HomePartner, HomeSocial, HomeStage } from './types.ts';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -249,14 +248,12 @@ function readSocial(value: unknown): HomeSocial | undefined {
   return { id, platform, label, handle, url };
 }
 
-function readJson(fileName: string): unknown {
-  return JSON.parse(readFileSync(join(onePagerPublicDir(), 'data', fileName), 'utf8')) as unknown;
-}
-
-export function loadHomeCatalog(): HomeCatalog {
-  const eventsFile = readJson('events.json');
-  const partnersFile = readJson('partners.json');
-  const socialsFile = readJson('socials.json');
+export async function loadHomeCatalog(): Promise<HomeCatalog> {
+  const [eventsFile, partnersFile, socialsFile] = await Promise.all([
+    readPublishedJson('/events'),
+    readPublishedJson('/partners'),
+    readPublishedJson('/socials'),
+  ]);
   if (!isRecord(eventsFile) || !Array.isArray(eventsFile.events)) {
     throw new Error('events are unavailable');
   }

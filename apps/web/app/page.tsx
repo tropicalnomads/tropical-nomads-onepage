@@ -13,8 +13,8 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   return publicMetadata('/', params.lang);
 }
 
-export default function Page() {
-  const catalog = loadHomeCatalog();
+export default async function Page() {
+  const catalog = await loadHomeCatalog();
   const { upcoming, past } = partitionEvents(catalog.events);
   return (
     <main>

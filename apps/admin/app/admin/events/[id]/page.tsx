@@ -26,6 +26,7 @@ import { LogisticsPanel } from '../../../../src/components/LogisticsPanel';
 import { TasksPanel } from '../../../../src/components/TasksPanel';
 import { EventOverview } from '../../../../src/components/EventOverview';
 import { DeleteEventButton } from '../../../../src/components/DeleteEventButton';
+import { EventPublicationButton } from '../../../../src/components/EventPublicationButton';
 import { EventWorkspace } from '../../../../src/components/EventWorkspace';
 import { ExternalTicketing } from '../../../../src/components/ExternalTicketing';
 import { SalesWorkspace } from '../../../../src/components/SalesWorkspace';
@@ -222,7 +223,12 @@ export default async function EditAdminEventPage({
       partySections
       promoted={promoted}
       status={party.publication === 'published' ? 'Published' : 'Draft'}
-      actions={<DeleteEventButton eventId={party.id} title={party.event.title} />}
+      actions={(
+        <div className="flex flex-wrap items-center gap-2">
+          {promoted ? null : <EventPublicationButton eventId={party.id} title={party.event.title} publication={party.publication} />}
+          <DeleteEventButton eventId={party.id} title={party.event.title} />
+        </div>
+      )}
     >
       {part === 'dashboard' && production ? (
         <EventOverview production={production} base={base} sold={soldCount} online={dashboard} {...(checkedIn === undefined ? {} : { checkedIn })} />

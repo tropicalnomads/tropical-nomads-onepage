@@ -30,7 +30,7 @@ import {
 } from './check-in.ts';
 import { commitPayment, commitPaymentMethod, loadTraces, type PaymentCaller, type PaymentDraft } from './payments.ts';
 import { openSealed, sessionFromCookie } from './session-token.ts';
-import { commitDeleteParty, commitPartySave, loadAdminParties, type PartyOfferInput, type PartySaveInput } from './parties.ts';
+import { commitDeleteParty, commitPartyPublication, commitPartySave, loadAdminParties, type PartyOfferInput, type PartySaveInput } from './parties.ts';
 import {
   commitCreateProduction,
   commitDuplicateProduction,
@@ -150,6 +150,7 @@ async function partyInput(value: unknown): Promise<PartySaveInput> {
     offers,
     ...(guestLists === undefined ? {} : { guestLists }),
     publish: value.publish === true,
+    unpublish: value.unpublish === true,
   };
 }
 
@@ -544,6 +545,15 @@ async function runAction(action: string, input: unknown, sessionSub: string | un
       }
       const caller = adminCaller(input.caller, sub);
       return commitPartySave(await partyInput(input.party), await loadAccounts(), caller);
+    }
+    case 'publish-party':
+    case 'unpublish-party': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input)) {
+        throw new Error('event was not saved');
+      }
+      const caller = adminCaller(input.caller, sub);
+      return commitPartyPublication(text(input.id, 'event'), action === 'publish-party' ? 'published' : 'draft', await loadAccounts(), caller);
     }
     case 'delete-party': {
       const sub = requireSignedIn(sessionSub);

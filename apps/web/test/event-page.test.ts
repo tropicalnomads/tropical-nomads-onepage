@@ -7,13 +7,12 @@ import { loadHomeCatalog, readHomeEvent } from '../src/home/catalog.ts';
 
 describe('public event pages', () => {
   it('loads a published event by id with its detail content', async () => {
-    const expected = loadHomeCatalog().events[0];
+    const expected = (await loadHomeCatalog()).events[0];
     assert.ok(expected);
     const event = await loadPublicEvent(expected.id);
     assert.equal(event?.id, expected.id);
     assert.equal(event?.title, expected.title);
     assert.equal(event?.city, expected.city);
-    assert.deepEqual(event?.inAppOffers, []);
   });
 
   it('keeps the cheapest open ticket and the number still on sale', () => {

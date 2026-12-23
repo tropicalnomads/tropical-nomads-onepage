@@ -2,8 +2,8 @@
 
 import { redirect } from 'next/navigation';
 import type { GuestListSaveInput } from 'tropical-nomads-api/check-in';
-import { commitDeleteParty, commitPartySave, loadAdminParties } from 'tropical-nomads-api/parties';
-import type { ManagedParty, PartyOfferInput, PartySaveInput } from 'tropical-nomads-api/parties';
+import { commitDeleteParty, commitPartyPublication, commitPartySave, loadAdminParties } from 'tropical-nomads-api/parties';
+import type { ManagedParty, PartyOfferInput, PartyPublication, PartySaveInput } from 'tropical-nomads-api/parties';
 import { currentAccountSub } from '../account/actions';
 import { apiOrigin } from '../api-origin.ts';
 import { callPrivate, currentAccounts } from '../remote-store.ts';
@@ -171,6 +171,35 @@ export async function deleteEventAction(eventId: string): Promise<'tickets' | 'f
   redirect('/events');
 }
 
+export async function setEventPublicationAction(eventId: string, publication: PartyPublication): Promise<'saved' | 'failed'> {
+  const actor = await adminActor();
+  if (!actor) {
+    redirect('/account/sign-in');
+  }
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(eventId)) {
+    return 'failed';
+  }
+  switch (publication) {
+    case 'draft':
+    case 'published':
+      break;
+    default: {
+      const unexpected: never = publication;
+      return unexpected;
+    }
+  }
+  try {
+    if (apiOrigin()) {
+      await callPrivate(publication === 'published' ? 'publish-party' : 'unpublish-party', { caller: actor, id: eventId });
+    } else {
+      await commitPartyPublication(eventId, publication, await currentAccounts(), actor);
+    }
+    return 'saved';
+  } catch {
+    return 'failed';
+  }
+}
+
 export async function savePartyAction(formData: FormData): Promise<PartyFormResult> {
   for (const key of formData.keys()) {
     if (blockedFields.has(key)) {
@@ -201,6 +230,7 @@ export async function savePartyAction(formData: FormData): Promise<PartyFormResu
       offers: offerRows(formData),
       ...(guestLists ? { guestLists } : {}),
       publish: field(formData, 'intent') === 'publish',
+      unpublish: field(formData, 'intent') === 'unpublish',
     };
     const saved = apiOrigin()
       ? await callPrivate<ManagedParty>('save-party', {

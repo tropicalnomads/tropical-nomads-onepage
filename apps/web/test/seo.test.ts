@@ -239,7 +239,7 @@ describe('search files', () => {
 });
 
 describe('structured data', () => {
-  it('maps published events with the plugin fields and skips a party without a start date', () => {
+  it('maps published events with the plugin fields and skips a party without a start date', async () => {
     const dated: SeoEventInput = {
       title: 'Fixture Party',
       dateStart: '2026-10-24T19:00:00+02:00',
@@ -290,7 +290,7 @@ describe('structured data', () => {
     assert.equal(cityNamed.itemListElement[0]?.item.image, 'https://img.example/flyer.png');
     assert.equal(cityNamed.itemListElement[0]?.item.performer, undefined);
 
-    const catalog = loadHomeCatalog();
+    const catalog = await loadHomeCatalog();
     const published = eventsItemList(seoEventsFromHome(catalog.events));
     assert.equal(published.itemListElement.length, catalog.events.length);
     const graph = organizationWebsiteGraph();

@@ -6,7 +6,7 @@ import { describe, it } from 'node:test';
 import { euroTicketOffers, readTicketOffers, type Venue, type VerifiedSignIn } from 'tropical-nomads-shared';
 import { offersForCatalogSeed } from '../../../database/party-seed.mjs';
 import { emptyAccounts, registerVerifiedAccount, type AccountFile } from '../src/accounts.ts';
-import { commitDeleteParty, commitPartySave, publishedEventList, readManagedPartyFile, saveManagedParty, type PartySaveInput } from '../src/parties.ts';
+import { commitDeleteParty, commitPartyPublication, commitPartySave, publishedEventList, readManagedPartyFile, saveManagedParty, type PartySaveInput } from '../src/parties.ts';
 
 const now = '2026-11-08T18:00:00.000Z';
 const later = '2026-11-08T19:00:00.000Z';
@@ -100,6 +100,11 @@ describe('admin parties', () => {
 
     const published = saveManagedParty(created.managed, [], { ...input(), id: created.saved.id, publish: true }, file, { role: 'admin', actorId: 'sub-bee' }, later, venues);
     assert.equal(published.saved.publication, 'published');
+    const hidden = saveManagedParty(published.managed, [], { ...input(), id: created.saved.id, unpublish: true }, file, { role: 'admin', actorId: 'sub-admin' }, later, venues);
+    assert.equal(hidden.saved.publication, 'draft');
+    assert.equal(publishedEventList([], hidden.managed).some((event) => event.id === created.saved.id), false);
+    const republished = saveManagedParty(hidden.managed, [], { ...input(), id: created.saved.id, publish: true }, file, { role: 'admin', actorId: 'sub-bee' }, later, venues);
+    assert.equal(republished.saved.publication, 'published');
     assert.deepEqual(
       published.saved.revisions.map((revision) => revision.actorId),
       ['sub-admin', 'sub-bee'],
@@ -175,5 +180,20 @@ describe('admin parties', () => {
       () => commitDeleteParty({ role: 'door', actorId: 'sub-ada' }, 'party-123', file, directory),
       /party is not allowed/,
     );
+  });
+
+  it('publishes and hides a saved event without rewriting the public list until it is published', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'publish-event-'));
+    const file = accounts();
+    const caller = { role: 'admin' as const, actorId: 'sub-admin' };
+    const draft = await commitPartySave(input(), file, caller, now, directory);
+    assert.equal(draft.publication, 'draft');
+    assert.equal(publishedEventList([], readManagedPartyFile(directory)).some((event) => event.id === draft.id), false);
+    const published = await commitPartyPublication(draft.id, 'published', file, caller, later, directory);
+    assert.equal(published.publication, 'published');
+    assert.equal(publishedEventList([], readManagedPartyFile(directory)).some((event) => event.id === draft.id), true);
+    const hidden = await commitPartyPublication(draft.id, 'draft', file, caller, later, directory);
+    assert.equal(hidden.publication, 'draft');
+    assert.equal(publishedEventList([], readManagedPartyFile(directory)).some((event) => event.id === draft.id), false);
   });
 });

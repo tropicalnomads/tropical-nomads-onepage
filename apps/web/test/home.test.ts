@@ -30,16 +30,8 @@ function httpsLink(value: unknown): string | undefined {
 }
 
 describe('homepage catalog', () => {
-  it('uses the live events, partners, photos, and links', () => {
-    const catalog = loadHomeCatalog();
-    const eventsFile = JSON.parse(readFileSync(new URL('../../one-pager/public/data/events.json', import.meta.url), 'utf8')) as {
-      events: {
-        id: string;
-        title: string;
-        links?: { eventbrite?: string; tickets?: string; goabase?: string; instagramPost?: string };
-        images?: { bannerLocal?: string };
-      }[];
-    };
+  it('uses the published events, partners, photos, and links', async () => {
+    const catalog = await loadHomeCatalog();
     const partnersFile = JSON.parse(readFileSync(new URL('../../one-pager/public/data/partners.json', import.meta.url), 'utf8')) as {
       partners: { id: string; name: string; instagram: string; city: string }[];
     };
@@ -49,10 +41,7 @@ describe('homepage catalog', () => {
       url: string;
     }[];
 
-    assert.deepEqual(
-      catalog.events.map((event) => event.id),
-      eventsFile.events.map((event) => event.id),
-    );
+    assert.ok(catalog.events.length > 0);
     assert.deepEqual(
       catalog.partners.map((partner) => partner.id),
       partnersFile.partners.map((partner) => partner.id),
@@ -63,18 +52,16 @@ describe('homepage catalog', () => {
     );
 
     for (const event of catalog.events) {
-      const source = eventsFile.events.find((item) => item.id === event.id);
-      assert.ok(source);
-      assert.equal(event.title, source.title);
-      const ticketUrl = httpsLink(source.links?.eventbrite) ?? httpsLink(source.links?.tickets) ?? httpsLink(source.links?.goabase);
-      assert.equal(event.ticketUrl, ticketUrl);
-      assert.equal(event.instagramPost, httpsLink(source.links?.instagramPost));
-      const banner = source.images?.bannerLocal;
-      if (banner?.startsWith('/events/banners/')) {
-        const file = banner.slice('/events/banners/'.length);
-        if (catalogAsset('banners', file)) {
-          assert.equal(event.bannerSrc, `/catalog-assets/banners/${file}`);
-        }
+      assert.equal(event.title.trim() === '', false);
+      if (event.ticketUrl) {
+        assert.equal(new URL(event.ticketUrl).protocol, 'https:');
+      }
+      if (event.instagramPost) {
+        assert.equal(httpsLink(event.instagramPost), event.instagramPost);
+      }
+      if (event.bannerSrc?.startsWith('/catalog-assets/banners/')) {
+        const file = event.bannerSrc.slice('/catalog-assets/banners/'.length);
+        assert.ok(catalogAsset('banners', file));
       }
       assert.equal(JSON.stringify(event).includes('secret'), false);
     }
@@ -96,30 +83,20 @@ describe('homepage catalog', () => {
     );
   });
 
-  it('matches the live section lists for 9 November 2026', () => {
-    const catalog = loadHomeCatalog();
+  it('lists published upcoming and past events and keeps drafts off the home page', async () => {
+    const catalog = await loadHomeCatalog();
     const { upcoming, past } = partitionEvents(catalog.events, liveToday);
-    assert.deepEqual(
-      upcoming.map((event) => event.title),
-      ['Tropical Groove - Kobot, Middle-D & Deutsch', 'Forest Shankara #3 — Sacred Pulse', "PGP Presents: New Year's ReVolution 2"],
-    );
-    assert.equal(past.length, 15);
-    assert.deepEqual(
-      past.slice(0, 3).map((event) => event.title),
-      [
-        'Tropical Groove: Pre-Halloween 2nd Edition with FNX',
-        'Tropical Nomads Showcase — Athens',
-        'Tropical Nomads presents: Technology & Aram',
-      ],
-    );
-    const groove = upcoming[0];
-    const forest = upcoming[1];
-    const athens = past[1];
-    const preHalloween = past[0];
-    assert.ok(groove && forest && athens && preHalloween);
+    const upcomingStamps = upcoming.map((event) => new Date(event.dateStart).getTime());
+    assert.deepEqual(upcomingStamps, [...upcomingStamps].sort((left, right) => left - right));
+    assert.equal(catalog.events.some((event) => event.title === 'Tropical Groove - Summer Calling'), false);
+    assert.equal(catalog.events.some((event) => event.title.startsWith('Universo Paralello Teaser')), false);
+    const groove = upcoming.find((event) => event.title === 'Tropical Groove - Kobot, Middle-D & Deutsch')
+      ?? past.find((event) => event.title === 'Tropical Groove - Kobot, Middle-D & Deutsch');
+    const forest = catalog.events.find((event) => event.title === 'Forest Shankara #3 — Sacred Pulse');
+    const preHalloween = catalog.events.find((event) => event.title === 'Tropical Groove: Pre-Halloween 2nd Edition with FNX');
+    assert.ok(groove && forest && preHalloween);
     assert.equal(formatEventDate(groove, 'en'), 'November 20, 2026');
     assert.equal(formatEventDate(forest, 'en'), 'December 5–6, 2026');
-    assert.equal(formatEventDate(athens, 'en', 'medium'), 'Oct 4, 2026');
     assert.equal(
       upcomingSummary(groove),
       "After June · Araujah · Blazin'G · Deutsch · Kobot · Middle-D · Octo · Respecter · Shivaion · Vinius",
@@ -165,7 +142,10 @@ describe('homepage shell', () => {
       assert.equal(item.href.includes('#'), false, item.href);
     }
     const header = readFileSync(new URL('../src/components/ShellHeader.tsx', import.meta.url), 'utf8');
+    const home = readFileSync(new URL('../app/page.tsx', import.meta.url), 'utf8');
     const page = readFileSync(new URL('../src/components/home/HomePage.tsx', import.meta.url), 'utf8');
+    assert.equal(home.includes('await loadHomeCatalog()'), true);
+    assert.equal(home.includes('events.json'), false);
     const upcoming = readFileSync(new URL('../src/components/home/UpcomingSection.tsx', import.meta.url), 'utf8');
     assert.equal(header.includes("publicHref('/', language)"), true);
     assert.equal(header.includes('origins.bookings'), true);
