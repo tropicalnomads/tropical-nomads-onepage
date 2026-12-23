@@ -20,6 +20,7 @@ export interface SeoEventInput {
   instagramPost?: string;
   goabaseUrl?: string;
   cardArtists?: readonly string[];
+  slug?: string;
 }
 
 export interface MusicEventJson {
@@ -70,7 +71,8 @@ function musicEvent(event: SeoEventInput): MusicEventJson | undefined {
   const placeName = present(event.venueName) ?? present(event.city);
   const endDate = present(event.dateEnd);
   const image = present(event.image);
-  const url = present(event.ticketUrl) ?? present(event.instagramPost) ?? present(event.goabaseUrl);
+  const pageUrl = present(event.slug) ? `${siteOrigin}/events/${encodeURIComponent(event.slug ?? '')}` : undefined;
+  const url = pageUrl ?? present(event.ticketUrl) ?? present(event.instagramPost) ?? present(event.goabaseUrl);
   const artists = (event.cardArtists ?? []).filter((name) => name.trim() !== '');
   const item: MusicEventJson = {
     '@type': 'MusicEvent',
@@ -163,6 +165,7 @@ export function seoEventsFromHome(events: readonly HomeEvent[]): SeoEventInput[]
     ...(event.instagramPost ? { instagramPost: event.instagramPost } : {}),
     ...(event.goabaseUrl ? { goabaseUrl: event.goabaseUrl } : {}),
     cardArtists: event.cardArtists,
+    slug: event.slug,
   }));
 }
 

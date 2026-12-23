@@ -49,7 +49,7 @@ const muted = 'text-sm text-ozora-cream/70';
 const field = 'mt-1 block w-full min-w-0 rounded-xl border border-white/15 bg-black/25 px-3 py-2.5 text-sm text-ozora-cream [color-scheme:dark] focus-visible:outline focus-visible:outline-2 focus-visible:outline-ozora-turquoise';
 const initial = { from: '', to: '', amount: '' };
 
-export function BalancesPanel({ production }: { production: Production }) {
+export function BalancesPanel({ production, walletAccounts = {} }: { production: Production; walletAccounts?: Readonly<Record<string, string>> }) {
   const { language } = useLanguage();
   const text = copy[language];
   const locale = language === 'pt' ? 'pt-PT' : production.currency === 'GBP' ? 'en-GB' : 'en-IE';
@@ -100,7 +100,7 @@ export function BalancesPanel({ production }: { production: Production }) {
         <ul className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {wallets.map((wallet) => (
             <li key={wallet.walletId} className={panel}>
-              <p className="flex items-start gap-2 break-words font-bold text-ozora-cream"><Wallet aria-hidden="true" size={17} className="mt-0.5 shrink-0 text-ozora-turquoise" />{wallet.name}</p>
+              <p className="flex items-start gap-2 break-words font-bold text-ozora-cream"><Wallet aria-hidden="true" size={17} className="mt-0.5 shrink-0 text-ozora-turquoise" />{wallet.name}{walletAccounts[wallet.walletId] ? ` · ${walletAccounts[wallet.walletId]}` : ''}</p>
               <p className={`mt-2 break-words font-display text-2xl font-bold tabular-nums ${wallet.balanceCents < 0 ? 'text-ozora-yellow' : 'text-ozora-turquoise'}`}>{money(Math.abs(wallet.balanceCents))}</p>
               <p className={muted}>{wallet.balanceCents < 0 ? text.owed : wallet.balanceCents > 0 ? text.holding : text.even}</p>
               <dl className="mt-3 grid grid-cols-2 gap-2 border-t border-white/10 pt-3">

@@ -73,6 +73,8 @@ describe('public event pages', () => {
     assert.equal(details.includes('event.external'), true);
     assert.equal(details.includes('<EventTickets'), true);
     assert.equal(details.includes('lg:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)]'), true);
+    assert.equal(details.includes('event.cardArtists'), true);
+    assert.equal(details.includes('/artists/'), true);
   });
 
   it('links calendar and home events to the canonical event route', () => {
@@ -86,6 +88,8 @@ describe('public event pages', () => {
     assert.equal(past.includes('href={`/events/${encodeURIComponent(event.slug)}`}'), true);
     assert.equal(page.includes('loadPublicEvent(id)'), true);
     assert.equal(page.includes('notFound()'), true);
+    assert.equal(page.includes('indexRobots'), true);
+    assert.equal(upcoming.includes('event.inAppOffers'), true);
     assert.equal(calendar.includes('href={`/artists/${encodeURIComponent('), true);
     assert.equal(calendarPage.includes('loadArtistProfiles()'), true);
   });

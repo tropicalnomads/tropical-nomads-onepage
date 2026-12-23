@@ -30,7 +30,7 @@ import {
 } from './check-in.ts';
 import { commitPayment, commitPaymentMethod, loadTraces, type PaymentCaller, type PaymentDraft } from './payments.ts';
 import { openSealed, sessionFromCookie } from './session-token.ts';
-import { commitDeleteParty, commitPartyPublication, commitPartySave, loadAdminParties, type PartyOfferInput, type PartySaveInput } from './parties.ts';
+import { commitDeleteParty, commitPartyLineup, commitPartyPublication, commitPartySave, loadAdminParties, type PartyLineupStage, type PartyOfferInput, type PartySaveInput } from './parties.ts';
 import {
   commitCreateProduction,
   commitDuplicateProduction,
@@ -545,6 +545,39 @@ async function runAction(action: string, input: unknown, sessionSub: string | un
       }
       const caller = adminCaller(input.caller, sub);
       return commitPartySave(await partyInput(input.party), await loadAccounts(), caller);
+    }
+    case 'publish-party-lineup': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input) || !Array.isArray(input.stages) || !Array.isArray(input.cardArtists)) {
+        throw new Error('event was not saved');
+      }
+      const caller = adminCaller(input.caller, sub);
+      const stages = input.stages.flatMap((stage) => {
+        if (!isRecord(stage) || typeof stage.name !== 'string' || !Array.isArray(stage.artists)) {
+          return [];
+        }
+        return [{
+          name: stage.name,
+          genres: Array.isArray(stage.genres) ? stage.genres.filter((genre): genre is string => typeof genre === 'string') : [],
+          artists: stage.artists.flatMap((artist) => {
+            if (!isRecord(artist) || typeof artist.name !== 'string') {
+              return [];
+            }
+            return [{
+              name: artist.name,
+              ...(typeof artist.countryFlag === 'string' ? { countryFlag: artist.countryFlag } : {}),
+              ...(typeof artist.startsAt === 'string' ? { startsAt: artist.startsAt } : {}),
+            }];
+          }),
+        } satisfies PartyLineupStage];
+      });
+      return commitPartyLineup(
+        text(input.id, 'event'),
+        stages,
+        input.cardArtists.filter((name): name is string => typeof name === 'string'),
+        await loadAccounts(),
+        caller,
+      );
     }
     case 'publish-party':
     case 'unpublish-party': {

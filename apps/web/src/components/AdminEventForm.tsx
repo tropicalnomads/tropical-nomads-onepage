@@ -1312,26 +1312,49 @@ function GuestListRow({
     <li className="rounded-2xl border border-white/10">
       <div className="flex items-center gap-2 px-3 py-2">
         {editing && !list.locked ? (
-          <div className="flex min-w-0 flex-1 gap-2">
+          <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-[minmax(0,1fr)_6rem_8rem_6rem]">
             <input
               value={list.name}
               readOnly={list.used}
               aria-label={text('guestListName')}
               onChange={(event) => onPatch({ name: event.target.value })}
-              className={`${adminFieldClass} min-w-0 flex-1`}
+              className={`${adminFieldClass} min-w-0`}
             />
             <input
               value={list.amount}
               aria-label={text('price')}
               inputMode="decimal"
               onChange={(event) => onPatch({ amount: event.target.value })}
-              className={`${adminFieldClass} w-24`}
+              className={adminFieldClass}
             />
+            <select
+              value={list.channel}
+              disabled={list.used}
+              aria-label={text('listWhere')}
+              onChange={(event) => {
+                const channel = event.target.value === 'online' ? 'online' : 'door';
+                onPatch({ channel, capacity: channel === 'online' ? list.capacity : '' });
+              }}
+              className={adminFieldClass}
+            >
+              <option value="door">{text('listDoor')}</option>
+              <option value="online">{text('listOnline')}</option>
+            </select>
+            {list.channel === 'online' ? (
+              <input
+                value={list.capacity}
+                aria-label={text('capacity')}
+                inputMode="numeric"
+                onChange={(event) => onPatch({ capacity: event.target.value })}
+                className={adminFieldClass}
+              />
+            ) : null}
           </div>
         ) : (
           <button type="button" className="min-w-0 flex-1 truncate px-1 py-2 text-left" onClick={() => setExpanded((current) => !current)}>
             <span className="font-semibold text-ozora-cream">{list.name || text('guestListName')}</span>
             <span className="ml-2 text-sm text-ozora-cream/55">{price}</span>
+            <span className="ml-2 text-xs text-ozora-cream/45">{list.channel === 'online' ? text('listOnline') : text('listDoor')}</span>
           </button>
         )}
         <span className="flex shrink-0">

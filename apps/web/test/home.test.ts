@@ -103,7 +103,7 @@ describe('homepage catalog', () => {
     );
     assert.equal(upcomingSummary(forest), 'Elowinz · Cyk · Inside Mind · FNX +18');
     assert.equal(pastSummary(preHalloween), 'FNX · Valkyrie · 3rd Vision +8');
-    assert.equal(groove.ticketUrl, 'https://tropicalgroove-kobot.eventbrite.ie');
+    assert.equal(groove.ticketUrl, 'https://tropicalgroove-kobot.eventbrite.ie/');
     assert.equal(forest.ticketUrl, 'https://uticket.com.br/evento/forest-shankara-sacred-pulse/01LZ9CCY0UCE1W');
     assert.equal(groove.ticketsOnSale, true);
     assert.equal(forest.ticketsOnSale, true);
@@ -147,6 +147,8 @@ describe('homepage shell', () => {
     assert.equal(home.includes('await loadHomeCatalog()'), true);
     assert.equal(home.includes('events.json'), false);
     const upcoming = readFileSync(new URL('../src/components/home/UpcomingSection.tsx', import.meta.url), 'utf8');
+    assert.equal(upcoming.includes('event.inAppOffers'), true);
+    assert.equal(upcoming.includes('cheapestOffer'), true);
     assert.equal(header.includes("publicHref('/', language)"), true);
     assert.equal(header.includes('origins.bookings'), true);
     assert.equal(header.includes('origins.timetable'), true);

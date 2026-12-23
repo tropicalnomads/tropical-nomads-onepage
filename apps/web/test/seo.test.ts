@@ -178,7 +178,7 @@ describe('search files', () => {
     assert.equal(apexRedirectTarget('dev.tropical-nomads.com', '/', ''), undefined);
   });
 
-  it('lists the public locs and the home fragments', () => {
+  it('lists the public locs and the home fragments', async () => {
     assert.deepEqual(
       sitemapEntries().map((entry) => [entry.loc, entry.changefreq, entry.priority, entry.english, entry.portuguese]),
       [
@@ -192,12 +192,16 @@ describe('search files', () => {
         [`${siteOrigin}/#gallery`, 'weekly', '0.7', `${siteOrigin}/`, `${siteOrigin}/?lang=pt`],
       ],
     );
-    const xml = sitemapXml();
+    const xml = await sitemapXml();
     assert.equal(xml.includes('xmlns:xhtml="http://www.w3.org/1999/xhtml"'), true);
     assert.equal(xml.includes('hreflang="x-default"'), true);
     for (const path of ['/account', '/my-tickets', '/my-orders', '/check-in', '/health', '/privacy', '/merch']) {
       assert.equal(xml.includes(path), false, path);
     }
+    const catalog = await loadHomeCatalog();
+    const first = catalog.events[0];
+    assert.ok(first);
+    assert.equal(xml.includes(`/events/${encodeURIComponent(first.slug)}`), true);
   });
 
   it('serves the AI-search file with the shop label and no extra parties', () => {
@@ -222,7 +226,7 @@ describe('search files', () => {
     assert.equal(sitemap.headers.get('content-type'), 'application/xml; charset=utf-8');
     assert.equal(llms.headers.get('content-type'), 'text/plain; charset=utf-8');
     assert.equal(await robots.text(), robotsTxt());
-    assert.equal(await sitemap.text(), sitemapXml());
+    assert.equal(await sitemap.text(), await sitemapXml());
     assert.equal(await llms.text(), llmsTxt());
     const health = await healthGet();
     assert.equal(health.headers.get('x-robots-tag'), 'noindex, nofollow');
@@ -305,7 +309,7 @@ describe('structured data', () => {
         assert.equal(JSON.stringify(graph).includes(social.url), false, social.url);
       }
     }
-    const joined = `${JSON.stringify(graph)}${JSON.stringify(published)}${robotsTxt()}${sitemapXml()}${llmsTxt()}`;
+    const joined = `${JSON.stringify(graph)}${JSON.stringify(published)}${robotsTxt()}${await sitemapXml()}${llmsTxt()}`;
     for (const secret of ['password', 'cognito', 'session', 'cookie']) {
       assert.equal(joined.toLowerCase().includes(secret), false, secret);
     }

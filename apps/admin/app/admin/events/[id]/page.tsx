@@ -164,6 +164,12 @@ export default async function EditAdminEventPage({
     venueName,
   });
   const production = storedProduction === undefined ? undefined : withRecordedCrowd(storedProduction, sheetOverview);
+  const walletAccounts = Object.fromEntries(
+    (production?.wallets ?? []).flatMap((wallet) => {
+      const profile = snapshot?.accounts.profiles.find((item) => item.sub === wallet.userSub);
+      return profile ? [[wallet.id, profile.username] as const] : [];
+    }),
+  );
   const base = `/admin/events/${party.id}`;
   const returnTo = base;
   const dateEnd = party.event.dateEnd ?? '';
@@ -278,8 +284,8 @@ export default async function EditAdminEventPage({
           } /> : null}
         </div>
       ) : null}
-      {part === 'costs' && production ? <CostsPanel key={production.id} production={production} /> : null}
-      {part === 'balances' && production ? <BalancesPanel key={production.id} production={production} /> : null}
+      {part === 'costs' && production ? <CostsPanel key={production.id} production={production} walletAccounts={walletAccounts} /> : null}
+      {part === 'balances' && production ? <BalancesPanel key={production.id} production={production} walletAccounts={walletAccounts} /> : null}
       {part === 'tasks' && production ? <TasksPanel production={production} returnTo={returnTo} notice={query.notice} /> : null}
       {part === 'logistics' && production ? <LogisticsPanel production={production} returnTo={returnTo} partyDate={(party.event.timezone ? wallClock(party.event.dateStart, party.event.timezone).date : '') || party.event.dateStart} notice={query.notice} artists={lineupCatalog} /> : null}
     </EventWorkspace>

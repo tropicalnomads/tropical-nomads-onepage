@@ -8,6 +8,7 @@ import {
   debriefTones,
   duplicateShow,
   emptyProduction,
+  linkCrewWallets,
   moneyChannels,
   parseArtistBooking,
   parseProduction,
@@ -34,6 +35,7 @@ import {
   type ScenarioKind,
   type TaskStatus,
 } from 'tropical-nomads-shared';
+import { loadAccounts } from './accounts.ts';
 import { usingDatabase } from './database.ts';
 import { operationalDirectory } from './operational.ts';
 import { sheetOverview } from './sheet-overview.ts';
@@ -120,18 +122,33 @@ function writeJson(root: string, records: readonly Production[]): void {
   renameSync(temporary, path);
 }
 
+async function linkedProductions(records: readonly Production[], root?: string): Promise<Production[]> {
+  let profiles: { sub: string; email: string; username: string; status: string }[] = [];
+  try {
+    profiles = (await loadAccounts(root)).profiles;
+  } catch (error) {
+    if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) {
+      throw error;
+    }
+  }
+  return records.map((production) => ({
+    ...production,
+    wallets: linkCrewWallets(production.wallets, profiles),
+  }));
+}
+
 async function readAll(root?: string): Promise<Production[]> {
   if (usingDatabase(root)) {
     const documents = await readStoredProductions();
-    return documents.map((document) => {
+    return linkedProductions(documents.map((document) => {
       const production = parseProduction(document);
       if (!production.ok) {
         throw new Error(rejected);
       }
       return production.value;
-    });
+    }), root);
   }
-  return readJson(root ?? operationalDirectory());
+  return linkedProductions(readJson(root ?? operationalDirectory()), root);
 }
 
 let jsonTail: Promise<void> = Promise.resolve();
@@ -1093,12 +1110,13 @@ export async function commitCreateProduction(
     if (created.partyId !== undefined && records.some((item) => item.partyId === created.partyId)) {
       throw new Error(rejected);
     }
+    const [linked] = await linkedProductions([created], root);
     if (usingDatabase(root)) {
-      await insertStoredProduction(created);
+      await insertStoredProduction(linked);
     } else {
-      writeJson(root ?? operationalDirectory(), [...records, created]);
+      writeJson(root ?? operationalDirectory(), [...records, linked]);
     }
-    return created;
+    return linked;
   };
   return usingDatabase(root) ? queueDatabase(save) : queueJson(save);
 }

@@ -85,6 +85,50 @@ export interface CrewWallet {
   id: string;
   name: string;
   kind: WalletKind;
+  userSub?: string;
+}
+
+export interface CrewWalletAccount {
+  sub: string;
+  email: string;
+  username: string;
+  status: string;
+}
+
+function activeAccount(
+  profiles: readonly CrewWalletAccount[],
+  match: (profile: CrewWalletAccount) => boolean,
+): CrewWalletAccount | undefined {
+  return profiles.find((profile) => profile.status === 'active' && match(profile));
+}
+
+/** Attach the crew wallets to the matching admin accounts. Gui stays unlinked. */
+export function linkCrewWallets(wallets: readonly CrewWallet[], profiles: readonly CrewWalletAccount[]): CrewWallet[] {
+  const julio = activeAccount(
+    profiles,
+    (profile) => profile.email.trim().toLowerCase() === 'juliolpiva@hotmail.com' || profile.username.trim().toLowerCase() === 'juliolpiva',
+  );
+  const shiva = activeAccount(
+    profiles,
+    (profile) => {
+      const username = profile.username.trim().toLowerCase();
+      const email = profile.email.trim().toLowerCase();
+      return username === 'shivaion' || username === 'shivaionmusic' || email.includes('shivaion');
+    },
+  );
+  return wallets.map((wallet) => {
+    if (wallet.id === 'julio' && julio) {
+      return { ...wallet, userSub: julio.sub };
+    }
+    if (wallet.id === 'shiva' && shiva) {
+      return { ...wallet, userSub: shiva.sub };
+    }
+    if (wallet.id === 'gui') {
+      const { userSub: _ignored, ...open } = wallet;
+      return open;
+    }
+    return wallet;
+  });
 }
 
 export interface MoneyLine {
@@ -398,17 +442,18 @@ function parseWallet(value: unknown): ParseResult<CrewWallet> {
     return fail('wallet must be an object');
   }
   const errors: string[] = [];
-  rejectKeys(value, ['id', 'name', 'kind'], errors);
+  rejectKeys(value, ['id', 'name', 'kind', 'userSub'], errors);
   const id = requiredId(value, errors);
   const name = text(value, 'name', errors, true);
   const kind = parseEnum(value.kind, walletKinds, 'kind');
+  const userSub = text(value, 'userSub', errors, false);
   if (!kind.ok) {
     errors.push(...kind.errors);
   }
   if (errors.length > 0 || id === undefined || name === undefined || !kind.ok) {
     return fail(errors.length > 0 ? errors : 'wallet was not accepted');
   }
-  return ok({ id, name, kind: kind.value });
+  return ok({ id, name, kind: kind.value, ...(userSub ? { userSub } : {}) });
 }
 
 function parseLine(value: unknown): ParseResult<MoneyLine> {

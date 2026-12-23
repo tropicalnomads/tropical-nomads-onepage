@@ -2,9 +2,9 @@
 
 import { CalendarClock, ExternalLink, Images, Instagram, MapPin, Music, Ticket, Video } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { formatEventDate } from 'tropical-nomads-shared';
+import { artistIdFromName, formatEventDate } from 'tropical-nomads-shared';
 import { ShopMarkdown } from '../../shop/markdown';
-import type { HomeEvent, HomeMediaLink } from '../../home/types';
+import type { HomeArtist, HomeEvent, HomeMediaLink, HomeStage } from '../../home/types';
 import { eventText, homeText, shellText } from '../../i18n/copy';
 import { fillHome } from '../../i18n/home';
 import { useLanguage } from '../../i18n/provider';
@@ -51,8 +51,43 @@ function MediaSection({ title, icon: Icon, links }: { title: string; icon: Lucid
   );
 }
 
-export function EventDetails({ event }: { event: HomeEvent }) {
+function publicLineup(event: HomeEvent): HomeStage[] {
+  if (event.stages.length > 0) {
+    return event.stages;
+  }
+  if (event.cardArtists.length === 0) {
+    return [];
+  }
+  return [{
+    name: 'Lineup',
+    genres: [],
+    artists: event.cardArtists.map((name) => ({ name })),
+  }];
+}
+
+function ArtistName({ artist, profileIds }: { artist: HomeArtist; profileIds: ReadonlySet<string> }) {
+  const id = artistIdFromName(artist.name);
+  const label = (
+    <>
+      {artist.startsAt ? <span className="mr-1.5 font-mono text-xs font-semibold tabular-nums text-ozora-yellow">{artist.startsAt}</span> : null}
+      <CountryMark flag={artist.countryFlag} />
+      <span>{artist.name}</span>
+    </>
+  );
+  if (!profileIds.has(id)) {
+    return <span className="inline-flex items-center gap-1.5">{label}</span>;
+  }
+  return (
+    <a href={`/artists/${encodeURIComponent(id)}`} className="inline-flex items-center gap-1.5 hover:text-ozora-turquoise hover:underline">
+      {label}
+    </a>
+  );
+}
+
+export function EventDetails({ event, artistIds = [] }: { event: HomeEvent; artistIds?: readonly string[] }) {
   const { language } = useLanguage();
+  const profileIds = new Set(artistIds);
+  const lineup = publicLineup(event);
 
   const hasMedia = event.photos.length > 0 || event.videos.length > 0 || event.sets.length > 0;
   const hasTickets = event.inAppOffers.length > 0;
@@ -71,9 +106,9 @@ export function EventDetails({ event }: { event: HomeEvent }) {
           <ShopMarkdown text={event.description} />
         </div>
       ) : null}
-      {event.stages.length > 0 ? (
+      {lineup.length > 0 ? (
         <div className="mt-8 space-y-5 rounded-[2rem] border border-white/10 bg-black/20 p-5 md:p-6">
-          {event.stages.map((stage) => (
+          {lineup.map((stage) => (
             <div key={stage.name}>
               <h2 className="text-sm font-bold uppercase tracking-wide text-ozora-turquoise">
                 {stage.name}
@@ -81,10 +116,9 @@ export function EventDetails({ event }: { event: HomeEvent }) {
               </h2>
               <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-relaxed text-ozora-cream/80">
                 {stage.artists.map((artist, index) => (
-                  <span key={`${stage.name}-${artist.name}`} className="inline-flex items-center gap-1.5">
+                  <span key={`${stage.name}-${artist.name}-${artist.startsAt ?? ''}`} className="inline-flex items-center gap-1.5">
                     {index > 0 ? <span aria-hidden="true">·</span> : null}
-                    <CountryMark flag={artist.countryFlag} />
-                    <span>{artist.name}</span>
+                    <ArtistName artist={artist} profileIds={profileIds} />
                   </span>
                 ))}
               </p>

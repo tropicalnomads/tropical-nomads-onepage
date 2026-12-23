@@ -5,7 +5,7 @@ import { type FormEvent, type KeyboardEvent, type ReactNode, useEffect, useRef, 
 import { costCategories, type CostCategory, type Production } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
 import { expenseCategory, expenseLedger, expenseMatches, readExpense, readExpenseAmount, type ExpenseResult } from '../expense-input';
-import { removeExpense, readReceiptAction, saveExpense, updateExpenseAmount, updateExpenseDetail } from '../production-actions';
+import { productionFormAction, removeExpense, readReceiptAction, saveExpense, updateExpenseAmount, updateExpenseDetail } from '../production-actions';
 import type { ReceiptReadResult, ReceiptSuggestion } from '../receipt-read';
 import { NativeSelect } from '@web/components/ui/NativeSelect';
 
@@ -36,7 +36,13 @@ const copy = {
     noMatches: 'No expenses match these filters.', untitled: 'Untitled expense', missingPayer: 'Unknown payer',
     remove: 'Remove', cancel: 'Cancel', removing: 'Removing…', confirm: 'Remove this expense from the event?',
     linked: 'This expense came from a task. Removing it will move that task back to “To pay”.',
-    noPayers: 'No payers are configured for this event.',
+    noPayers: 'No payers are configured for this event. Add a wallet below.',
+    wallets: 'Wallets',
+    walletName: 'Wallet name',
+    addWallet: 'Add wallet',
+    budget: 'Budget',
+    ticketGoal: 'Ticket goal',
+    savePlan: 'Save budget',
     saved: 'Expense saved.', removed: 'Expense removed.',
     required: 'Enter a description and select a category and payer.',
     invalidDate: 'Enter a valid date.',
@@ -75,7 +81,13 @@ const copy = {
     noMatches: 'Nenhuma despesa corresponde aos filtros.', untitled: 'Despesa sem descrição', missingPayer: 'Pagador desconhecido',
     remove: 'Remover', cancel: 'Cancelar', removing: 'A remover…', confirm: 'Remover esta despesa do evento?',
     linked: 'Esta despesa veio de uma tarefa. Ao removê-la, a tarefa volta ao estado «A pagar».',
-    noPayers: 'Não há pagadores configurados para este evento.',
+    noPayers: 'Não há pagadores configurados para este evento. Adiciona uma carteira abaixo.',
+    wallets: 'Carteiras',
+    walletName: 'Nome da carteira',
+    addWallet: 'Adicionar carteira',
+    budget: 'Orçamento',
+    ticketGoal: 'Meta de bilhetes',
+    savePlan: 'Guardar orçamento',
     saved: 'Despesa guardada.', removed: 'Despesa removida.',
     required: 'Indica uma descrição e seleciona uma categoria e um pagador.',
     invalidDate: 'Indica uma data válida.',
@@ -319,7 +331,7 @@ function EditableValue({
   );
 }
 
-export function CostsPanel({ production }: { production: Production }) {
+export function CostsPanel({ production, walletAccounts = {} }: { production: Production; walletAccounts?: Readonly<Record<string, string>> }) {
   const { language } = useLanguage();
   const text = copy[language];
   const [filters, setFilters] = useState(emptyFilters);
@@ -510,6 +522,48 @@ export function CostsPanel({ production }: { production: Production }) {
           ))}
         </dl>
         <p className={`mt-3 ${muted}`}>{text.totalsHint}</p>
+        <form action={productionFormAction} className="mt-5 grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+          <input type="hidden" name="intent" value="header" />
+          <input type="hidden" name="id" value={production.id} />
+          <input type="hidden" name="version" value={String(production.version)} />
+          <input type="hidden" name="section" value="costs" />
+          <input type="hidden" name="returnTo" value={production.partyId ? `/admin/events/${production.partyId}` : `/production/${production.id}`} />
+          <input type="hidden" name="title" value={production.title} />
+          <input type="hidden" name="dateStart" value={production.dateStart.slice(0, 10)} />
+          <input type="hidden" name="city" value={production.city} />
+          <input type="hidden" name="venueName" value={production.venueName} />
+          <input type="hidden" name="brand" value={production.brand} />
+          <input type="hidden" name="status" value={production.status} />
+          <input type="hidden" name="currency" value={production.currency} />
+          <input type="hidden" name="mark" value={production.mark} />
+          <input type="hidden" name="note" value={production.note} />
+          <Field name={text.budget}>
+            <input name="budget" inputMode="decimal" defaultValue={(production.budgetCents / 100).toFixed(2)} className={input} />
+          </Field>
+          <Field name={text.ticketGoal}>
+            <input name="ticketGoal" inputMode="numeric" defaultValue={String(production.ticketGoal)} className={input} />
+          </Field>
+          <button type="submit" className="inline-flex min-h-11 items-center justify-center rounded-full bg-ozora-yellow px-4 text-sm font-bold text-ozora-ink">{text.savePlan}</button>
+        </form>
+        <div className="mt-4">
+          <p className="text-xs font-bold uppercase tracking-wider text-ozora-cream/65">{text.wallets}</p>
+          <ul className="mt-2 flex flex-wrap gap-2">
+            {production.wallets.map((wallet) => (
+              <li key={wallet.id} className="rounded-full border border-white/15 px-3 py-1 text-sm text-ozora-cream">
+                {wallet.name}{walletAccounts[wallet.id] ? ` · ${walletAccounts[wallet.id]}` : ''}
+              </li>
+            ))}
+          </ul>
+          <form action={productionFormAction} className="mt-3 flex flex-wrap gap-2">
+            <input type="hidden" name="intent" value="add-wallet" />
+            <input type="hidden" name="id" value={production.id} />
+            <input type="hidden" name="version" value={String(production.version)} />
+            <input type="hidden" name="section" value="costs" />
+            <input type="hidden" name="returnTo" value={production.partyId ? `/admin/events/${production.partyId}` : `/production/${production.id}`} />
+            <input name="name" required placeholder={text.walletName} aria-label={text.walletName} className={`${input} mt-0 max-w-xs`} />
+            <button type="submit" className="inline-flex min-h-11 items-center rounded-full border border-white/15 px-4 text-sm font-bold text-ozora-cream hover:bg-white/10">{text.addWallet}</button>
+          </form>
+        </div>
       </header>
 
       <p role="status" className={addNotice === 'saved' ? 'rounded-xl border border-ozora-turquoise/25 bg-ozora-turquoise/10 px-4 py-3 text-sm font-semibold text-ozora-turquoise' : 'sr-only'}>

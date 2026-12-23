@@ -8,8 +8,13 @@ import { eventText, homeText } from '../../i18n/copy';
 import { fillHome } from '../../i18n/home';
 import { useLanguage } from '../../i18n/provider';
 import { EmptyState } from '../../../../one-pager/src/components/EmptyState';
+import { cheapestOffer } from '../../events/offers';
 import { PartnerAvatar } from './PartnerAvatar';
 import { Button } from '../ui/Button';
+
+function euroAmount(amount: number, language: string): string {
+  return new Intl.NumberFormat(language === 'pt' ? 'pt-PT' : 'en-IE', { style: 'currency', currency: 'EUR' }).format(amount);
+}
 
 export function UpcomingSection({ events, partners }: { events: readonly HomeEvent[]; partners: readonly HomePartner[] }) {
   const { language } = useLanguage();
@@ -34,6 +39,9 @@ export function UpcomingSection({ events, partners }: { events: readonly HomeEve
                 const partner = partnerById.get(partnerId);
                 return partner === undefined ? [] : [partner];
               });
+              const cheapest = cheapestOffer(event.inAppOffers);
+              const guestPass = cheapestOffer(event.guestListOffers);
+              const saleOffer = cheapest ?? guestPass;
               return (
                 <article
                   key={event.id}
@@ -92,7 +100,16 @@ export function UpcomingSection({ events, partners }: { events: readonly HomeEve
                     </p>
                     {summary ? <p className="mt-2 text-sm text-ozora-cream/70">{summary}</p> : null}
                     <div className="mt-4 flex flex-col items-center gap-3 md:items-start">
-                      {event.ticketUrl ? (
+                      {saleOffer ? (
+                        <Button
+                          href={`/events/${encodeURIComponent(event.slug)}`}
+                          size="sm"
+                          aria-label={fillHome(homeText(language, 'buyTicketsAria'), { title: event.title })}
+                          icon={<Ticket size={16} aria-hidden="true" />}
+                        >
+                          {`${homeText(language, 'buyTickets')} · ${euroAmount(saleOffer.amount, language)}`}
+                        </Button>
+                      ) : event.ticketUrl ? (
                         event.ticketsOnSale ? (
                           <Button
                             href={event.ticketUrl}

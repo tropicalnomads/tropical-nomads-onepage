@@ -18,7 +18,7 @@ import { isPublicPath } from '../src/seo/urls.ts';
 import { sitemapXml } from '../src/seo/sitemap.ts';
 
 describe('my orders', () => {
-  it('keeps the page private and linked from the account menu and the shop confirmation', () => {
+  it('keeps the page private and linked from the account menu and the shop confirmation', async () => {
     const header = readFileSync(new URL('../src/components/ShellHeader.tsx', import.meta.url), 'utf8');
     const complete = readFileSync(new URL('../src/components/ShopOrderComplete.tsx', import.meta.url), 'utf8');
     const page = readFileSync(new URL('../app/my-orders/page.tsx', import.meta.url), 'utf8');
@@ -52,7 +52,7 @@ describe('my orders', () => {
     assert.equal(orders.includes('wa.me'), false);
     assert.equal(isPublicPath('/my-orders'), false);
     assert.equal(robotDisallows.includes('/my-orders'), true);
-    assert.equal(sitemapXml().includes('/my-orders'), false);
+    assert.equal((await sitemapXml()).includes('/my-orders'), false);
     assert.equal(shellCopy.en.areas['my-orders'], 'My orders');
     assert.equal(shellCopy.pt.areas['my-orders'], 'Meus pedidos');
     assert.equal(shellCopy.en.orders.payNow, 'Pay now');

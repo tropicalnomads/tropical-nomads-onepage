@@ -120,6 +120,7 @@ export {
   scenarioKinds,
   scenarioTotals,
   seedWallets,
+  linkCrewWallets,
   settleShow,
   ticketsToCover,
   splitCsvLine,

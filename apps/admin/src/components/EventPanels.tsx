@@ -58,7 +58,7 @@ const lineupCopy = {
     b2b: 'B2B set', b2bArtist: 'Second artist', artistHelp: 'Choose a profile to bring in its genres, or type a guest name.',
     end: 'Closing time', endMissing: 'Closing time not set', stageClose: 'Stage override', eventClose: 'Uses event closing time',
     eventCloseHelp: 'Leave blank to use the event closing time', clearCloseHelp: 'Leave blank if the stage closing time is not yet known.',
-    drag: 'Drag or use the up and down arrow keys to move', move: 'Move set', timeMissing: 'Time not set',
+    drag: 'Drag or use the up and down arrow keys to move', move: 'Move set', remove: 'Remove set', timeMissing: 'Time not set',
     invalid: 'Could not save this change. Check the stage, time and artist fields and try again.',
     conflict: 'The lineup changed. Review the refreshed timeline before trying again.',
     directory: 'Artist directory', directoryHelp: 'Open an artist profile or manage this event’s contacts, contracts, fees and travel.',
@@ -72,7 +72,7 @@ const lineupCopy = {
     b2b: 'Set B2B', b2bArtist: 'Segundo artista', artistHelp: 'Escolhe um perfil para usar os seus estilos ou escreve o nome de um convidado.',
     end: 'Encerramento', endMissing: 'Horário de encerramento não definido', stageClose: 'Hora própria do palco', eventClose: 'Segue o encerramento do evento',
     eventCloseHelp: 'Deixa em branco para usar o encerramento do evento', clearCloseHelp: 'Deixa em branco se ainda não souberes a hora de encerramento.',
-    drag: 'Arrasta ou usa as setas para cima e para baixo para mover', move: 'Mover set', timeMissing: 'Hora por definir',
+    drag: 'Arrasta ou usa as setas para cima e para baixo para mover', move: 'Mover set', remove: 'Remover set', timeMissing: 'Hora por definir',
     invalid: 'Não foi possível guardar. Confirma o palco, o horário e os artistas e tenta novamente.',
     conflict: 'O lineup foi alterado. Revê os horários atualizados antes de tentares novamente.',
     directory: 'Diretório de artistas', directoryHelp: 'Abre o perfil de um artista ou gere os contactos, contratos, cachês e viagens deste evento.',
@@ -357,6 +357,14 @@ export function LineupPanel({ production, returnTo, artists, closingTime = '', p
                       <input type="hidden" name="direction" value="down" />
                       <button type="submit" disabled={index === stage.slots.length - 1} className={lineupControl} aria-label={`${label.down}: ${slot.artistName}`} title={label.down}>
                         <ArrowDown size={16} aria-hidden="true" />
+                      </button>
+                    </form>
+                    <form action={productionFormAction}>
+                      <Hidden production={production} part="lineup" intent="remove-slot" returnTo={returnTo} />
+                      <input type="hidden" name="stageId" value={stage.id} />
+                      <input type="hidden" name="slotId" value={slot.id} />
+                      <button type="submit" className={lineupControl} aria-label={`${text.remove}: ${slot.artistName}`} title={text.remove}>
+                        {text.remove}
                       </button>
                     </form>
                   </div>

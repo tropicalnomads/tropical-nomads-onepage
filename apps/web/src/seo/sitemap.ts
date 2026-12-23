@@ -1,4 +1,5 @@
-import { englishUrl, portugueseUrl, type PublicPath } from './urls.ts';
+import { loadHomeCatalog } from '../home/catalog.ts';
+import { englishUrl, portugueseUrl, siteOrigin, type PublicPath } from './urls.ts';
 
 export interface SitemapEntry {
   loc: string;
@@ -47,12 +48,28 @@ export function sitemapEntries(): SitemapEntry[] {
   return entries;
 }
 
+async function eventEntries(): Promise<SitemapEntry[]> {
+  try {
+    const catalog = await loadHomeCatalog();
+    return catalog.events.flatMap((event) => {
+      const english = `${siteOrigin}/events/${encodeURIComponent(event.slug)}`;
+      const portuguese = `${english}?lang=pt`;
+      return [
+        { loc: english, changefreq: 'daily' as const, priority: '0.9' as const, english, portuguese },
+        { loc: portuguese, changefreq: 'daily' as const, priority: '0.9' as const, english, portuguese },
+      ];
+    });
+  } catch {
+    return [];
+  }
+}
+
 function escapeXml(value: string): string {
   return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 }
 
-export function sitemapXml(): string {
-  const urls = sitemapEntries().map((entry) =>
+export async function sitemapXml(): Promise<string> {
+  const urls = [...sitemapEntries(), ...(await eventEntries())].map((entry) =>
     [
       '  <url>',
       `    <loc>${escapeXml(entry.loc)}</loc>`,

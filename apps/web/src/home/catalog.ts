@@ -81,7 +81,8 @@ function readStages(value: unknown): HomeStage[] {
             return [];
           }
           const countryFlag = readString(artist.countryFlag);
-          return [countryFlag ? { name: artistName, countryFlag } : { name: artistName }];
+          const startsAt = readString(artist.startsAt);
+          return [{ name: artistName, ...(countryFlag ? { countryFlag } : {}), ...(startsAt ? { startsAt } : {}) }];
         })
       : [];
     return [{ name, genres: readStringList(item.genres), artists }];
@@ -128,10 +129,7 @@ export function readHomeEvent(
   const links = isRecord(value.links) ? value.links : {};
   const images = isRecord(value.images) ? value.images : {};
   const media = isRecord(value.media) ? value.media : {};
-  const eventbrite = httpsLink(links.eventbrite);
-  const tickets = httpsLink(links.tickets);
   const goabase = httpsLink(links.goabase);
-  const ticketUrl = eventbrite ?? tickets ?? goabase;
   const dateEnd = readString(value.dateEnd);
   const timezone = readString(value.timezone);
   const venueName = venue ? readString(venue.name) : undefined;
@@ -176,8 +174,8 @@ export function readHomeEvent(
     ...(description ? { description } : {}),
     ...(flyer ? { bannerSrc: flyer } : {}),
     ...(schemaImage ? { schemaImage } : {}),
-    ...(ticketUrl ? { ticketUrl } : {}),
-    ticketsOnSale: eventbrite !== undefined || tickets !== undefined,
+    ...(sale.ticketUrl ? { ticketUrl: sale.ticketUrl } : {}),
+    ticketsOnSale: sale.ticketsOnSale,
     inAppOffers: offersWithRemaining(sale.inAppOffers, sold),
     guestListOffers: offersWithRemaining(
       passes.map((pass) => ({ name: pass.name, amount: pass.amount, currency: 'EUR' as const, capacity: pass.capacity })),
@@ -248,11 +246,60 @@ function readSocial(value: unknown): HomeSocial | undefined {
   return { id, platform, label, handle, url };
 }
 
+async function loadTicketSales(): Promise<{ partyId: string; offerName: string; sold: number }[]> {
+  try {
+    const body = await readPublishedJson('/ticket-sales');
+    if (!isRecord(body) || !Array.isArray(body.sales)) {
+      return [];
+    }
+    return body.sales.flatMap((item) => {
+      if (!isRecord(item) || typeof item.partyId !== 'string' || typeof item.offerName !== 'string' || typeof item.sold !== 'number') {
+        return [];
+      }
+      return [{ partyId: item.partyId, offerName: item.offerName, sold: item.sold }];
+    });
+  } catch {
+    return [];
+  }
+}
+
+async function loadGuestListOffers(): Promise<{ partyId: string; name: string; amount: number; capacity: number }[]> {
+  try {
+    const body = await readPublishedJson('/guest-list-offers');
+    if (!isRecord(body) || !Array.isArray(body.offers)) {
+      return [];
+    }
+    return body.offers.flatMap((item) => {
+      if (!isRecord(item) || typeof item.partyId !== 'string' || typeof item.name !== 'string' || typeof item.amount !== 'number' || typeof item.capacity !== 'number') {
+        return [];
+      }
+      if ('guests' in item) {
+        return [];
+      }
+      return [{ partyId: item.partyId, name: item.name, amount: item.amount, capacity: item.capacity }];
+    });
+  } catch {
+    return [];
+  }
+}
+
+function soldForParty(sales: readonly { partyId: string; offerName: string; sold: number }[], partyId: string): Record<string, number> {
+  const sold: Record<string, number> = {};
+  for (const sale of sales) {
+    if (sale.partyId === partyId) {
+      sold[sale.offerName] = sale.sold;
+    }
+  }
+  return sold;
+}
+
 export async function loadHomeCatalog(): Promise<HomeCatalog> {
-  const [eventsFile, partnersFile, socialsFile] = await Promise.all([
+  const [eventsFile, partnersFile, socialsFile, sales, passes] = await Promise.all([
     readPublishedJson('/events'),
     readPublishedJson('/partners'),
     readPublishedJson('/socials'),
+    loadTicketSales(),
+    loadGuestListOffers(),
   ]);
   if (!isRecord(eventsFile) || !Array.isArray(eventsFile.events)) {
     throw new Error('events are unavailable');
@@ -264,7 +311,12 @@ export async function loadHomeCatalog(): Promise<HomeCatalog> {
     throw new Error('social links are unavailable');
   }
   const events = eventsFile.events.flatMap((event) => {
-    const card = readHomeEvent(event);
+    const id = isRecord(event) && typeof event.id === 'string' ? event.id : '';
+    const card = readHomeEvent(
+      event,
+      soldForParty(sales, id),
+      passes.filter((pass) => pass.partyId === id),
+    );
     return card === undefined ? [] : [card];
   });
   const assigned = assignEventSlugs(events.map((event) => ({ id: event.id, title: event.title, slug: event.slug })));

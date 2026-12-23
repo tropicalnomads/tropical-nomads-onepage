@@ -53,6 +53,7 @@ export interface StageArtist {
   country?: string;
   isoCountry?: string;
   countryFlag?: string;
+  startsAt?: string;
   genres?: readonly string[];
   agencies?: readonly string[];
   labels?: readonly string[];
@@ -242,7 +243,7 @@ function parseStageArtist(value: unknown, errors: string[]): StageArtist | undef
     errors.push('artist must be an object');
     return undefined;
   }
-  rejectUnknown(value, ['name', 'country', 'isoCountry', 'countryFlag', 'genres', 'agencies', 'labels', 'stage'], errors);
+  rejectUnknown(value, ['name', 'country', 'isoCountry', 'countryFlag', 'startsAt', 'genres', 'agencies', 'labels', 'stage'], errors);
   rejectSensitive(value, errors);
   const name = requireString(value, 'name', errors);
   if (!name) {
@@ -252,10 +253,12 @@ function parseStageArtist(value: unknown, errors: string[]): StageArtist | undef
   const country = optionalString(value, 'country', errors);
   const isoCountry = optionalString(value, 'isoCountry', errors);
   const countryFlag = optionalString(value, 'countryFlag', errors);
+  const startsAt = optionalString(value, 'startsAt', errors);
   const stage = optionalString(value, 'stage', errors);
   if (country) artist.country = country;
   if (isoCountry) artist.isoCountry = isoCountry;
   if (countryFlag) artist.countryFlag = countryFlag;
+  if (startsAt) artist.startsAt = startsAt;
   if (stage) artist.stage = stage;
   if ('genres' in value && value.genres !== undefined) {
     const genres = stringList(value.genres, 'genres', errors);

@@ -677,6 +677,109 @@ function publicationTarget(party: ManagedParty, publication: PartyPublication): 
   return party;
 }
 
+export interface PartyLineupStage {
+  name: string;
+  genres: string[];
+  artists: { name: string; countryFlag?: string; startsAt?: string }[];
+}
+
+function cleanLineupStages(stages: readonly PartyLineupStage[]): PartyLineupStage[] {
+  return stages.flatMap((stage) => {
+    const name = stage.name.trim();
+    if (name === '') {
+      return [];
+    }
+    const artists = stage.artists.flatMap((artist) => {
+      const artistName = artist.name.trim();
+      if (artistName === '') {
+        return [];
+      }
+      return [{
+        name: artistName,
+        ...(artist.countryFlag?.trim() ? { countryFlag: artist.countryFlag.trim() } : {}),
+        ...(artist.startsAt?.trim() ? { startsAt: artist.startsAt.trim() } : {}),
+      }];
+    });
+    return [{ name, genres: stage.genres.map((genre) => genre.trim()).filter((genre) => genre !== ''), artists }];
+  });
+}
+
+/** Write the public stage list and card artists from the production lineup. */
+export async function commitPartyLineup(
+  id: string,
+  stages: readonly PartyLineupStage[],
+  cardArtists: readonly string[],
+  file: AccountFile,
+  caller: PartyCaller,
+  now = new Date().toISOString(),
+  root?: string,
+): Promise<ManagedParty> {
+  requireAdmin(file, caller);
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) {
+    throw new Error('event was not saved');
+  }
+  const nextStages = cleanLineupStages(stages);
+  const nextArtists = cardArtists.map((name) => name.trim()).filter((name) => name !== '');
+  if (nextArtists.length === 0) {
+    throw new Error('event was not saved');
+  }
+  const apply = (party: ManagedParty): ManagedParty => {
+    if (party.event.external === true) {
+      throw new Error('event was not saved');
+    }
+    const sameStages = JSON.stringify(party.event.stages ?? []) === JSON.stringify(nextStages);
+    const sameArtists = JSON.stringify(party.event.cardArtists ?? []) === JSON.stringify(nextArtists);
+    if (sameStages && sameArtists) {
+      return party;
+    }
+    return withRevision(
+      party,
+      caller.actorId,
+      now,
+      { ...party.event, stages: nextStages, cardArtists: nextArtists },
+      party.publication,
+      party.offersManaged,
+    );
+  };
+  if (usingDatabase(root)) {
+    return queueDatabase(async () => {
+      const current = await readDatabaseParties();
+      const party = current.find((item) => item.id === id);
+      if (!party) {
+        throw new Error('event was not saved');
+      }
+      const saved = apply(party);
+      if (saved === party) {
+        return party;
+      }
+      await upsertStoredParty({
+        origin: saved.origin,
+        publication: saved.publication,
+        revisions: saved.revisions,
+        offersManaged: saved.offersManaged,
+        event: { ...saved.event } as Record<string, unknown>,
+      });
+      return saved;
+    });
+  }
+  const directory = root ?? operationalDirectory();
+  const catalog = readEvents().events;
+  const managed = readManagedPartyFile(directory);
+  const listed = adminPartyList(catalog, managed).find((item) => item.id === id);
+  if (!listed) {
+    throw new Error('event was not saved');
+  }
+  const saved = apply(listed);
+  if (saved === listed) {
+    return listed;
+  }
+  const next = managed.some((party) => party.id === saved.id)
+    ? managed.map((party) => (party.id === saved.id ? saved : party))
+    : [...managed, saved];
+  writeManagedPartyFile(next, directory);
+  return saved;
+}
+
 /** Flip a saved party between draft and published without rewriting the event. */
 export async function commitPartyPublication(
   id: string,

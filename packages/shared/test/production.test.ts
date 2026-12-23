@@ -8,6 +8,8 @@ import {
   prefillActualQuantities,
   productionFromOverview,
   productionsFromWorkbook,
+  linkCrewWallets,
+  seedWallets,
   settleShow,
   ticketsToCover,
   type Production,
@@ -27,6 +29,20 @@ function show(): Production {
     now,
   });
 }
+
+describe('crew wallets', () => {
+  it('links Julio and Shiva to their accounts and leaves Gui open', () => {
+    const linked = linkCrewWallets(seedWallets(), [
+      { sub: 'julio-sub', email: 'juliolpiva@hotmail.com', username: 'juliolpiva', status: 'active' },
+      { sub: 'shiva-sub', email: 'shivaionmusic@gmail.com', username: 'shivaionmusic', status: 'active' },
+      { sub: 'gui-sub', email: 'gui@example.com', username: 'gui', status: 'active' },
+    ]);
+    assert.equal(linked.find((wallet) => wallet.id === 'julio')?.userSub, 'julio-sub');
+    assert.equal(linked.find((wallet) => wallet.id === 'shiva')?.userSub, 'shiva-sub');
+    assert.equal(linked.find((wallet) => wallet.id === 'gui')?.userSub, undefined);
+    assert.equal(linked.find((wallet) => wallet.id === 'psygroove')?.userSub, undefined);
+  });
+});
 
 describe('production money', () => {
   it('round-trips euro cents and keeps a blank real amount out of the real column', () => {

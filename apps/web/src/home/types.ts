@@ -8,6 +8,7 @@ export interface HomeMediaLink {
 export interface HomeArtist {
   name: string;
   countryFlag?: string;
+  startsAt?: string;
 }
 
 export interface HomeStage {

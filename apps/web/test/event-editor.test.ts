@@ -52,6 +52,8 @@ describe('event editor', () => {
     assert.equal(form.includes("text('saveChanges')"), true);
     assert.equal(form.includes('publishTitle'), true);
     assert.equal(form.includes('unpublishTitle'), true);
+    assert.equal(form.includes("text('listOnline')"), true);
+    assert.equal(form.includes("text('capacity')"), true);
     assert.equal(form.includes('setEventPublicationAction'), true);
     assert.equal(form.includes("saveForm('unpublish')"), false);
     assert.equal(form.includes('www.tropical-nomads.com'), true);

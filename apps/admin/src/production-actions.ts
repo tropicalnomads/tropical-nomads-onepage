@@ -22,7 +22,8 @@ import {
 } from 'tropical-nomads-shared';
 import { adminActor } from '@web/admin/actions';
 import { apiOrigin } from '@web/api-origin';
-import { callPrivate } from '@web/remote-store';
+import { callPrivate, currentAccounts } from '@web/remote-store';
+import { publicLineupFromProduction } from './public-lineup';
 import { loadArtistProfiles } from '@web/artists/load';
 import { readTransfer, type TransferResult } from './balance-transfers';
 import { readExpense, readExpenseAmount, type ExpenseResult } from './expense-input';
@@ -551,6 +552,12 @@ export async function productionFormAction(formData: FormData): Promise<void> {
     notice = message.includes('changed') ? 'conflict' : 'invalid';
     next = id === '' ? '/' : showPath(formData, id, section, notice);
   }
+  if (!notice && section === 'lineup' && id !== '') {
+    const production = (await loadProductionList()).find((item) => item.id === id);
+    if (production) {
+      await publishEventLineup(production);
+    }
+  }
   go(next);
 }
 
@@ -586,6 +593,7 @@ export async function ensureEventProduction(input: {
   const list = await loadProductionList();
   const linked = list.find((item) => item.partyId === input.partyId);
   if (linked) {
+    await publishEventLineup(linked);
     return linked;
   }
   const match = list
@@ -596,7 +604,11 @@ export async function ensureEventProduction(input: {
   if (match) {
     await change(current, match.id, match.version, { type: 'link-party', partyId: input.partyId });
     const again = await loadProductionList();
-    return again.find((item) => item.id === match.id);
+    const linkedMatch = again.find((item) => item.id === match.id);
+    if (linkedMatch) {
+      await publishEventLineup(linkedMatch);
+    }
+    return linkedMatch;
   }
   const createdInput = {
     title: input.title,
@@ -607,11 +619,44 @@ export async function ensureEventProduction(input: {
     brand: input.title.toLowerCase().includes('nomads') ? ('tropical-nomads' as const) : ('tropical-groove' as const),
     partyId: input.partyId,
   };
-  if (apiOrigin()) {
-    return callPrivate<Production>('create-production', { caller: current, production: createdInput });
+  const created = apiOrigin()
+    ? await callPrivate<Production>('create-production', { caller: current, production: createdInput })
+    : await (await loadProductionApi()).commitCreateProduction(current, createdInput);
+  await publishEventLineup(created);
+  return created;
+}
+
+async function publishEventLineup(production: Production): Promise<void> {
+  const partyId = production.partyId?.trim() ?? '';
+  if (partyId === '') {
+    return;
   }
-  const { commitCreateProduction } = await loadProductionApi();
-  return commitCreateProduction(current, createdInput);
+  const current = await adminActor();
+  if (!current) {
+    return;
+  }
+  const artists = (await loadArtistProfiles()).map(({ id, name, country, isoCountry, flag, genres }) => ({
+    id, name, country, genres, ...(isoCountry ? { isoCountry } : {}), ...(flag ? { flag } : {}),
+  }));
+  const published = publicLineupFromProduction(production, artists);
+  if (published.cardArtists.length === 0) {
+    return;
+  }
+  try {
+    if (apiOrigin()) {
+      await callPrivate('publish-party-lineup', {
+        caller: current,
+        id: partyId,
+        stages: published.stages,
+        cardArtists: published.cardArtists,
+      });
+      return;
+    }
+    const { commitPartyLineup } = await import('tropical-nomads-api/parties');
+    await commitPartyLineup(partyId, published.stages, published.cardArtists, await currentAccounts(), current);
+  } catch {
+    // The public page keeps the last published lineup if this write fails.
+  }
 }
 
 async function change(current: { role: 'admin'; actorId: string }, id: string, version: number, command: unknown): Promise<void> {
