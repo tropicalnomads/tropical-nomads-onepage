@@ -6,7 +6,7 @@ import { describe, it } from 'node:test';
 import { euroTicketOffers, readTicketOffers, type Venue, type VerifiedSignIn } from 'tropical-nomads-shared';
 import { offersForCatalogSeed } from '../../../database/party-seed.mjs';
 import { emptyAccounts, registerVerifiedAccount, type AccountFile } from '../src/accounts.ts';
-import { commitDeleteParty, commitPartyPublication, commitPartySave, publishedEventList, readManagedPartyFile, saveManagedParty, type PartySaveInput } from '../src/parties.ts';
+import { commitDeleteParty, commitPartyLineup, commitPartyPublication, commitPartySave, publishedEventList, readManagedPartyFile, saveManagedParty, type PartySaveInput } from '../src/parties.ts';
 
 const now = '2026-11-08T18:00:00.000Z';
 const later = '2026-11-08T19:00:00.000Z';
@@ -180,6 +180,27 @@ describe('admin parties', () => {
       () => commitDeleteParty({ role: 'door', actorId: 'sub-ada' }, 'party-123', file, directory),
       /party is not allowed/,
     );
+  });
+
+  it('does not add a revision when the published lineup is already stored', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'lineup-event-'));
+    const file = accounts();
+    const caller = { role: 'admin' as const, actorId: 'sub-admin' };
+    const saved = await commitPartySave(input({ artists: 'Mina' }), file, caller, now, directory);
+    const stages = [{ name: 'Main', genres: ['Full-On'], artists: [{ name: 'Mina', startsAt: '23:00', countryFlag: 'BR' }] }];
+    const first = await commitPartyLineup(saved.id, stages, ['Mina'], file, caller, later, directory);
+    assert.equal(first.revisions.length, saved.revisions.length + 1);
+    const again = await commitPartyLineup(
+      saved.id,
+      [{ name: 'Main', genres: ['Full-On'], artists: [{ countryFlag: 'BR', name: 'Mina', startsAt: '23:00' }] }],
+      ['Mina'],
+      file,
+      caller,
+      '2026-11-08T20:00:00.000Z',
+      directory,
+    );
+    assert.equal(again.revisions.length, first.revisions.length);
+    assert.deepEqual(again.event.cardArtists, ['Mina']);
   });
 
   it('publishes and hides a saved event without rewriting the public list until it is published', async () => {

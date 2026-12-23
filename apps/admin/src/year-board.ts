@@ -157,14 +157,18 @@ export function requestedYear(value: string | string[] | undefined): number | un
   return Number(text);
 }
 
-export function chooseYear(years: readonly number[], requested: number | undefined, nowYear: number): number {
+export function chooseYear(years: readonly number[], requested: number | undefined, preferredYear: number): number {
   if (requested !== undefined && years.includes(requested)) {
     return requested;
   }
-  if (years.includes(nowYear)) {
-    return nowYear;
+  if (years.includes(preferredYear)) {
+    return preferredYear;
   }
-  return years[0] ?? nowYear;
+  return years[0] ?? preferredYear;
+}
+
+export function showsInYear<T extends { dateStart: string }>(shows: readonly T[], year: number): T[] {
+  return shows.filter((show) => startYear(show.dateStart) === year);
 }
 
 export function summarizeYear(

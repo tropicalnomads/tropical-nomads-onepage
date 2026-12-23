@@ -593,7 +593,6 @@ export async function ensureEventProduction(input: {
   const list = await loadProductionList();
   const linked = list.find((item) => item.partyId === input.partyId);
   if (linked) {
-    await publishEventLineup(linked);
     return linked;
   }
   const match = list

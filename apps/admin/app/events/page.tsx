@@ -11,6 +11,7 @@ import { loadProductionList, syncSheetShowNames } from '../../src/production-act
 import { namedParties, showPlans } from '../../src/show-names';
 import { readStaff } from '../../src/staff';
 import { sheetOverview } from 'tropical-nomads-api/sheet-overview';
+import { upcomingSpotlight } from '../../src/upcoming';
 import { chooseYear, eventActivity, requestedYear, startYear, summarizeEventActivity, summarizeYear, withRecordedCrowd, yearsOf, type EventActivity, type YearSaleFact } from '../../src/year-board';
 
 export const dynamic = 'force-dynamic';
@@ -128,11 +129,8 @@ export default async function EventsOverviewPage({ searchParams }: { searchParam
       return year === undefined ? [] : [year];
     }),
   ]);
-  const year = chooseYear(years, requestedYear(params.year), now.getUTCFullYear());
-  const shownYears = years.length === 0 ? [year] : years;
   const sales = ticketSales(orders);
   const checkIns = snapshot.checkIns.filter((checkIn) => checkIn.result === 'accepted').map((checkIn) => checkIn.partyId);
-  const totals = summarizeYear(year, facts, sales, checkIns);
   const activity = eventActivity(sales, checkIns);
   const catalog: YearPartyRow[] = parties.map((party) => {
     const details = eventBoardDetails(party, 'en', now);
@@ -156,6 +154,10 @@ export default async function EventsOverviewPage({ searchParams }: { searchParam
       ...(finance === undefined ? {} : { finance }),
     };
   });
+  const nextYear = startYear(upcomingSpotlight(catalog, now)?.next.show.dateStart ?? '');
+  const year = chooseYear(years, requestedYear(params.year), nextYear ?? now.getUTCFullYear());
+  const shownYears = years.length === 0 ? [year] : years;
+  const totals = summarizeYear(year, facts, sales, checkIns);
   const rows = catalog.filter((row) => startYear(row.dateStart) === year);
   const loose: YearPartyRow[] = productions.flatMap((production) => {
     const plan = plans.get(production.id);

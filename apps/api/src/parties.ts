@@ -683,6 +683,31 @@ export interface PartyLineupStage {
   artists: { name: string; countryFlag?: string; startsAt?: string }[];
 }
 
+function storedLineupStages(value: unknown): PartyLineupStage[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value.flatMap((stage) => {
+    if (!isRecord(stage) || typeof stage.name !== 'string' || !Array.isArray(stage.artists)) {
+      return [];
+    }
+    return [{
+      name: stage.name,
+      genres: Array.isArray(stage.genres) ? stage.genres.filter((genre): genre is string => typeof genre === 'string') : [],
+      artists: stage.artists.flatMap((artist) => {
+        if (!isRecord(artist) || typeof artist.name !== 'string') {
+          return [];
+        }
+        return [{
+          name: artist.name,
+          ...(typeof artist.countryFlag === 'string' ? { countryFlag: artist.countryFlag } : {}),
+          ...(typeof artist.startsAt === 'string' ? { startsAt: artist.startsAt } : {}),
+        }];
+      }),
+    }];
+  });
+}
+
 function cleanLineupStages(stages: readonly PartyLineupStage[]): PartyLineupStage[] {
   return stages.flatMap((stage) => {
     const name = stage.name.trim();
@@ -727,8 +752,8 @@ export async function commitPartyLineup(
     if (party.event.external === true) {
       throw new Error('event was not saved');
     }
-    const sameStages = JSON.stringify(party.event.stages ?? []) === JSON.stringify(nextStages);
-    const sameArtists = JSON.stringify(party.event.cardArtists ?? []) === JSON.stringify(nextArtists);
+    const sameStages = JSON.stringify(cleanLineupStages(storedLineupStages(party.event.stages))) === JSON.stringify(nextStages);
+    const sameArtists = JSON.stringify((party.event.cardArtists ?? []).map((name) => name.trim()).filter((name) => name !== '')) === JSON.stringify(nextArtists);
     if (sameStages && sameArtists) {
       return party;
     }

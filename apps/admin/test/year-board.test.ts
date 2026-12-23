@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { chooseYear, eventActivity, requestedYear, startYear, summarizeEventActivity, summarizeYear, withRecordedCrowd, yearsOf } from '../src/year-board.ts';
+import { chooseYear, eventActivity, requestedYear, showsInYear, startYear, summarizeEventActivity, summarizeYear, withRecordedCrowd, yearsOf } from '../src/year-board.ts';
 
 describe('year board', () => {
   it('fills tickets and attendance from the spreadsheet until the event chooses a source', () => {
@@ -50,8 +50,20 @@ describe('year board', () => {
     assert.equal(startYear('not-a-date'), undefined);
     assert.deepEqual(yearsOf([2027, 2026, 2026]), [2027, 2026]);
     assert.equal(chooseYear([2027, 2026], undefined, 2026), 2026);
+    assert.equal(chooseYear([2027, 2026], undefined, 2027), 2027);
+    assert.equal(chooseYear([2027, 2026], 2026, 2027), 2026);
     assert.equal(chooseYear([2027, 2026], 2027, 2026), 2027);
     assert.equal(chooseYear([2027], 2026, 2026), 2027);
+    assert.deepEqual(
+      showsInYear(
+        [
+          { id: 'nye', dateStart: '2027-01-15' },
+          { id: 'dublin', dateStart: '2026-11-20' },
+        ],
+        2026,
+      ).map((show) => show.id),
+      ['dublin'],
+    );
     assert.equal(requestedYear('2026'), 2026);
     assert.equal(requestedYear(['2025']), 2025);
     assert.equal(requestedYear('26'), undefined);

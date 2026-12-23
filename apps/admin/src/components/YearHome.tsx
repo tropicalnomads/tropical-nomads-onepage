@@ -6,7 +6,7 @@ import { formatMoney, type Locale, type Production } from 'tropical-nomads-share
 import { eventDateStub, eventWhenLabel } from '@web/admin/event-board';
 import { adminText, eventText } from '@web/i18n/copy';
 import { useLanguage } from '@web/i18n/provider';
-import { startYear, type EventActivity, type YearCounts, type summarizeEventActivity } from '../year-board';
+import { showsInYear, startYear, type EventActivity, type YearCounts, type summarizeEventActivity } from '../year-board';
 import { upcomingSpotlight, type UpcomingEntry, type UpcomingTiming } from '../upcoming';
 import { beginEventAction } from '@web/admin/actions';
 import { productionFormAction } from '../production-actions';
@@ -73,7 +73,6 @@ const labels: Record<
     daysLeftCount: string;
     also: string;
     more: string;
-    noneUpcoming: string;
   }
 > = {
   en: {
@@ -115,7 +114,6 @@ const labels: Record<
     daysLeftCount: '{count} days left',
     also: 'Also coming',
     more: '{count} more',
-    noneUpcoming: 'Nothing coming up.',
   },
   pt: {
     title: 'Visão geral de eventos',
@@ -156,7 +154,6 @@ const labels: Record<
     daysLeftCount: '{count} dias até o fim',
     also: 'Também a seguir',
     more: 'e mais {count}',
-    noneUpcoming: 'Nada a seguir.',
   },
 };
 
@@ -492,15 +489,6 @@ function UpcomingSection({
   );
 }
 
-function UpcomingEmpty({ text }: { text: YearCopy }) {
-  return (
-    <section className="mt-10" aria-labelledby="events-upcoming">
-      <SectionHeading id="events-upcoming" title={text.upcoming} count={0} />
-      <p className="mt-4 rounded-3xl border border-dashed border-white/15 px-6 py-8 text-sm text-ozora-cream/65">{text.noneUpcoming}</p>
-    </section>
-  );
-}
-
 function SectionHeading({ title, count, id }: { title: string; count: number; id?: string }) {
   return (
     <div className="flex items-center gap-3">
@@ -682,7 +670,7 @@ export function YearHome({
   const text = labels[language];
   const locale = eventText(language, 'dateLocale');
   const clock = new Date(now);
-  const spotlight = Number.isNaN(clock.getTime()) ? undefined : upcomingSpotlight(schedule, clock);
+  const spotlight = Number.isNaN(clock.getTime()) ? undefined : upcomingSpotlight(showsInYear(schedule, year), clock);
   const nowYear = Number.isNaN(clock.getTime()) ? year : clock.getUTCFullYear();
   const own = rows.filter((row) => !row.external);
   const promoted = byDate(
@@ -758,9 +746,7 @@ export function YearHome({
           </dl>
         </div>
         {spotlight ? <UpcomingSection spotlight={spotlight} nowYear={nowYear} locale={locale} language={language} text={text} /> : null}
-        {!spotlight && !quiet ? <UpcomingEmpty text={text} /> : null}
-        {quiet && !spotlight ? <p className="mt-8 rounded-3xl border border-dashed border-white/15 px-6 py-16 text-center text-sm text-ozora-cream/65">{text.empty}</p> : null}
-        {quiet && spotlight ? <p className="mt-8 text-sm text-ozora-cream/55">{text.empty}</p> : null}
+        {quiet ? <p className="mt-8 rounded-3xl border border-dashed border-white/15 px-6 py-16 text-center text-sm text-ozora-cream/65">{text.empty}</p> : null}
         <ShowSection
           title={adminText(language, 'comingUp')}
           rows={coming}
