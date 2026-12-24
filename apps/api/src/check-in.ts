@@ -968,12 +968,25 @@ export async function loadGuestLists(root?: string): Promise<GuestList[]> {
   return readGuestLists(root ?? operationalDirectory());
 }
 
+function guestListSignature(lists: readonly GuestList[]): string {
+  return lists
+    .map((list) => [list.id, list.partyId, list.name, list.createdAt, list.amount, list.channel, list.locked, list.capacity ?? '', JSON.stringify(list.guests)].join('\t'))
+    .sort()
+    .join('\n');
+}
+
+function sameGuestLists(left: readonly GuestList[], right: readonly GuestList[]): boolean {
+  return guestListSignature(left) === guestListSignature(right);
+}
+
 export function commitEnsureGuestLists(partyId: string, now: string, root?: string): Promise<GuestList[]> {
   if (usingDatabase(root)) {
     return queueDatabase(async () => {
       const current = await loadGuestLists();
       const next = ensureDefaultGuestLists(current, partyId, now);
-      await writeStoredCollection('guest-lists', { schemaVersion: 1, records: next });
+      if (!sameGuestLists(current, next)) {
+        await writeStoredCollection('guest-lists', { schemaVersion: 1, records: next });
+      }
       return next;
     });
   }
@@ -983,9 +996,14 @@ export function commitEnsureGuestLists(partyId: string, now: string, root?: stri
     writeOperational('guest-lists', { schemaVersion: 1, records: next }, directory);
     return Promise.resolve(next);
   }
+  const current = storedLists(readOperational('guest-lists', directory).records);
+  const next = ensureDefaultGuestLists(current, partyId, now);
+  if (sameGuestLists(current, next)) {
+    return Promise.resolve(next);
+  }
   return updateOperational(
     'guest-lists',
-    (current) => ({ schemaVersion: 1, records: ensureDefaultGuestLists(storedLists(current.records), partyId, now) }),
+    () => ({ schemaVersion: 1, records: next }),
     directory,
   ).then((file) => storedLists(file.records));
 }

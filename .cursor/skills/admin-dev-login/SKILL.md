@@ -14,7 +14,7 @@ Use this account to open the admin and look at it. Do not use the owner's Google
 - Email: `dev-ai@tropical-nomads.com`
 - Role: admin
 - Site: https://admin.tropical-nomads.com
-- Local site: http://127.0.0.1:3200 when `pnpm dev:admin` is running
+- Local site: http://127.0.0.1:3200 when `pnpm start:admin` is running
 
 The password is in the gitignored file `.dev-ai-admin.json` at the tropical-nomads-page root. Read that file when you need to sign in. Do not commit it, do not paste the password into chat, and do not put it in a skill, a test, or a screenshot.
 

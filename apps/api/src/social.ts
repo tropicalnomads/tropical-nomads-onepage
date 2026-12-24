@@ -21,15 +21,26 @@ import {
   type Role,
   type SocialAsset,
   type SocialAssignment,
+  type SocialDesigner,
   type SocialExtra,
   type SocialInvite,
   type SocialPost,
 } from 'tropical-nomads-shared';
-import { loadAccounts, updateAccounts, type AccountFile } from './accounts.ts';
+import { activeDesigner, loadAccounts, loadActiveDesigner, updateAccounts, type AccountFile } from './accounts.ts';
 import { usingDatabase } from './database.ts';
 import { operationalDirectory } from './operational.ts';
 import { commitProductionCommand, listProductions, readProduction } from './production.ts';
-import { deleteStoredSocialPosts, readStoredSocial, replaceStoredSocial, updateStoredSocialPostIfVersion, upsertStoredSocialPost } from './sql-store.ts';
+import {
+  deleteStoredSocialPosts,
+  readStoredSocial,
+  readStoredSocialAssetsForPost,
+  readStoredSocialExtrasForParty,
+  readStoredSocialPost,
+  readStoredSocialPostsForParties,
+  replaceStoredSocial,
+  updateStoredSocialPostIfVersion,
+  upsertStoredSocialPosts,
+} from './sql-store.ts';
 import { parseOverviewInstagram } from './social-import.ts';
 import { readArtistCatalog } from './catalog.ts';
 
@@ -109,14 +120,20 @@ async function readPosts(root?: string): Promise<SocialPost[]> {
   }
   return readJson(rootOf(root), 'social-posts.json', parsePost);
 }
+async function readEventPosts(partyIds: readonly string[], productionId?: string, root?: string): Promise<SocialPost[]> {
+  if (usingDatabase(root)) {
+    return (await readStoredSocialPostsForParties(partyIds, productionId)).flatMap((item) => parsePost(item) ?? []);
+  }
+  const allowed = new Set(partyIds);
+  return (await readPosts(root)).filter((post) => allowed.has(post.partyId) || (productionId && post.productionId === productionId));
+}
 async function writePosts(root: string | undefined, records: readonly SocialPost[]): Promise<void> {
   if (usingDatabase(root)) {
     const current = await readPosts(root);
+    const currentById = new Map(current.map((post) => [post.id, post]));
     const nextIds = new Set(records.map((post) => post.id));
     await deleteStoredSocialPosts(current.filter((post) => !nextIds.has(post.id)).map((post) => post.id));
-    for (const post of records) {
-      await upsertStoredSocialPost(post);
-    }
+    await upsertStoredSocialPosts(records.filter((post) => JSON.stringify(currentById.get(post.id)) !== JSON.stringify(post)));
     return;
   }
   writeJson(rootOf(root), 'social-posts.json', records);
@@ -208,11 +225,23 @@ async function assertUpload(caller: SocialCaller, partyId: string, root?: string
   }
 }
 
-export async function listSocialPosts(caller: SocialCaller, root?: string): Promise<SocialPost[]> {
-  const posts = await readPosts(root);
+function displayPost(post: SocialPost): SocialPost {
+  if (!post.designer || post.designerUserId || post.imported || post.posted || post.status === 'posted') return post;
+  return { ...post, designer: '' };
+}
+
+export async function listSocialDesigners(caller: SocialCaller, root?: string): Promise<SocialDesigner[]> {
+  assertAdmin(caller);
+  return (await loadAccounts(root)).profiles
+    .flatMap((profile) => activeDesigner(profile) ?? [])
+    .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+}
+
+export async function listSocialPosts(caller: SocialCaller, root?: string, partyIds?: readonly string[], productionId?: string): Promise<SocialPost[]> {
+  const posts = partyIds === undefined ? await readPosts(root) : await readEventPosts(partyIds, productionId, root);
   if (caller.role === 'admin') {
     assertAdmin(caller);
-    return posts;
+    return posts.map(displayPost);
   }
   const assignments = await readAssignments(root);
   const allowed = new Set(assignmentScope(assignments, caller.actorId).partyIds);
@@ -220,21 +249,27 @@ export async function listSocialPosts(caller: SocialCaller, root?: string): Prom
   if (caller.role !== 'designer') {
     throw new Error(denied);
   }
-  return visible;
+  return visible.map(displayPost);
 }
 
 export async function readSocialPost(caller: SocialCaller, id: string, root?: string): Promise<{ post: SocialPost; assets: SocialAsset[] }> {
-  const post = (await readPosts(root)).find((item) => item.id === id);
+  const stored = usingDatabase(root) ? await readStoredSocialPost(id) : undefined;
+  const post = usingDatabase(root) ? parsePost(stored) : (await readPosts(root)).find((item) => item.id === id);
   if (!post) {
     throw new Error(rejected);
   }
   await assertRead(caller, post.partyId, root);
-  const assets = (await readAssets(root)).filter((asset) => asset.postId === id);
-  return { post, assets };
+  const assets = usingDatabase(root)
+    ? (await readStoredSocialAssetsForPost(id)).flatMap((item) => parseAsset(item) ?? [])
+    : (await readAssets(root)).filter((asset) => asset.postId === id);
+  return { post: displayPost(post), assets };
 }
 
 export async function listSocialExtras(caller: SocialCaller, partyId: string, root?: string): Promise<SocialExtra[]> {
   await assertRead(caller, partyId, root);
+  if (usingDatabase(root)) {
+    return (await readStoredSocialExtrasForParty(partyId)).flatMap((item) => parseExtra(item) ?? []);
+  }
   return (await readExtras(root)).filter((extra) => extra.partyId === partyId);
 }
 
@@ -250,7 +285,8 @@ export async function saveSocialExtra(caller: SocialCaller, extra: unknown, root
   return parsed.value;
 }
 
-function eventFromProduction(production: Production) {
+async function eventFromProduction(production: Production, root?: string) {
+  const defaultDesigner = await loadActiveDesigner(production.socialDefaultDesigner, root);
   return {
     id: production.partyId ?? production.id,
     title: production.title,
@@ -258,7 +294,7 @@ function eventFromProduction(production: Production) {
     city: production.city,
     brand: production.brand,
     productionId: production.id,
-    defaultDesigner: production.socialDefaultDesigner ?? 'FLN',
+    ...(defaultDesigner ? { defaultDesigner } : {}),
   };
 }
 
@@ -281,12 +317,14 @@ export async function generateSocialForProduction(
       .filter((slot) => slot.artistName.trim() !== '' && slot.artistName !== 'End')
       .map((slot) => ({ name: slot.artistName, ...(slot.artistId ? { id: slot.artistId } : {}) })),
   );
-  const input = { event: eventFromProduction(production), artists, extras, today, now: new Date().toISOString() };
+  const input = { event: await eventFromProduction(production, root), artists, extras, today, now: new Date().toISOString() };
   const generated = shellOnly ? generateCampaignShell(input) : generateSocialPlan(input);
   const existing = await readPosts(root);
   const partyId = production.partyId ?? production.id;
   const current = existing.filter((post) => post.partyId === partyId);
-  const merged = fillCaptions(mergeRegeneratedPlan(current, generated), production);
+  const merged = fillCaptions(mergeRegeneratedPlan(current, generated), production).filter(
+    (post) => post.type !== 'tbt' || post.imported,
+  );
   const latest = await readPosts(root);
   await writePosts(root, [...latest.filter((post) => post.partyId !== partyId), ...merged]);
   await syncSocialTasks(caller, production, merged, root);
@@ -353,6 +391,15 @@ async function syncSocialTasks(caller: SocialCaller, production: Production, pos
   }
 }
 
+async function selectedDesigner(input: unknown, root?: string): Promise<SocialDesigner | undefined> {
+  if (typeof input !== 'string') throw new Error(rejected);
+  const id = input.trim();
+  if (!id) return undefined;
+  const designer = await loadActiveDesigner(id, root);
+  if (!designer) throw new Error(rejected);
+  return designer;
+}
+
 export async function saveSocialPost(
   caller: SocialCaller,
   expectedVersion: number,
@@ -379,9 +426,16 @@ export async function saveSocialPost(
   if (current.version !== expectedVersion) {
     throw new Error(changed);
   }
+  if ('designer' in patch || 'designerOverride' in patch) throw new Error(rejected);
+  const assigning = 'designerUserId' in patch;
+  const designer = assigning ? await selectedDesigner(patch.designerUserId, root) : undefined;
+  const designerChanged = assigning && current.designerUserId !== designer?.id;
   const next = parseSocialPost({
     ...current,
     ...patch,
+    designerUserId: assigning ? designer?.id : current.designerUserId,
+    designer: designer?.name ?? (designerChanged ? '' : current.designer),
+    designerOverride: current.designerOverride || designerChanged,
     id: current.id,
     partyId: current.partyId,
     version: current.version + 1,
@@ -399,7 +453,7 @@ export async function saveSocialPost(
   } else {
     await writePosts(root, posts.map((item) => (item.id === current.id ? next.value : item)));
   }
-  return next.value;
+  return displayPost(next.value);
 }
 
 export async function addManualSocialPost(caller: SocialCaller, input: unknown, root?: string): Promise<SocialPost> {
@@ -407,6 +461,7 @@ export async function addManualSocialPost(caller: SocialCaller, input: unknown, 
   if (!isRecord(input)) {
     throw new Error(rejected);
   }
+  const designer = 'designerUserId' in input ? await selectedDesigner(input.designerUserId, root) : undefined;
   const now = new Date().toISOString();
   const parsed = parseSocialPost({
     version: 1,
@@ -418,7 +473,6 @@ export async function addManualSocialPost(caller: SocialCaller, input: unknown, 
     timezone: 'Europe/Dublin',
     caption: '',
     status: 'planned',
-    designer: 'FLN',
     imported: false,
     channels: ['instagram'],
     createdAt: now,
@@ -426,6 +480,9 @@ export async function addManualSocialPost(caller: SocialCaller, input: unknown, 
     artDueOn: input.scheduledOn,
     reviewDueOn: input.scheduledOn,
     ...input,
+    designer: designer?.name ?? '',
+    designerUserId: designer?.id,
+    designerOverride: Boolean(designer),
     id: typeof input.id === 'string' ? input.id : newId('social'),
     type: input.type ?? 'custom',
     name: input.name ?? 'Manual post',
@@ -735,7 +792,7 @@ export async function syncLineupSocial(caller: SocialCaller, productionId: strin
   );
   const posts = await readPosts(root);
   const current = posts.filter((post) => post.partyId === partyId);
-  const synced = fillCaptions(syncArtistPosts(current, { event: eventFromProduction(production), artists, today }), production);
+  const synced = fillCaptions(syncArtistPosts(current, { event: await eventFromProduction(production, root), artists, today }), production);
   const latest = await readPosts(root);
   await writePosts(root, [...latest.filter((post) => post.partyId !== partyId), ...synced]);
   await syncSocialTasks(caller, production, synced, root);

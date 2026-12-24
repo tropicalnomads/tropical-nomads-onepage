@@ -1,10 +1,11 @@
 import { cookies } from 'next/headers';
-import type { CheckIn, DoorInvite, GuestList, IssuedTicket, Order, PaymentTrace } from 'tropical-nomads-shared';
-import { loadAccounts, loadPublishedEventIds, type AccountFile } from 'tropical-nomads-api/accounts';
+import { cache } from 'react';
+import type { CheckIn, DoorInvite, GuestList, IssuedTicket, Order, PaymentTrace, Profile } from 'tropical-nomads-shared';
+import { loadAccounts, loadProfile, loadPublishedEventIds, type AccountFile } from 'tropical-nomads-api/accounts';
 import { loadCheckIns, loadDoorInvites, loadGuestLists } from 'tropical-nomads-api/check-in';
 import { loadTraces } from 'tropical-nomads-api/payments';
 import { loadIssuedTickets, loadOrders, loadPartyTitles, loadPublishedParties, type TicketParty } from 'tropical-nomads-api/tickets';
-import { sealPayload, sessionCookieName } from './account/session.ts';
+import { readSessionSub, sealPayload, sessionCookieName } from './account/session.ts';
 import { apiOrigin } from './api-origin.ts';
 
 export interface AccountSnapshot {
@@ -54,7 +55,7 @@ export async function callPrivate<T>(action: string, input: unknown = {}, sessio
   return body.result as T;
 }
 
-export async function loadSnapshot(): Promise<AccountSnapshot> {
+export const loadSnapshot = cache(async (): Promise<AccountSnapshot> => {
   if (apiOrigin()) {
     return callPrivate<AccountSnapshot>('snapshot');
   }
@@ -71,11 +72,24 @@ export async function loadSnapshot(): Promise<AccountSnapshot> {
     loadPublishedEventIds(),
   ]);
   return { accounts, tickets, orders, invites, guestLists, checkIns, traces, parties, eventIds, titles: [...titles.entries()] };
-}
+});
 
-export async function currentAccounts(): Promise<AccountFile> {
+export const currentAccounts = cache(async (): Promise<AccountFile> => {
   if (apiOrigin()) {
-    return (await callPrivate<AccountSnapshot>('snapshot')).accounts;
+    return callPrivate<AccountFile>('accounts');
   }
   return loadAccounts();
-}
+});
+
+export const currentProfile = cache(async (): Promise<Profile | undefined> => {
+  const jar = await cookies();
+  const sub = readSessionSub(jar.get(sessionCookieName)?.value);
+  if (!sub) {
+    return undefined;
+  }
+  if (apiOrigin()) {
+    const profile = await callPrivate<Profile | null>('session-profile');
+    return profile ?? undefined;
+  }
+  return loadProfile(sub);
+});

@@ -6,7 +6,7 @@ import { commitPayment, commitPaymentMethod, type PaymentDraft } from 'tropical-
 import { currentAccountSub } from '../account/actions';
 import { apiOrigin } from '../api-origin.ts';
 import type { PaymentNotice } from '../i18n/copy';
-import { callPrivate, currentAccounts } from '../remote-store.ts';
+import { callPrivate, currentProfile } from '../remote-store.ts';
 
 export interface PaymentActionResult {
   notice: PaymentNotice;
@@ -50,7 +50,7 @@ async function buyer(): Promise<{ sub: string; role: 'user'; actorId: string } |
   if (!sub) {
     return 'not-signed-in';
   }
-  const profile = (await currentAccounts()).profiles.find((item) => item.sub === sub);
+  const profile = await currentProfile();
   if (!profile || !accountCanPurchase(profile)) {
     return profile ? 'cannot-pay' : 'not-signed-in';
   }

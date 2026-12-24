@@ -1,6 +1,7 @@
+import { cache } from 'react';
 import { cookies } from 'next/headers';
 import { accountCanScan } from 'tropical-nomads-shared';
-import { currentAccounts } from '@web/remote-store';
+import { currentProfile } from '@web/remote-store';
 import { readSessionSub, sessionCookieName } from './account/session';
 
 export type StaffRole = 'admin' | 'door' | 'designer';
@@ -10,13 +11,13 @@ export interface Staff {
   actorId: string;
 }
 
-export async function readStaff(): Promise<Staff | 'signed-out' | 'denied'> {
+export const readStaff = cache(async (): Promise<Staff | 'signed-out' | 'denied'> => {
   const jar = await cookies();
   const sub = readSessionSub(jar.get(sessionCookieName)?.value);
   if (!sub) {
     return 'signed-out';
   }
-  const profile = (await currentAccounts()).profiles.find((item) => item.sub === sub);
+  const profile = await currentProfile();
   if (!profile || profile.status !== 'active') {
     return 'denied';
   }
@@ -34,4 +35,4 @@ export async function readStaff(): Promise<Staff | 'signed-out' | 'denied'> {
       return unexpected;
     }
   }
-}
+});

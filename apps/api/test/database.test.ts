@@ -64,6 +64,6 @@ describe('Frankfurt tunnel startup', () => {
     await once(server, 'listening');
     const address = server.address();
     assert.ok(address && typeof address === 'object');
-    await assert.rejects(checkDatabaseTunnel({ ...env, DB_PORT: String(address.port) }), /Run pnpm db:tunnel/);
+    await assert.rejects(checkDatabaseTunnel({ ...env, DB_PORT: String(address.port) }), /Run pnpm start:admin/);
   });
 });

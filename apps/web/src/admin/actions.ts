@@ -1,5 +1,6 @@
 'use server';
 
+import { cache } from 'react';
 import { redirect } from 'next/navigation';
 import type { GuestListSaveInput } from 'tropical-nomads-api/check-in';
 import { eventFlyerByteLimit } from 'tropical-nomads-shared';
@@ -7,7 +8,7 @@ import { commitDeleteParty, commitPartyPublication, commitPartySave, loadAdminPa
 import type { ManagedParty, PartyOfferInput, PartyPublication, PartySaveInput } from 'tropical-nomads-api/parties';
 import { currentAccountSub } from '../account/actions';
 import { apiOrigin } from '../api-origin.ts';
-import { callPrivate, currentAccounts } from '../remote-store.ts';
+import { callPrivate, currentAccounts, currentProfile } from '../remote-store.ts';
 
 export interface PartyFormResult {
   notice: 'saved' | 'denied' | 'invalid';
@@ -81,17 +82,17 @@ async function imagePayload(formData: FormData): Promise<{ imageAction: 'keep' |
   return { imageAction: field(formData, 'imageAction') === 'remove' ? 'remove' : 'keep' };
 }
 
-export async function adminActor(): Promise<{ role: 'admin'; actorId: string } | undefined> {
+export const adminActor = cache(async (): Promise<{ role: 'admin'; actorId: string } | undefined> => {
   const sub = await currentAccountSub();
   if (!sub) {
     return undefined;
   }
-  const profile = (await currentAccounts()).profiles.find((item) => item.sub === sub);
+  const profile = await currentProfile();
   if (!profile || profile.status !== 'active' || profile.role !== 'admin') {
     return undefined;
   }
   return { role: 'admin', actorId: sub };
-}
+});
 
 export async function loadAdminEventList(): Promise<ManagedParty[]> {
   const actor = await adminActor();

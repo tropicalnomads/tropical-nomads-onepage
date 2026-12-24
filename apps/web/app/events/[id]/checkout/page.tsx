@@ -7,7 +7,7 @@ import { profileSetupHref, signInHref } from '../../../../src/account/return-pat
 import { readSessionSub, sessionCookieName } from '../../../../src/account/session';
 import { TicketCheckout } from '../../../../src/components/TicketCheckout';
 import { loadPublicEvent } from '../../../../src/events/load';
-import { currentAccounts } from '../../../../src/remote-store';
+import { currentProfile } from '../../../../src/remote-store';
 import { ticketCheckoutPath } from '../../../../src/tickets/checkout-path';
 
 export const dynamic = 'force-dynamic';
@@ -73,7 +73,7 @@ export default async function TicketCheckoutPage({
   if (!sub) {
     redirect(signInHref(next));
   }
-  const profile = (await currentAccounts()).profiles.find((item) => item.sub === sub);
+  const profile = await currentProfile();
   if (!profile) {
     redirect(profileSetupHref(next));
   }

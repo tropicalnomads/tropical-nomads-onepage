@@ -40,6 +40,13 @@ export function compareSchedule(a: SocialPost, b: SocialPost): number {
   return a.scheduledOn.localeCompare(b.scheduledOn) || a.hour.localeCompare(b.hour);
 }
 
+export function campaignFocus(posts: readonly SocialPost[], today: string, eventDate: string) {
+  const scheduled = posts.filter((post) => post.status !== 'skipped').sort(compareSchedule);
+  const next = scheduled.find((post) => post.scheduledOn >= today && post.status !== 'posted');
+  const day = next?.scheduledOn ?? scheduled.at(-1)?.scheduledOn ?? posts[0]?.scheduledOn ?? eventDate.slice(0, 10);
+  return { next, month: day.slice(0, 7) };
+}
+
 export function sortSocialPosts(
   posts: readonly SocialPost[], sort: PostSort, descending: boolean, titles: EventTitles,
   compare: (a: string, b: string) => number = (a, b) => a.localeCompare(b),

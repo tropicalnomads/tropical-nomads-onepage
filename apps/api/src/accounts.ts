@@ -13,13 +13,14 @@ import {
   type BillingAddress,
   type PaymentMethod,
   type Profile,
+  type SocialDesigner,
   type VerifiedSignIn,
 } from 'tropical-nomads-shared';
 import { readPartyCatalog } from './catalog.ts';
 import { usingDatabase } from './database.ts';
 import { operationalDirectory } from './operational.ts';
 import { assertNoPrivateFields } from './published.ts';
-import { deleteStoredAvatar, queueDatabase, readStoredAccounts, readStoredAvatar, readStoredCatalog, writeStoredAccounts, writeStoredAvatar } from './sql-store.ts';
+import { deleteStoredAvatar, queueDatabase, readStoredAccounts, readStoredAvatar, readStoredCatalog, readStoredProfile, writeStoredAccounts, writeStoredAvatar } from './sql-store.ts';
 
 export interface AccountFile {
   schemaVersion: 1;
@@ -124,6 +125,35 @@ export async function loadAccounts(root?: string): Promise<AccountFile> {
     return assertAccountFile(await readStoredAccounts());
   }
   return readAccounts(root ?? accountRoot());
+}
+
+export async function loadProfile(sub: string, root?: string): Promise<Profile | undefined> {
+  const id = sub.trim();
+  if (id === '') {
+    return undefined;
+  }
+  if (usingDatabase(root)) {
+    const document = await readStoredProfile(id);
+    if (document === undefined) {
+      return undefined;
+    }
+    const parsed = parseProfile(document);
+    if (!parsed.ok) {
+      throw new Error('account file is not a file');
+    }
+    return parsed.value;
+  }
+  return readAccounts(root ?? accountRoot()).profiles.find((profile) => profile.sub === id);
+}
+
+export function activeDesigner(profile: Profile | undefined): SocialDesigner | undefined {
+  if (profile?.status !== 'active' || profile.role !== 'designer') return undefined;
+  const name = profile.displayName?.trim() || `${profile.givenName} ${profile.familyName}`.trim() || profile.username;
+  return { id: profile.sub, name };
+}
+
+export async function loadActiveDesigner(id: string | undefined, root?: string): Promise<SocialDesigner | undefined> {
+  return id ? activeDesigner(await loadProfile(id, root)) : undefined;
 }
 
 export async function loadPublishedEventIds(): Promise<string[]> {

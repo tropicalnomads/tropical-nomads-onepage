@@ -5,7 +5,7 @@ import { normalizeAccountEmail } from 'tropical-nomads-shared';
 import { commitAccountErasure } from 'tropical-nomads-api/account-erasure';
 import { apiOrigin } from '../api-origin.ts';
 import type { AccountNotice } from '../i18n/copy';
-import { callPrivate, currentAccounts } from '../remote-store.ts';
+import { callPrivate, currentProfile } from '../remote-store.ts';
 import { pendingEmailCookie } from './review';
 import { readSessionSub, sessionCookieName } from './session';
 
@@ -61,8 +61,7 @@ export async function deleteAccountAction(formData: FormData): Promise<DeleteAcc
     return { notice: 'account-delete-email' };
   }
   try {
-    const accounts = await currentAccounts();
-    const profile = accounts.profiles.find((item) => item.sub === sub);
+    const profile = await currentProfile();
     if (!profile || normalizeAccountEmail(typed) !== normalizeAccountEmail(profile.email)) {
       return { notice: 'account-delete-email' };
     }

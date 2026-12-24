@@ -8,7 +8,7 @@ import { wallClock } from '@web/admin/event-time';
 import { eventPhase } from '@web/admin/event-board';
 import { participantRows, type ParticipantRow } from '@web/admin/event-participants';
 import { eventValues, guestListFields } from '@web/admin/values';
-import { ensuredGuestLists } from '@web/check-in/actions';
+import { ensuredGuestLists, readGuestListsForParty } from '@web/check-in/actions';
 import { loadArtistProfiles } from '@web/artists/load';
 import { loadVenues } from '@web/venues/load';
 import { AdminEventForm } from '@web/components/AdminEventForm';
@@ -16,7 +16,7 @@ import { AdminDenied } from '@web/components/AdminEventList';
 import { loadTicketSales } from '@web/events/load';
 import { loadAllOrders } from '@web/orders/load';
 import { adminOrderCards } from '@web/orders/present';
-import { loadSnapshot } from '@web/remote-store';
+import { currentAccounts, loadSnapshot } from '@web/remote-store';
 import { redirect } from 'next/navigation';
 import { PortariaInvites } from '../../../../src/components/PortariaInvites';
 import { DoorTakings } from '../../../../src/components/DoorTakings';
@@ -30,7 +30,7 @@ import { EventPublicationButton } from '../../../../src/components/EventPublicat
 import { EventWorkspace } from '../../../../src/components/EventWorkspace';
 import { EventSocialPanel } from '../../../../src/components/EventSocialPanel';
 import { EventPromoLinks } from '../../../../src/components/EventPromoLinks';
-import { loadDesignerInvites, loadSocialExtras, loadSocialPosts } from '../../../../src/social-actions';
+import { loadDesignerInvites, loadSocialDesigners, loadSocialExtras, loadSocialPosts } from '../../../../src/social-actions';
 import { ExternalTicketing } from '../../../../src/components/ExternalTicketing';
 import { SalesWorkspace } from '../../../../src/components/SalesWorkspace';
 import { withRecordedCrowd } from '../../../../src/year-board';
@@ -104,16 +104,35 @@ export default async function EditAdminEventPage({
         return { id: item.id, title: item.event.title, ...(slug === '' ? {} : { slug }) };
       }),
     ).get(party.id) ?? party.id;
-  const [sales, lists, artists, venues, orders, snapshot] = await Promise.all([
-    loadTicketSales(),
-    promoted ? Promise.resolve([]) : ensuredGuestLists(party.id, actor),
-    loadArtistProfiles(),
-    loadVenues(),
-    loadAllOrders(),
-    loadSnapshot().catch(() => undefined),
+  const needsForm = part === 'details' || part === 'offers' || part === 'lists';
+  const needsSales = part === 'dashboard' || part === 'offers' || part === 'sales' || part === 'lists';
+  const needsOrders = part === 'dashboard' || part === 'sales';
+  const needsSnapshot = part === 'dashboard' || part === 'sales' || part === 'door';
+  const needsLists = !promoted && (part === 'dashboard' || part === 'sales' || part === 'lists');
+  const needsArtists = part === 'details' || part === 'lineup' || part === 'offers' || part === 'lists' || part === 'logistics';
+  const needsVenues = needsForm;
+  const needsWallets = part === 'costs' || part === 'balances';
+  const venue = party.event.venue;
+  const city = typeof venue === 'object' && venue !== null && 'city' in venue && typeof venue.city === 'string' ? venue.city : '';
+  const venueName = typeof venue === 'object' && venue !== null && 'name' in venue && typeof venue.name === 'string' ? venue.name : '';
+  const [sales, lists, artists, venues, orders, snapshot, storedProduction, accounts] = await Promise.all([
+    needsSales ? loadTicketSales() : Promise.resolve([]),
+    !needsLists ? Promise.resolve([]) : part === 'lists' ? ensuredGuestLists(party.id, actor) : readGuestListsForParty(party.id, actor),
+    needsArtists ? loadArtistProfiles() : Promise.resolve([]),
+    needsVenues ? loadVenues() : Promise.resolve([]),
+    needsOrders ? loadAllOrders() : Promise.resolve([]),
+    needsSnapshot ? loadSnapshot().catch(() => undefined) : Promise.resolve(undefined),
+    promoted ? Promise.resolve(undefined) : ensureEventProduction({
+      partyId: party.id,
+      title: party.event.title,
+      dateStart: party.event.dateStart,
+      city,
+      venueName,
+    }),
+    needsWallets ? currentAccounts() : Promise.resolve(undefined),
   ]);
   let participants: ParticipantRow[] = [];
-  if (snapshot) {
+  if (snapshot && (part === 'dashboard' || part === 'sales')) {
     try {
       const roster = eventRoster(
         snapshot.accounts,
@@ -159,20 +178,18 @@ export default async function EditAdminEventPage({
   const invites = (snapshot?.invites ?? [])
     .filter((invite) => !invite.revoked && invite.partyIds.includes(party.id))
     .map((invite) => ({ id: invite.id, email: invite.email }));
-  const venue = party.event.venue;
-  const city = typeof venue === 'object' && venue !== null && 'city' in venue && typeof venue.city === 'string' ? venue.city : '';
-  const venueName = typeof venue === 'object' && venue !== null && 'name' in venue && typeof venue.name === 'string' ? venue.name : '';
-  const storedProduction = promoted ? undefined : await ensureEventProduction({
-    partyId: party.id,
-    title: party.event.title,
-    dateStart: party.event.dateStart,
-    city,
-    venueName,
-  });
   const production = storedProduction === undefined ? undefined : withRecordedCrowd(storedProduction, sheetOverview);
+  const social = part === 'social'
+    ? await Promise.all([
+        loadSocialPosts([party.id], production?.id),
+        loadSocialExtras(party.id),
+        loadDesignerInvites(party.id),
+        staff.role === 'admin' ? loadSocialDesigners() : [],
+      ])
+    : undefined;
   const walletAccounts = Object.fromEntries(
     (production?.wallets ?? []).flatMap((wallet) => {
-      const profile = snapshot?.accounts.profiles.find((item) => item.sub === wallet.userSub);
+      const profile = accounts?.profiles.find((item) => item.sub === wallet.userSub);
       return profile ? [[wallet.id, profile.username] as const] : [];
     }),
   );
@@ -252,13 +269,15 @@ export default async function EditAdminEventPage({
         </>
       ) : null}
       {part === 'lineup' ? lineup : null}
-      {part === 'social' ? (
+      {part === 'social' && social ? (
         <EventSocialPanel
           partyId={party.id}
+          eventDate={(party.event.timezone ? wallClock(party.event.dateStart, party.event.timezone).date : '') || party.event.dateStart.slice(0, 10)}
           {...(production ? { production } : {})}
-          posts={(await loadSocialPosts()).filter((post) => post.partyId === party.id || (production && post.productionId === production.id))}
-          extras={await loadSocialExtras(party.id)}
-          invites={await loadDesignerInvites(party.id)}
+          posts={social[0].filter((post) => post.type !== 'tbt' && (post.partyId === party.id || (production && post.productionId === production.id)))}
+          extras={social[1]}
+          invites={social[2]}
+          designers={social[3]}
           admin={staff.role === 'admin'}
         />
       ) : null}

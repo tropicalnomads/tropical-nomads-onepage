@@ -2,9 +2,10 @@
 
 import { ArrowLeft, ArrowUpRight, CalendarDays, Check, Copy, Download, FileImage, Images, Instagram, LoaderCircle, UploadCloud, UserRound } from 'lucide-react';
 import { useActionState, useRef, useState, type ReactNode } from 'react';
-import type { SocialPost } from 'tropical-nomads-shared';
+import type { SocialDesigner, SocialPost } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
 import { downloadSocialArt, saveBriefPressKitAction, socialFormAction } from '../social-actions';
+import { DesignerSelect } from './DesignerSelect';
 import { SocialExternalLink, SocialStatus, SocialSubmit, socialAction, socialField, socialFocus, socialHero, socialPanel } from './SocialUI';
 
 const copy = {
@@ -59,6 +60,7 @@ export function PostBrief({
   post,
   assets,
   admin,
+  designers,
   event,
   artistId,
   pressKit,
@@ -68,6 +70,7 @@ export function PostBrief({
   post: SocialPost;
   assets: { id: string; version: number; contentType: string }[];
   admin: boolean;
+  designers: SocialDesigner[];
   event?: { id: string; title: string };
   artistId?: string;
   pressKit?: string;
@@ -171,7 +174,7 @@ export function PostBrief({
                 <div className="grid gap-3 sm:grid-cols-3">
                   <label className={fieldLabel}>{text.date}<input type="date" name="scheduledOn" defaultValue={post.scheduledOn} className={`${socialField} [color-scheme:dark]`} /></label>
                   <label className={fieldLabel}>{text.hour}<input name="hour" defaultValue={post.hour} className={socialField} /></label>
-                  <label className={fieldLabel}>{text.designer}<input name="designer" defaultValue={post.designer} className={socialField} /></label>
+                  <DesignerSelect name="designerUserId" label={text.designer} selectedId={post.designerUserId} designers={designers} />
                 </div>
               ) : null}
               {admin && post.type === 'raffle_result' ? <label className={fieldLabel}>{text.winner}<input name="raffleWinner" defaultValue={post.raffleWinner ?? ''} className={socialField} /></label> : null}

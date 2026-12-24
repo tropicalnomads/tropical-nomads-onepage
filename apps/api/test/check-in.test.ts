@@ -12,6 +12,7 @@ import {
   removeGuest,
   updateGuest,
   checkInTicket,
+  commitEnsureGuestLists,
   configureGuestLists,
   createGuestList,
   ensureDefaultGuestLists,
@@ -179,7 +180,7 @@ describe('check-in', () => {
     assert.equal(byAdmin.outcome.checkIn?.actorId, 'sub-admin');
   });
 
-  it('seeds DJ and Crew, keeps a door price off the public list, and refuses a bad change', () => {
+  it('seeds DJ and Crew, keeps a door price off the public list, and refuses a bad change', async () => {
     const file = accounts();
     const seeded = ensureDefaultGuestLists([], 'party-a', now);
     assert.deepEqual(
@@ -190,6 +191,13 @@ describe('check-in', () => {
     const again = ensureDefaultGuestLists(seeded, 'party-a', later);
     assert.equal(again.length, 2);
     assert.equal(again[0]?.id, seeded[0]?.id);
+    const root = mkdtempSync(join(tmpdir(), 'tn-guest-lists-'));
+    const first = await commitEnsureGuestLists('party-a', now, root);
+    const stored = readFileSync(join(root, 'guest-lists.json'), 'utf8');
+    const second = await commitEnsureGuestLists('party-a', later, root);
+    assert.equal(readFileSync(join(root, 'guest-lists.json'), 'utf8'), stored);
+    assert.deepEqual(second.map((list) => list.id), first.map((list) => list.id));
+    assert.equal(second.every((list) => list.createdAt === now), true);
     const configs = readGuestListConfigs([
       ...defaultInputs(seeded),
       { id: '', name: 'Friends', amount: '10', channel: 'door', capacity: '' },

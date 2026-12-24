@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { SocialPost } from 'tropical-nomads-shared';
-import { compareSchedule, eventTitle, filterSocialPosts, matchBriefArtist, sortSocialPosts, unassignedDesignerFilter } from '../src/social-board.ts';
+import { campaignFocus, compareSchedule, eventTitle, filterSocialPosts, matchBriefArtist, sortSocialPosts, unassignedDesignerFilter } from '../src/social-board.ts';
 
 const alpha = 'party-cfe34a6ce78174eb57';
 const beta = '13-03-st-patrick';
@@ -19,6 +19,17 @@ function post(overrides: Partial<SocialPost> = {}): SocialPost {
 }
 
 describe('social board', () => {
+  it('opens the campaign in the next active post’s month, then falls back to history or the event date', () => {
+    const late = post({ scheduledOn: '2026-05-01' });
+    const next = post({ scheduledOn: '2026-04-04', status: 'approved' });
+    const posted = post({ scheduledOn: '2026-03-15', status: 'posted' });
+    const skipped = post({ scheduledOn: '2026-03-13', status: 'skipped' });
+    const eventDate = '2026-05-11';
+    assert.deepEqual(campaignFocus([late, posted, next, skipped], today, eventDate), { next, month: '2026-04' });
+    assert.deepEqual(campaignFocus([posted, skipped], '2026-06-01', eventDate), { next: undefined, month: '2026-03' });
+    assert.deepEqual(campaignFocus([], today, eventDate), { next: undefined, month: '2026-05' });
+  });
+
   it('prefers a known title and makes historical slugs readable without showing opaque IDs', () => {
     assert.equal(eventTitle(alpha, titles, 'Untitled event'), 'Équinox Gathering');
     assert.equal(eventTitle(alpha, {}, 'Untitled event'), 'Untitled event');

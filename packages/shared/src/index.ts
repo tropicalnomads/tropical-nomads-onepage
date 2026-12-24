@@ -72,6 +72,7 @@ export type {
   SocialAsset,
   SocialAssignment,
   SocialChannel,
+  SocialDesigner,
   SocialExtra,
   SocialExtraKind,
   SocialInvite,

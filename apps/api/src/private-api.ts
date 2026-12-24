@@ -6,6 +6,7 @@ import { commitAccountErasure } from './account-erasure.ts';
 import {
   loadAccounts,
   loadAvatar,
+  loadProfile,
   loadPublishedEventIds,
   registerVerifiedAccount,
   saveAvatarKey,
@@ -57,6 +58,7 @@ import {
   importOverviewHistory,
   inviteDesigner,
   listDesignerInvites,
+  listSocialDesigners,
   listSocialExtras,
   listSocialPosts,
   markSocialPosted,
@@ -132,9 +134,8 @@ function adminCaller(value: unknown, sessionSub: string): { role: 'admin'; actor
 }
 
 async function socialCaller(sessionSub: string): Promise<{ role: 'admin' | 'designer'; actorId: string }> {
-  const accounts = await loadAccounts();
-  const profile = accounts.profiles.find((item) => item.sub === sessionSub && item.status === 'active');
-  if (!profile || (profile.role !== 'admin' && profile.role !== 'designer')) {
+  const profile = await loadProfile(sessionSub);
+  if (!profile || profile.status !== 'active' || (profile.role !== 'admin' && profile.role !== 'designer')) {
     throw new Error('social is not allowed');
   }
   return { role: profile.role, actorId: sessionSub };
@@ -333,6 +334,12 @@ async function runAction(action: string, input: unknown, sessionSub: string | un
   switch (action) {
     case 'snapshot':
       return snapshot();
+    case 'session-profile': {
+      const sub = requireSignedIn(sessionSub);
+      return (await loadProfile(sub)) ?? null;
+    }
+    case 'accounts':
+      return loadAccounts();
     case 'establish':
       return establish(input);
     case 'delete-account': {
@@ -481,6 +488,22 @@ async function runAction(action: string, input: unknown, sessionSub: string | un
         new Date().toISOString(),
       );
     }
+    case 'guest-lists': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input)) {
+        throw new Error('guest list was not stored');
+      }
+      const caller = staffCaller(input.caller, sub);
+      const partyId = text(input.partyId, 'guest list');
+      if (caller.role === 'door') {
+        const invites = await loadDoorInvites();
+        const allowed = invites.some((invite) => !invite.revoked && invite.userId === caller.actorId && invite.partyIds.includes(partyId));
+        if (!allowed) {
+          throw new Error('check-in is not allowed');
+        }
+      }
+      return (await loadGuestLists()).filter((list) => list.partyId === partyId);
+    }
     case 'ensure-guest-lists': {
       const sub = requireSignedIn(sessionSub);
       if (!isRecord(input)) {
@@ -574,9 +597,8 @@ async function runAction(action: string, input: unknown, sessionSub: string | un
     case 'admin-parties': {
       const sub = requireSignedIn(sessionSub);
       adminCaller(isRecord(input) ? input.caller : undefined, sub);
-      const accounts = await loadAccounts();
-      const profile = accounts.profiles.find((item) => item.sub === sub && item.status === 'active' && item.role === 'admin');
-      if (!profile) {
+      const profile = await loadProfile(sub);
+      if (!profile || profile.status !== 'active' || profile.role !== 'admin') {
         throw new Error('party is not allowed');
       }
       return loadAdminParties();
@@ -817,14 +839,20 @@ async function runAction(action: string, input: unknown, sessionSub: string | un
     }
     case 'avatar': {
       const sub = requireSignedIn(sessionSub);
-      const accounts = await loadAccounts();
-      const profile = accounts.profiles.find((item) => item.sub === sub && item.status === 'active');
-      const bytes = profile?.avatarKey ? await loadAvatar(profile.avatarKey) : undefined;
+      const profile = await loadProfile(sub);
+      const bytes = profile?.status === 'active' && profile.avatarKey ? await loadAvatar(profile.avatarKey) : undefined;
       return { bytes: bytes ? Buffer.from(bytes).toString('base64') : null, key: profile?.avatarKey ?? null };
     }
     case 'list-social': {
       const sub = requireSignedIn(sessionSub);
-      return listSocialPosts(await socialCaller(sub));
+      const partyIds = isRecord(input) && Array.isArray(input.partyIds)
+        ? input.partyIds.filter((partyId): partyId is string => typeof partyId === 'string' && partyId.trim() !== '')
+        : undefined;
+      const productionId = isRecord(input) && typeof input.productionId === 'string' ? input.productionId : undefined;
+      return listSocialPosts(await socialCaller(sub), undefined, partyIds, productionId);
+    }
+    case 'list-social-designers': {
+      return listSocialDesigners(await socialCaller(requireSignedIn(sessionSub)));
     }
     case 'read-social-post': {
       const sub = requireSignedIn(sessionSub);

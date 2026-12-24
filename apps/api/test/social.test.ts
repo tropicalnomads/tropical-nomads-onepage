@@ -1,15 +1,18 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
+import { updateAccounts } from '../src/accounts.ts';
 import { commitCreateProduction, commitProductionCommand, readProduction } from '../src/production.ts';
 import {
   acceptDesignerInvite,
+  addManualSocialPost,
   approveSocialArt,
   generateSocialForProduction,
   importOverviewHistory,
   inviteDesigner,
+  listSocialDesigners,
   listSocialPosts,
   markSocialPosted,
   readSocialPost,
@@ -92,24 +95,74 @@ describe('social store', () => {
     assert.equal(posted.liveUrl, 'https://instagram.com/p/x');
   });
 
-  it('uses the saved event designer without changing the schedule or special-post assignments', async () => {
+  it('uses an active designer account as the event default, or leaves new posts unassigned', async () => {
     const directory = root();
+    assert.deepEqual(await listSocialDesigners(admin, directory), []);
+    await assert.rejects(() => listSocialDesigners(designer, directory), /not allowed/);
     const production = await commitCreateProduction(admin, { title: 'Dublin', dateStart: '2027-03-12', city: 'Dublin', venueName: 'Soundhouse', currency: 'EUR', brand: 'tropical-groove' }, directory);
     const baseline = await generateSocialForProduction(admin, production.id, '2027-02-01', false, directory);
-    assert.equal(baseline.find((post) => post.type === 'flyer')?.designer, 'FLN');
+    assert.ok(baseline.every((post) => !post.designer && !post.designerUserId));
+    assert.equal(baseline.some((post) => post.type === 'tbt'), false);
     const current = await readProduction(admin, production.id, directory);
     assert.ok(current);
-    await commitProductionCommand(admin, production.id, current.version, { type: 'set-social-default-designer', designer: ' Studio A ' }, directory);
+    for (const id of ['Studio A', 'admin-1', 'designer-1']) {
+      await assert.rejects(() => commitProductionCommand(admin, production.id, current.version, { type: 'set-social-default-designer', designer: id }, directory), /not saved/);
+    }
+    await inviteDesigner(admin, { userId: designer.actorId, partyIds: ['another-party'] }, directory);
+    const roster = await listSocialDesigners(admin, directory);
+    assert.deepEqual(roster, [{ id: designer.actorId, name: 'Dee Signer' }]);
+    await commitProductionCommand(admin, production.id, current.version, { type: 'set-social-default-designer', designer: ' designer-1 ' }, directory);
     assert.deepEqual(await listSocialPosts(admin, directory), baseline);
+    const leftoverPath = join(directory, 'social-posts.json');
+    const leftoverFile = JSON.parse(readFileSync(leftoverPath, 'utf8')) as { schemaVersion: number; records: typeof baseline };
+    const flyer = baseline[0];
+    assert.ok(flyer);
+    leftoverFile.records.push({ ...flyer, id: 'social-tbt-leftover', type: 'tbt', name: 'TBT 2027-02-11', designer: 'FLN' });
+    writeFileSync(leftoverPath, `${JSON.stringify(leftoverFile, null, 2)}\n`);
+    assert.equal((await readSocialPost(admin, 'social-tbt-leftover', directory)).post.designer, '');
     const regenerated = await generateSocialForProduction(admin, production.id, '2027-02-01', false, directory);
-    assert.equal(regenerated.find((post) => post.type === 'flyer')?.designer, 'Studio A');
-    assert.equal(regenerated.find((post) => post.type === 'aftermovie')?.designer, 'Nóis');
+    assert.ok(regenerated.every((post) => post.designer === 'Dee Signer' && post.designerUserId === designer.actorId));
+    assert.equal(regenerated.some((post) => post.type === 'tbt'), false);
+    assert.deepEqual(await listSocialPosts(designer, directory), []);
     const schedule = (posts: typeof regenerated) => posts.map(({ id, scheduledOn, hour }) => [id, scheduledOn, hour]);
     assert.deepEqual(schedule(regenerated), schedule(baseline));
+    const [unchanged, cleared] = regenerated;
+    assert.ok(unchanged && cleared);
+    const same = await saveSocialPost(admin, unchanged.version, { id: unchanged.id, designerUserId: designer.actorId }, directory);
+    assert.equal(same.designerOverride, undefined);
+    const unassigned = await saveSocialPost(admin, cleared.version, { id: cleared.id, designerUserId: '' }, directory);
+    assert.equal(unassigned.designerUserId, undefined);
+    assert.equal(unassigned.designerOverride, true);
+    const refreshed = (await generateSocialForProduction(admin, production.id, '2027-02-01', false, directory)).find((post) => post.id === cleared.id);
+    assert.equal(refreshed?.designer, '');
+    await assert.rejects(() => saveSocialPost(admin, unassigned.version, { id: cleared.id, designerUserId: designer.actorId }, directory), /was changed/);
     const saved = await readProduction(admin, production.id, directory);
     assert.ok(saved);
     await commitProductionCommand(admin, production.id, saved.version, { type: 'set-social-default-designer', designer: '' }, directory);
     assert.equal((await readProduction(admin, production.id, directory))?.socialDefaultDesigner, undefined);
+  });
+
+  it('validates brief assignments and includes posts matched through their production', async () => {
+    const directory = root();
+    const input = { partyId: 'old-event-id', productionId: 'production-1', scheduledOn: '2027-03-12', name: 'Manual' };
+    const post = await addManualSocialPost(admin, input, directory);
+    assert.equal(post.designer, '');
+    assert.deepEqual(await listSocialPosts(admin, directory, ['new-event-id']), []);
+    assert.deepEqual(await listSocialPosts(admin, directory, ['new-event-id'], 'production-1'), [post]);
+    await assert.rejects(() => saveSocialPost(admin, post.version, { id: post.id, designerUserId: designer.actorId }, directory), /not saved/);
+    await assert.rejects(() => saveSocialPost(admin, post.version, { id: post.id, designer: 'Free text' }, directory), /not saved/);
+    await inviteDesigner(admin, { userId: designer.actorId, partyIds: [post.partyId] }, directory);
+    await assert.rejects(() => saveSocialPost(designer, post.version, { id: post.id, designerUserId: designer.actorId }, directory), /not allowed/);
+    const assigned = await saveSocialPost(admin, post.version, { id: post.id, designerUserId: designer.actorId }, directory);
+    assert.equal(assigned.designer, 'Dee Signer');
+    assert.equal(assigned.designerUserId, designer.actorId);
+    assert.equal(assigned.designerOverride, true);
+    await updateAccounts((accounts) => ({
+      ...accounts,
+      profiles: accounts.profiles.map((profile) => profile.sub === designer.actorId ? { ...profile, status: 'disabled' } : profile),
+    }), directory);
+    assert.deepEqual(await listSocialDesigners(admin, directory), []);
+    await assert.rejects(() => saveSocialPost(admin, assigned.version, { id: post.id, designerUserId: designer.actorId }, directory), /not saved/);
   });
 
   it('accepts a register token and imports history once', async () => {
@@ -146,6 +199,7 @@ describe('social store', () => {
     const second = await importOverviewHistory(admin, csv, [], directory);
     assert.equal(first.imported, 1);
     assert.equal(second.imported, 0);
+    assert.equal((await listSocialPosts(admin, directory))[0]?.designer, 'FLN');
   });
 
   it('does not attach a Dublin-named party to another Dublin show, and rematches imported history', async () => {

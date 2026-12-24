@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { httpsProfileUrl, type SocialExtra, type SocialInvite, type SocialPost } from 'tropical-nomads-shared';
+import { httpsProfileUrl, type SocialDesigner, type SocialExtra, type SocialInvite, type SocialPost } from 'tropical-nomads-shared';
 import { apiOrigin } from '@web/api-origin';
 import { callPrivate } from '@web/remote-store';
 import { saveArtistPressKit } from 'tropical-nomads-api/artists';
@@ -30,12 +30,19 @@ function field(formData: FormData, name: string): string {
   return typeof value === 'string' ? value.trim() : '';
 }
 
-export async function loadSocialPosts(): Promise<SocialPost[]> {
+export async function loadSocialPosts(partyIds?: readonly string[], productionId?: string): Promise<SocialPost[]> {
   const caller = await staffCaller();
   if (apiOrigin()) {
-    return callPrivate<SocialPost[]>('list-social', { caller });
+    return callPrivate<SocialPost[]>('list-social', { ...(partyIds ? { partyIds } : {}), ...(productionId ? { productionId } : {}) });
   }
-  return (await loadSocialApi()).listSocialPosts(caller);
+  return (await loadSocialApi()).listSocialPosts(caller, undefined, partyIds, productionId);
+}
+
+export async function loadSocialDesigners(): Promise<SocialDesigner[]> {
+  const caller = await staffCaller();
+  if (caller.role !== 'admin') throw new Error('social is not allowed');
+  if (apiOrigin()) return callPrivate<SocialDesigner[]>('list-social-designers', {});
+  return (await loadSocialApi()).listSocialDesigners(caller);
 }
 
 export async function loadSocialPost(id: string) {
@@ -103,7 +110,7 @@ export async function socialFormAction(formData: FormData): Promise<void> {
       break;
     }
     case 'save-post': {
-      if (caller.role !== 'admin' && ['scheduledOn', 'hour', 'designer', 'channels', 'liveUrl', 'raffleWinner', 'tbtPhotoFolder', 'status'].some((key) => formData.has(key))) {
+      if (caller.role !== 'admin' && ['scheduledOn', 'hour', 'designerUserId', 'channels', 'liveUrl', 'raffleWinner', 'tbtPhotoFolder', 'status'].some((key) => formData.has(key))) {
         throw new Error('social is not allowed');
       }
       const version = Number(field(formData, 'version'));
@@ -115,7 +122,7 @@ export async function socialFormAction(formData: FormData): Promise<void> {
         ...(caller.role === 'admin' ? {
           ...(formData.has('scheduledOn') ? { scheduledOn: field(formData, 'scheduledOn') } : {}),
           ...(formData.has('hour') ? { hour: field(formData, 'hour') } : {}),
-          ...(formData.has('designer') ? { designer: field(formData, 'designer') } : {}),
+          ...(formData.has('designerUserId') ? { designerUserId: field(formData, 'designerUserId') } : {}),
           ...(formData.has('channels') ? { channels: ['instagram', ...formData.getAll('channels').filter((channel) => channel === 'facebook' || channel === 'whatsapp')] } : {}),
           ...(formData.has('raffleWinner') ? { raffleWinner: field(formData, 'raffleWinner') } : {}),
           ...(formData.has('tbtPhotoFolder') ? { tbtPhotoFolder: field(formData, 'tbtPhotoFolder') } : {}),

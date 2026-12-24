@@ -1,11 +1,11 @@
 'use server';
 
-import { commitAddGuest, commitEnsureGuestLists, commitGuestCheckIn, commitGuestList, commitRemoveGuest, commitScan, commitTicketCheckIn, commitUpdateGuest, type CheckInCaller, type CheckInOutcome } from 'tropical-nomads-api/check-in';
+import { commitAddGuest, commitEnsureGuestLists, commitGuestCheckIn, commitGuestList, commitRemoveGuest, commitScan, commitTicketCheckIn, commitUpdateGuest, loadGuestLists, type CheckInCaller, type CheckInOutcome } from 'tropical-nomads-api/check-in';
 import { loadCheckInPartyIds, loadPublishedParties } from 'tropical-nomads-api/tickets';
 import { accountCanScan, type GuestList } from 'tropical-nomads-shared';
 import { currentAccountSub } from '../account/actions';
 import { apiOrigin } from '../api-origin.ts';
-import { callPrivate, currentAccounts } from '../remote-store.ts';
+import { callPrivate, currentProfile } from '../remote-store.ts';
 import type { CheckInSubject } from './flow';
 
 export async function ensuredGuestLists(partyId: string, actor: CheckInCaller): Promise<GuestList[]> {
@@ -13,6 +13,13 @@ export async function ensuredGuestLists(partyId: string, actor: CheckInCaller): 
     return callPrivate<GuestList[]>('ensure-guest-lists', { caller: actor, partyId });
   }
   return commitEnsureGuestLists(partyId, new Date().toISOString());
+}
+
+export async function readGuestListsForParty(partyId: string, actor: CheckInCaller): Promise<GuestList[]> {
+  if (apiOrigin()) {
+    return callPrivate<GuestList[]>('guest-lists', { caller: actor, partyId });
+  }
+  return (await loadGuestLists()).filter((list) => list.partyId === partyId);
 }
 
 export interface CheckInActionResult {
@@ -43,7 +50,7 @@ async function staff(): Promise<{ role: 'admin' | 'door'; actorId: string } | un
   if (!sub) {
     return undefined;
   }
-  const profile = (await currentAccounts()).profiles.find((item) => item.sub === sub);
+  const profile = await currentProfile();
   if (!profile || profile.status !== 'active') {
     return undefined;
   }

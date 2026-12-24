@@ -1,11 +1,12 @@
 'use client';
 
 import { AlertTriangle, ArrowDown, ArrowUp, CalendarDays, ChevronLeft, ChevronRight, List, Search, Settings2, SlidersHorizontal, X } from 'lucide-react';
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { isPostOverdue, sameDayArtistWarnings, type SocialPost } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
 import { socialFormAction } from '../social-actions';
-import { compareSchedule, eventTitle, filterSocialPosts, sortSocialPosts, unassignedDesignerFilter, type EventTitles, type PostFilters, type PostSort } from '../social-board';
+import { campaignFocus, compareSchedule, eventTitle, filterSocialPosts, sortSocialPosts, unassignedDesignerFilter, type EventTitles, type PostFilters, type PostSort } from '../social-board';
+import { CampaignMonth, CampaignPostLink } from './CampaignMonth';
 import { postStatusLabel, postTypeLabel, SocialEmpty, SocialPostCard, SocialStatus, SocialSubmit, socialAction, socialField, socialFocus, socialHero, socialPanel } from './SocialUI';
 
 const copy = {
@@ -24,6 +25,8 @@ const copy = {
     close: 'Close tools', toolsHint: 'Update the historical calendar or collect artist links.',
     warnings: 'Same-day artist posts', warningHint: 'These artists are scheduled on multiple event calendars on the same day.',
     viewList: 'View in list',
+    campaign: 'Campaign posts', campaignSearch: 'Search campaign posts', nextPost: 'Next scheduled', ready: 'Approved', campaignMonth: 'Campaign month',
+    campaignEmpty: 'No campaign posts yet.', campaignHint: 'Generate a plan or add your first post.', campaignManual: 'Add your first post to start the campaign.',
   },
   pt: {
     title: 'Redes sociais', calendar: 'Calendário', list: 'Lista', search: 'Procurar artista, evento, estado, designer',
@@ -40,6 +43,8 @@ const copy = {
     close: 'Fechar ferramentas', toolsHint: 'Atualiza o calendário histórico ou recolhe links de artistas.',
     warnings: 'Posts de artistas no mesmo dia', warningHint: 'Estes artistas estão agendados no mesmo dia em vários calendários de eventos.',
     viewList: 'Ver na lista',
+    campaign: 'Posts da campanha', campaignSearch: 'Procurar posts da campanha', nextPost: 'Próximo post', ready: 'Aprovados', campaignMonth: 'Mês da campanha',
+    campaignEmpty: 'Ainda não há posts na campanha.', campaignHint: 'Gera um plano ou adiciona o primeiro post.', campaignManual: 'Adiciona o primeiro post para começar a campanha.',
   },
 } as const;
 
@@ -48,8 +53,12 @@ const validMonth = /^(?!0000)\d{4}-(0[1-9]|1[0-2])$/;
 const pageSize = 30;
 const sortFields = ['date', 'event', 'status', 'designer'] as const;
 const filterFields = ['event', 'brand', 'status', 'designer', 'type'] as const;
+const campaignFilters = ['status', 'designer', 'type'] as const;
+const campaignSorts = ['date', 'status', 'designer'] as const;
 
-export function SocialWorkspace({ posts, admin, eventTitles }: { posts: SocialPost[]; admin: boolean; eventTitles: EventTitles }) {
+export function SocialWorkspace({ posts, admin, eventTitles, campaignDate, canGenerate, actions }: {
+  posts: SocialPost[]; admin: boolean; eventTitles: EventTitles; campaignDate?: string; canGenerate?: boolean; actions?: ReactNode;
+}) {
   const { language } = useLanguage();
   const text = copy[language];
   const [mode, setMode] = useState<'calendar' | 'list'>('calendar');
@@ -62,8 +71,13 @@ export function SocialWorkspace({ posts, admin, eventTitles }: { posts: SocialPo
   const [descending, setDescending] = useState(false);
   const [listPage, setListPage] = useState(0);
   const today = new Date().toISOString().slice(0, 10);
-  const [month, setMonth] = useState(() => today.slice(0, 7));
-  const [monthInput, setMonthInput] = useState(month);
+  const campaign = campaignDate !== undefined;
+  const campaignHint = admin ? (canGenerate ? text.campaignHint : text.campaignManual) : text.campaignEmpty;
+  const focus = useMemo(() => campaignFocus(posts, today, campaignDate ?? today), [campaignDate, posts, today]);
+  const defaultMonth = campaign && validMonth.test(focus.month) ? focus.month : today.slice(0, 7);
+  const [chosenMonth, setMonth] = useState<string>();
+  const month = chosenMonth ?? defaultMonth;
+  const [monthInput, setMonthInput] = useState<string>();
   const locale = language === 'pt' ? 'pt-PT' : 'en-GB';
   const monthDate = new Date(`${month}-01T00:00:00Z`);
   const monthLabel = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(monthDate);
@@ -90,13 +104,15 @@ export function SocialWorkspace({ posts, admin, eventTitles }: { posts: SocialPo
   const monthPosts = filtered.filter((post) => post.scheduledOn.startsWith(`${month}-`)).sort(compareSchedule);
   const visible = mode === 'calendar' ? monthPosts : filtered;
   const overdue = visible.filter((post) => isPostOverdue(post, today)).length;
-  const filterCount = filterFields.filter((field) => filters[field]).length + Number(!!filters.overdue);
+  const fields = campaign ? campaignFilters : filterFields;
+  const sorts = campaign ? campaignSorts : sortFields;
+  const filterCount = fields.filter((field) => filters[field]).length + Number(!!filters.overdue);
   const hasFilters = filterCount > 0 || !!filters.query?.trim();
   const lastPage = Math.max(0, Math.ceil(filtered.length / pageSize) - 1);
   const page = Math.min(listPage, lastPage);
   const listPosts = mode === 'list' ? sortSocialPosts(filtered, sort, descending, eventTitles, collator.compare,
     (status) => postStatusLabel(status, language), text.unknown).slice(page * pageSize, (page + 1) * pageSize) : [];
-  const allWarnings = useMemo(() => admin ? sameDayArtistWarnings(posts) : [], [admin, posts]);
+  const allWarnings = useMemo(() => admin && !campaign ? sameDayArtistWarnings(posts) : [], [admin, campaign, posts]);
   const warnings = allWarnings.filter((warning) => visible.some((post) =>
     post.type === 'artist' && post.status !== 'skipped' && post.scheduledOn === warning.date &&
     post.artistName === warning.artistName && warning.partyIds.includes(post.partyId),
@@ -145,14 +161,27 @@ export function SocialWorkspace({ posts, admin, eventTitles }: { posts: SocialPo
   }
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-7 sm:py-8">
-      <header className={socialHero}>
+    <div className={campaign ? 'min-w-0 space-y-4' : 'mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-7 sm:py-8'}>
+      {campaign ? (
+        <header className={`${socialPanel} !p-4`}>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="font-display text-xl font-bold text-ozora-cream">{text.campaign}</h2>
+            <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold tabular-nums text-ozora-cream/75">
+              <span>{posts.length} {text.posts.toLowerCase()}</span>
+              <span className="text-ozora-turquoise">{posts.filter((post) => post.status === 'approved').length} {text.ready.toLowerCase()}</span>
+              <span className="text-ozora-coral">{posts.filter((post) => isPostOverdue(post, today)).length} {text.overdue.toLowerCase()}</span>
+            </p>
+          </div>
+          {focus.next ? <p className="mt-2 text-sm text-ozora-cream/75">{text.nextPost}: <a className={`rounded font-semibold text-ozora-cream underline decoration-white/35 underline-offset-2 hover:text-ozora-turquoise ${socialFocus}`} href={`/social/${focus.next.id}`}>{focus.next.name}</a> · <time dateTime={focus.next.scheduledOn}>{dayFormat.format(new Date(`${focus.next.scheduledOn}T00:00:00Z`))}</time> · {focus.next.hour}</p> : null}
+          {actions ? <div className="mt-3">{actions}</div> : null}
+        </header>
+      ) : <header className={socialHero}>
         <p className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-ozora-turquoise"><CalendarDays size={16} aria-hidden="true" />{admin ? text.desk : text.designer}</p>
         <h1 className="font-display text-4xl font-bold tracking-tight text-ozora-cream sm:text-5xl">{text.title}</h1>
         <p className="mt-3 max-w-xl text-sm leading-relaxed text-ozora-cream/75 sm:text-base">{text.subtitle}</p>
-      </header>
+      </header>}
       <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-        <div className="grid grid-cols-2 gap-1 rounded-2xl border border-white/10 bg-ozora-navy p-1 sm:flex" role="group" aria-label={text.desk}>
+        <div className="grid grid-cols-2 gap-1 rounded-2xl border border-white/10 bg-ozora-navy p-1 sm:flex" role="group" aria-label={campaign ? text.campaign : text.desk}>
           {modes.map(({ id, icon: Icon }) => (
             <button type="button" key={id} onClick={() => setMode(id)} aria-pressed={mode === id} className={`${socialAction} ${mode === id ? 'border-transparent bg-ozora-yellow text-ozora-ink' : 'border-transparent text-ozora-cream/80 hover:bg-white/10'}`}>
               <Icon size={16} aria-hidden="true" />{text[id]}
@@ -161,18 +190,18 @@ export function SocialWorkspace({ posts, admin, eventTitles }: { posts: SocialPo
         </div>
         <div className="relative order-first w-full min-w-0 sm:order-none sm:w-auto sm:flex-1">
           <Search size={17} className="pointer-events-none absolute left-3 top-3.5 text-ozora-cream/60" aria-hidden="true" />
-          <input type="search" aria-label={text.search} value={filters.query ?? ''} onChange={(event) => updateFilters({ query: event.target.value })} placeholder={text.search} className={`${socialField} pl-10`} />
+          <input type="search" aria-label={campaign ? text.campaignSearch : text.search} value={filters.query ?? ''} onChange={(event) => updateFilters({ query: event.target.value })} placeholder={campaign ? text.campaignSearch : text.search} className={`${socialField} pl-10`} />
         </div>
         <button type="button" aria-expanded={filtersOpen} aria-controls="social-filters" onClick={() => setFiltersOpen(!filtersOpen)} className={`${socialAction} border-white/15 bg-white/5 text-ozora-cream hover:bg-white/10`}>
           <SlidersHorizontal size={16} aria-hidden="true" />{text.filters}{filterCount ? <span className="rounded-md bg-ozora-turquoise/15 px-1.5 text-ozora-turquoise">{filterCount}</span> : null}
         </button>
-        {admin ? (
+        {admin && !campaign ? (
           <button type="button" ref={toolsButton} aria-expanded={toolsOpen} aria-controls="social-tools" onClick={() => setToolsOpen(!toolsOpen)} className={`${socialAction} border-white/15 bg-white/5 text-ozora-cream hover:bg-white/10`}><Settings2 size={16} aria-hidden="true" />{text.tools}</button>
         ) : null}
       </div>
       <section id="social-filters" aria-label={text.filters} hidden={!filtersOpen} className={socialPanel}>
         <div className="grid gap-3 min-[400px]:grid-cols-2 md:grid-cols-3 2xl:grid-cols-5">
-          {filterFields.map((field) => (
+          {fields.map((field) => (
             <label key={field} className="space-y-1.5 text-sm font-semibold text-ozora-cream/85">{labels[field]}
               <select aria-label={labels[field]} value={filters[field] ?? ''} onChange={(event) => updateFilters({ [field]: event.target.value })} className={`${socialField} [color-scheme:dark]`}>
                 <option value="">{text.all}</option>
@@ -186,7 +215,7 @@ export function SocialWorkspace({ posts, admin, eventTitles }: { posts: SocialPo
           {hasFilters ? <button type="button" onClick={clearFilters} className={`${socialAction} border-transparent text-ozora-turquoise hover:bg-white/10`}>{text.clear}</button> : null}
         </div>
       </section>
-      {admin ? (
+      {admin && !campaign ? (
         <section id="social-tools" aria-labelledby="social-tools-title" hidden={!toolsOpen} className={socialPanel} onKeyDown={(event) => { if (event.key === 'Escape') closeTools(); }}>
           <div className="flex items-start justify-between gap-3">
             <div><h2 id="social-tools-title" className="font-display text-xl font-bold text-ozora-cream">{text.tools}</h2><p className="mt-1 text-sm text-ozora-cream/70">{text.toolsHint}</p></div>
@@ -210,18 +239,19 @@ export function SocialWorkspace({ posts, admin, eventTitles }: { posts: SocialPo
           {mode === 'calendar' ? (
             <div className="flex max-w-full flex-wrap items-center gap-1">
               <button type="button" aria-label={text.previous} onClick={() => moveMonth(-1)} className={`${socialAction} border-white/15 text-ozora-cream hover:bg-white/10`}><ChevronLeft size={17} aria-hidden="true" /></button>
-              <input type="month" aria-label={text.month} value={monthInput} onBlur={() => setMonthInput(month)} onChange={(event) => chooseMonth(event.target.value)} className={`${socialField} !w-auto max-w-full [color-scheme:dark]`} />
+              <input type="month" aria-label={text.month} value={monthInput ?? month} onBlur={() => setMonthInput(undefined)} onChange={(event) => chooseMonth(event.target.value)} className={`${socialField} !w-auto max-w-full [color-scheme:dark]`} />
               <button type="button" aria-label={text.next} onClick={() => moveMonth(1)} className={`${socialAction} border-white/15 text-ozora-cream hover:bg-white/10`}><ChevronRight size={17} aria-hidden="true" /></button>
               <button type="button" onClick={() => chooseMonth(today.slice(0, 7))} className={`${socialAction} border-transparent text-ozora-turquoise hover:bg-white/10`}>{text.today}</button>
+              {campaign && month !== defaultMonth ? <button type="button" onClick={() => chooseMonth(defaultMonth)} className={`${socialAction} border-transparent text-ozora-turquoise hover:bg-white/10`}>{text.campaignMonth}</button> : null}
             </div>
           ) : (
             <div className="flex items-end gap-2">
               <label className="space-y-1 text-xs font-bold text-ozora-cream/75">{text.sort}
                 <select aria-label={text.sort} value={sort} onChange={(event) => {
-                  const next = sortFields.find((field) => field === event.target.value);
+                  const next = sorts.find((field) => field === event.target.value);
                   if (next) { setSort(next); setListPage(0); }
                 }} className={`${socialField} [color-scheme:dark]`}>
-                  {sortFields.map((field) => <option key={field} value={field}>{labels[field]}</option>)}
+                  {sorts.map((field) => <option key={field} value={field}>{labels[field]}</option>)}
                 </select>
               </label>
               <button type="button" aria-label={descending ? text.desc : text.asc} title={descending ? text.desc : text.asc} onClick={() => { setDescending(!descending); setListPage(0); }} className={`${socialAction} border-white/15 text-ozora-cream hover:bg-white/10`}>{descending ? <ArrowDown size={16} aria-hidden="true" /> : <ArrowUp size={16} aria-hidden="true" />}</button>
@@ -237,9 +267,20 @@ export function SocialWorkspace({ posts, admin, eventTitles }: { posts: SocialPo
             </ul>
           </aside>
         ) : null}
-        {visible.length === 0 ? (
-          <SocialEmpty title={!posts.length ? text.noPosts : hasFilters ? text.empty : text.noMonth}>
-            {!posts.length ? (admin ? text.generateHint : text.assigned) : (
+        {campaignDate !== undefined && mode === 'calendar' ? (
+          <>
+            <CampaignMonth month={month} byDay={byDay} days={days} firstWeekday={firstWeekday} today={today} eventDate={campaignDate.slice(0, 10)} dayFormat={dayFormat} weekdayFormat={weekdayFormat} />
+            {visible.length === 0 ? (
+              <div className="flex flex-wrap items-center gap-2 text-sm text-ozora-cream/75">
+                <p>{!posts.length ? campaignHint : hasFilters && !filtered.length ? text.empty : text.noMonth}</p>
+                {filtered.length > 0 ? <button type="button" onClick={() => setMode('list')} className={`${socialAction} border-transparent text-ozora-turquoise hover:bg-white/10`}>{text.viewList}</button> : null}
+                {hasFilters ? <button type="button" onClick={clearFilters} className={`${socialAction} border-transparent text-ozora-turquoise hover:bg-white/10`}>{text.clear}</button> : null}
+              </div>
+            ) : null}
+          </>
+        ) : visible.length === 0 ? (
+          <SocialEmpty title={!posts.length ? (campaign ? text.campaignEmpty : text.noPosts) : hasFilters ? text.empty : text.noMonth}>
+            {!posts.length ? (campaign ? (admin ? campaignHint : null) : admin ? text.generateHint : text.assigned) : (
               <>
                 {!hasFilters ? <p>{text.monthHint}</p> : null}
                 <div className="flex flex-wrap justify-center gap-2">
@@ -279,20 +320,22 @@ export function SocialWorkspace({ posts, admin, eventTitles }: { posts: SocialPo
           </>
         ) : (
           <>
-            <ul className="space-y-2 lg:hidden">{listPosts.map((post) => <li key={post.id}><SocialPostCard post={post} today={today} event={title(post.partyId)} showDate /></li>)}</ul>
+            <ul className={campaign ? 'divide-y divide-white/10 rounded-xl border border-white/10 lg:hidden' : 'space-y-2 lg:hidden'}>{listPosts.map((post) => <li key={post.id}>{campaign
+              ? <CampaignPostLink post={post} today={today} showDate />
+              : <SocialPostCard post={post} today={today} event={title(post.partyId)} showDate />}</li>)}</ul>
             <div className="hidden overflow-hidden rounded-2xl border border-white/10 bg-ozora-navy/70 lg:block">
               <table className="w-full table-fixed text-left text-sm">
                 <thead className="bg-white/5 text-xs font-bold uppercase tracking-wide text-ozora-cream/70">
-                  <tr>{([['date', text.date, 'w-[16%]'], ['post', text.post, 'w-[25%]'], ['event', text.event, 'w-[23%]'], ['status', text.status, 'w-[22%]'], ['designer', text.designerFilter, 'w-[14%]']] as const).map(([field, label, width]) =>
-                    <th key={field} scope="col" aria-sort={sort === field ? (descending ? 'descending' : 'ascending') : undefined} className={`${width} px-3 py-3`}>{label}</th>,
+                  <tr>{([['date', text.date, 'w-[16%]'], ['post', text.post, campaign ? 'w-[48%]' : 'w-[25%]'], ['event', text.event, 'w-[23%]'], ['status', text.status, 'w-[22%]'], ['designer', text.designerFilter, 'w-[14%]']] as const).filter(([field]) => !campaign || field !== 'event').map(([field, label, width]) =>
+                    <th key={field} scope="col" aria-sort={sort === field ? (descending ? 'descending' : 'ascending') : undefined} className={`${width} px-3 py-2`}>{label}</th>,
                   )}</tr>
                 </thead>
                 <tbody className="divide-y divide-white/10 text-ozora-cream/80">
                   {listPosts.map((post) => (
-                    <tr key={post.id} className="align-top motion-safe:transition-colors hover:bg-white/5 focus-within:bg-white/5 [&>td]:break-words [&>td]:px-3 [&>td]:py-3">
+                    <tr key={post.id} className={`motion-safe:transition-colors hover:bg-white/5 focus-within:bg-white/5 [&>td]:break-words [&>td]:px-3 ${campaign ? '[&>td]:py-2' : 'align-top [&>td]:py-3'}`}>
                       <td className="tabular-nums"><time dateTime={post.scheduledOn}>{post.scheduledOn}</time><span className="block text-xs">{post.hour}</span></td>
                       <td><a href={`/social/${post.id}`} className={`rounded font-bold text-ozora-cream hover:text-ozora-turquoise ${socialFocus}`}>{post.name}</a><span className="block text-xs">{postTypeLabel(post.type, language)}</span></td>
-                      <td>{title(post.partyId)}<span className="block text-xs">{post.brand}</span></td>
+                      {!campaign ? <td>{title(post.partyId)}<span className="block text-xs">{post.brand}</span></td> : null}
                       <td><SocialStatus post={post} today={today} /></td>
                       <td>{post.designer || text.unassigned}</td>
                     </tr>

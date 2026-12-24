@@ -39,6 +39,9 @@ function db(): Queryable {
       database: settings.database,
       ssl: databaseTls(),
       max: 4,
+      keepAlive: true,
+      idleTimeoutMillis: 10 * 60 * 1000,
+      connectionTimeoutMillis: 8000,
     });
   }
   return pool;
@@ -175,6 +178,11 @@ export async function readStoredAccounts(): Promise<StoredAccounts> {
   };
 }
 
+export async function readStoredProfile(sub: string): Promise<unknown | undefined> {
+  const rows = await db().query('select document from profile where sub = $1', [sub]);
+  return rows.rows[0]?.document;
+}
+
 export async function writeStoredAccounts(file: StoredAccounts, existing?: Queryable): Promise<void> {
   const run = async (client: Queryable): Promise<void> => {
     await client.query('delete from payment_method');
@@ -303,25 +311,45 @@ export async function readStoredCollection(name: StoredCollectionName): Promise<
   return { schemaVersion: 1, records: documents(rows.rows) };
 }
 
+async function insertMany(client: Queryable, head: string, casts: readonly string[], rows: readonly unknown[][]): Promise<void> {
+  if (rows.length === 0) {
+    return;
+  }
+  const width = casts.length;
+  const chunkSize = 100;
+  for (let offset = 0; offset < rows.length; offset += chunkSize) {
+    const chunk = rows.slice(offset, offset + chunkSize);
+    const values: unknown[] = [];
+    const tuples = chunk.map((row, rowIndex) => {
+      if (row.length !== width) {
+        throw new Error('stored row is incomplete');
+      }
+      values.push(...row);
+      const placeholders = casts.map((cast, column) => `$${rowIndex * width + column + 1}${cast}`);
+      return `(${placeholders.join(', ')})`;
+    });
+    await client.query(`${head} values ${tuples.join(', ')}`, values);
+  }
+}
+
 export async function writeStoredCollection(name: StoredCollectionName, file: StoredCollection, existing?: Queryable): Promise<void> {
   const run = async (client: Queryable): Promise<void> => {
     if (name === 'stock-counts') {
       await client.query('delete from stock_count');
-      for (const input of file.records) {
-        const row = asRecord(input, 'stock');
-        await client.query('insert into stock_count (product_id, size, count) values ($1, $2, $3)', [
-          requiredText(row, 'productId', 'stock'),
-          requiredText(row, 'size', 'stock'),
-          row.count,
-        ]);
-      }
+      await insertMany(
+        client,
+        'insert into stock_count (product_id, size, count)',
+        ['', '', ''],
+        file.records.map((input) => {
+          const row = asRecord(input, 'stock');
+          return [requiredText(row, 'productId', 'stock'), requiredText(row, 'size', 'stock'), row.count];
+        }),
+      );
       return;
     }
     const table = collectionTables[name];
     await client.query(`delete from ${table}`);
-    for (const input of file.records) {
-      await insertCollectionRow(client, name, input);
-    }
+    await insertCollectionRows(client, name, file.records);
   };
   if (existing) {
     await run(existing);
@@ -352,15 +380,15 @@ export async function writeStoredState(state: {
   });
 }
 
-async function insertCollectionRow(client: Queryable, name: Exclude<StoredCollectionName, 'stock-counts'>, input: unknown): Promise<void> {
+function collectionInsert(name: Exclude<StoredCollectionName, 'stock-counts'>, input: unknown): { head: string; casts: readonly string[]; values: unknown[] } {
   const record = asRecord(input, name);
   const document = JSON.stringify(record);
   switch (name) {
     case 'orders':
-      await client.query(
-        `insert into customer_order (id, user_id, purpose, lines, trace_id, created_at, document)
-         values ($1, $2, $3, $4::jsonb, $5, $6, $7::jsonb)`,
-        [
+      return {
+        head: 'insert into customer_order (id, user_id, purpose, lines, trace_id, created_at, document)',
+        casts: ['', '', '', '::jsonb', '', '', '::jsonb'],
+        values: [
           requiredText(record, 'id', name),
           requiredText(record, 'userId', name),
           requiredText(record, 'purpose', name),
@@ -369,13 +397,12 @@ async function insertCollectionRow(client: Queryable, name: Exclude<StoredCollec
           requiredText(record, 'createdAt', name),
           document,
         ],
-      );
-      return;
+      };
     case 'payment-traces':
-      await client.query(
-        `insert into payment_trace (id, user_id, amount, currency, purpose, reference, status, document)
-         values ($1, $2, $3, $4, $5, $6, $7, $8::jsonb)`,
-        [
+      return {
+        head: 'insert into payment_trace (id, user_id, amount, currency, purpose, reference, status, document)',
+        casts: ['', '', '', '', '', '', '', '::jsonb'],
+        values: [
           requiredText(record, 'id', name),
           requiredText(record, 'userId', name),
           record.amount,
@@ -385,13 +412,12 @@ async function insertCollectionRow(client: Queryable, name: Exclude<StoredCollec
           requiredText(record, 'status', name),
           document,
         ],
-      );
-      return;
+      };
     case 'issued-tickets':
-      await client.query(
-        `insert into issued_ticket (id, party_id, trace_id, buyer_id, secret, secret_box, created_at, valid_for_entry, document)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb)`,
-        [
+      return {
+        head: 'insert into issued_ticket (id, party_id, trace_id, buyer_id, secret, secret_box, created_at, valid_for_entry, document)',
+        casts: ['', '', '', '', '', '', '', '', '::jsonb'],
+        values: [
           requiredText(record, 'id', name),
           requiredText(record, 'partyId', name),
           requiredText(record, 'traceId', name),
@@ -402,13 +428,12 @@ async function insertCollectionRow(client: Queryable, name: Exclude<StoredCollec
           record.validForEntry === true,
           document,
         ],
-      );
-      return;
+      };
     case 'check-ins':
-      await client.query(
-        `insert into check_in (id, ticket_id, guest_id, party_id, at, actor_id, result, reason, document)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb)`,
-        [
+      return {
+        head: 'insert into check_in (id, ticket_id, guest_id, party_id, at, actor_id, result, reason, document)',
+        casts: ['', '', '', '', '', '', '', '', '::jsonb'],
+        values: [
           requiredText(record, 'id', name),
           text(record, 'ticketId'),
           text(record, 'guestId'),
@@ -419,13 +444,12 @@ async function insertCollectionRow(client: Queryable, name: Exclude<StoredCollec
           text(record, 'reason'),
           document,
         ],
-      );
-      return;
+      };
     case 'door-invites':
-      await client.query(
-        `insert into door_invite (id, email, user_id, party_ids, revoked, document)
-         values ($1, $2, $3, $4, $5, $6::jsonb)`,
-        [
+      return {
+        head: 'insert into door_invite (id, email, user_id, party_ids, revoked, document)',
+        casts: ['', '', '', '', '', '::jsonb'],
+        values: [
           requiredText(record, 'id', name),
           requiredText(record, 'email', name),
           text(record, 'userId'),
@@ -433,13 +457,12 @@ async function insertCollectionRow(client: Queryable, name: Exclude<StoredCollec
           record.revoked === true,
           document,
         ],
-      );
-      return;
+      };
     case 'guest-lists':
-      await client.query(
-        `insert into guest_list (id, party_id, name, created_at, guests, amount, channel, locked, capacity, document)
-         values ($1, $2, $3, $4, $5::jsonb, $6, $7, $8, $9, $10::jsonb)`,
-        [
+      return {
+        head: 'insert into guest_list (id, party_id, name, created_at, guests, amount, channel, locked, capacity, document)',
+        casts: ['', '', '', '', '::jsonb', '', '', '', '', '::jsonb'],
+        values: [
           requiredText(record, 'id', name),
           requiredText(record, 'partyId', name),
           requiredText(record, 'name', name),
@@ -451,13 +474,28 @@ async function insertCollectionRow(client: Queryable, name: Exclude<StoredCollec
           typeof record.capacity === 'number' ? record.capacity : null,
           document,
         ],
-      );
-      return;
+      };
     default: {
       const unexpected: never = name;
       throw new Error(unexpected);
     }
   }
+}
+
+async function insertCollectionRows(client: Queryable, name: Exclude<StoredCollectionName, 'stock-counts'>, records: readonly unknown[]): Promise<void> {
+  if (records.length === 0) {
+    return;
+  }
+  const rows = records.map((input) => collectionInsert(name, input));
+  const first = rows[0];
+  if (!first) {
+    return;
+  }
+  await insertMany(client, first.head, first.casts, rows.map((row) => row.values));
+}
+
+async function insertCollectionRow(client: Queryable, name: Exclude<StoredCollectionName, 'stock-counts'>, input: unknown): Promise<void> {
+  await insertCollectionRows(client, name, [input]);
 }
 
 export async function insertStoredRecord(client: StoredQuery, name: 'orders' | 'payment-traces', record: unknown): Promise<void> {
@@ -791,6 +829,11 @@ export async function readStoredProductions(): Promise<unknown[]> {
   return rows.rows.map((row) => row.document);
 }
 
+export async function readStoredProduction(id: string): Promise<unknown | undefined> {
+  const rows = await db().query('select document from production where id = $1', [id]);
+  return rows.rows[0]?.document;
+}
+
 export async function insertStoredProduction(document: unknown): Promise<void> {
   const record = asRecord(document, 'production');
   await db().query('insert into production (id, version, party_id, document) values ($1, $2, $3, $4::jsonb)', [
@@ -873,6 +916,31 @@ export async function readStoredSocial(name: SocialTable): Promise<unknown[]> {
   return documents(rows.rows);
 }
 
+export async function readStoredSocialPost(id: string): Promise<unknown | undefined> {
+  const rows = await db().query('select document from social_post where id = $1', [id]);
+  return rows.rows[0]?.document;
+}
+
+export async function readStoredSocialPostsForParties(partyIds: readonly string[], productionId?: string): Promise<unknown[]> {
+  if (partyIds.length === 0 && !productionId) {
+    return [];
+  }
+  const rows = productionId
+    ? await db().query("select document from social_post where party_id = any($1::text[]) or document->>'productionId' = $2 order by id", [partyIds, productionId])
+    : await db().query('select document from social_post where party_id = any($1::text[]) order by id', [partyIds]);
+  return documents(rows.rows);
+}
+
+export async function readStoredSocialAssetsForPost(postId: string): Promise<unknown[]> {
+  const rows = await db().query('select document from social_asset where post_id = $1 order by id', [postId]);
+  return documents(rows.rows);
+}
+
+export async function readStoredSocialExtrasForParty(partyId: string): Promise<unknown[]> {
+  const rows = await db().query('select document from social_extra where party_id = $1 order by id', [partyId]);
+  return documents(rows.rows);
+}
+
 export async function replaceStoredSocial(name: SocialTable, records: readonly unknown[]): Promise<void> {
   const table = socialTables[name];
   await withTransaction(async (client) => {
@@ -923,17 +991,37 @@ export async function replaceStoredSocial(name: SocialTable, records: readonly u
 }
 
 export async function upsertStoredSocialPost(document: unknown): Promise<void> {
-  const record = asRecord(document, 'social post');
-  await db().query(
-    `insert into social_post (id, version, party_id, document) values ($1, $2, $3, $4::jsonb)
-     on conflict (id) do update set version = excluded.version, party_id = excluded.party_id, document = excluded.document`,
-    [
+  await upsertStoredSocialPosts([document]);
+}
+
+export async function upsertStoredSocialPosts(documents: readonly unknown[]): Promise<void> {
+  if (documents.length === 0) {
+    return;
+  }
+  const rows = documents.map((document) => {
+    const record = asRecord(document, 'social post');
+    return [
       requiredText(record, 'id', 'social post'),
       requiredNumber(record, 'version', 'social post'),
       requiredText(record, 'partyId', 'social post'),
       JSON.stringify(record),
-    ],
-  );
+    ];
+  });
+  const width = 4;
+  const chunkSize = 100;
+  for (let offset = 0; offset < rows.length; offset += chunkSize) {
+    const chunk = rows.slice(offset, offset + chunkSize);
+    const values: unknown[] = [];
+    const tuples = chunk.map((row, rowIndex) => {
+      values.push(...row);
+      return `($${rowIndex * width + 1}, $${rowIndex * width + 2}, $${rowIndex * width + 3}, $${rowIndex * width + 4}::jsonb)`;
+    });
+    await db().query(
+      `insert into social_post (id, version, party_id, document) values ${tuples.join(', ')}
+       on conflict (id) do update set version = excluded.version, party_id = excluded.party_id, document = excluded.document`,
+      values,
+    );
+  }
 }
 
 export async function deleteStoredSocialPosts(ids: readonly string[]): Promise<void> {

@@ -6,7 +6,7 @@ import { notifyTicketHolders } from 'tropical-nomads-api/ticket-mail';
 import { currentAccountSub } from '../account/actions';
 import { apiOrigin } from '../api-origin.ts';
 import type { PaymentNotice } from '../i18n/copy';
-import { callPrivate, currentAccounts } from '../remote-store.ts';
+import { callPrivate, currentProfile } from '../remote-store.ts';
 
 export interface TicketActionResult {
   notice: PaymentNotice;
@@ -86,7 +86,7 @@ async function issueLocally(
   actorId: string,
 ): Promise<{ tickets: IssuedTicket[]; unsent: string[] }> {
   const tickets = await commitTicket(input, { role: 'user', actorId });
-  const profile = (await currentAccounts()).profiles.find((item) => item.sub === actorId);
+  const profile = await currentProfile();
   const titles = await loadPartyTitles();
   const partyId = input.partyId.trim();
   const language: Locale = profile?.locale === 'pt' ? 'pt' : 'en';
@@ -104,7 +104,7 @@ async function buyer(): Promise<{ role: 'user'; actorId: string } | PaymentNotic
   if (!sub) {
     return 'not-signed-in';
   }
-  const profile = (await currentAccounts()).profiles.find((item) => item.sub === sub);
+  const profile = await currentProfile();
   if (!profile || !accountCanPurchase(profile)) {
     return profile ? 'cannot-pay' : 'not-signed-in';
   }

@@ -1,7 +1,7 @@
 import { loadAvatar } from 'tropical-nomads-api/accounts';
 import { currentAccountSub } from '../../../src/account/actions';
 import { apiOrigin } from '../../../src/api-origin';
-import { callPrivate, currentAccounts } from '../../../src/remote-store';
+import { callPrivate, currentProfile } from '../../../src/remote-store';
 import { withNoindex } from '../../../src/seo/headers.ts';
 
 export const dynamic = 'force-dynamic';
@@ -40,8 +40,8 @@ export async function GET(): Promise<Response> {
       },
     }));
   }
-  const profile = sub ? (await currentAccounts()).profiles.find((item) => item.sub === sub && item.status === 'active') : undefined;
-  const key = profile?.avatarKey;
+  const profile = sub ? await currentProfile() : undefined;
+  const key = profile?.status === 'active' ? profile.avatarKey : undefined;
   const bytes = key ? await loadAvatar(key) : undefined;
   if (!bytes) {
     return withNoindex(new Response(null, { status: 404, headers: { 'cache-control': 'no-store' } }));

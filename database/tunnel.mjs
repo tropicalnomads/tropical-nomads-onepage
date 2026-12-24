@@ -169,10 +169,18 @@ async function openSession(target, document, parameters, env) {
       throw new Error('The SSM session closed before it was ready. Local settings were not changed.');
     }
     saveSettings(env);
-    process.stdout.write('Frankfurt database verified. Start pnpm dev or pnpm dev:admin in a second terminal.\n');
-    const [exitCode] = await closed;
-    if (exitCode !== 0 && !shutdown.signal.aborted) {
-      throw new Error('The SSM session ended with an error');
+    process.stdout.write('Frankfurt database verified. Start pnpm start:admin, or pnpm dev in a second terminal.\n');
+    const keepalive = setInterval(() => {
+      void databaseReachable(database, env);
+    }, 4 * 60 * 1000);
+    keepalive.unref();
+    try {
+      const [exitCode] = await closed;
+      if (exitCode !== 0 && !shutdown.signal.aborted) {
+        throw new Error('The SSM session ended with an error');
+      }
+    } finally {
+      clearInterval(keepalive);
     }
   } finally {
     clearTimeout(startupTimer);

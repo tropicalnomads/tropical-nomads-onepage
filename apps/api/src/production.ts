@@ -35,11 +35,11 @@ import {
   type ScenarioKind,
   type TaskStatus,
 } from 'tropical-nomads-shared';
-import { loadAccounts } from './accounts.ts';
+import { loadAccounts, loadActiveDesigner } from './accounts.ts';
 import { usingDatabase } from './database.ts';
 import { operationalDirectory } from './operational.ts';
 import { sheetOverview } from './sheet-overview.ts';
-import { deleteStoredProduction, insertStoredProduction, queueDatabase, readStoredProductions, replaceStoredProductions, updateStoredProductionIfVersion } from './sql-store.ts';
+import { deleteStoredProduction, insertStoredProduction, queueDatabase, readStoredProduction, readStoredProductions, replaceStoredProductions, updateStoredProductionIfVersion } from './sql-store.ts';
 
 export interface ProductionCaller {
   role: Role;
@@ -1077,9 +1077,24 @@ export async function listProductions(caller: ProductionCaller, root?: string): 
   return readAll(root);
 }
 
+async function readOne(id: string, root?: string): Promise<Production | undefined> {
+  if (!usingDatabase(root)) {
+    return (await readAll(root)).find((item) => item.id === id);
+  }
+  const document = await readStoredProduction(id);
+  if (document === undefined) {
+    return undefined;
+  }
+  const production = parseProduction(document);
+  if (!production.ok) {
+    throw new Error(rejected);
+  }
+  return (await linkedProductions([production.value], root))[0];
+}
+
 export async function readProduction(caller: ProductionCaller, id: string, root?: string): Promise<Production> {
   assertAdmin(caller);
-  const found = (await readAll(root)).find((item) => item.id === id);
+  const found = await readOne(id, root);
   if (!found) {
     throw new Error(rejected);
   }
@@ -1151,6 +1166,9 @@ export async function commitProductionCommand(
       if (records.some((item) => item.id !== id && item.partyId === parsed.partyId)) {
         throw new Error(rejected);
       }
+    }
+    if (parsed.type === 'set-social-default-designer' && parsed.designer && !(await loadActiveDesigner(parsed.designer, root))) {
+      throw new Error(rejected);
     }
     const next = applyProductionCommand(current, parsed, now);
     await persistOne(root, current, next);

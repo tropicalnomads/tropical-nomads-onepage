@@ -45,6 +45,7 @@ describe('social templates', () => {
       artists: [{ name: 'Fluffy', id: 'fluffy' }, { name: 'Becker', id: 'becker', headliner: true }],
     });
     assert.equal(plan.filter((post) => post.type === 'artist').length, 2);
+    assert.equal(plan.some((post) => post.type === 'tbt'), false);
     assert.equal(plan.every((post) => parseSocialPost(post).ok), true);
     const withArtist = syncArtistPosts(shell, { event: dublin, today: '2026-10-01', artists: [{ name: 'FNX', id: 'fnx' }] });
     assert.equal(withArtist.some((post) => post.artistName === 'FNX'), true);
@@ -54,6 +55,7 @@ describe('social templates', () => {
     const plan = generateSocialPlan({ event: forest, today: '2026-08-01', artists: [{ name: 'Alucii', id: 'alucii' }] });
     assert.equal(plan.some((post) => post.type === 'save_the_date'), true);
     assert.equal(plan.some((post) => post.type === 'practical'), true);
+    assert.equal(plan.some((post) => post.type === 'tbt'), false);
     assert.equal(suggestPostHour(forest, 'feed', 'artist'), '12:00');
     assert.equal(suggestPostHour(dublin, 'story', 'today'), '19:00');
     const caption = buildCaption({

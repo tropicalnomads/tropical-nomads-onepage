@@ -75,7 +75,7 @@ export async function checkDatabaseTunnel(env: Record<string, string | undefined
     throw new Error('Frankfurt tunnel needs loopback database settings, TLS, and no operational JSON override');
   }
   if (!(await databaseReachable(settings, env))) {
-    throw new Error('Frankfurt database unavailable. Run pnpm db:tunnel and keep it open.');
+    throw new Error('Frankfurt database unavailable. Run pnpm start:admin, or pnpm db:tunnel and keep it open.');
   }
   return true;
 }

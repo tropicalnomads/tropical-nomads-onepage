@@ -1,0 +1,95 @@
+'use client';
+
+import { useRef, useState } from 'react';
+import type { SocialPost } from 'tropical-nomads-shared';
+import { useLanguage } from '@web/i18n/provider';
+import { postStatusLabel, SocialStatus, socialFocus, socialPanel } from './SocialUI';
+
+function statusDot(post: SocialPost) {
+  if (post.status === 'posted') return 'bg-ozora-turquoise';
+  if (post.status === 'approved') return 'bg-ozora-yellow';
+  if (post.status === 'changes_requested') return 'bg-ozora-coral';
+  return 'bg-ozora-cream/55';
+}
+
+export function CampaignMonth({ month, byDay, days, firstWeekday, today, eventDate, dayFormat, weekdayFormat }: {
+  month: string;
+  byDay: ReadonlyMap<string, SocialPost[]>;
+  days: number;
+  firstWeekday: number;
+  today: string;
+  eventDate: string;
+  dayFormat: Intl.DateTimeFormat;
+  weekdayFormat: Intl.DateTimeFormat;
+}) {
+  const { language } = useLanguage();
+  const pt = language === 'pt';
+  const [picked, setPicked] = useState('');
+  const agendaHeading = useRef<HTMLHeadingElement>(null);
+  const postingDays = [...byDay.keys()];
+  const selected = picked.startsWith(`${month}-`) ? picked
+    : postingDays.find((day) => day >= today) ?? postingDays.at(-1) ?? (eventDate.startsWith(`${month}-`) ? eventDate : `${month}-01`);
+  const selectedPosts = byDay.get(selected) ?? [];
+  const formatDay = (day: string) => dayFormat.format(new Date(`${day}T00:00:00Z`));
+  return (
+    <>
+      <div className="grid grid-cols-7 gap-1 min-[1100px]:gap-1.5">
+        {Array.from({ length: 7 }, (_, index) => (
+          <div key={index} className="truncate py-1 text-center text-[11px] font-semibold uppercase text-ozora-cream/65">
+            {weekdayFormat.format(new Date(Date.UTC(2026, 0, index + 5)))}
+          </div>
+        ))}
+        {Array.from({ length: firstWeekday }, (_, index) => <div key={`pad-${index}`} aria-hidden="true" />)}
+        {Array.from({ length: days }, (_, index) => {
+          const day = `${month}-${String(index + 1).padStart(2, '0')}`;
+          const posts = byDay.get(day) ?? [];
+          const isEventDay = day === eventDate;
+          return (
+            <div key={day} className={`min-w-0 rounded-lg border min-[1100px]:min-h-24 ${day === selected ? 'border-ozora-turquoise/60 bg-ozora-turquoise/10' : 'border-white/10 bg-ozora-navy/55'}`}>
+              <button type="button" onClick={() => setPicked(day)} aria-pressed={day === selected} aria-current={day === today ? 'date' : undefined}
+                aria-controls="campaign-day-posts" aria-label={`${formatDay(day)}${isEventDay ? ` · ${pt ? 'Dia do evento' : 'Event day'}` : ''} · ${posts.length} ${posts.length === 1 ? 'post' : 'posts'}`}
+                className={`flex min-h-11 w-full min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-0.5 text-xs font-bold hover:bg-white/10 min-[1100px]:min-h-8 min-[1100px]:flex-row min-[1100px]:justify-between min-[1100px]:px-2 ${socialFocus}`}>
+                <time dateTime={day} className={`rounded px-0.5 tabular-nums ${isEventDay ? 'bg-ozora-yellow text-ozora-ink' : day === today ? 'text-ozora-turquoise underline' : 'text-ozora-cream'}`}>{index + 1}</time>
+                <span aria-hidden="true" className="flex h-2 items-center gap-0.5 min-[1100px]:hidden">{posts.slice(0, 3).map((post) => <span key={post.id} className={`size-1.5 rounded-full ${statusDot(post)}`} />)}</span>
+                {posts.length > 0 ? <span aria-hidden="true" className="hidden text-[10px] text-ozora-cream/65 min-[1100px]:inline">{posts.length}</span> : null}
+              </button>
+              <ul className="hidden space-y-0.5 p-1 pt-0 min-[1100px]:block">
+                {posts.slice(0, 2).map((post) => (
+                  <li key={post.id}>
+                    <a href={`/social/${post.id}`} title={`${post.hour} · ${post.name} · ${postStatusLabel(post.status, language)}`}
+                      className={`flex items-baseline gap-1 rounded bg-white/5 px-1 py-1 text-[11px] font-semibold leading-snug text-ozora-cream hover:bg-white/15 ${socialFocus}`}>
+                      <span className={`size-1.5 shrink-0 rounded-full ${statusDot(post)}`} aria-hidden="true" />
+                      <span className="truncate">{post.name}</span>
+                    </a>
+                  </li>
+                ))}
+                {posts.length > 2 ? <li><button type="button" onClick={() => { setPicked(day); agendaHeading.current?.focus(); }} aria-controls="campaign-day-posts" className={`rounded px-1 text-[11px] text-ozora-turquoise hover:underline ${socialFocus}`}>+{posts.length - 2} {pt ? 'mais' : 'more'}</button></li> : null}
+              </ul>
+            </div>
+          );
+        })}
+      </div>
+      <section id="campaign-day-posts" aria-labelledby="campaign-day-heading" className={`${socialPanel} !p-3`}>
+        <h3 id="campaign-day-heading" ref={agendaHeading} tabIndex={-1} className="scroll-mt-24 font-display font-bold text-ozora-cream first-letter:uppercase">{formatDay(selected)}{selected === eventDate ? ` · ${pt ? 'Dia do evento' : 'Event day'}` : ''}</h3>
+        {selectedPosts.length ? <ul className="mt-1 divide-y divide-white/10">
+          {selectedPosts.map((post) => <li key={post.id}><CampaignPostLink post={post} today={today} /></li>)}
+        </ul> : <p className="mt-2 text-sm text-ozora-cream/65">{pt ? 'Sem posts neste dia.' : 'No posts on this day.'}</p>}
+      </section>
+    </>
+  );
+}
+
+export function CampaignPostLink({ post, today, showDate }: { post: SocialPost; today: string; showDate?: boolean }) {
+  return (
+    <a href={`/social/${post.id}`} className={`flex min-h-11 items-center gap-2 rounded px-2 py-2 hover:bg-white/10 ${socialFocus}`}>
+      <span className="shrink-0 text-xs tabular-nums text-ozora-cream/70">
+        {showDate ? <time className="block" dateTime={post.scheduledOn}>{post.scheduledOn}</time> : null}{post.hour}
+      </span>
+      <span className="min-w-0 flex-1 break-words text-sm font-bold text-ozora-cream">
+        {post.name}
+        {post.designer ? <span className="block text-xs font-normal text-ozora-cream/70">{post.designer}</span> : null}
+      </span>
+      <SocialStatus post={post} today={today} />
+    </a>
+  );
+}

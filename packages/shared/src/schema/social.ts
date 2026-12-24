@@ -72,6 +72,8 @@ export interface SocialPost {
   track?: string;
   status: SocialPostStatus;
   designer: string;
+  designerUserId?: string;
+  designerOverride?: boolean;
   artDueOn: string;
   reviewDueOn: string;
   reviewNote?: string;
@@ -88,6 +90,11 @@ export interface SocialPost {
   posted?: SocialActorStamp;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface SocialDesigner {
+  id: string;
+  name: string;
 }
 
 export interface SocialInvite {
@@ -128,7 +135,7 @@ export interface SocialExtra {
 export const socialPostFields = [
   'id', 'version', 'partyId', 'productionId', 'brand', 'accounts', 'collabAccounts', 'type', 'kind', 'name',
   'artistId', 'artistName', 'extraId', 'scheduledOn', 'hour', 'timezone', 'caption', 'captionAlt', 'track',
-  'status', 'designer', 'artDueOn', 'reviewDueOn', 'reviewNote', 'imported', 'traffic', 'likes', 'liveUrl',
+  'status', 'designer', 'designerUserId', 'designerOverride', 'artDueOn', 'reviewDueOn', 'reviewNote', 'imported', 'traffic', 'likes', 'liveUrl',
   'raffleWinner', 'tbtPhotoFolder', 'channels', 'approvedAssetId', 'uploaded', 'approved', 'posted', 'createdAt', 'updatedAt',
 ] as const;
 
@@ -219,6 +226,7 @@ export function parseSocialPost(input: unknown, refs: SchemaRefs = {}): ParseRes
     updatedAt,
   };
   const productionId = optionalString(read.value, 'productionId', errors);
+  const designerUserId = optionalString(read.value, 'designerUserId', errors);
   const artistId = optionalString(read.value, 'artistId', errors);
   const artistName = optionalString(read.value, 'artistName', errors);
   const extraId = optionalString(read.value, 'extraId', errors);
@@ -231,6 +239,8 @@ export function parseSocialPost(input: unknown, refs: SchemaRefs = {}): ParseRes
   const tbtPhotoFolder = optionalString(read.value, 'tbtPhotoFolder', errors);
   const approvedAssetId = optionalString(read.value, 'approvedAssetId', errors);
   if (productionId) post.productionId = productionId;
+  if (designerUserId) post.designerUserId = designerUserId;
+  if (read.value.designerOverride === true) post.designerOverride = true;
   if (artistId) post.artistId = artistId;
   if (artistName) post.artistName = artistName;
   if (extraId) post.extraId = extraId;

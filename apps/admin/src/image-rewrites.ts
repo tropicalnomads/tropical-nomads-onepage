@@ -5,7 +5,7 @@ export interface ImageRewrite {
 
 const productionOrigin = 'https://www.tropical-nomads.com';
 
-// Local admin reads flyers and uploaded images itself. `pnpm dev:admin` does not
+// Local admin reads flyers and uploaded images itself. `pnpm start:admin` does not
 // start the public site, so a rewrite to that site fails every image request.
 export function adminImageRewrites(nodeEnv: string | undefined): ImageRewrite[] {
   if (nodeEnv !== 'production') {

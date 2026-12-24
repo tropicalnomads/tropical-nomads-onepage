@@ -1,5 +1,5 @@
 import { artistIdFromName } from '../events/artist-profile.ts';
-import type { SocialExtra, SocialPost, SocialPostKind, SocialPostType, SocialTemplate } from '../schema/social.ts';
+import type { SocialDesigner, SocialExtra, SocialPost, SocialPostKind, SocialPostType, SocialTemplate } from '../schema/social.ts';
 import { partyTimezone, suggestPostHour, type HourPlace } from './hours.ts';
 import { defaultInstagramPages, socialTemplateFor, type PromoPlace } from './promo.ts';
 
@@ -16,7 +16,7 @@ export interface PlanEvent extends PromoPlace, HourPlace {
   type?: string;
   venueName?: string;
   productionId?: string;
-  defaultDesigner?: string;
+  defaultDesigner?: SocialDesigner;
 }
 
 export interface PlanInput {
@@ -24,7 +24,6 @@ export interface PlanInput {
   artists?: readonly PlanArtist[];
   extras?: readonly SocialExtra[];
   today: string;
-  includeTbt?: boolean;
   now?: string;
 }
 
@@ -32,10 +31,6 @@ function addDays(iso: string, days: number): string {
   const date = new Date(`${iso.slice(0, 10)}T00:00:00Z`);
   date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
-}
-
-function weekday(iso: string): number {
-  return new Date(`${iso.slice(0, 10)}T00:00:00Z`).getUTCDay();
 }
 
 function maxDate(left: string, right: string): string {
@@ -89,13 +84,6 @@ function kindFor(type: SocialPostType): SocialPostKind {
   }
 }
 
-function designerFor(type: SocialPostType, fallback: string): string {
-  if (type === 'artist_call' || type === 'tbt' || type === 'aftermovie' || type === 'setup_bts') {
-    return 'Nóis';
-  }
-  return fallback || 'FLN';
-}
-
 function makePost(
   input: PlanInput,
   template: SocialTemplate,
@@ -125,7 +113,8 @@ function makePost(
     timezone,
     caption: extra.caption ?? '',
     status: extra.status ?? 'planned',
-    designer: extra.designer ?? designerFor(type, input.event.defaultDesigner ?? 'FLN'),
+    designer: input.event.defaultDesigner?.name ?? '',
+    ...(input.event.defaultDesigner ? { designerUserId: input.event.defaultDesigner.id } : {}),
     artDueOn: dues.artDueOn,
     reviewDueOn: dues.reviewDueOn,
     imported: extra.imported === true,
@@ -155,18 +144,6 @@ function spacedDates(start: string, end: string, count: number): string[] {
   const endMs = Date.parse(`${end}T00:00:00Z`);
   const span = Math.max(1, Math.round((endMs - startMs) / 86_400_000));
   return Array.from({ length: count }, (_, index) => addDays(start, Math.round((span * (index + 1)) / (count + 1))));
-}
-
-function thursdayDates(start: string, end: string): string[] {
-  const dates: string[] = [];
-  let cursor = start;
-  while (cursor <= end) {
-    if (weekday(cursor) === 4) {
-      dates.push(cursor);
-    }
-    cursor = addDays(cursor, 1);
-  }
-  return dates;
 }
 
 export function generateCampaignShell(input: PlanInput): SocialPost[] {
@@ -221,11 +198,6 @@ export function generateSocialPlan(input: PlanInput): SocialPost[] {
     posts.push(makePost(input, template, 'experience', 'Experience', addDays(eventDate, -28)));
     posts.push(makePost(input, template, 'practical', 'Practical info', addDays(eventDate, -9)));
     posts.push(makePost(input, template, 'setup_bts', 'Setup BTS', addDays(eventDate, -1)));
-  }
-  if (input.includeTbt !== false) {
-    for (const day of thursdayDates(start, addDays(eventDate, -1))) {
-      posts.push(makePost(input, template, 'tbt', `TBT ${day}`, day, { id: postId(input.event.id, 'tbt', day) }));
-    }
   }
   return posts.sort((left, right) => left.scheduledOn.localeCompare(right.scheduledOn) || left.name.localeCompare(right.name));
 }
@@ -286,7 +258,18 @@ export function cancelSocialPosts(posts: readonly SocialPost[]): SocialPost[] {
 export function mergeRegeneratedPlan(existing: readonly SocialPost[], generated: readonly SocialPost[]): SocialPost[] {
   const kept = existing.filter((post) => post.imported || post.status === 'posted' || post.status === 'approved' || post.status === 'skipped');
   const keptKeys = new Set(kept.map((post) => `${post.type}:${post.artistName ?? post.name}`));
-  const fresh = generated.filter((post) => !keptKeys.has(`${post.type}:${post.artistName ?? post.name}`));
+  const previous = new Map(existing.map((post) => [post.id, post]));
+  const fresh = generated.filter((post) => !keptKeys.has(`${post.type}:${post.artistName ?? post.name}`)).map((post) => {
+    const old = previous.get(post.id);
+    if (!old) return post;
+    const updated = { ...post, version: old.version + 1, createdAt: old.createdAt };
+    if (!old.designerOverride) return updated;
+    updated.designer = old.designer;
+    updated.designerOverride = true;
+    if (old.designerUserId) updated.designerUserId = old.designerUserId;
+    else delete updated.designerUserId;
+    return updated;
+  });
   return [...kept, ...fresh];
 }
 
