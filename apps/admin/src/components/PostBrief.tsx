@@ -7,12 +7,13 @@ import { fieldClass } from '@web/components/ui/field';
 import { useLanguage } from '@web/i18n/provider';
 import { saveBriefPressKitAction, socialFormAction } from '../social-actions';
 import { CaptionAssist } from './CaptionAssist';
-import { ArtDownload, ArtPreview, ArtUploadCard, artFormatOf, publishArt, type BriefAsset } from './PostArt';
+import { ArtDownload, ArtPreview, ArtUploadCard, artFormatOf, latestArt, publishArt, type BriefAsset } from './PostArt';
 import { PostBriefFields } from './PostBriefFields';
 import { PostBriefTabs, briefTabPath } from './PostBriefTabs';
 import { PostReview } from './PostReview';
 import { ReviewFeedback } from './ReviewFeedback';
 import { DeleteSocialPostButton } from './DeleteSocialPost';
+import { ExportSocialPostButton } from './ExportSocialPost';
 import { PostFormat, SocialExternalLink, SocialStatus, SocialSubmit, socialAction, socialField, socialFocus, socialHero } from './SocialUI';
 
 const copy = {
@@ -130,6 +131,9 @@ export function PostBrief({
   const readyPost = publishArt(briefAssets, post, 'post');
   const readyStory = publishArt(briefAssets, post, 'story');
   const readyMotion = publishArt(briefAssets, post, 'motion');
+  const latestPost = latestArt(briefAssets, 'post');
+  const latestStory = latestArt(briefAssets, 'story');
+  const latestMotion = latestArt(briefAssets, 'motion');
   const today = new Date().toISOString().slice(0, 10);
   function formatLabel(format: SocialArtFormat): string {
     switch (format) {
@@ -170,6 +174,7 @@ export function PostBrief({
           <span className="inline-flex rounded-lg bg-white/10 px-2 py-1 text-xs font-bold text-ozora-cream"><PostFormat post={post} /></span>
           <span className="flex min-w-0 items-center gap-2 break-all"><UserRound size={16} className="shrink-0 text-ozora-turquoise" aria-hidden="true" />{post.designer || text.unassigned}</span>
           {event ? (admin ? <a href={`/admin/events/${encodeURIComponent(event.id)}?part=social`} className={`inline-flex min-h-11 items-center gap-1 rounded-lg px-2 font-semibold text-ozora-turquoise hover:bg-white/5 ${socialFocus}`}>{event.title}<ArrowUpRight size={14} className="shrink-0" aria-hidden="true" /></a> : <span>{event.title}</span>) : <span>{language === 'pt' ? 'Geral · sem festa' : 'General · no party'}</span>}
+          <ExportSocialPostButton post={post} />
           {admin ? <DeleteSocialPostButton post={post} afterDelete={intercepted ? 'back' : 'social'} /> : null}
         </div>
       </header>
@@ -227,10 +232,10 @@ export function PostBrief({
           <>
             <BriefSectionHeading title={text.artwork} hint={text.artworkHint} />
             <div className="grid gap-3 lg:grid-cols-2">
-              <ArtUploadCard post={post} format="post" title={text.postArt} hint={text.postHint} accept="image/jpeg,image/png,image/webp,application/pdf" uploadLabel={`${text.upload} ${text.postArt}`} />
-              <ArtUploadCard post={post} format="story" title={text.storyArt} hint={text.storyHint} accept="image/jpeg,image/png,image/webp,application/pdf" uploadLabel={`${text.upload} ${text.storyArt}`} />
+              <ArtUploadCard post={post} format="post" title={text.postArt} hint={text.postHint} accept="image/jpeg,image/png,image/webp,application/pdf" uploadLabel={`${text.upload} ${text.postArt}`} {...(latestPost ? { current: latestPost } : {})} />
+              <ArtUploadCard post={post} format="story" title={text.storyArt} hint={text.storyHint} accept="image/jpeg,image/png,image/webp,application/pdf" uploadLabel={`${text.upload} ${text.storyArt}`} {...(latestStory ? { current: latestStory } : {})} />
             </div>
-            <ArtUploadCard post={post} format="motion" title={text.motionArt} hint={text.motionHint} accept="video/mp4" uploadLabel={`${text.upload} ${text.motionArt}`} />
+            <ArtUploadCard post={post} format="motion" title={text.motionArt} hint={text.motionHint} accept="video/mp4" uploadLabel={`${text.upload} ${text.motionArt}`} {...(latestMotion ? { current: latestMotion } : {})} />
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="flex items-center gap-2 text-sm font-bold text-ozora-cream"><Images size={16} className="text-ozora-turquoise" aria-hidden="true" />{text.versions}<span className="rounded-md bg-white/10 px-1.5 py-0.5 text-xs tabular-nums">{briefAssets.length}</span></h3>
             </div>
@@ -244,8 +249,9 @@ export function PostBrief({
                       <h4 className="text-sm font-bold text-ozora-cream">{formatLabel(format)}</h4>
                       <ul className="space-y-2">
                         {versions.map((asset) => (
-                          <li key={asset.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/5 p-3 text-sm text-ozora-cream">
-                            <div className="min-w-0">
+                          <li key={asset.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3 text-sm text-ozora-cream">
+                            <ArtPreview asset={asset} alt={`${formatLabel(format)} v${asset.version}`} format={format} size="thumb" />
+                            <div className="min-w-0 flex-1">
                               <p className="font-bold">v{asset.version} <span className="text-xs font-normal text-ozora-cream/65">· {asset.contentType}</span></p>
                               {asset.id === post.approvedAssetId || asset.id === post.approvedStoryAssetId || asset.id === post.approvedMotionAssetId ? <p className="text-xs font-semibold text-ozora-turquoise">{text.approvedArt}</p> : null}
                             </div>
@@ -273,7 +279,10 @@ export function PostBrief({
         publish: admin || post.liveUrl || post.status === 'posted' || Boolean(liveUrlFromChannelPosts(post.channelPosts)) ? (
           <>
             <BriefSectionHeading title={text.publish} hint={admin ? text.publishHint : undefined} actions={
-              (post.liveUrl || liveUrlFromChannelPosts(post.channelPosts)) ? <SocialExternalLink href={post.liveUrl || liveUrlFromChannelPosts(post.channelPosts) || ''}>{text.openPost}</SocialExternalLink> : null
+              <div className="flex flex-wrap gap-2">
+                <ExportSocialPostButton post={post} />
+                {(post.liveUrl || liveUrlFromChannelPosts(post.channelPosts)) ? <SocialExternalLink href={post.liveUrl || liveUrlFromChannelPosts(post.channelPosts) || ''}>{text.openPost}</SocialExternalLink> : null}
+              </div>
             } />
             <PublishReady
               key={post.version}

@@ -101,6 +101,7 @@ Resources:
                   - !Sub "${AssetsBucketArn}/events/*"
                   - !Sub "${AssetsBucketArn}/artists/*"
                   - !Sub "${AssetsBucketArn}/artist-bookings/*"
+                  - !Sub "${AssetsBucketArn}/social/*"
               - Effect: Allow
                 Action: s3:ListBucket
                 Resource: !Ref AssetsBucketArn
@@ -113,6 +114,8 @@ Resources:
                       - events/*
                       - artists/
                       - artists/*
+                      - social/
+                      - social/*
               - Effect: Allow
                 Action:
                   - cognito-idp:ListUsers

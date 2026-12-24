@@ -16,7 +16,7 @@ The bucket is private:
 
 ## Prefixes
 
-A prefix is one kind of file. `shop/` is product images. The object key is `shop/<productId>`. The product id is already limited to safe characters.
+A prefix is one kind of file. `shop/` is product images. The object key is `shop/<productId>`. The product id is already limited to safe characters. Social artwork lives under `social/<postId>/<assetId>`.
 
 A new kind of file gets a new prefix and an IAM statement for that prefix. It does not get a second bucket.
 
@@ -24,7 +24,7 @@ A new kind of file gets a new prefix and an IAM statement for that prefix. It do
 
 The API is the only writer. The browser keeps using `/shop/media/<productId>`. The website does not receive AWS keys and does not talk to S3. Amplify does not receive `ASSETS_BUCKET`.
 
-The API task role, in `infra/frankfurt/iam-api.yaml`, can `GetObject`, `PutObject`, and `DeleteObject` only on `shop/*`, and can list only that prefix. Do not grant `s3:*` on the bucket or on the role.
+The API task role, in `infra/frankfurt/iam-api.yaml`, can `GetObject`, `PutObject`, and `DeleteObject` on `shop/*`, `events/*`, `artists/*`, `artist-bookings/*`, and `social/*`, and can list those prefixes. Do not grant `s3:*` on the bucket or on the role.
 
 `infra/frankfurt/ecs-task.yaml` passes `ASSETS_BUCKET` to the task. When that variable is set, `apps/api/src/object-store.ts` stores jpeg, png, and webp bytes, at most 5 MB, at `shop/<productId>`. The product row still stores `/shop/media/<id>`, the price, and the text. Those bytes are not written to `product_image`. When the variable is absent, `product_image` remains, so unit tests and a machine without AWS still pass. A missing S3 object is not replaced by an older `product_image` row.
 

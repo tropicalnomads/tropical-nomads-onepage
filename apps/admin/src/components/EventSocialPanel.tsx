@@ -6,6 +6,7 @@ import { SelectField } from '@web/components/ui/Select';
 import { useLanguage } from '@web/i18n/provider';
 import { socialFormAction } from '../social-actions';
 import { DesignerSelect } from './DesignerSelect';
+import { ExportPartySocialButton } from './ExportSocialPost';
 import { postKindOptions, SocialSubmit, socialAction, socialField, socialPanel } from './SocialUI';
 import { SocialWorkspace } from './SocialWorkspace';
 
@@ -74,6 +75,7 @@ export function EventSocialPanel({
                 <SocialSubmit tone={posts.length ? 'secondary' : 'primary'}>{text.generate}</SocialSubmit>
               </form>
             ) : null}
+            {posts.length ? <ExportPartySocialButton partyId={partyId} /> : null}
             <details className="group/add">
               <summary className={disclosure}><CirclePlus size={16} aria-hidden="true" />{text.addPost}<ChevronDown size={14} aria-hidden="true" className="group-open/add:rotate-180" /></summary>
               <form action={socialFormAction} className={`${socialPanel} mt-2 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]`}>

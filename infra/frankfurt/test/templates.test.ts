@@ -247,6 +247,7 @@ describe('Frankfurt templates', () => {
     assert.match(iam, /\$\{AssetsBucketArn\}\/shop\/\*/);
     assert.match(iam, /\$\{AssetsBucketArn\}\/events\/\*/);
     assert.match(iam, /\$\{AssetsBucketArn\}\/artists\/\*/);
+    assert.match(iam, /\$\{AssetsBucketArn\}\/social\/\*/);
     assert.match(iam, /cognito-idp:AdminDeleteUser/);
     assert.match(iam, /cognito-idp:ListUsers/);
     assert.match(iam, /ses:SendEmail/);
