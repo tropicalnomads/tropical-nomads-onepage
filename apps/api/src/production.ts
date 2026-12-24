@@ -234,6 +234,7 @@ type Command =
   | { type: 'add-wallet'; name: string }
   | { type: 'link-party'; partyId: string }
   | { type: 'add-debrief'; tone: DebriefTone; body: string }
+  | { type: 'set-social-default-designer'; designer: string }
   | { type: 'set-crowd'; ticketing: 'platform' | 'external'; ticketsSold: number | null; attendance: number | null };
 
 function oneOf<T extends string>(value: unknown, allowed: readonly T[]): T | undefined {
@@ -500,6 +501,10 @@ export function readProductionCommand(value: unknown): Command {
       return { type: 'link-party', partyId: text(value.partyId) };
     case 'add-debrief':
       return { type: 'add-debrief', tone: must(oneOf(value.tone, debriefTones)), body: text(value.body) };
+    case 'set-social-default-designer': {
+      if (typeof value.designer !== 'string' || value.designer.trim().length > 80) throw new Error(rejected);
+      return { type: 'set-social-default-designer', designer: value.designer.trim() };
+    }
     case 'set-crowd': {
       const ticketing = value.ticketing === 'platform' || value.ticketing === 'external' ? value.ticketing : undefined;
       if (ticketing === undefined) {
@@ -996,6 +1001,11 @@ export function applyProductionCommand(current: Production, command: Command, no
         throw new Error(rejected);
       }
       draft.debrief = [...draft.debrief, { id: newId(), tone: command.tone, body: command.body }];
+      break;
+    }
+    case 'set-social-default-designer': {
+      if (command.designer) draft.socialDefaultDesigner = command.designer;
+      else delete draft.socialDefaultDesigner;
       break;
     }
     case 'set-crowd': {

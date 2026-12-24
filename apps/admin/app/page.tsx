@@ -39,6 +39,9 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   if (staff.role === 'door') {
     return await doorHome(staff);
   }
+  if (staff.role === 'designer') {
+    redirect('/social');
+  }
   const params = await searchParams;
   const year = requestedYear(params.year);
   if (year !== undefined) {

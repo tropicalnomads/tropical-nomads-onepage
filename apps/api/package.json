@@ -21,7 +21,9 @@
     "./production": "./src/production.ts",
     "./sheet-overview": "./src/sheet-overview.ts",
     "./bookings": "./src/bookings.ts",
-    "./booking-mail": "./src/booking-mail.ts"
+    "./booking-mail": "./src/booking-mail.ts",
+    "./social": "./src/social.ts",
+    "./artists-harvest": "./src/artists.ts"
   },
   "scripts": {
     "dev": "node --watch src/main.ts",

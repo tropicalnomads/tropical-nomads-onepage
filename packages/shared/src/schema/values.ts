@@ -4,7 +4,7 @@ import { fail, ok, type ParseResult } from './result.ts';
 export { locales };
 export type { Locale };
 
-export const roles = ['admin', 'door', 'user'] as const;
+export const roles = ['admin', 'door', 'designer', 'user'] as const;
 export type Role = (typeof roles)[number];
 
 export const paymentPurposes = ['tickets', 'shop'] as const;

@@ -10,6 +10,7 @@ export const productionFields = [
   'city',
   'venueName',
   'brand',
+  'socialDefaultDesigner',
   'status',
   'currency',
   'budgetCents',
@@ -263,6 +264,7 @@ export interface Production {
   city: string;
   venueName: string;
   brand: ProductionBrand;
+  socialDefaultDesigner?: string;
   status: ProductionStatus;
   currency: ProductionCurrency;
   budgetCents: number;
@@ -874,6 +876,7 @@ export function parseProduction(value: unknown): ParseResult<Production> {
       'city',
       'venueName',
       'brand',
+      'socialDefaultDesigner',
       'status',
       'currency',
       'budgetCents',
@@ -907,6 +910,8 @@ export function parseProduction(value: unknown): ParseResult<Production> {
   const city = text(value, 'city', errors, false);
   const venueName = text(value, 'venueName', errors, false);
   const brand = parseEnum(value.brand, productionBrands, 'brand');
+  const socialDefaultDesigner = text(value, 'socialDefaultDesigner', errors, false);
+  if (socialDefaultDesigner && socialDefaultDesigner.length > 80) errors.push('socialDefaultDesigner is too long');
   const status = parseEnum(value.status, productionStatuses, 'status');
   const currency = parseEnum(value.currency, productionCurrencies, 'currency');
   const source = parseEnum(value.source, productionSources, 'source');
@@ -1031,6 +1036,7 @@ export function parseProduction(value: unknown): ParseResult<Production> {
     city,
     venueName,
     brand: brand.value,
+    ...(socialDefaultDesigner ? { socialDefaultDesigner } : {}),
     status: status.value,
     currency: currency.value,
     budgetCents,

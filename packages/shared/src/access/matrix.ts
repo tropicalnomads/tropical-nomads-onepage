@@ -22,11 +22,23 @@ export const accessActions = [
   'read-published',
   'manage-production',
   'manage-bookings',
+  'manage-social',
+  'read-social',
+  'upload-social-art',
+  'invite-designer',
+  'revoke-designer',
+  'mark-social-posted',
+  'harvest-presskits',
 ] as const;
 
 export type AccessAction = (typeof accessActions)[number];
 
 export interface DoorInviteScope {
+  partyIds: readonly string[];
+  revoked: boolean;
+}
+
+export interface DesignerAssignmentScope {
   partyIds: readonly string[];
   revoked: boolean;
 }
@@ -53,7 +65,12 @@ type AdminAction =
   | 'create-guest-list'
   | 'add-guest'
   | 'manage-production'
-  | 'manage-bookings';
+  | 'manage-bookings'
+  | 'manage-social'
+  | 'invite-designer'
+  | 'revoke-designer'
+  | 'mark-social-posted'
+  | 'harvest-presskits';
 
 export type AccessRequest =
   | { action: AdminAction; role: Role; actorId: string }
@@ -63,6 +80,13 @@ export type AccessRequest =
       actorId: string;
       partyId: string;
       invite?: DoorInviteScope;
+    }
+  | {
+      action: 'read-social' | 'upload-social-art';
+      role: Role;
+      actorId: string;
+      partyId: string;
+      assignment?: DesignerAssignmentScope;
     }
   | { action: 'read-own-purchases' | 'read-other-purchases'; role: Role; actorId: string; subjectId: string }
   | { action: 'read-traces' | 'use-payment'; role: Role; actorId: string; subjectId: string }
@@ -80,6 +104,7 @@ function knownRole(role: Role): Role {
   switch (role) {
     case 'admin':
     case 'door':
+    case 'designer':
     case 'user':
       return role;
     default: {
@@ -104,12 +129,20 @@ export function roleAllows(role: Role, action: AccessAction): boolean {
     case 'add-guest':
     case 'manage-production':
     case 'manage-bookings':
+    case 'manage-social':
+    case 'invite-designer':
+    case 'revoke-designer':
+    case 'mark-social-posted':
+    case 'harvest-presskits':
       return known === 'admin';
     case 'scan-ticket':
     case 'read-event-roster':
       return known === 'door' || known === 'admin';
+    case 'read-social':
+    case 'upload-social-art':
+      return known === 'admin' || known === 'designer';
     case 'read-own-purchases':
-      return known === 'admin' || known === 'door' || known === 'user';
+      return known === 'admin' || known === 'door' || known === 'designer' || known === 'user';
     case 'use-payment':
       return known === 'user';
     case 'read-traces':
@@ -155,12 +188,32 @@ function partyAccess(role: Role, actorId: string, partyId: string, invite: DoorI
   return deny();
 }
 
+function socialPartyAccess(
+  role: Role,
+  actorId: string,
+  partyId: string,
+  assignment: DesignerAssignmentScope | undefined,
+): AccessDecision {
+  const party = partyId.trim();
+  if (party === '') {
+    return deny();
+  }
+  if (role === 'admin') {
+    return allow(actorId);
+  }
+  if (role === 'designer' && assignment && !assignment.revoked && assignment.partyIds.includes(party)) {
+    return allow(actorId);
+  }
+  return deny();
+}
+
 /**
  * Allow or deny one request.
  * An admin change includes the actor id so the later write can record who did it.
  * A door scan allows only a party on an invite. An admin can open check-in for a named party.
+ * A designer reads and uploads only for an assigned event.
  * Reading someone else's purchases is denied for every role.
- * Published reads stay open. That is not a fourth role.
+ * Published reads stay open.
  */
 export function decideAccess(request: AccessRequest): AccessDecision {
   if (request.action === 'read-published') {
@@ -185,10 +238,18 @@ export function decideAccess(request: AccessRequest): AccessDecision {
     case 'add-guest':
     case 'manage-production':
     case 'manage-bookings':
+    case 'manage-social':
+    case 'invite-designer':
+    case 'revoke-designer':
+    case 'mark-social-posted':
+    case 'harvest-presskits':
       return allow(actorId);
     case 'scan-ticket':
     case 'read-event-roster':
       return partyAccess(request.role, actorId, request.partyId, request.invite);
+    case 'read-social':
+    case 'upload-social-art':
+      return socialPartyAccess(request.role, actorId, request.partyId, request.assignment);
     case 'read-own-purchases':
       return request.subjectId === actorId ? allow(actorId) : deny();
     case 'read-traces':

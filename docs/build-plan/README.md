@@ -81,6 +81,7 @@ The Amplify, ECS, and RDS tickets are the deploy path for the first product, and
 | 36 | 2, admin | [Production lineup](36-production-lineup.md) | 33 | Stages, travel, and duplicate show. |
 | 37 | 2, admin | [Production tickets](37-production-tickets.md) | 33, 13 | Lots, scenarios, and quantities from sales. |
 | 38 | 2, admin | [Sheet import](38-sheet-import.md) | 33 | One-time import of the Parties sheet. |
+| 39 | 2, admin | [Social Media](39-social-media.md) | 33, 38 | Calendar, designer desk, press kits, and event promotion links. |
 
 ## Capabilities
 

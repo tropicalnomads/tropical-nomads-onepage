@@ -16,6 +16,7 @@ const labels: Record<Locale, Record<EventPart | 'event' | 'tickets' | 'money' | 
     event: 'Event',
     details: 'Details',
     lineup: 'Lineup',
+    social: 'Social',
     tickets: 'Tickets',
     offers: 'Offers',
     sales: 'Sales',
@@ -32,6 +33,7 @@ const labels: Record<Locale, Record<EventPart | 'event' | 'tickets' | 'money' | 
     event: 'Evento',
     details: 'Detalhes',
     lineup: 'Lineup',
+    social: 'Social',
     tickets: 'Bilhetes',
     offers: 'Ofertas',
     sales: 'Vendas',
@@ -47,7 +49,7 @@ const labels: Record<Locale, Record<EventPart | 'event' | 'tickets' | 'money' | 
 
 const groups: { id: 'dashboard' | 'event' | 'tickets' | 'money' | 'tasks' | 'logistics'; parts: readonly EventPart[] }[] = [
   { id: 'dashboard', parts: ['dashboard'] },
-  { id: 'event', parts: ['details', 'lineup'] },
+  { id: 'event', parts: ['details', 'lineup', 'social'] },
   { id: 'tickets', parts: ['offers', 'sales', 'lists', 'door'] },
   { id: 'money', parts: ['costs', 'balances'] },
   { id: 'tasks', parts: ['tasks'] },

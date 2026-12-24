@@ -1,0 +1,77 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import type { SocialPost } from 'tropical-nomads-shared';
+import { compareSchedule, eventTitle, filterSocialPosts, matchBriefArtist, sortSocialPosts, unassignedDesignerFilter } from '../src/social-board.ts';
+
+const alpha = 'party-cfe34a6ce78174eb57';
+const beta = '13-03-st-patrick';
+const titles = { [alpha]: 'Équinox Gathering' };
+const today = '2026-03-10';
+
+function post(overrides: Partial<SocialPost> = {}): SocialPost {
+  return {
+    id: 'artist', version: 1, partyId: alpha, brand: 'Nomads', accounts: [], collabAccounts: [],
+    type: 'artist', kind: 'feed', name: 'Artist spotlight', artistName: 'Kobot (BR)',
+    scheduledOn: '2026-03-12', hour: '09:00', timezone: 'Europe/Lisbon', caption: '',
+    status: 'planned', designer: 'Nóis', artDueOn: '2026-03-09', reviewDueOn: '2026-03-11',
+    imported: false, channels: ['instagram'], createdAt: '', updatedAt: '', ...overrides,
+  };
+}
+
+describe('social board', () => {
+  it('prefers a known title and makes historical slugs readable without showing opaque IDs', () => {
+    assert.equal(eventTitle(alpha, titles, 'Untitled event'), 'Équinox Gathering');
+    assert.equal(eventTitle(alpha, {}, 'Untitled event'), 'Untitled event');
+    assert.equal(eventTitle(beta, {}, 'Untitled event'), '13 03 St Patrick');
+    assert.equal(eventTitle('toString', {}, 'Untitled event'), 'ToString');
+  });
+
+  it('combines filters with folded title search and stage-specific overdue status', () => {
+    const match = post();
+    const posts = [
+      match, post({ id: 'posted', status: 'posted' }), post({ id: 'other-event', partyId: beta }),
+      post({ id: 'other-brand', brand: 'Other' }), post({ id: 'other-designer', designer: 'FLN' }),
+      post({ id: 'other-type', type: 'flyer' }), post({ id: 'due-today', artDueOn: today }),
+      post({ id: 'unassigned', designer: '' }), post({ id: 'review', status: 'art_uploaded' }),
+    ];
+    const filters = { event: alpha, brand: 'Nomads', designer: 'Nóis', status: 'planned', type: 'artist', overdue: true, query: ' equinox ' };
+    assert.deepEqual(filterSocialPosts(posts, filters, titles, today), [match]);
+    assert.deepEqual(filterSocialPosts(posts, { designer: unassignedDesignerFilter }, titles, today).map(({ id }) => id), ['unassigned']);
+    assert.deepEqual(filterSocialPosts(posts, { status: 'art_uploaded', overdue: true }, titles, today), []);
+    assert.deepEqual(filterSocialPosts([match], { query: 'planeado' }, titles, today, () => ['Planeado']), [match]);
+  });
+
+  it('sorts by schedule, event title, status and designer without changing the source order', () => {
+    const late = post({ id: 'late', hour: '18:00', status: 'posted', designer: 'B' });
+    const early = post({ id: 'early', designer: 'A' });
+    const prior = post({ id: 'prior', scheduledOn: '2026-03-11', partyId: beta, designer: 'B' });
+    const source = [late, early, prior];
+    const ids = (posts: readonly SocialPost[]) => posts.map(({ id }) => id);
+    assert.deepEqual(ids([...source].sort(compareSchedule)), ['prior', 'early', 'late']);
+    assert.deepEqual(ids(sortSocialPosts(source, 'date', true, titles)), ['late', 'early', 'prior']);
+    assert.deepEqual(ids(sortSocialPosts(source, 'event', false, titles)), ['prior', 'early', 'late']);
+    assert.deepEqual(ids(sortSocialPosts(source, 'status', true, titles)), ['late', 'prior', 'early']);
+    assert.deepEqual(ids(sortSocialPosts(source, 'designer', false, titles)), ['early', 'prior', 'late']);
+    assert.deepEqual(ids(source), ['late', 'early', 'prior']);
+  });
+});
+
+describe('brief artist lookup', () => {
+  const kobot = { id: 'artist-42', name: 'Kobot' };
+  const aram = { id: 'aram', name: 'ARAM' };
+  const octo = { id: 'artist-43', name: 'Öcto' };
+  const alias = { id: 'dolce-vita', name: 'DOLCE VITA' };
+  const oldId = { id: 'archived-name', name: 'Current Name' };
+  const artists = [kobot, aram, octo, alias, oldId];
+
+  it('prefers an explicit ID, then resolves generated names, aliases and slug IDs', () => {
+    assert.equal(matchBriefArtist(artists, { artistId: 'aram', artistName: 'Kobot (BR)' }), aram);
+    assert.equal(matchBriefArtist(artists, { artistName: 'Kobot (BR)' }), kobot);
+    assert.equal(matchBriefArtist(artists, { artistName: 'Aram (BR)' }), aram);
+    assert.equal(matchBriefArtist(artists, { artistName: 'Octo' }), octo);
+    assert.equal(matchBriefArtist(artists, { artistName: 'Doce Vita' }), alias);
+    assert.equal(matchBriefArtist(artists, { artistName: 'Archived Name' }), oldId);
+    assert.equal(matchBriefArtist(artists, { artistName: 'Kobotics' }), undefined);
+    assert.equal(matchBriefArtist(artists, {}), undefined);
+  });
+});

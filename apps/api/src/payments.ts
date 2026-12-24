@@ -289,6 +289,7 @@ function visibleTraces(caller: PaymentCaller, traces: readonly PaymentTrace[], s
     case 'user':
       return traces.filter((trace) => trace.userId === caller.actorId);
     case 'door':
+    case 'designer':
       throw new Error('payment is not allowed');
     default: {
       const unexpected: never = caller.role;

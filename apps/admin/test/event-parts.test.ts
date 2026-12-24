@@ -14,4 +14,5 @@ it('keeps the full workspace for a party we run', () => {
   assert.equal(eventPart(undefined), 'dashboard');
   assert.equal(eventPart('costs'), 'costs');
   assert.equal(eventPart('lineup'), 'lineup');
+  assert.equal(eventPart('social'), 'social');
 });

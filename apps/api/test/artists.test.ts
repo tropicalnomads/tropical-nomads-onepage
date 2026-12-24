@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { readArtistSave, withProfile } from '../src/artists.ts';
+import { patchArtistPressKit, readArtistSave, withProfile } from '../src/artists.ts';
 
 describe('artist country', () => {
   it('keeps the country name and its code', () => {
@@ -29,5 +29,49 @@ describe('artist country', () => {
     );
     assert.equal(kept.countryFlag, '🇧🇷');
     assert.equal(kept.isoCountry, 'BR');
+  });
+});
+
+describe('press kit patch', () => {
+  it('sets id and pressKit without wiping bio, photo, or socials', () => {
+    const next = patchArtistPressKit(
+      {
+        name: 'Aram',
+        bio: 'Forest bio',
+        photo: '/artist-portraits/aram.png',
+        instagram: 'https://www.instagram.com/aram/',
+        genres: ['Forest'],
+        links: { youtube: 'https://www.youtube.com/@aram' },
+      },
+      'https://drive.google.com/drive/folders/1b6tTn0fgK6M9IFVWbdwkRMvvnMTKm-nU',
+    );
+    assert.equal(next.id, 'aram');
+    assert.equal(next.bio, 'Forest bio');
+    assert.equal(next.photo, '/artist-portraits/aram.png');
+    assert.equal(next.instagram, 'https://www.instagram.com/aram/');
+    assert.deepEqual(next.links, {
+      youtube: 'https://www.youtube.com/@aram',
+      pressKit: 'https://drive.google.com/drive/folders/1b6tTn0fgK6M9IFVWbdwkRMvvnMTKm-nU',
+    });
+  });
+
+  it('does not overwrite a different existing kit', () => {
+    const next = patchArtistPressKit(
+      { id: 'fnx', name: 'FNX', bio: 'Live', links: { pressKit: 'https://drive.google.com/drive/folders/kept' } },
+      'https://drive.google.com/drive/folders/harvested',
+    );
+    assert.equal((next.links as { pressKit: string }).pressKit, 'https://drive.google.com/drive/folders/kept');
+    assert.equal(next.bio, 'Live');
+  });
+
+  it('lets an explicit edit replace a private link without touching either bio or other links', () => {
+    const artist = {
+      id: 'aram', name: 'Aram', bio: 'Forest bio', bioPt: 'Biografia',
+      links: { pressKit: 'https://example.com/private', youtube: 'https://www.youtube.com/@aram' },
+    };
+    assert.deepEqual(patchArtistPressKit(artist, 'https://example.com/public', true), {
+      ...artist, links: { ...artist.links, pressKit: 'https://example.com/public' },
+    });
+    assert.throws(() => patchArtistPressKit(artist, 'http://example.com/public', true));
   });
 });

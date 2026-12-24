@@ -4,6 +4,8 @@
 
 Admin opens a show on the phone and records who paid, what came in, and what is still open. Settlement is calculated from those lines. The spreadsheet summary cells are not stored.
 
+The event Social tab lists this show's posts. Designer does not open this ledger.
+
 Door staff and visitors have no read and no write. The records stay in `data/operational/productions.json`, or in the `production` table when the API is using PostgreSQL. They are not part of the published events file.
 
 ## Records

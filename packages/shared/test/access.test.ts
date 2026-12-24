@@ -20,8 +20,13 @@ const matrixActions = [
   'read-own-purchases',
   'read-other-purchases',
   'read-traces',
-  'use-payment',
-] as const satisfies readonly AccessAction[];
+    'use-payment',
+    'manage-production',
+    'manage-social',
+    'read-social',
+    'upload-social-art',
+    'mark-social-posted',
+  ] as const satisfies readonly AccessAction[];
 
 const matrix = {
   admin: {
@@ -33,6 +38,11 @@ const matrix = {
     'read-other-purchases': 'deny',
     'read-traces': 'allow',
     'use-payment': 'deny',
+    'manage-production': 'allow',
+    'manage-social': 'allow',
+    'read-social': 'allow',
+    'upload-social-art': 'allow',
+    'mark-social-posted': 'allow',
   },
   door: {
     'create-party': 'deny',
@@ -43,6 +53,26 @@ const matrix = {
     'read-other-purchases': 'deny',
     'read-traces': 'deny',
     'use-payment': 'deny',
+    'manage-production': 'deny',
+    'manage-social': 'deny',
+    'read-social': 'deny',
+    'upload-social-art': 'deny',
+    'mark-social-posted': 'deny',
+  },
+  designer: {
+    'create-party': 'deny',
+    'configure-event-tickets': 'deny',
+    'set-shop': 'deny',
+    'scan-ticket': 'deny',
+    'read-own-purchases': 'allow',
+    'read-other-purchases': 'deny',
+    'read-traces': 'deny',
+    'use-payment': 'deny',
+    'manage-production': 'deny',
+    'manage-social': 'deny',
+    'read-social': 'allow',
+    'upload-social-art': 'allow',
+    'mark-social-posted': 'deny',
   },
   user: {
     'create-party': 'deny',
@@ -53,12 +83,17 @@ const matrix = {
     'read-other-purchases': 'deny',
     'read-traces': 'allow',
     'use-payment': 'allow',
+    'manage-production': 'deny',
+    'manage-social': 'deny',
+    'read-social': 'deny',
+    'upload-social-art': 'deny',
+    'mark-social-posted': 'deny',
   },
 } as const satisfies Record<Role, Record<(typeof matrixActions)[number], 'allow' | 'deny'>>;
 
 describe('access matrix', () => {
-  it('has admin, door, and user, and no other role', () => {
-    assert.deepEqual(roles, ['admin', 'door', 'user']);
+  it('has admin, door, designer, and user', () => {
+    assert.deepEqual(roles, ['admin', 'door', 'designer', 'user']);
     assert.equal(isRole('bookings-admin'), false);
     assert.equal(isRole('inventory-admin'), false);
     assert.equal(isRole('owner'), false);
@@ -117,6 +152,17 @@ describe('access matrix', () => {
     });
     assert.equal(decideAccess({ action: 'read-event-roster', role: 'door', actorId: 'door-1', partyId: 'party-2', invite }).effect, 'deny');
     assert.equal(decideAccess({ action: 'scan-ticket', role: 'user', actorId: 'user-1', partyId: 'party-1', invite }).effect, 'deny');
+    const assignment = { partyIds: ['party-1'], revoked: false };
+    assert.deepEqual(
+      decideAccess({ action: 'read-social', role: 'designer', actorId: 'designer-1', partyId: 'party-1', assignment }),
+      { effect: 'allow', actorId: 'designer-1' },
+    );
+    assert.equal(
+      decideAccess({ action: 'read-social', role: 'designer', actorId: 'designer-1', partyId: 'party-2', assignment }).effect,
+      'deny',
+    );
+    assert.equal(decideAccess({ action: 'manage-production', role: 'designer', actorId: 'designer-1' }).effect, 'deny');
+    assert.equal(decideAccess({ action: 'mark-social-posted', role: 'designer', actorId: 'designer-1' }).effect, 'deny');
     assert.equal(decideAccess({ action: 'create-guest-list', role: 'door', actorId: 'door-1' }).effect, 'deny');
     assert.deepEqual(decideAccess({ action: 'add-guest', role: 'admin', actorId: 'admin-1' }), {
       effect: 'allow',

@@ -10,6 +10,8 @@ Run `pnpm --filter tropical-nomads-shared test`, `pnpm --filter tropical-nomads-
 
 Payment methods on the profile keep the last 4 digits. A card number is rejected. See [payment-interfaces.md](payment-interfaces.md).
 
+A designer invite can upgrade `user` to `designer`. Door stays door until admin confirms.
+
 The next ticket must not put a password or a card number in the profile file, require a login for the upcoming list, or treat a browser-supplied provider subject as verified.
 
 ## No local password

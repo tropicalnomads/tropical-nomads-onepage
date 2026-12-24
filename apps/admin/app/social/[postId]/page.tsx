@@ -1,0 +1,41 @@
+import { redirect } from 'next/navigation';
+import { Suspense } from 'react';
+import { loadArtistProfiles } from '@web/artists/load';
+import { loadAdminEventList } from '@web/admin/actions';
+import { PostBrief } from '../../../src/components/PostBrief';
+import { SocialLoading } from '../../../src/components/SocialUI';
+import { loadSocialPost } from '../../../src/social-actions';
+import { matchBriefArtist } from '../../../src/social-board';
+import { readStaff } from '../../../src/staff';
+
+export const dynamic = 'force-dynamic';
+
+export default async function SocialPostPage({ params }: { params: Promise<{ postId: string }> }) {
+  const staff = await readStaff();
+  if (staff === 'signed-out') redirect('/account/sign-in');
+  if (staff === 'denied' || staff.role === 'door') redirect('/');
+  const { postId } = await params;
+  return (
+    <Suspense fallback={<SocialLoading brief />}>
+      <SocialBrief postId={postId} admin={staff.role === 'admin'} />
+    </Suspense>
+  );
+}
+
+async function SocialBrief({ postId, admin }: { postId: string; admin: boolean }) {
+  const [{ post, assets }, artists, events] = await Promise.all([loadSocialPost(postId), loadArtistProfiles(), admin ? loadAdminEventList() : []]);
+  const artist = matchBriefArtist(artists, post);
+  const event = events.find(({ id, event }) => id === post.partyId || event.id === post.partyId);
+  return (
+    <PostBrief
+      post={post}
+      assets={assets}
+      admin={admin}
+      {...(event ? { event: { id: event.id, title: event.event.title } } : {})}
+      {...(artist ? { artistId: artist.id } : {})}
+      {...(artist?.links?.pressKit ? { pressKit: artist.links.pressKit } : {})}
+      {...(artist?.bio ? { bio: artist.bio } : {})}
+      {...(artist?.bioPt ? { bioPt: artist.bioPt } : {})}
+    />
+  );
+}

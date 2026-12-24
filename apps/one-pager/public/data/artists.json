@@ -1,7 +1,7 @@
 {
-  "schemaVersion": 1,
   "generatedAt": "2026-11-06T08:17:41.613Z",
-  "count": 145,
+  "schemaVersion": 1,
+  "count": 135,
   "artists": [
     {
       "name": "+Ripley",
@@ -13,37 +13,41 @@
       "genres": [
         "Minimal",
         "Tech House"
-      ]
+      ],
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1Rn1uC81Sf1CdeWZq6sT4SoDGArw9eHXO"
+      },
+      "id": "2wins"
     },
     {
+      "id": "3rd-vision",
+      "act": "dj",
+      "bio": "Born in São Paulo, Brazil, Caio Moreno found his path in music at a young age, inspired by his percussionist father and the power of rhythm. His journey into Psytrance began at 16, guided by his close friend Gott Heilen, who helped ignite his passion for DJing and music production.\n\nAfter moving to Europe, Caio created 3rd Vision while living in Geneva, joining The Psy Family Productions before relocating to London, where he continues to share his sound across clubs and open-air Psytrance gatherings.\n\nInspired by nature, spirituality, and the wonders of the universe, 3rd Vision crafts a Full-On Night experience that merges deep emotion, high energy, and transcendental soundscapes into a journey through the cosmos.",
+      "base": "London, United Kingdom",
       "name": "3rd Vision",
-      "isoCountry": "BR",
-      "countryFlag": "🇧🇷",
+      "role": "Artist",
+      "sets": [
+        {
+          "href": "https://www.youtube.com/watch?v=3U9GAyJvYO4",
+          "badge": "NEW",
+          "label": "3rd Vision — Atmospheric Live Session, London 2024"
+        }
+      ],
+      "tier": "roster",
+      "bioPt": "Nascido em São Paulo, Brasil, Caio Moreno encontrou seu caminho na música ainda jovem, inspirado por seu pai percussionista e pelo poder do ritmo. Sua jornada pelo Psytrance começou aos 16 anos, guiada por seu grande amigo Gott Heilen, que despertou sua paixão pela discotecagem e produção musical.\n\nApós se mudar para a Europa, Caio criou o projeto 3rd Vision enquanto vivia em Genebra, integrando a The Psy Family Productions antes de se estabelecer em Londres, onde continua compartilhando seu som em clubes e encontros de Psytrance ao ar livre.\n\nInspirado pela natureza, espiritualidade e pelas maravilhas do universo, 3rd Vision cria uma experiência de Full-On Night que une emoção profunda, alta energia e paisagens sonoras transcendentais em uma jornada pelo cosmos.",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1PNfUv7bz9fB7FJeY6lXlL2lL6-TEG7XT"
+      },
+      "photo": "/artist-portraits/3rd-vision.png",
       "genres": [
         "Night",
         "Forest"
       ],
-      "bio": "Born in São Paulo, Brazil, Caio Moreno found his path in music at a young age, inspired by his percussionist father and the power of rhythm. His journey into Psytrance began at 16, guided by his close friend Gott Heilen, who helped ignite his passion for DJing and music production.\n\nAfter moving to Europe, Caio created 3rd Vision while living in Geneva, joining The Psy Family Productions before relocating to London, where he continues to share his sound across clubs and open-air Psytrance gatherings.\n\nInspired by nature, spirituality, and the wonders of the universe, 3rd Vision crafts a Full-On Night experience that merges deep emotion, high energy, and transcendental soundscapes into a journey through the cosmos.",
-      "bioPt": "Nascido em São Paulo, Brasil, Caio Moreno encontrou seu caminho na música ainda jovem, inspirado por seu pai percussionista e pelo poder do ritmo. Sua jornada pelo Psytrance começou aos 16 anos, guiada por seu grande amigo Gott Heilen, que despertou sua paixão pela discotecagem e produção musical.\n\nApós se mudar para a Europa, Caio criou o projeto 3rd Vision enquanto vivia em Genebra, integrando a The Psy Family Productions antes de se estabelecer em Londres, onde continua compartilhando seu som em clubes e encontros de Psytrance ao ar livre.\n\nInspirado pela natureza, espiritualidade e pelas maravilhas do universo, 3rd Vision cria uma experiência de Full-On Night que une emoção profunda, alta energia e paisagens sonoras transcendentais em uma jornada pelo cosmos.",
-      "photo": "/artist-portraits/3rd-vision.png",
-      "instagram": "https://www.instagram.com/caio_3rdvision/",
-      "soundcloud": "https://soundcloud.com/3rd-vision",
-      "id": "3rd-vision",
       "website": "https://3rd-vision.tropical-nomads.com",
-      "role": "Artist",
-      "base": "London, United Kingdom",
-      "act": "dj",
-      "tier": "roster",
-      "links": {
-        "pressKit": "https://drive.google.com/drive/folders/1PNfUv7bz9fB7FJeY6lXlL2lL6-TEG7XT"
-      },
-      "sets": [
-        {
-          "label": "3rd Vision — Atmospheric Live Session, London 2024",
-          "href": "https://www.youtube.com/watch?v=3U9GAyJvYO4",
-          "badge": "NEW"
-        }
-      ]
+      "instagram": "https://www.instagram.com/caio_3rdvision/",
+      "isoCountry": "BR",
+      "soundcloud": "https://soundcloud.com/3rd-vision",
+      "countryFlag": "🇧🇷"
     },
     {
       "name": "Abiotiq",
@@ -51,280 +55,212 @@
       "countryFlag": "🇫🇷"
     },
     {
+      "id": "adrenaline-rush",
       "name": "Adrenaline Rush",
       "genres": [
         "Full-On Night"
-      ]
+      ],
+      "country": "Portugal",
+      "livesIn": "Lisboa",
+      "isoCountry": "PT",
+      "countryFlag": "PT",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1gmjrTYDs0-_QtxrHvac6OVikllHGzUtP"
+      }
     },
     {
+      "id": "after-june",
+      "act": "live",
+      "bio": "Júlio Locatelli Piva is the name behind the project that has been carving out its space on Europe's psychedelic dancefloors — and is now returning to perform on Brazilian soil. Raised in Florianópolis and living abroad for more than six years, Júlio dove deep into the scene after transformative experiences at Boom Festival and Ozora Festival — two milestones that shaped his artistic identity and propelled his path as a psytrance DJ and producer.\r\n\r\nHis sets move between 145 and 152 BPM, exploring different shades of Full-On, always with generous doses of energy, psychedelia, and groove.\r\n\r\nBeyond his performances, Júlio is part of the Forest Untd and Shankara crews in Florianópolis, and leads the Tropical Nomads project, with editions across Europe — in Amsterdam, Athens, Berlin, Dublin, Lisbon, and London. He has performed in nine countries, always promoting psychedelic culture through events that unite art, nature, and plenty of music.",
+      "base": "Berlin, Germany",
       "name": "After June",
-      "isoCountry": "BR",
-      "countryFlag": "🇧🇷",
+      "role": "Founder · General Director",
+      "sets": [
+        {
+          "href": "https://www.youtube.com/watch?v=-H85pgjo0oA",
+          "badge": "NEW",
+          "label": "After June @ Hipnodreams 2026 🇧🇷 | Full-On Night (4K)"
+        },
+        {
+          "href": "https://www.youtube.com/watch?v=KSLshcNgMEo",
+          "label": "After June @ 303 Stage Tour Floripa 2026 | Fullon"
+        },
+        {
+          "href": "https://www.youtube.com/watch?v=PiTAOdCi0S8",
+          "label": "After June @ Forest Shankara #2: Cosmic Roots | Full-On"
+        },
+        {
+          "href": "https://www.youtube.com/watch?v=yG1nOrEr8fY",
+          "label": "After June @ Tropical Nomads Lisbon | Full-On Night"
+        },
+        {
+          "href": "https://www.youtube.com/watch?v=gaN6Bd0pLgM&t=987s",
+          "label": "Sektorlogic vs After June @ Forest Shankara | Full-On Night"
+        }
+      ],
+      "tier": "founder",
+      "bioPt": "Júlio Locatelli Piva é o nome por trás do projeto que vem conquistando espaço nas pistas psicodélicas da Europa — e agora retorna para se apresentar em solo brasileiro. Crescido em Florianópolis e vivendo há mais de seis anos fora do país, Júlio mergulhou profundamente na cena após experiências transformadoras no Boom Festival e Ozora Festival — dois marcos que moldaram sua identidade artística e impulsionaram sua trajetória como DJ e produtor de psytrance.\n\nSeus sets transitam entre 145 e 152 BPM, explorando diferentes vertentes dentro do Full-On, sempre com doses generosas de energia, psicodelia e groove.\n\nAlém das apresentações, Júlio é parte das crews Forest Untd e Shankara, em Florianópolis, e lidera o projeto Tropical Nomads, com edições pela Europa — em Lisboa, Berlim, Dublin, Londres e Amsterdam. Já se apresentou em seis países, sempre promovendo a cultura psicodélica através de eventos que unem arte, natureza e muita música.",
+      "links": {
+        "spotify": "https://open.spotify.com/artist/6mla0XpfBabwqPdkAscUel",
+        "youtube": "https://www.youtube.com/@AfterJuneMusic",
+        "beatport": "https://www.beatport.com/artist/after-june/2413540",
+        "facebook": "https://www.facebook.com/profile.php?id=61581232907937",
+        "pressKit": "https://drive.google.com/drive/folders/1bMauEK81NObW3rG0gqqA9XuERYUIiOyg?usp=drive_link"
+      },
+      "photo": "/artist-portraits/after-june.png",
       "genres": [
         "Full-On",
         "Twilight",
         "Night"
       ],
+      "country": "Brazil",
+      "livesIn": "Florianópolis / Europe",
+      "website": "https://www.afterjunemusic.com/",
       "agencies": [
         "Tropical Bookings"
       ],
-      "bio": "Júlio Locatelli Piva is the name behind the project that has been carving out its space on Europe's psychedelic dancefloors — and is now returning to perform on Brazilian soil. Raised in Florianópolis and living abroad for more than six years, Júlio dove deep into the scene after transformative experiences at Boom Festival and Ozora Festival — two milestones that shaped his artistic identity and propelled his path as a psytrance DJ and producer.\n\nHis sets move between 145 and 152 BPM, exploring different shades of Full-On, always with generous doses of energy, psychedelia, and groove.\n\nBeyond his performances, Júlio is part of the Forest Untd and Shankara crews in Florianópolis, and leads the Tropical Nomads project, with editions across Europe — in Amsterdam, Athens, Berlin, Dublin, Lisbon, and London. He has performed in nine countries, always promoting psychedelic culture through events that unite art, nature, and plenty of music.",
-      "bioPt": "Júlio Locatelli Piva é o nome por trás do projeto que vem conquistando espaço nas pistas psicodélicas da Europa — e agora retorna para se apresentar em solo brasileiro. Crescido em Florianópolis e vivendo há mais de seis anos fora do país, Júlio mergulhou profundamente na cena após experiências transformadoras no Boom Festival e Ozora Festival — dois marcos que moldaram sua identidade artística e impulsionaram sua trajetória como DJ e produtor de psytrance.\n\nSeus sets transitam entre 145 e 152 BPM, explorando diferentes vertentes dentro do Full-On, sempre com doses generosas de energia, psicodelia e groove.\n\nAlém das apresentações, Júlio é parte das crews Forest Untd e Shankara, em Florianópolis, e lidera o projeto Tropical Nomads, com edições pela Europa — em Amsterdam, Atenas, Berlim, Dublin, Lisboa e Londres. Já se apresentou em nove países, sempre promovendo a cultura psicodélica através de eventos que unem arte, natureza e muita música.",
-      "photo": "/artist-portraits/after-june.png",
-      "website": "https://www.afterjunemusic.com/",
-      "instagram": "https://www.instagram.com/afterjunemusic/",
-      "soundcloud": "https://soundcloud.com/after-june-music",
-      "id": "after-june",
-      "role": "Founder · General Director",
-      "base": "Berlin, Germany",
-      "act": "live",
-      "tier": "founder",
-      "links": {
-        "facebook": "https://www.facebook.com/profile.php?id=61581232907937",
-        "youtube": "https://www.youtube.com/@AfterJuneMusic",
-        "spotify": "https://open.spotify.com/artist/6mla0XpfBabwqPdkAscUel",
-        "beatport": "https://www.beatport.com/artist/after-june/2413540",
-        "pressKit": "https://drive.google.com/drive/folders/1bMauEK81NObW3rG0gqqA9XuERYUIiOyg?usp=drive_link"
-      },
-      "sets": [
+      "projects": [
         {
-          "label": "After June @ Hipnodreams 2026 🇧🇷 | Full-On Night (4K)",
-          "href": "https://www.youtube.com/watch?v=-H85pgjo0oA",
-          "badge": "NEW"
+          "href": "https://www.tropical-nomads.com/",
+          "label": "Tropical Nomads"
         },
         {
-          "label": "After June @ 303 Stage Tour Floripa 2026 | Fullon",
-          "href": "https://www.youtube.com/watch?v=KSLshcNgMEo"
-        },
-        {
-          "label": "After June @ Forest Shankara #2: Cosmic Roots | Full-On",
-          "href": "https://www.youtube.com/watch?v=PiTAOdCi0S8"
-        },
-        {
-          "label": "After June @ Tropical Nomads Lisbon | Full-On Night",
-          "href": "https://www.youtube.com/watch?v=yG1nOrEr8fY"
-        },
-        {
-          "label": "Sektorlogic vs After June @ Forest Shankara | Full-On Night",
-          "href": "https://www.youtube.com/watch?v=gaN6Bd0pLgM&t=987s"
+          "href": "https://www.forestshankara.com/",
+          "label": "Forest Shankara"
         }
       ],
       "releases": [
         {
-          "label": "FNX - God of Death (After June and Araucarian Remix) - United Beat Records",
           "href": "https://www.beatport.com/track/god-of-death/29507509",
-          "releasedAt": "2026-07-14",
-          "badge": "NEW"
+          "badge": "NEW",
+          "label": "FNX - God of Death (After June and Araucarian Remix) - United Beat Records",
+          "releasedAt": "2026-07-14"
         }
       ],
-      "projects": [
-        {
-          "label": "Tropical Nomads",
-          "href": "https://www.tropical-nomads.com/"
-        },
-        {
-          "label": "Forest Shankara",
-          "href": "https://www.forestshankara.com/"
-        }
-      ]
-    },
-    {
-      "name": "Ale Vaz",
+      "instagram": "https://www.instagram.com/afterjunemusic/",
       "isoCountry": "BR",
-      "countryFlag": "🇧🇷",
-      "genres": [
-        "Progressive"
-      ],
-      "bio": "Ale Vaz is a DJ and producer from Curitiba and one of the standout names of Brazil's new psytrance generation. A founder of Mushadelic Records and the MushAdelic Festival, he has performed at major festivals and clubs across Brazil, Mexico, Argentina, and Chile, including Universo Paralello, Playground Festival, Atmosphere Festival, and Unity Festival.\n\nWith releases on X7M Records, Psyfeature, Avant Garde, Minus32, and his own label, Ale combines creativity, technical precision, and a distinctive sound identity that energizes dancefloors wherever he performs.",
-      "bioPt": "Ale Vaz é DJ e produtor de Curitiba e um dos nomes de destaque da nova geração do psytrance brasileiro. Fundador da Mushadelic Records e do MushAdelic Festival, já se apresentou em grandes festivais e clubes no Brasil, México, Argentina e Chile, incluindo Universo Paralello, Playground Festival, Atmosphere Festival e Unity Festival.\n\nCom lançamentos por selos como X7M Records, Psyfeature, Avant Garde, Minus32 e sua própria gravadora, Ale combina criatividade, precisão técnica e uma identidade sonora marcante que contagia as pistas por onde passa.",
-      "photo": "/artist-portraits/ale-vaz.png",
-      "instagram": "https://www.instagram.com/alevazmusic/",
-      "soundcloud": "https://soundcloud.com/alevazmusic",
-      "id": "ale-vaz",
-      "role": "Artist",
-      "base": "Brazil",
-      "act": "live",
-      "tier": "roster",
-      "links": {
-        "spotify": "https://open.spotify.com/artist/2WIVlSAybZF9fFaKj3FlS0",
-        "beatport": "https://www.beatport.com/artist/ale-vaz/749043",
-        "pressKit": "https://www.dropbox.com/scl/fo/68ilq3vii9jnknld6xznn/AC655QYb4eWT7wlnOVZvfKw?rlkey=vpxkeso2eeysvco2jxpfef7n8&st=xfeev5mk&dl=0"
-      },
-      "releases": [
-        {
-          "label": "Samastah — Chapeleiro, Ale Vaz & Gan3sh",
-          "href": "https://www.beatport.com/track/samastah/25642706",
-          "releasedAt": "2025-12-26",
-          "badge": "NEW"
-        },
-        {
-          "label": "Soldiers — Diazzi & Ale Vaz",
-          "href": "https://www.beatport.com/track/soldiers/22517397",
-          "releasedAt": "2025-12-05",
-          "badge": "2025"
-        },
-        {
-          "label": "People — Ale Vaz & No Rullez",
-          "href": "https://www.beatport.com/track/people/22487782",
-          "releasedAt": "2025-11-21",
-          "badge": "2025"
-        },
-        {
-          "label": "Shankara — Ale Vaz, Sultanos & Psyfeature",
-          "href": "https://www.beatport.com/track/shankara/20111834",
-          "releasedAt": "2025-02-27",
-          "badge": "2025"
-        },
-        {
-          "label": "It's a Moment — Ale Vaz, Baruk Live & Rev",
-          "href": "https://www.beatport.com/track/its-a-moment/19775211",
-          "releasedAt": "2024-11-22",
-          "badge": "2024"
-        },
-        {
-          "label": "Inner Fire — Ale Vaz & Harmonic7",
-          "href": "https://www.beatport.com/release/inner-fire/4575266",
-          "releasedAt": "2024-05-23",
-          "badge": "2024"
-        },
-        {
-          "label": "The Mission — Ale Vaz & Reversemind",
-          "href": "https://www.beatport.com/track/the-mission/18651990",
-          "releasedAt": "2024-02-22",
-          "badge": "2024"
-        },
-        {
-          "label": "My Only — Ale Vaz & Go On",
-          "href": "https://www.beatport.com/release/my-only/4398285",
-          "releasedAt": "2024-01-18",
-          "badge": "2024"
-        },
-        {
-          "label": "Peace — Ale Vaz & FM.GO",
-          "href": "https://www.beatport.com/track/peace/18323136",
-          "releasedAt": "2023-11-23",
-          "badge": "2023"
-        },
-        {
-          "label": "Getiopapa — Kauffman & Ale Vaz",
-          "href": "https://www.beatport.com/track/getiopapa/18053513",
-          "releasedAt": "2023-08-22",
-          "badge": "2023"
-        },
-        {
-          "label": "About Love — Ale Vaz & LUM1NA",
-          "href": "https://www.beatport.com/track/about-love/17950011",
-          "releasedAt": "2023-07-18",
-          "badge": "2023"
-        },
-        {
-          "label": "What If — m.Mad & Ale Vaz",
-          "href": "https://www.beatport.com/release/what-if/3569270",
-          "releasedAt": "2021-11-22",
-          "badge": "2021"
-        },
-        {
-          "label": "In My Mind — Resonance & Ale Vaz",
-          "href": "https://www.beatport.com/release/in-my-mind/2511804",
-          "releasedAt": "2019-03-16",
-          "badge": "2019"
-        }
-      ],
-      "projects": [
-        {
-          "label": "MushAdelic Festival",
-          "href": "https://www.instagram.com/mushadelic/"
-        },
-        {
-          "label": "Mushadelic Records",
-          "href": "https://www.instagram.com/mushadelicrecords/"
-        },
-        {
-          "label": "Mushadelic Records on Beatport",
-          "href": "https://www.beatport.com/label/mushadelic-records/84164"
-        }
-      ]
+      "soundcloud": "https://soundcloud.com/after-june-music",
+      "countryFlag": "BR"
     },
     {
-      "name": "Algorithmix",
-      "genres": [
-        "Psytrance"
-      ]
+      "id": "algorithmix",
+      "name": "removed",
+      "genres": [],
+      "country": "Ireland",
+      "livesIn": "Dublin",
+      "isoCountry": "IE",
+      "countryFlag": "IE"
     },
     {
       "name": "Alien Coffee",
-      "isoCountry": "BR",
-      "countryFlag": "🇧🇷",
       "genres": [
         "Dark Psy",
         "Forest"
-      ]
+      ],
+      "isoCountry": "BR",
+      "countryFlag": "🇧🇷",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1pUM-oifmE0M-_5HAZy_ZoqmpG4hW06RH"
+      },
+      "id": "alien-coffee"
     },
     {
+      "id": "alien-noise",
       "name": "Alien Noise",
       "genres": [
         "Full-On Night"
-      ]
+      ],
+      "country": "Brazil",
+      "livesIn": "Brasilia",
+      "isoCountry": "BR",
+      "countryFlag": "BR"
     },
     {
+      "id": "altered-state",
       "name": "Altered State",
       "genres": [
-        "Full-On"
-      ]
+        "Progressive",
+        "Progressive Psytrance"
+      ],
+      "country": "Ireland",
+      "livesIn": "Dublin",
+      "isoCountry": "IE",
+      "countryFlag": "IE",
+      "links": {
+        "pressKit": "https://drive.google.com/file/d/1-qPbOTkZKYCtr9CROKHezgfv7b9DSftz/view"
+      }
     },
     {
-      "name": "Android Prog",
+      "id": "android-prog",
+      "name": "Android",
+      "genres": [
+        "Progressive",
+        "Psytrance"
+      ],
+      "country": "Brazil",
+      "livesIn": "Dublin",
       "isoCountry": "BR",
-      "countryFlag": "🇧🇷"
+      "countryFlag": "BR",
+      "links": {
+        "pressKit": "https://drive.google.com/file/d/1RC8CH_2h7JwbFD3NdYWdagCFt47rCg9x/view"
+      }
     },
     {
-      "name": "Aram",
-      "isoCountry": "BR",
-      "countryFlag": "🇧🇷",
+      "name": "ARAM",
       "genres": [
         "Forest",
         "Night"
-      ]
-    },
-    {
-      "name": "Araucarian",
+      ],
       "isoCountry": "BR",
       "countryFlag": "🇧🇷",
-      "genres": [
-        "Full-On",
-        "Psytrance"
-      ],
-      "bio": "Araucarian is the project created and developed by Leonardo Rossini. An enthusiast of alternative-culture parties and festivals since the age of 16, he found a greater purpose in life through Psytrance. Drawing on influences ranging from EDM to Hardcore, he discovered in Full-On the strongest expression of his artistic identity.\n\nHis sets are built on hypnotic grooves, richly textured sounds, complex themes, and a sense of resolution. He began his studies in 2022 and released his first track in 2025 through his side project, Araucarian Haze. By 2026, he had released music through Polifonia Records (BR) and United Beats (EN).",
-      "bioPt": "Araucarian é o projeto criado e desenvolvido por Leonardo Rossini. Entusiasta de festas e festivais da cultura alternativa desde os 16 anos, encontrou no Psytrance um propósito maior de vida. Carregando influências que vão do EDM ao Hardcore, encontrou no Full-On a melhor versão da sua expressão artística.\n\nSeus sets são fundamentados em grooves hipnóticos, timbres cheios de texturas, temáticas complexas e um toque de resolução. Iniciou seus estudos em 2022 e fez seu primeiro release em 2025 com seu projeto paralelo, Araucarian Haze. Em 2026, já acumula releases pelos selos Polifonia Records (BR) e United Beats (EN).",
-      "photo": "/artist-portraits/araucarian.png",
-      "instagram": "https://www.instagram.com/araucarian.music/",
-      "soundcloud": "https://soundcloud.com/araucarianlive",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1b6tTn0fgK6M9IFVWbdwkRMvvnMTKm-nU"
+      },
+      "id": "aram"
+    },
+    {
       "id": "araucarian",
-      "role": "Artist",
-      "base": "Brazil",
       "act": "live",
+      "bio": "Araucarian is the project created and developed by Leonardo Rossini. An enthusiast of alternative-culture parties and festivals since the age of 16, he found a greater purpose in life through Psytrance. Drawing on influences ranging from EDM to Hardcore, he discovered in Full-On the strongest expression of his artistic identity.\n\nHis sets are built on hypnotic grooves, richly textured sounds, complex themes, and a sense of resolution. He began his studies in 2022 and released his first track in 2025 through his side project, Araucarian Haze. By 2026, he had released music through Polifonia Records (BR) and United Beats (EN).",
+      "base": "Brazil",
+      "name": "Araucarian",
+      "role": "Artist",
       "tier": "roster",
+      "bioPt": "Araucarian é o projeto criado e desenvolvido por Leonardo Rossini. Entusiasta de festas e festivais da cultura alternativa desde os 16 anos, encontrou no Psytrance um propósito maior de vida. Carregando influências que vão do EDM ao Hardcore, encontrou no Full-On a melhor versão da sua expressão artística.\n\nSeus sets são fundamentados em grooves hipnóticos, timbres cheios de texturas, temáticas complexas e um toque de resolução. Iniciou seus estudos em 2022 e fez seu primeiro release em 2025 com seu projeto paralelo, Araucarian Haze. Em 2026, já acumula releases pelos selos Polifonia Records (BR) e United Beats (EN).",
       "links": {
         "spotify": "https://open.spotify.com/artist/50Ah0BcNl2uDbgyKZHknpb",
         "pressKit": "https://drive.google.com/drive/folders/1qjrVk8ymtThkSdpJgwKvD09F92BANq3H?usp=drive_link"
       },
+      "photo": "/artist-portraits/araucarian.png",
+      "genres": [
+        "Full-On",
+        "Psytrance"
+      ],
       "releases": [
         {
-          "label": "FNX - God of Death (After June and Araucarian Remix) - United Beat Records",
           "href": "https://www.beatport.com/track/god-of-death/29507509",
-          "releasedAt": "2026-07-14",
-          "badge": "NEW"
+          "badge": "NEW",
+          "label": "FNX - God of Death (After June and Araucarian Remix) - United Beat Records",
+          "releasedAt": "2026-07-14"
         }
-      ]
+      ],
+      "instagram": "https://www.instagram.com/araucarian.music/",
+      "isoCountry": "BR",
+      "soundcloud": "https://soundcloud.com/araucarianlive",
+      "countryFlag": "🇧🇷"
     },
     {
       "name": "Araujah",
-      "isoCountry": "BR",
-      "countryFlag": "🇧🇷",
       "genres": [
         "Progressive",
         "Psytrance"
-      ]
+      ],
+      "isoCountry": "BR",
+      "countryFlag": "🇧🇷",
+      "links": {
+        "pressKit": "https://drive.google.com/file/d/1TwEN56AmdIVIjU19i4RIv6ZORnbK3chi/view"
+      },
+      "id": "araujah"
     },
     {
       "name": "Astralica",
@@ -339,221 +275,247 @@
     },
     {
       "name": "Avan7",
-      "isoCountry": "BR",
-      "countryFlag": "🇧🇷"
-    },
-    {
-      "name": "Azura",
-      "isoCountry": "BR",
-      "countryFlag": "🇧🇷"
-    },
-    {
-      "name": "Back to Mars",
-      "isoCountry": "BR",
-      "countryFlag": "🇧🇷"
-    },
-    {
-      "name": "Blazin'G",
-      "isoCountry": "BR",
-      "countryFlag": "🇧🇷",
-      "genres": [
-        "Progressive",
-        "Full-On"
-      ],
-      "bio": "Blazin'G — \"What an amazing day to be alive.\"\n\nThe highlight of his performances is the connection he creates with the crowd. While guiding the journey, he makes sure to enjoy it alongside them. That genuine energy becomes contagious, turning every set into a shared and unique experience.\n\nBlazin'G is the project of Brazilian DJ Guilherme Vieira, a São Paulo native now based in Europe and part of the team behind Psy Groove and Tropical Nomads.\n\nBehind the decks since 2021, he has brought his energy to dancefloors across Ireland, Portugal, Netherlands, Germany, United Kingdom and Greece.\n\nHis sets move between Full-On and Full-On Groove with one simple goal: keep the dancefloor connected from start to finish. Just great music, and loads of Groove…\n\nHis words — \"The best is when the DJ disappears and the dancefloor takes over.\"",
-      "bioPt": "Blazin'G — \"What an amazing day to be alive.\"\n\nUma das características mais marcantes das suas apresentações é a conexão que cria com o público. Enquanto conduz a viagem, faz questão de vivê-la junto com a pista. A energia é genuína, contagiante e transforma cada set em uma experiência compartilhada e única.\n\nBlazin'G é o projeto de Guilherme Vieira, DJ paulistano que reside na Europa e parte da equipa por trás da Psy Groove e da Tropical Nomads.\n\nNos decks desde 2021, já levou sua energia para pistas na Irlanda, Portugal, Holanda, Alemanha, Reino Unido e Grécia.\n\nSeus sets passeiam entre o Full-On e o Full-On Groove com um objetivo simples: manter a pista conectada do começo ao fim. Só boa música e muito Groove…\n\nSuas palavras — \"O melhor é quando o DJ e a pista estão viajando a mesma viagem.\"",
-      "photo": "/artist-portraits/blazin-g.jpg",
-      "instagram": "https://www.instagram.com/blazin_g_13/",
-      "soundcloud": "https://soundcloud.com/blazing-13",
-      "id": "blazin-g",
-      "role": "Co-Founder",
-      "base": "Lisbon, Portugal",
-      "act": "dj",
-      "tier": "founder",
-      "links": {
-        "youtube": "https://www.youtube.com/@blazing9940",
-        "pressKit": "https://1drv.ms/f/c/64AC7D44847E9CCB/IgAX8H6CBWCRRbml1CYRh0qXAY-Lq7ivjUhIDdllt1Zl-84?e=Mwi1YB"
-      },
-      "projects": [
-        {
-          "label": "Tropical Nomads",
-          "href": "https://www.tropical-nomads.com/"
-        },
-        {
-          "label": "Psy Groove",
-          "href": "https://www.instagram.com/psy.groove/"
-        }
-      ]
-    },
-    {
-      "name": "Bocara",
-      "isoCountry": "BR",
-      "countryFlag": "🇧🇷",
-      "genres": [
-        "Full-On Night",
-        "Psytrance"
-      ]
-    },
-    {
-      "name": "Brain Damage",
-      "isoCountry": "BR",
-      "countryFlag": "🇧🇷",
       "genres": [
         "Full-On",
         "Psytrance"
       ],
-      "bio": "Brain Damage is a project created by DJ and music producer Brian Cunha, originally from Verona, Italy. After becoming involved in Santa Catarina's electronic music scene in 2015, he began directing his original productions toward Full-On and other Psytrance subgenres.\n\nConstantly evolving, Brain Damage strengthens his live set through a broad and versatile repertoire that explores different atmospheres within the genre. His sound is defined by intensity, technique, and musical coherence. He currently joins the rosters of Sonektar Records and Alpha Bookings, and will embark on his first European tour in July 2026.",
-      "bioPt": "Brain Damage é um projeto idealizado pelo DJ e produtor musical Brian Cunha, natural de Verona, Itália. Após sua descoberta e envolvimento na cena eletrônica catarinense em 2015, sua criticidade musical tornou-se cada vez mais específica, direcionando suas produções autorais com influências principais do Full-On e das demais vertentes que compõem o Psytrance.\n\nEm constante evolução artística, Brain Damage busca consolidar e fortalecer seu live set por meio de um repertório amplo e versátil, explorando diferentes atmosferas e nuances dentro do gênero. Sua identidade sonora é marcada pela intensidade, técnica e coerência musical. Atualmente, integra o casting da Sonektar Records e da Alpha Bookings, e realizará sua primeira turnê europeia em julho de 2026.",
-      "photo": "/artist-portraits/brain-damage.png",
-      "instagram": "https://www.instagram.com/braindamagebr/",
+      "country": "Brazil",
+      "isoCountry": "BR",
+      "countryFlag": "BR",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1nJxvUj4lwzzNmz0zU6ILh-CRZnQz3qSy"
+      },
+      "id": "avan7"
+    },
+    {
+      "name": "Azura",
+      "isoCountry": "BR",
+      "countryFlag": "🇧🇷",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1LcEkiZ-ScmGJgaMlucW-pdQiaei5KVCb"
+      },
+      "id": "azura"
+    },
+    {
+      "name": "Back to Mars",
+      "isoCountry": "BR",
+      "countryFlag": "🇧🇷",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/0BwHieve0rsoDbmJGMjdzNGk3blk"
+      },
+      "id": "back-to-mars"
+    },
+    {
+      "id": "blazin-g",
+      "act": "dj",
+      "bio": "Blazin'G — \"What an amazing day to be alive.\"\r\n\r\nThe highlight of his performances is the connection he creates with the crowd. While guiding the journey, he makes sure to enjoy it alongside them. That genuine energy becomes contagious, turning every set into a shared and unique experience.\r\n\r\nBlazin'G is the project of Brazilian DJ Guilherme Vieira, a São Paulo native now based in Europe and part of the team behind Psy Groove and Tropical Nomads.\r\n\r\nBehind the decks since 2021, he has brought his energy to dancefloors across Ireland, Portugal, Netherlands, Germany, United Kingdom and Greece.\r\n\r\nHis sets move between Full-On and Full-On Groove with one simple goal: keep the dancefloor connected from start to finish. Just great music, and loads of Groove…\r\n\r\nHis words — \"The best is when the DJ disappears and the dancefloor takes over.\"",
+      "base": "Lisbon, Portugal",
+      "name": "Blazin'G",
+      "role": "Co-Founder",
+      "tier": "founder",
+      "bioPt": "Blazin'G — \"What an amazing day to be alive.\"\n\nUma das características mais marcantes das suas apresentações é a conexão que cria com o público. Enquanto conduz a viagem, faz questão de vivê-la junto com a pista. A energia é genuína, contagiante e transforma cada set em uma experiência compartilhada e única.\n\nBlazin'G é o projeto de Guilherme Vieira, DJ paulistano que reside na Europa e parte da equipa por trás da Psy Groove e da Tropical Nomads.\n\nNos decks desde 2021, já levou sua energia para pistas na Irlanda, Portugal, Holanda, Alemanha, Reino Unido e Grécia.\n\nSeus sets passeiam entre o Full-On e o Full-On Groove com um objetivo simples: manter a pista conectada do começo ao fim. Só boa música e muito Groove…\n\nSuas palavras — \"O melhor é quando o DJ e a pista estão viajando a mesma viagem.\"",
+      "links": {
+        "youtube": "https://www.youtube.com/@blazing9940",
+        "pressKit": "https://1drv.ms/f/c/64AC7D44847E9CCB/IgAX8H6CBWCRRbml1CYRh0qXAY-Lq7ivjUhIDdllt1Zl-84?e=Mwi1YB"
+      },
+      "photo": "/artist-portraits/blazin-g.jpg",
+      "genres": [
+        "Full-On",
+        "Psytrance"
+      ],
+      "country": "Brazil",
+      "projects": [
+        {
+          "href": "https://www.tropical-nomads.com/",
+          "label": "Tropical Nomads"
+        },
+        {
+          "href": "https://www.instagram.com/psy.groove/",
+          "label": "Psy Groove"
+        }
+      ],
+      "instagram": "https://www.instagram.com/blazin_g_13/",
+      "isoCountry": "BR",
+      "soundcloud": "https://soundcloud.com/blazing-13",
+      "countryFlag": "BR"
+    },
+    {
+      "name": "Bocara",
+      "genres": [
+        "Full-On Night",
+        "Psytrance"
+      ],
+      "isoCountry": "BR",
+      "countryFlag": "🇧🇷"
+    },
+    {
       "id": "brain-damage",
-      "website": "https://brain-damage.tropical-nomads.com",
-      "role": "Artist",
-      "base": "Brazil",
       "act": "live",
+      "bio": "Brain Damage is a project created by DJ and music producer Brian Cunha, originally from Verona, Italy. After becoming involved in Santa Catarina's electronic music scene in 2015, he began directing his original productions toward Full-On and other Psytrance subgenres.\n\nConstantly evolving, Brain Damage strengthens his live set through a broad and versatile repertoire that explores different atmospheres within the genre. His sound is defined by intensity, technique, and musical coherence. He currently joins the rosters of Sonektar Records and Alpha Bookings, and will embark on his first European tour in July 2026.",
+      "base": "Brazil",
+      "name": "Brain Damage",
+      "role": "Artist",
+      "sets": [
+        {
+          "href": "https://www.youtube.com/watch?v=6Pg98CfF5MM",
+          "badge": "NEW",
+          "label": "Brain Damage @ Forest Shankara 2025 (Full Set Movie)"
+        },
+        {
+          "href": "https://www.youtube.com/watch?v=Oy0mPLpqdDI",
+          "label": "Brain Damage @ Earthdance Festival 2024 (Full Set Movie)"
+        }
+      ],
       "tier": "roster",
+      "bioPt": "Brain Damage é um projeto idealizado pelo DJ e produtor musical Brian Cunha, natural de Verona, Itália. Após sua descoberta e envolvimento na cena eletrônica catarinense em 2015, sua criticidade musical tornou-se cada vez mais específica, direcionando suas produções autorais com influências principais do Full-On e das demais vertentes que compõem o Psytrance.\n\nEm constante evolução artística, Brain Damage busca consolidar e fortalecer seu live set por meio de um repertório amplo e versátil, explorando diferentes atmosferas e nuances dentro do gênero. Sua identidade sonora é marcada pela intensidade, técnica e coerência musical. Atualmente, integra o casting da Sonektar Records e da Alpha Bookings, e realizará sua primeira turnê europeia em julho de 2026.",
       "links": {
         "youtube": "https://www.youtube.com/@braindamagelive",
         "beatport": "https://www.beatport.com/artist/brain-damage/33080",
         "pressKit": "https://drive.google.com/drive/folders/17I9Z9Cs3eD7Y9-6pwVf4kQx-xgtJqyxP?usp=drive_link"
       },
-      "sets": [
+      "photo": "/artist-portraits/brain-damage.png",
+      "genres": [
+        "Full-On",
+        "Psytrance"
+      ],
+      "website": "https://brain-damage.tropical-nomads.com",
+      "projects": [
         {
-          "label": "Brain Damage @ Forest Shankara 2025 (Full Set Movie)",
-          "href": "https://www.youtube.com/watch?v=6Pg98CfF5MM",
-          "badge": "NEW"
+          "href": "https://www.instagram.com/sonektar.records/",
+          "label": "Sonektar Records"
         },
         {
-          "label": "Brain Damage @ Earthdance Festival 2024 (Full Set Movie)",
-          "href": "https://www.youtube.com/watch?v=Oy0mPLpqdDI"
+          "href": "https://www.instagram.com/alphabookingsnet/",
+          "label": "Alpha Bookings"
         }
       ],
       "releases": [
         {
-          "label": "Paradise — Brain Damage & Ezpace",
           "href": "https://www.beatport.com/track/paradise/29868449",
-          "releasedAt": "2026-07-24",
-          "badge": "NEW"
+          "badge": "NEW",
+          "label": "Paradise — Brain Damage & Ezpace",
+          "releasedAt": "2026-07-24"
         },
         {
-          "label": "Orbital — Brain Damage, Avan7, Bobeek & Benedix",
           "href": "https://www.beatport.com/track/orbital/28862571",
-          "releasedAt": "2026-05-29",
-          "badge": "2026"
+          "badge": "2026",
+          "label": "Orbital — Brain Damage, Avan7, Bobeek & Benedix",
+          "releasedAt": "2026-05-29"
         },
         {
-          "label": "Altermind — Brain Damage & MetaCórtex",
           "href": "https://www.beatport.com/track/altermind/26023672",
-          "releasedAt": "2026-03-11",
-          "badge": "2026"
+          "badge": "2026",
+          "label": "Altermind — Brain Damage & MetaCórtex",
+          "releasedAt": "2026-03-11"
         },
         {
-          "label": "End of The World (MetaCórtex & Brain Damage Remix) — Federal Alchemist & Overclock",
           "href": "https://www.beatport.com/track/end-of-the-world/23579841",
-          "releasedAt": "2026-01-30",
-          "badge": "2026"
+          "badge": "2026",
+          "label": "End of The World (MetaCórtex & Brain Damage Remix) — Federal Alchemist & Overclock",
+          "releasedAt": "2026-01-30"
         },
         {
-          "label": "Storm Power — Brain Damage & Spirit Device",
           "href": "https://www.beatport.com/track/storm-power/20745179",
-          "releasedAt": "2025-07-30",
-          "badge": "2025"
+          "badge": "2025",
+          "label": "Storm Power — Brain Damage & Spirit Device",
+          "releasedAt": "2025-07-30"
         },
         {
-          "label": "Where Is The Penny? — Brain Damage, Sartor & Back",
           "href": "https://www.beatport.com/track/where-is-the-penny/20342723",
-          "releasedAt": "2025-04-30",
-          "badge": "2025"
+          "badge": "2025",
+          "label": "Where Is The Penny? — Brain Damage, Sartor & Back",
+          "releasedAt": "2025-04-30"
         },
         {
-          "label": "Midnight — Brain Damage & MetaCórtex",
           "href": "https://www.beatport.com/track/midnight/20092383",
-          "releasedAt": "2025-02-26",
-          "badge": "2025"
+          "badge": "2025",
+          "label": "Midnight — Brain Damage & MetaCórtex",
+          "releasedAt": "2025-02-26"
         },
         {
-          "label": "Epidemic Sounds — Brain Damage & E-Xoteric",
           "href": "https://www.beatport.com/track/epidemic-sounds/19657884",
-          "releasedAt": "2024-11-13",
-          "badge": "2024"
+          "badge": "2024",
+          "label": "Epidemic Sounds — Brain Damage & E-Xoteric",
+          "releasedAt": "2024-11-13"
         },
         {
-          "label": "Spirit Forest — Brain Damage, Spirit Device & Back",
           "href": "https://www.beatport.com/track/spirit-forest/19314585",
-          "releasedAt": "2024-08-07",
-          "badge": "2024"
+          "badge": "2024",
+          "label": "Spirit Forest — Brain Damage, Spirit Device & Back",
+          "releasedAt": "2024-08-07"
         },
         {
-          "label": "Alien Forces (Brain Damage Remix) — Spirit Device",
           "href": "https://www.beatport.com/track/alien-forces/18263699",
-          "releasedAt": "2023-10-31",
-          "badge": "2023"
+          "badge": "2023",
+          "label": "Alien Forces (Brain Damage Remix) — Spirit Device",
+          "releasedAt": "2023-10-31"
         },
         {
-          "label": "Golfball Brain (Brain Damage Remix) — Archetype",
           "href": "https://www.beatport.com/track/golfball-brain/17736892",
-          "releasedAt": "2023-05-22",
-          "badge": "2023"
+          "badge": "2023",
+          "label": "Golfball Brain (Brain Damage Remix) — Archetype",
+          "releasedAt": "2023-05-22"
         },
         {
-          "label": "Mush Rooms — Brain Damage & Overclock",
           "href": "https://www.beatport.com/track/mush-rooms/17744544",
-          "releasedAt": "2023-05-19",
-          "badge": "2023"
+          "badge": "2023",
+          "label": "Mush Rooms — Brain Damage & Overclock",
+          "releasedAt": "2023-05-19"
         },
         {
-          "label": "Modular Cosmic — Systematic & Brain Damage",
           "href": "https://www.beatport.com/track/modular-cosmic/17603403",
-          "releasedAt": "2023-04-24",
-          "badge": "2023"
+          "badge": "2023",
+          "label": "Modular Cosmic — Systematic & Brain Damage",
+          "releasedAt": "2023-04-24"
         },
         {
-          "label": "Alien Funky — Brain Damage, AirMuv & Evocar",
           "href": "https://www.beatport.com/track/alien-funky/17557873",
-          "releasedAt": "2023-03-31",
-          "badge": "2023"
+          "badge": "2023",
+          "label": "Alien Funky — Brain Damage, AirMuv & Evocar",
+          "releasedAt": "2023-03-31"
         },
         {
-          "label": "Speed Run — Brain Damage & Back",
           "href": "https://www.beatport.com/track/speed-run/17465268",
-          "releasedAt": "2023-03-20",
-          "badge": "2023"
+          "badge": "2023",
+          "label": "Speed Run — Brain Damage & Back",
+          "releasedAt": "2023-03-20"
         },
         {
-          "label": "Star Trip — Brain Damage",
           "href": "https://www.beatport.com/track/star-trip/17062005",
-          "releasedAt": "2022-12-12",
-          "badge": "2022"
+          "badge": "2022",
+          "label": "Star Trip — Brain Damage",
+          "releasedAt": "2022-12-12"
         },
         {
-          "label": "Mind Experience — Brain Damage & Overclock",
           "href": "https://www.beatport.com/track/mind-experience/17028091",
-          "releasedAt": "2022-10-24",
-          "badge": "2022"
+          "badge": "2022",
+          "label": "Mind Experience — Brain Damage & Overclock",
+          "releasedAt": "2022-10-24"
         },
         {
-          "label": "Out of Era — Brain Damage",
           "href": "https://www.beatport.com/track/out-of-era/16331016",
-          "releasedAt": "2022-03-18",
-          "badge": "2022"
+          "badge": "2022",
+          "label": "Out of Era — Brain Damage",
+          "releasedAt": "2022-03-18"
         }
       ],
-      "projects": [
-        {
-          "label": "Sonektar Records",
-          "href": "https://www.instagram.com/sonektar.records/"
-        },
-        {
-          "label": "Alpha Bookings",
-          "href": "https://www.instagram.com/alphabookingsnet/"
-        }
-      ]
+      "instagram": "https://www.instagram.com/braindamagebr/",
+      "isoCountry": "BR",
+      "countryFlag": "🇧🇷"
     },
     {
+      "id": "burn-in-noise",
       "name": "Burn in Noise",
       "genres": [
         "Full-On"
-      ]
+      ],
+      "country": "Brazil",
+      "livesIn": "Vitória-ES",
+      "isoCountry": "BR",
+      "countryFlag": "BR",
+      "links": {
+        "pressKit": "https://www.dropbox.com/scl/fo/yptr4q5x2gjcthxhql15y/AFxrbDP837wObguc4fLL1AE"
+      }
     },
     {
       "name": "C.S.M",
@@ -567,43 +529,47 @@
       ]
     },
     {
-      "name": "Candelas",
-      "genres": [
-        "Psytrance"
-      ],
-      "bio": "Marco Candelas — aka Candelas.\n\nEmerging from the vibrant electronic and psytrance scene of Mexico, Candelas delivers a fresh, electrifying force to the global stage. With a deep passion for sonic exploration and a finely tuned ear for intricate beats, he transforms every set into an immersive journey of mind-bending rhythms, hypnotic melodies, and pure psychedelic energy.\n\nBorn in León, Guanajuato, a city known for its powerful underground movement, Candelas first stepped into the world of events and music production through the raw, inspiring local scene. After moving to the UK and discovering the lack of psytrance representation in his new hometown of Bedford, he decided to take action — creating Kingdohm, a project dedicated to building community, connection, and mind-healing through music.\n\nNow performing across the UK and internationally, Candelas has shared lineups and DJ booths with some of the scene’s most respected names. His growing reputation has positioned him as both an artist and a bridge-builder, giving space to international and UK talents while fostering a stronger and more united psychedelic movement.\n\nDriven by purpose and guided by passion, Candelas is now stepping deeper into music production, carving his own path and pushing toward what’s next. Everything he creates — from events to sets to future tracks — is for the culture, for the community, and for the evolution of the psytrance scene in the UK.\n\nMind-healing, unity, and pure vibration.",
-      "bioPt": "Marco Candelas — também conhecido como Candelas.\n\nVindo da vibrante cena eletrônica e de psytrance do México, Candelas chega ao palco global como uma força fresca e eletrizante. Com uma paixão profunda pela exploração sonora e um ouvido afinado para batidas intrincadas, transforma cada set em uma viagem imersiva de ritmos que expandem a mente, melodias hipnóticas e energia psicodélica pura.\n\nNascido em León, Guanajuato, cidade marcada por um forte movimento underground, Candelas entrou no mundo dos eventos e da produção musical pela cena local. Depois de se mudar para o Reino Unido e perceber a falta de psytrance em sua nova cidade, Bedford, decidiu agir — criando o Kingdohm, um projeto dedicado a construir comunidade, conexão e cura mental através da música.\n\nHoje se apresenta pelo Reino Unido e internacionalmente, dividindo lineups e cabines com alguns dos nomes mais respeitados da cena. Sua reputação crescente o coloca como artista e como ponte, abrindo espaço para talentos do Reino Unido e de outros países e fortalecendo um movimento psicodélico mais unido.\n\nMovido pelo propósito e guiado pela paixão, Candelas aprofunda agora a produção musical, abrindo o próprio caminho. Tudo o que cria — de eventos a sets e futuras faixas — é pela cultura, pela comunidade e pela evolução da cena de psytrance no Reino Unido.\n\nCura mental, união e vibração pura.",
-      "photo": "/artist-portraits/candelas.jpg",
-      "isoCountry": "MX",
-      "countryFlag": "🇲🇽",
-      "instagram": "https://www.instagram.com/candelas.music/",
       "id": "candelas",
-      "website": "https://candelas.tropical-nomads.com",
-      "role": "Artist",
-      "base": "Bedford, United Kingdom",
       "act": "dj",
+      "bio": "Marco Candelas — aka Candelas.\n\nEmerging from the vibrant electronic and psytrance scene of Mexico, Candelas delivers a fresh, electrifying force to the global stage. With a deep passion for sonic exploration and a finely tuned ear for intricate beats, he transforms every set into an immersive journey of mind-bending rhythms, hypnotic melodies, and pure psychedelic energy.\n\nBorn in León, Guanajuato, a city known for its powerful underground movement, Candelas first stepped into the world of events and music production through the raw, inspiring local scene. After moving to the UK and discovering the lack of psytrance representation in his new hometown of Bedford, he decided to take action — creating Kingdohm, a project dedicated to building community, connection, and mind-healing through music.\n\nNow performing across the UK and internationally, Candelas has shared lineups and DJ booths with some of the scene’s most respected names. His growing reputation has positioned him as both an artist and a bridge-builder, giving space to international and UK talents while fostering a stronger and more united psychedelic movement.\n\nDriven by purpose and guided by passion, Candelas is now stepping deeper into music production, carving his own path and pushing toward what’s next. Everything he creates — from events to sets to future tracks — is for the culture, for the community, and for the evolution of the psytrance scene in the UK.\n\nMind-healing, unity, and pure vibration.",
+      "base": "Bedford, United Kingdom",
+      "name": "Candelas",
+      "role": "Artist",
+      "sets": [
+        {
+          "href": "https://www.youtube.com/watch?v=oUZS7psZgWI",
+          "badge": "2025",
+          "label": "Candelas @ PSYBERCELL 2025"
+        }
+      ],
       "tier": "roster",
+      "bioPt": "Marco Candelas — também conhecido como Candelas.\n\nVindo da vibrante cena eletrônica e de psytrance do México, Candelas chega ao palco global como uma força fresca e eletrizante. Com uma paixão profunda pela exploração sonora e um ouvido afinado para batidas intrincadas, transforma cada set em uma viagem imersiva de ritmos que expandem a mente, melodias hipnóticas e energia psicodélica pura.\n\nNascido em León, Guanajuato, cidade marcada por um forte movimento underground, Candelas entrou no mundo dos eventos e da produção musical pela cena local. Depois de se mudar para o Reino Unido e perceber a falta de psytrance em sua nova cidade, Bedford, decidiu agir — criando o Kingdohm, um projeto dedicado a construir comunidade, conexão e cura mental através da música.\n\nHoje se apresenta pelo Reino Unido e internacionalmente, dividindo lineups e cabines com alguns dos nomes mais respeitados da cena. Sua reputação crescente o coloca como artista e como ponte, abrindo espaço para talentos do Reino Unido e de outros países e fortalecendo um movimento psicodélico mais unido.\n\nMovido pelo propósito e guiado pela paixão, Candelas aprofunda agora a produção musical, abrindo o próprio caminho. Tudo o que cria — de eventos a sets e futuras faixas — é pela cultura, pela comunidade e pela evolução da cena de psytrance no Reino Unido.\n\nCura mental, união e vibração pura.",
       "links": {
         "youtube": "https://www.youtube.com/@marcocandelas2731",
         "pressKit": "https://drive.google.com/drive/folders/1Vn3NjYWXunI-4MrnjTH9dJbhPSiYLDAk?usp=share_link"
       },
-      "sets": [
-        {
-          "label": "Candelas @ PSYBERCELL 2025",
-          "href": "https://www.youtube.com/watch?v=oUZS7psZgWI",
-          "badge": "2025"
-        }
-      ]
+      "photo": "/artist-portraits/candelas.jpg",
+      "genres": [
+        "Psytrance"
+      ],
+      "website": "https://candelas.tropical-nomads.com",
+      "instagram": "https://www.instagram.com/candelas.music/",
+      "isoCountry": "MX",
+      "countryFlag": "🇲🇽"
     },
     {
       "name": "Carol Stefaniak",
       "genres": [
         "Psytrance",
         "Techno"
-      ]
+      ],
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/14WcsHgD2GOIcSyAXGPZKYymuyjGAUoJd"
+      },
+      "id": "carol-stefaniak"
     },
     {
-      "name": "Cib & Cimi"
+      "name": "CIB & CIMI"
     },
     {
       "name": "Corralo",
@@ -615,72 +581,92 @@
       "name": "Cosmic Brothers Project",
       "genres": [
         "Psytrance"
-      ]
+      ],
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1fiMDfsRxOJed2lzMLC5ZGmGnVkaQlS-w"
+      },
+      "id": "cosmic-brothers-project"
     },
     {
       "name": "Critical Communication",
       "isoCountry": "BR",
-      "countryFlag": "🇧🇷"
+      "countryFlag": "🇧🇷",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1E5Kfmxhzj4ULYwdEe-gqQhX0djmR7dni"
+      },
+      "id": "critical-communication"
     },
     {
       "name": "Cyk",
-      "isoCountry": "BR",
-      "countryFlag": "🇧🇷",
       "genres": [
         "Forest"
-      ]
-    },
-    {
-      "name": "Dani Gehlen",
+      ],
       "isoCountry": "BR",
       "countryFlag": "🇧🇷",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1LMuSK41tVxHnWoYo7myOrRY6hmYlynGd"
+      },
+      "id": "cyk"
+    },
+    {
+      "id": "dani-gehlen",
+      "act": "dj",
+      "bio": "Dani Gehlen is a Forest DJ from Florianópolis, part of Forest Untd and one of the creators of Forest Shankara. His sets move through the many shades of the night, shifting frequencies so the dancefloor can follow a comfortable, elegant psychedelic journey, always in tune with the proposal of each event.\n\nVersatility and precise mixing drive the project, with a sharp ear that especially highlights Brazilian artists. Beyond the booth, Dani also produces events in Greater Florianópolis, carrying the mission of spreading psychedelic culture with seriousness and professionalism.",
+      "base": "Florianópolis, Brazil",
+      "name": "Dani Gehlen",
+      "role": "Artist",
+      "sets": [
+        {
+          "href": "https://soundcloud.com/bookingsforest/dani-gehlen-at-forest-shankara",
+          "badge": "NEW",
+          "label": "Dani Gehlen @ Forest Shankara | Forest"
+        }
+      ],
+      "tier": "roster",
+      "bioPt": "Dani Gehlen é um DJ de Forest de Florianópolis, integrante da Forest Untd e um dos criadores da Forest Shankara. Seus sets transitam pelas diversas linhas noturnas, variando as frequências para que a pista viva uma jornada psicodélica confortável e elegante, sempre alinhada à proposta de cada evento.\n\nVersatilidade e qualidade nas mixagens impulsionam o projeto, com pesquisas afiadas que destacam especialmente os artistas brasileiros. Atualmente, Dani também atua como produtor de eventos na Grande Florianópolis, levando adiante a missão de disseminar a cultura psicodélica com seriedade e profissionalismo.",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1DnB2mZqRWmRXHtDJB0yPvYt8iSHhhWyh"
+      },
+      "photo": "/artist-portraits/dani-gehlen.png",
       "genres": [
         "Forest",
         "Night"
       ],
-      "bio": "Dani Gehlen is a Forest DJ from Florianópolis, part of Forest Untd and one of the creators of Forest Shankara. His sets move through the many shades of the night, shifting frequencies so the dancefloor can follow a comfortable, elegant psychedelic journey, always in tune with the proposal of each event.\n\nVersatility and precise mixing drive the project, with a sharp ear that especially highlights Brazilian artists. Beyond the booth, Dani also produces events in Greater Florianópolis, carrying the mission of spreading psychedelic culture with seriousness and professionalism.",
-      "bioPt": "Dani Gehlen é um DJ de Forest de Florianópolis, integrante da Forest Untd e um dos criadores da Forest Shankara. Seus sets transitam pelas diversas linhas noturnas, variando as frequências para que a pista viva uma jornada psicodélica confortável e elegante, sempre alinhada à proposta de cada evento.\n\nVersatilidade e qualidade nas mixagens impulsionam o projeto, com pesquisas afiadas que destacam especialmente os artistas brasileiros. Atualmente, Dani também atua como produtor de eventos na Grande Florianópolis, levando adiante a missão de disseminar a cultura psicodélica com seriedade e profissionalismo.",
-      "photo": "/artist-portraits/dani-gehlen.png",
-      "instagram": "https://www.instagram.com/dani_gehlendj/",
-      "soundcloud": "https://soundcloud.com/bookingsforest",
-      "id": "dani-gehlen",
-      "role": "Artist",
-      "base": "Florianópolis, Brazil",
-      "act": "dj",
-      "tier": "roster",
-      "links": {
-        "pressKit": "https://drive.google.com/drive/folders/1DnB2mZqRWmRXHtDJB0yPvYt8iSHhhWyh"
-      },
-      "sets": [
-        {
-          "label": "Dani Gehlen @ Forest Shankara | Forest",
-          "href": "https://soundcloud.com/bookingsforest/dani-gehlen-at-forest-shankara",
-          "badge": "NEW"
-        }
-      ],
       "projects": [
         {
-          "label": "Forest Shankara",
-          "href": "https://www.forestshankara.com/"
+          "href": "https://www.forestshankara.com/",
+          "label": "Forest Shankara"
         }
-      ]
+      ],
+      "instagram": "https://www.instagram.com/dani_gehlendj/",
+      "isoCountry": "BR",
+      "soundcloud": "https://soundcloud.com/bookingsforest",
+      "countryFlag": "🇧🇷"
     },
     {
       "name": "Deutsch",
-      "isoCountry": "BR",
-      "countryFlag": "🇧🇷",
       "genres": [
         "Progressive"
-      ]
+      ],
+      "isoCountry": "BR",
+      "countryFlag": "🇧🇷",
+      "links": {
+        "pressKit": "https://www.dropbox.com/scl/fo/k4gk8l3owbziacwkq2o35/AAxo4j4iCT6gDwH846npZCQ"
+      },
+      "id": "deutsch"
     },
     {
       "name": "Dezzert",
-      "isoCountry": "AR",
-      "countryFlag": "🇦🇷",
       "genres": [
         "Full-On Night",
         "Twilight"
-      ]
+      ],
+      "isoCountry": "AR",
+      "countryFlag": "🇦🇷",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/16HHXxo63XujO9g6hL90C0R3-pcmhHc1-"
+      },
+      "id": "dezzert"
     },
     {
       "name": "Digitalk",
@@ -702,58 +688,34 @@
       "name": "Dolce Vita",
       "genres": [
         "Full-On"
-      ]
+      ],
+      "links": {
+        "pressKit": "https://www.dropbox.com/scl/fo/6lzfs138miln9n1fdefw8/AHfkIVJU7D8oZReW7Lgr34M"
+      },
+      "id": "dolce-vita"
     },
     {
       "name": "Draco Dark",
       "genres": [
         "Psytech"
-      ]
+      ],
+      "links": {
+        "pressKit": "https://drive.proton.me/urls/9K7WZ0V6NR#8lE6inEWZA55"
+      },
+      "id": "draco-dark"
     },
     {
       "name": "Elowinz",
-      "isoCountry": "BR",
-      "countryFlag": "🇧🇷",
       "genres": [
         "Forest",
         "Psytrance"
-      ]
-    },
-    {
-      "name": "Exotica",
-      "isoCountry": "PT",
-      "countryFlag": "🇵🇹",
-      "genres": [
-        "Progressive",
-        "Full-On"
       ],
-      "bio": "Pedro Gramaxo (Lisbon, 1989) is the name behind Exotica. A visual artist and DJ, he first encountered psytrance in 2003 while training in piano composition. His growing passion for electronic music led him to start playing DJ sets in 2010, at indoor and outdoor parties from north to south of Portugal.\n\nSince then, he has held a steady, ritual, transcendental presence in the psychedelic scene. He has played in Portugal, Spain, England, and South Korea, with crews and labels such as Tribus Org, Visionaries, and ZANTARA. His energetic, melodic sets move across BPMs and leads — from progressive rhythms to Full-On and Psy.",
-      "bioPt": "Pedro Gramaxo (Lisboa, 1989) é o nome por detrás do projecto Exotica. Artista plástico e DJ, teve o seu primeiro contacto com o psytrance em 2003 enquanto tinha formação musical em composição para piano. A paixão crescente pela música eletrónica levou-o, em 2010, a começar a tocar DJ sets em festas indoor e outdoor de norte a sul do País.\n\nDesde então, mantém a sua assiduidade e importância ritualística transcendental no panorama psicadélico. Já tocou em Portugal, Espanha, Inglaterra e Coreia do Sul, com labels como a Tribus Org, Visionaries, ZANTARA, entre outros. Os seus sets enérgicos e melódicos variam de BPMs e leads — desde ritmos progressivos a Full-On e Psy.",
-      "photo": "/artist-portraits/exotica.png",
-      "instagram": "https://www.instagram.com/exotica_psy/",
-      "soundcloud": "https://soundcloud.com/exotica_psy",
-      "id": "exotica",
-      "role": "Artist",
-      "base": "Lisbon, Portugal",
-      "act": "dj",
-      "tier": "roster",
+      "isoCountry": "BR",
+      "countryFlag": "🇧🇷",
       "links": {
-        "mixcloud": "https://www.mixcloud.com/Exotica_psy/"
+        "pressKit": "https://drive.google.com/drive/folders/1ON6LdZyuBRiKdp0voHZdh_9gVrEVOwfe"
       },
-      "sets": [
-        {
-          "label": "Exotica — Progressive mix Mar 24 for ZANTARA",
-          "href": "https://soundcloud.com/exotica_psy/mar24",
-          "releasedAt": "2024-03-01",
-          "badge": "2024"
-        },
-        {
-          "label": "Exotica — Psytrance mix Jul 23 for TRIBUS ORG",
-          "href": "https://soundcloud.com/exotica_psy/jul23",
-          "releasedAt": "2023-07-01",
-          "badge": "2023"
-        }
-      ]
+      "id": "elowinz"
     },
     {
       "name": "F.Hollow",
@@ -762,93 +724,59 @@
       ]
     },
     {
-      "name": "FLN",
-      "isoCountry": "BR",
-      "countryFlag": "🇧🇷",
-      "genres": [
-        "Full-On",
-        "Psytrance"
-      ],
-      "bio": "FLN (Filipe Jhonattan) is a psytrance producer and DJ active since 2010, also performing under the projects Psynthese and Lienmind, and co-founder of Polifonia Records. His productions are marked by hypnotic melodies, powerful basslines, and immersive grooves, and his live sets move across the different shades of psytrance — delivering an energetic, psychedelic journey that keeps the dancefloor connected from start to finish.",
-      "bioPt": "FLN (Filipe Jhonattan) é produtor e DJ de psytrance desde 2010, atuando também nos projetos Psynthese e Lienmind, e cofundador da Polifonia Records. Suas produções são marcadas por melodias hipnóticas, basslines impactantes e grooves envolventes, e seus lives transitam entre diferentes vertentes do psytrance — entregando uma experiência energética e psicodélica que conecta o público à pista do início ao fim.",
-      "photo": "/artist-portraits/fln.png",
-      "instagram": "https://www.instagram.com/filipe.fln/",
-      "soundcloud": "https://soundcloud.com/fln",
-      "id": "fln",
-      "role": "Artist",
-      "base": "Brazil",
-      "act": "live",
-      "tier": "roster",
-      "links": {
-        "spotify": "https://open.spotify.com/artist/7IkZV9HopOaHjZYjmY8JsZ",
-        "beatport": "https://www.beatport.com/artist/fln/496735",
-        "pressKit": "https://drive.google.com/drive/folders/1RB8_MpPy8bMCPKXgcOtmxGj0b-iLLVk_?usp=drive_link"
-      },
-      "releases": [
-        {
-          "label": "Psychedelic Friends, Vol. 02 (Compiled by FLN)",
-          "href": "https://www.beatport.com/release/psychedelic-friends-vol-02-compiled-by-fln/5955821",
-          "releasedAt": "2026-02-26",
-          "badge": "2026"
-        },
-        {
-          "label": "Mundo da Lua",
-          "href": "https://open.spotify.com/artist/7IkZV9HopOaHjZYjmY8JsZ",
-          "releasedAt": "2025-11-06",
-          "badge": "2025"
-        },
-        {
-          "label": "33 Visions",
-          "href": "https://open.spotify.com/artist/7IkZV9HopOaHjZYjmY8JsZ",
-          "releasedAt": "2024-09-13",
-          "badge": "2024"
-        },
-        {
-          "label": "Trick of Life",
-          "href": "https://open.spotify.com/artist/7IkZV9HopOaHjZYjmY8JsZ",
-          "releasedAt": "2024-09-05",
-          "badge": "2024"
-        }
-      ],
-      "projects": [
-        {
-          "label": "Polifonia Records",
-          "href": "https://www.instagram.com/polifoniarec/"
-        }
-      ]
-    },
-    {
+      "id": "fluffy",
       "name": "Fluffy",
       "genres": [
-        "Psycore"
-      ]
+        "Darkpsy"
+      ],
+      "country": "India",
+      "isoCountry": "IN",
+      "countryFlag": "IN",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1hzH3noDrQ1WZKFcPfEz6ew5Pwt_533WQ"
+      }
     },
     {
-      "name": "FNX",
-      "isoCountry": "BR",
-      "countryFlag": "🇧🇷",
-      "genres": [
-        "Full-On",
-        "Psytrance"
-      ],
       "id": "fnx",
-      "role": "Artist",
-      "base": "Brazil",
       "act": "live",
-      "tier": "roster"
+      "bio": "FNX 🇧🇷 is the psytrance project of Brazilian DJ and producer Kaique Belli, with over 10 years of experience in music production and a growing presence in the international psychedelic scene.\r\n\r\nRepresenting United Beats Records, FNX has built a strong reputation through his powerful Full-On productions, releasing his debut album Reborn in 2025.\r\n\r\nHaving performed at major Brazilian festivals such as Universo Paralello, Mandallah, Maya Festival and Flor da Vida, as well as international appearances in Argentina, Colombia, Mexico and Europe.",
+      "name": "FNX",
+      "tier": "roster",
+      "links": {
+        "spotify": "https://open.spotify.com/artist/4SV13zPKUXeAku0yjABUHB",
+        "youtube": "https://www.youtube.com/@FNXSOUND",
+        "bandcamp": "https://fnxsound.bandcamp.com/",
+        "beatport": "https://www.beatport.com/artist/fnx/775541",
+        "facebook": "https://www.facebook.com/kaique.belli.1",
+        "pressKit": "https://drive.google.com/drive/folders/1P7dfwN6fpvXo4ucdLgiiiKJ4bVg5r365?usp=sharing"
+      },
+      "photo": "/artists/media/fnx",
+      "genres": [
+        "Full-On"
+      ],
+      "country": "Brazil",
+      "livesIn": "São Paulo",
+      "instagram": "https://www.instagram.com/fnxsound/",
+      "isoCountry": "BR",
+      "soundcloud": "https://soundcloud.com/fnx1",
+      "countryFlag": "BR"
     },
     {
       "name": "Frostbite",
       "isoCountry": "PT",
-      "countryFlag": "🇵🇹"
+      "countryFlag": "🇵🇹",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1b6tTn0fgK6M9IFVWbdwkRMvvnMTKm-nU"
+      },
+      "id": "frostbite"
     },
     {
       "name": "Goide Moran",
-      "isoCountry": "BR",
-      "countryFlag": "🇧🇷",
       "genres": [
         "Full-On"
-      ]
+      ],
+      "isoCountry": "BR",
+      "countryFlag": "🇧🇷"
     },
     {
       "name": "GunD",
@@ -860,58 +788,86 @@
       "genres": [
         "Dark",
         "Forest"
-      ]
+      ],
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1gouRnvdTeDodjpIKTrP9ZYiavjEieA01"
+      },
+      "id": "iaka"
     },
     {
       "name": "Idioblast",
       "isoCountry": "NL",
-      "countryFlag": "🇳🇱"
+      "countryFlag": "🇳🇱",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1SsE4lGqPjoFGBXSMhp4Wiv0dlFxaOCdk"
+      },
+      "id": "idioblast"
     },
     {
       "name": "Imaiá",
-      "isoCountry": "BR",
-      "countryFlag": "🇧🇷",
       "genres": [
         "Hitech",
         "Psytrance"
-      ]
+      ],
+      "isoCountry": "BR",
+      "countryFlag": "🇧🇷"
     },
     {
       "name": "Imniamh",
       "genres": [
         "Peak Time"
-      ]
+      ],
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1SF50TVFQ0St6_oKzVVC3GI8va5DS6tEZ"
+      },
+      "id": "imniamh"
     },
     {
       "name": "Inside Mind",
-      "isoCountry": "BR",
-      "countryFlag": "🇧🇷",
       "genres": [
         "Full-On",
         "Psytrance"
-      ]
+      ],
+      "isoCountry": "BR",
+      "countryFlag": "🇧🇷"
     },
     {
       "name": "Ivan Pocintela",
       "genres": [
         "Tech House"
-      ]
+      ],
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/14NEttwd8XGsiU58z1UtYuNIUWfpPxEE5"
+      },
+      "id": "ivan-pocintela"
     },
     {
       "name": "Jamds",
       "genres": [
         "Tech House"
-      ]
+      ],
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1pFRRbqoSVjHGjoaboh9Jn74m2iMbqcz2"
+      },
+      "id": "jamds"
     },
     {
       "name": "Juliosmap",
       "isoCountry": "BR",
-      "countryFlag": "🇧🇷"
+      "countryFlag": "🇧🇷",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1Ex3lKQabxQshJQER7ZwfsHv5UOygxZBi"
+      },
+      "id": "juliosmap"
     },
     {
       "name": "Jungle Rumble",
       "isoCountry": "BR",
-      "countryFlag": "🇧🇷"
+      "countryFlag": "🇧🇷",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1Fc1SzzmKbh8nK9o7YB3bIuLANcewNQz1"
+      },
+      "id": "jungle-rumble"
     },
     {
       "name": "Kalinke",
@@ -920,78 +876,78 @@
       ]
     },
     {
-      "name": "Karell",
-      "isoCountry": "BR",
-      "countryFlag": "🇧🇷",
-      "genres": [
-        "Full-On",
-        "Night"
-      ],
-      "bio": "Born on the northern coast of Rio Grande do Sul, Karell first connected with electronic music around 2013 and began DJing the following year. In 2018, he immersed himself in music production, shaping a sound built on danceable grooves, rhythmic percussion, and vibrant psychedelic synths that move through the shades of nighttime psychedelia from 148 to 152 BPM.\n\nAfter establishing his identity through his first releases, Karell joined Switzerland's Patronus Records in 2018 and Brazil's Sonektar Records in 2019. Since 2023, he has also contributed to the marketing management of Tupinikin Music Agency.",
-      "bioPt": "Natural do litoral norte gaúcho, Karell teve seu primeiro contato com a música eletrônica por volta de 2013, iniciando suas práticas e estudos como DJ no ano seguinte. Em 2018, aprofundou-se na produção musical e passou a imprimir em suas composições grooves dançantes, percussões ritmadas e synths vibrantes e psicodélicos, transitando entre as nuances do psychedelic noturno de 148 a 152 BPM.\n\nApós consolidar sua identidade sonora em seus primeiros lançamentos, recebeu em 2018 o convite para integrar a gravadora suíça Patronus Records e, em 2019, a brasileira Sonektar Records. Desde 2023, também participa da gestão de marketing da agência Tupinikin Music Agency.",
-      "photo": "/artist-portraits/karell.png",
-      "instagram": "https://www.instagram.com/djkarell.andrade/",
-      "soundcloud": "https://soundcloud.com/karell-andrade",
       "id": "karell",
-      "website": "https://karell.tropical-nomads.com",
-      "role": "Artist",
-      "base": "Rio Grande do Sul, Brazil",
       "act": "live",
+      "bio": "Born on the northern coast of Rio Grande do Sul, Karell first connected with electronic music around 2013 and began DJing the following year. In 2018, he immersed himself in music production, shaping a sound built on danceable grooves, rhythmic percussion, and vibrant psychedelic synths that move through the shades of nighttime psychedelia from 148 to 152 BPM.\n\nAfter establishing his identity through his first releases, Karell joined Switzerland's Patronus Records in 2018 and Brazil's Sonektar Records in 2019. Since 2023, he has also contributed to the marketing management of Tupinikin Music Agency.",
+      "base": "Rio Grande do Sul, Brazil",
+      "name": "Karell",
+      "role": "Artist",
+      "sets": [
+        {
+          "href": "https://www.youtube.com/watch?v=v-t_YmHzE1A",
+          "label": "Karell @ Origens Gathering Festival 2025 (Full Set Movie)"
+        }
+      ],
       "tier": "roster",
+      "bioPt": "Natural do litoral norte gaúcho, Karell teve seu primeiro contato com a música eletrônica por volta de 2013, iniciando suas práticas e estudos como DJ no ano seguinte. Em 2018, aprofundou-se na produção musical e passou a imprimir em suas composições grooves dançantes, percussões ritmadas e synths vibrantes e psicodélicos, transitando entre as nuances do psychedelic noturno de 148 a 152 BPM.\n\nApós consolidar sua identidade sonora em seus primeiros lançamentos, recebeu em 2018 o convite para integrar a gravadora suíça Patronus Records e, em 2019, a brasileira Sonektar Records. Desde 2023, também participa da gestão de marketing da agência Tupinikin Music Agency.",
       "links": {
         "youtube": "https://www.youtube.com/@karelllive",
         "beatport": "https://www.beatport.com/artist/karell/266752"
       },
-      "sets": [
+      "photo": "/artist-portraits/karell.png",
+      "genres": [
+        "Full-On",
+        "Night"
+      ],
+      "website": "https://karell.tropical-nomads.com",
+      "projects": [
         {
-          "label": "Karell @ Origens Gathering Festival 2025 (Full Set Movie)",
-          "href": "https://www.youtube.com/watch?v=v-t_YmHzE1A"
+          "href": "https://sonektar.com.br/",
+          "label": "Sonektar Records"
+        },
+        {
+          "href": "https://www.patronusrecords.com/",
+          "label": "Patronus Records"
+        },
+        {
+          "href": "https://sonektar-records.bandcamp.com/album/v-a-freq-transitions-vol1",
+          "label": "Freq Transitions, Vol. 1"
+        },
+        {
+          "href": "https://sonektar-records.bandcamp.com/album/v-a-freq-transitions-vol2",
+          "label": "Freq Transitions, Vol. 2"
         }
       ],
       "releases": [
         {
-          "label": "Interstellar Resonance EP — Karell",
           "href": "https://sonektar-records.bandcamp.com/album/karell-interstellar-resonance-ep",
-          "releasedAt": "2024-05-22",
-          "badge": "2024"
+          "badge": "2024",
+          "label": "Interstellar Resonance EP — Karell",
+          "releasedAt": "2024-05-22"
         },
         {
-          "label": "Space in Trap — Karell",
           "href": "https://www.beatport.com/track/space-in-trap/18141791",
-          "releasedAt": "2023-09-29",
-          "badge": "2023"
+          "badge": "2023",
+          "label": "Space in Trap — Karell",
+          "releasedAt": "2023-09-29"
         },
         {
-          "label": "Alien Hash — Karell & Pillotti",
           "href": "https://www.beatport.com/release/alien-hash/3855243",
-          "releasedAt": "2022-09-05",
-          "badge": "2022"
+          "badge": "2022",
+          "label": "Alien Hash — Karell & Pillotti",
+          "releasedAt": "2022-09-05"
         },
         {
-          "label": "Mind Runner — Karell & Neurology",
           "href": "https://neurologylivebr.bandcamp.com/track/mind-runner-original-mix",
-          "releasedAt": "2021-01-08",
-          "badge": "2021"
+          "badge": "2021",
+          "label": "Mind Runner — Karell & Neurology",
+          "releasedAt": "2021-01-08"
         }
       ],
-      "projects": [
-        {
-          "label": "Sonektar Records",
-          "href": "https://sonektar.com.br/"
-        },
-        {
-          "label": "Patronus Records",
-          "href": "https://www.patronusrecords.com/"
-        },
-        {
-          "label": "Freq Transitions, Vol. 1",
-          "href": "https://sonektar-records.bandcamp.com/album/v-a-freq-transitions-vol1"
-        },
-        {
-          "label": "Freq Transitions, Vol. 2",
-          "href": "https://sonektar-records.bandcamp.com/album/v-a-freq-transitions-vol2"
-        }
-      ]
+      "instagram": "https://www.instagram.com/djkarell.andrade/",
+      "isoCountry": "BR",
+      "soundcloud": "https://soundcloud.com/karell-andrade",
+      "countryFlag": "🇧🇷"
     },
     {
       "name": "Katy Bnv",
@@ -1001,11 +957,11 @@
     },
     {
       "name": "Kobot",
-      "isoCountry": "BR",
-      "countryFlag": "🇧🇷",
       "genres": [
         "Full-On"
-      ]
+      ],
+      "isoCountry": "BR",
+      "countryFlag": "🇧🇷"
     },
     {
       "name": "Ladysiu",
@@ -1021,20 +977,28 @@
     },
     {
       "name": "Márcio TPS",
-      "isoCountry": "BR",
-      "countryFlag": "🇧🇷",
       "genres": [
         "Full-On",
         "Psytrance"
-      ]
+      ],
+      "isoCountry": "BR",
+      "countryFlag": "🇧🇷",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1-8j4hECPOfU1y43Hk8I3CV9NrwLHiY-Z"
+      },
+      "id": "marcio-tps"
     },
     {
       "name": "Mari Ventura",
-      "isoCountry": "BR",
-      "countryFlag": "🇧🇷",
       "genres": [
         "Progressive"
-      ]
+      ],
+      "isoCountry": "BR",
+      "countryFlag": "🇧🇷",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1-3AdDNeCJ1xOn-65tMiTz4tjd3hDQqLb"
+      },
+      "id": "mari-ventura"
     },
     {
       "name": "MhonoType",
@@ -1044,34 +1008,46 @@
     },
     {
       "name": "Middle-D",
-      "isoCountry": "BR",
-      "countryFlag": "🇧🇷",
       "genres": [
         "Progressive"
-      ]
+      ],
+      "isoCountry": "BR",
+      "countryFlag": "🇧🇷",
+      "links": {
+        "pressKit": "https://www.dropbox.com/sh/2cuguxfz4lpixm5/AAA6GvgXtap2ttMgdCUKWxILa?dl=0"
+      },
+      "id": "middle-d"
     },
     {
       "name": "Nakka",
-      "isoCountry": "BR",
-      "countryFlag": "🇧🇷",
       "genres": [
         "Full-On Night",
         "Psytrance"
-      ]
+      ],
+      "isoCountry": "BR",
+      "countryFlag": "🇧🇷",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1b9DrhKRkXO0KiU4TOacVSKc54O9Shray"
+      },
+      "id": "nakka"
     },
     {
       "name": "Nhandeva",
-      "isoCountry": "BR",
-      "countryFlag": "🇧🇷",
       "genres": [
         "Full-On"
-      ]
+      ],
+      "isoCountry": "BR",
+      "countryFlag": "🇧🇷"
     },
     {
       "name": "Niamh",
       "genres": [
         "Techno"
-      ]
+      ],
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1SF50TVFQ0St6_oKzVVC3GI8va5DS6tEZ"
+      },
+      "id": "niamh"
     },
     {
       "name": "Nilaaa",
@@ -1085,74 +1061,83 @@
       "countryFlag": "🇵🇱"
     },
     {
-      "name": "Octo",
-      "isoCountry": "BR",
-      "countryFlag": "🇧🇷",
-      "genres": [
-        "Progressive Psytrance"
-      ],
-      "bio": "ÖCTO 🇧🇷 is the progressive psytrance project of Brazilian DJ Mateus Andrade, originally from Brazil and now based in Ireland 🇮🇪.\n\nBlending hypnotic beats, tribal elements, and organic percussion, his sets are known for their earthy textures and long, rolling builds that pull the dancefloor into a single pulse.\n\nWith a solid presence in the local Dublin scene, ÖCTO creates immersive and transportive journeys made for dancers who close their eyes and disappear into the frequency. Get ready for a powerful psychedelic experience 👽🔥",
-      "bioPt": "ÖCTO 🇧🇷 é o projeto de progressive psytrance do DJ brasileiro Mateus Andrade, originalmente do Brasil e agora baseado na Irlanda 🇮🇪.\n\nCombinando batidas hipnóticas, elementos tribais e percussão orgânica, seus sets são conhecidos pelas texturas terrosas e longas progressões que conduzem a pista a um único pulso.\n\nCom uma presença consolidada na cena local de Dublin, ÖCTO cria jornadas imersivas e transportadoras, feitas para quem fecha os olhos e desaparece na frequência. Prepare-se para uma experiência psicodélica poderosa 👽🔥",
-      "photo": "/artist-portraits/octo.png",
-      "website": "https://octodj.com/",
-      "instagram": "https://www.instagram.com/octodjofficial/",
-      "soundcloud": "https://soundcloud.com/octodj",
       "id": "octo",
-      "role": "Artist",
-      "base": "Dublin, Ireland",
       "act": "dj",
-      "tier": "roster",
-      "links": {
-        "youtube": "https://www.youtube.com/@octodjofficial",
-        "tiktok": "https://www.tiktok.com/@octodjofficial",
-        "pressKit": "https://drive.google.com/drive/u/2/folders/13BNFSUZR8o8t372Iah87thyDzOa47zp_"
-      },
+      "bio": "ÖCTO 🇧🇷 is the progressive psytrance project of Brazilian DJ Mateus Andrade, originally from Brazil and now based in Ireland 🇮🇪.\r\n\r\nBlending hypnotic beats, tribal elements, and organic percussion, his sets are known for their earthy textures and long, rolling builds that pull the dancefloor into a single pulse.\r\n\r\nWith a solid presence in the local Dublin scene, ÖCTO creates immersive and transportive journeys made for dancers who close their eyes and disappear into the frequency. Get ready for a powerful psychedelic experience 👽🔥",
+      "base": "Dublin, Ireland",
+      "name": "Octo",
+      "role": "Artist",
       "sets": [
         {
-          "label": "ÖCTO @ Bom Shanka Label Night, London | Psytrance",
           "href": "https://www.youtube.com/watch?v=DX4GXg0VnNc",
-          "badge": "NEW"
+          "badge": "NEW",
+          "label": "ÖCTO @ Bom Shanka Label Night, London | Psytrance"
         },
         {
-          "label": "ÖCTO @ Tropical Groove presents: Avan7 — Psytrance Full Live Set",
-          "href": "https://www.youtube.com/watch?v=uEednBaTgiU"
+          "href": "https://www.youtube.com/watch?v=uEednBaTgiU",
+          "label": "ÖCTO @ Tropical Groove presents: Avan7 — Psytrance Full Live Set"
         },
         {
-          "label": "ÖCTO — Psytrance Full Live Set",
-          "href": "https://soundcloud.com/octodj/psytrance-full-live-set-at"
+          "href": "https://soundcloud.com/octodj/psytrance-full-live-set-at",
+          "label": "ÖCTO — Psytrance Full Live Set"
         }
-      ]
+      ],
+      "tier": "roster",
+      "bioPt": "ÖCTO 🇧🇷 é o projeto de progressive psytrance do DJ brasileiro Mateus Andrade, originalmente do Brasil e agora baseado na Irlanda 🇮🇪.\r\n\r\nCombinando batidas hipnóticas, elementos tribais e percussão orgânica, seus sets são conhecidos pelas texturas terrosas e longas progressões que conduzem a pista a um único pulso.\r\n\r\nCom uma presença consolidada na cena local de Dublin, ÖCTO cria jornadas imersivas e transportadoras, feitas para quem fecha os olhos e desaparece na frequência. Prepare-se para uma experiência psicodélica poderosa 👽🔥",
+      "links": {
+        "tiktok": "https://www.tiktok.com/@octodjofficial",
+        "youtube": "https://www.youtube.com/@octodjofficial",
+        "pressKit": "https://drive.google.com/drive/u/2/folders/13BNFSUZR8o8t372Iah87thyDzOa47zp_"
+      },
+      "photo": "/artist-portraits/octo.png",
+      "genres": [
+        "Psytrance"
+      ],
+      "country": "Brazil",
+      "website": "https://octodj.com/",
+      "instagram": "https://www.instagram.com/octodjofficial/",
+      "isoCountry": "BR",
+      "soundcloud": "https://soundcloud.com/octodj",
+      "countryFlag": "BR"
     },
     {
+      "bio": "ÖCTO 🇧🇷 is the progressive psytrance project of Brazilian DJ Mateus Andrade, originally from Brazil and now based in Ireland 🇮🇪.\n\nBlending hypnotic beats, tribal elements, and organic percussion, his sets are known for their earthy textures and long, rolling builds that pull the dancefloor into a single pulse.\n\nWith a solid presence in the local Dublin scene, ÖCTO creates immersive and transportive journeys made for dancers who close their eyes and disappear into the frequency. Get ready for a powerful psychedelic experience 👽🔥",
       "name": "Öcto",
-      "isoCountry": "BR",
-      "countryFlag": "🇧🇷",
+      "bioPt": "ÖCTO 🇧🇷 é o projeto de progressive psytrance do DJ brasileiro Mateus Andrade, originalmente do Brasil e agora baseado na Irlanda 🇮🇪.\n\nCombinando batidas hipnóticas, elementos tribais e percussão orgânica, seus sets são conhecidos pelas texturas terrosas e longas progressões que conduzem a pista a um único pulso.\n\nCom uma presença consolidada na cena local de Dublin, ÖCTO cria jornadas imersivas e transportadoras, feitas para quem fecha os olhos e desaparece na frequência. Prepare-se para uma experiência psicodélica poderosa 👽🔥",
+      "photo": "/artist-portraits/octo.png",
       "genres": [
         "Progressive Psytrance"
       ],
-      "bio": "ÖCTO 🇧🇷 is the progressive psytrance project of Brazilian DJ Mateus Andrade, originally from Brazil and now based in Ireland 🇮🇪.\n\nBlending hypnotic beats, tribal elements, and organic percussion, his sets are known for their earthy textures and long, rolling builds that pull the dancefloor into a single pulse.\n\nWith a solid presence in the local Dublin scene, ÖCTO creates immersive and transportive journeys made for dancers who close their eyes and disappear into the frequency. Get ready for a powerful psychedelic experience 👽🔥",
-      "bioPt": "ÖCTO 🇧🇷 é o projeto de progressive psytrance do DJ brasileiro Mateus Andrade, originalmente do Brasil e agora baseado na Irlanda 🇮🇪.\n\nCombinando batidas hipnóticas, elementos tribais e percussão orgânica, seus sets são conhecidos pelas texturas terrosas e longas progressões que conduzem a pista a um único pulso.\n\nCom uma presença consolidada na cena local de Dublin, ÖCTO cria jornadas imersivas e transportadoras, feitas para quem fecha os olhos e desaparece na frequência. Prepare-se para uma experiência psicodélica poderosa 👽🔥",
-      "photo": "/artist-portraits/octo.png",
       "website": "https://octodj.com/",
       "instagram": "https://www.instagram.com/octodjofficial/",
-      "soundcloud": "https://soundcloud.com/octodj"
+      "isoCountry": "BR",
+      "soundcloud": "https://soundcloud.com/octodj",
+      "countryFlag": "🇧🇷",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/13BNFSUZR8o8t372Iah87thyDzOa47zp_"
+      },
+      "id": "octo"
     },
     {
       "name": "OrganicJoy",
-      "isoCountry": "BR",
-      "countryFlag": "🇧🇷",
       "genres": [
         "Full-On"
-      ]
+      ],
+      "isoCountry": "BR",
+      "countryFlag": "🇧🇷"
     },
     {
       "name": "Overleads",
-      "isoCountry": "BR",
-      "countryFlag": "🇧🇷",
       "genres": [
         "Dark Forest",
         "Psytrance"
-      ]
+      ],
+      "isoCountry": "BR",
+      "countryFlag": "🇧🇷",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1O1BlyVorRVNc4QOpkt2h69q55NLmOOEe"
+      },
+      "id": "overleads"
     },
     {
       "name": "Panchikarana",
@@ -1162,7 +1147,11 @@
     {
       "name": "Paula",
       "isoCountry": "BR",
-      "countryFlag": "🇧🇷"
+      "countryFlag": "🇧🇷",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1xUGiHIiuRKxlzviH_mx1m0NDuTPR1G4H"
+      },
+      "id": "paula"
     },
     {
       "name": "Phill Base",
@@ -1172,12 +1161,16 @@
     },
     {
       "name": "Piettra",
-      "isoCountry": "BR",
-      "countryFlag": "🇧🇷",
       "genres": [
         "Dark Psy",
         "Psytrance"
-      ]
+      ],
+      "isoCountry": "BR",
+      "countryFlag": "🇧🇷",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1TA6HxJhCP09AP6st5vuqeR894YIxS_dE"
+      },
+      "id": "piettra"
     },
     {
       "name": "Plain4Jane",
@@ -1186,47 +1179,32 @@
       ]
     },
     {
-      "name": "Polzitiv"
+      "name": "POLZITIV",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1dcY1CDb_9HRFGf_lYqiI42DlyhZf0ocr"
+      },
+      "id": "polzitiv"
     },
     {
       "name": "Psychological",
       "isoCountry": "BR",
-      "countryFlag": "🇧🇷"
-    },
-    {
-      "name": "PsychoMeiko",
-      "isoCountry": "NL",
-      "countryFlag": "🇳🇱",
-      "genres": [
-        "Twilight",
-        "Night"
-      ],
-      "bio": "PsychoMeiko plays twilight psytrance at 145–150 BPM, blending driving basslines, psychedelic atmospheres, and night-time energy. A Dutch DJ based in Amsterdam and rooted in the underground since the early 2000s, his sound connects energy, psychedelia, and dancefloor flow.\n\nHe is also one of the forces behind Psychedelic Grateful Punks, a project built to strengthen the psychedelic scene together with the tribe.",
-      "bioPt": "PsychoMeiko toca psytrance twilight entre 145 e 150 BPM, misturando linhas de baixo marcadas, atmosferas psicodélicas e energia de night. DJ holandês baseado em Amsterdã e enraizado no underground desde o início dos anos 2000, seu som liga energia, psicodelia e fluxo de pista.\n\nTambém é uma das forças por trás do Psychedelic Grateful Punks, um projeto feito para fortalecer a cena psicodélica junto com a tribo.",
-      "photo": "/artist-portraits/psychomeiko.jpg",
-      "instagram": "https://www.instagram.com/psychomeiko/",
-      "id": "psychomeiko",
-      "role": "Artist",
-      "base": "Amsterdam, Netherlands",
-      "act": "dj",
-      "tier": "roster",
+      "countryFlag": "🇧🇷",
       "links": {
-        "pressKit": "https://drive.google.com/drive/folders/16zESKCpRibi1l60M3cpSgcjNGKHuE8Kq"
+        "pressKit": "https://drive.google.com/drive/folders/0B3HDtP_L0iVUWUpKX3gySUd4WWc"
       },
-      "projects": [
-        {
-          "label": "Psychedelic Grateful Punks",
-          "href": "https://psychedelicgratefulpunks.nl/"
-        }
-      ]
+      "id": "psychological"
     },
     {
-      "name": "Psykadelica"
+      "name": "PSYKADELICA"
     },
     {
       "name": "Psyloverse",
       "isoCountry": "BR",
-      "countryFlag": "🇧🇷"
+      "countryFlag": "🇧🇷",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1YLs_LW8TepZ58b755WWzmBnNH3dJGVdq"
+      },
+      "id": "psyloverse"
     },
     {
       "name": "Psymmetrix",
@@ -1235,339 +1213,372 @@
     },
     {
       "name": "Respecter",
-      "isoCountry": "BR",
-      "countryFlag": "🇧🇷",
       "genres": [
         "Progressive"
-      ]
+      ],
+      "isoCountry": "BR",
+      "countryFlag": "🇧🇷",
+      "links": {
+        "pressKit": "https://presskitpro.app/press-kit-flex-respecter"
+      },
+      "id": "respecter"
     },
     {
       "name": "Romanetto",
       "genres": [
         "Peak Time",
         "Techno"
-      ]
+      ],
+      "links": {
+        "pressKit": "https://photos.app.goo.gl/vLinMz1BG1aWsvon7"
+      },
+      "id": "romanetto"
     },
     {
+      "id": "sabedoria",
+      "act": "live",
+      "bio": "Sabedoria is the psytrance project of Brazilian producer Glauber Moura, started in 2016. The name means wisdom in Portuguese. His productions follow a progressive psychedelic line, blending the trance of progressive with Full-On's euphoria — dark with bright, aggressive with smooth, energetic with relaxing.\n\nHe has played Universo Paralello, Boom Festival, Zuvuya, Samsara, Festival Alternativo do Kranti, Florest Festival, and Festa da Vagalume, as well as internationally in Portugal, with a growing presence on European dancefloors.",
+      "base": "Brazil",
       "name": "Sabedoria",
-      "isoCountry": "BR",
-      "countryFlag": "🇧🇷",
+      "role": "Artist",
+      "sets": [
+        {
+          "href": "https://www.youtube.com/watch?v=mO_DFIyJ8lU",
+          "badge": "NEW",
+          "label": "Sabedoria @ Boom Festival 2025 — Dance Temple | Full Live Set 4K"
+        },
+        {
+          "href": "https://www.youtube.com/watch?v=zXamp2KXMU0",
+          "label": "Sabedoria @ Resistência Mainfloor 2025 | Full Live Set 4K"
+        }
+      ],
+      "tier": "roster",
+      "bioPt": "Sabedoria é o projeto do produtor brasileiro Glauber Moura, iniciado em 2016. Busca agregar mudanças de humor, o sombrio com o alegre, timbres agressivos com timbres suaves, momentos enérgicos com momentos relaxantes. Suas produções seguem uma linha progressiva psicodélica, mesclando o transe do progressive com a euforia do Full-On.\n\nAcumula apresentações em Universo Paralello, Boom Festival, Zuvuya, Samsara, Festival Alternativo do Kranti, Florest Festival e Festa da Vagalume, além de palcos internacionais em Portugal e uma presença crescente nas pistas da Europa.",
+      "links": {
+        "spotify": "https://open.spotify.com/artist/6gqvDpen6qniwCyMOr26Xq",
+        "youtube": "https://www.youtube.com/@SabedoriaMusic",
+        "beatport": "https://www.beatport.com/artist/sabedoria/531677",
+        "facebook": "https://www.facebook.com/sabedoriamusic",
+        "pressKit": "https://drive.google.com/file/d/1yqJm-jcWA0uR9IrnZk0xteZSnkX-rJMt/view?usp=sharing"
+      },
+      "photo": "/artist-portraits/sabedoria.png",
       "genres": [
         "Progressive",
         "Full-On"
       ],
-      "bio": "Sabedoria is the psytrance project of Brazilian producer Glauber Moura, started in 2016. The name means wisdom in Portuguese. His productions follow a progressive psychedelic line, blending the trance of progressive with Full-On's euphoria — dark with bright, aggressive with smooth, energetic with relaxing.\n\nHe has played Universo Paralello, Boom Festival, Zuvuya, Samsara, Festival Alternativo do Kranti, Florest Festival, and Festa da Vagalume, as well as internationally in Portugal, with a growing presence on European dancefloors.",
-      "bioPt": "Sabedoria é o projeto do produtor brasileiro Glauber Moura, iniciado em 2016. Busca agregar mudanças de humor, o sombrio com o alegre, timbres agressivos com timbres suaves, momentos enérgicos com momentos relaxantes. Suas produções seguem uma linha progressiva psicodélica, mesclando o transe do progressive com a euforia do Full-On.\n\nAcumula apresentações em Universo Paralello, Boom Festival, Zuvuya, Samsara, Festival Alternativo do Kranti, Florest Festival e Festa da Vagalume, além de palcos internacionais em Portugal e uma presença crescente nas pistas da Europa.",
-      "photo": "/artist-portraits/sabedoria.png",
       "website": "https://sabedoriamusic.com.br/",
-      "instagram": "https://www.instagram.com/sabedoriamusic/",
-      "soundcloud": "https://soundcloud.com/sabedoria",
-      "id": "sabedoria",
-      "role": "Artist",
-      "base": "Brazil",
-      "act": "live",
-      "tier": "roster",
-      "links": {
-        "facebook": "https://www.facebook.com/sabedoriamusic",
-        "youtube": "https://www.youtube.com/@SabedoriaMusic",
-        "spotify": "https://open.spotify.com/artist/6gqvDpen6qniwCyMOr26Xq",
-        "beatport": "https://www.beatport.com/artist/sabedoria/531677",
-        "pressKit": "https://drive.google.com/file/d/1yqJm-jcWA0uR9IrnZk0xteZSnkX-rJMt/view?usp=sharing"
-      },
-      "sets": [
+      "projects": [
         {
-          "label": "Sabedoria @ Boom Festival 2025 — Dance Temple | Full Live Set 4K",
-          "href": "https://www.youtube.com/watch?v=mO_DFIyJ8lU",
-          "badge": "NEW"
+          "href": "https://www.beatport.com/artist/alien-noise/821167",
+          "label": "Alien Noise"
         },
         {
-          "label": "Sabedoria @ Resistência Mainfloor 2025 | Full Live Set 4K",
-          "href": "https://www.youtube.com/watch?v=zXamp2KXMU0"
+          "href": "https://www.mestredapsicodelia.com.br/",
+          "label": "Mestre da Psicodelia"
         }
       ],
       "releases": [
         {
-          "label": "Take a Look — Next Generation Music",
           "href": "https://www.beatport.com/release/take-a-look/5847540",
-          "releasedAt": "2026-02-20",
-          "badge": "NEW"
+          "badge": "NEW",
+          "label": "Take a Look — Next Generation Music",
+          "releasedAt": "2026-02-20"
         },
         {
-          "label": "Digital Consciousness (with Atohmic) — Vagalume Records",
           "href": "https://www.beatport.com/release/303-stage-new-tales-compiled-by-ekanta/4806451",
-          "releasedAt": "2024-11-08",
-          "badge": "2024"
+          "badge": "2024",
+          "label": "Digital Consciousness (with Atohmic) — Vagalume Records",
+          "releasedAt": "2024-11-08"
         },
         {
-          "label": "Afterlife (with TOT) — Timelapse",
           "href": "https://www.beatport.com/track/afterlife/18331194",
-          "releasedAt": "2023-12-22",
-          "badge": "2023"
+          "badge": "2023",
+          "label": "Afterlife (with TOT) — Timelapse",
+          "releasedAt": "2023-12-22"
         },
         {
-          "label": "Sananga (with Acid Lizard) — Sonitum Records",
           "href": "https://www.beatport.com/release/life-cycles/4083051",
-          "releasedAt": "2023-04-07",
-          "badge": "2023"
+          "badge": "2023",
+          "label": "Sananga (with Acid Lizard) — Sonitum Records",
+          "releasedAt": "2023-04-07"
         },
         {
-          "label": "Alien Tech — PTL Music",
           "href": "https://www.beatport.com/track/alien-tech/16957504",
-          "releasedAt": "2022-10-21",
-          "badge": "2022"
+          "badge": "2022",
+          "label": "Alien Tech — PTL Music",
+          "releasedAt": "2022-10-21"
         },
         {
-          "label": "Imaginary Realm (with Cosmic Wolf) — DoubSquare Records",
           "href": "https://www.beatport.com/release/imaginary-realm/3720725",
-          "releasedAt": "2022-05-20",
-          "badge": "2022"
+          "badge": "2022",
+          "label": "Imaginary Realm (with Cosmic Wolf) — DoubSquare Records",
+          "releasedAt": "2022-05-20"
         },
         {
-          "label": "Bellatrix — Great Beyond (Sabedoria Remix) — Iono Music",
           "href": "https://www.beatport.com/track/great-beyond/16500780",
-          "releasedAt": "2022-05-13",
-          "badge": "2022"
+          "badge": "2022",
+          "label": "Bellatrix — Great Beyond (Sabedoria Remix) — Iono Music",
+          "releasedAt": "2022-05-13"
         },
         {
-          "label": "Burn In Noise & Altruism — Below Surface (Sabedoria Remix) — DM7 Records",
           "href": "https://www.beatport.com/track/below-surface/16302771",
-          "releasedAt": "2022-03-28",
-          "badge": "2022"
+          "badge": "2022",
+          "label": "Burn In Noise & Altruism — Below Surface (Sabedoria Remix) — DM7 Records",
+          "releasedAt": "2022-03-28"
         },
         {
-          "label": "The Last One — Sonektar Records",
           "href": "https://www.beatport.com/release/the-last-one/3658795",
-          "releasedAt": "2022-02-18",
-          "badge": "2022"
+          "badge": "2022",
+          "label": "The Last One — Sonektar Records",
+          "releasedAt": "2022-02-18"
         },
         {
-          "label": "Spiritual Mysteries — Woorpz Records",
           "href": "https://www.beatport.com/release/wolves/2931066",
-          "releasedAt": "2020-04-24",
-          "badge": "2020"
+          "badge": "2020",
+          "label": "Spiritual Mysteries — Woorpz Records",
+          "releasedAt": "2020-04-24"
         }
       ],
-      "projects": [
-        {
-          "label": "Alien Noise",
-          "href": "https://www.beatport.com/artist/alien-noise/821167"
-        },
-        {
-          "label": "Mestre da Psicodelia",
-          "href": "https://www.mestredapsicodelia.com.br/"
-        }
-      ]
+      "instagram": "https://www.instagram.com/sabedoriamusic/",
+      "isoCountry": "BR",
+      "soundcloud": "https://soundcloud.com/sabedoria",
+      "countryFlag": "🇧🇷"
     },
     {
       "name": "Saight",
       "isoCountry": "BR",
-      "countryFlag": "🇧🇷"
+      "countryFlag": "🇧🇷",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1290M9Vma-8Po_RIlYrZDgqZGy98SvgCJ"
+      },
+      "id": "saight"
     },
     {
       "name": "Sakra",
       "isoCountry": "GR",
-      "countryFlag": "🇬🇷"
+      "countryFlag": "🇬🇷",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1tF4Nyj1UN_wT968izwXM0Vur5vkoaSUf"
+      },
+      "id": "sakra"
     },
     {
       "name": "Sartor",
-      "isoCountry": "BR",
-      "countryFlag": "🇧🇷",
       "genres": [
         "Full-On",
         "Psytrance"
-      ]
-    },
-    {
-      "name": "Sektorlogic",
+      ],
       "isoCountry": "BR",
       "countryFlag": "🇧🇷",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/11fbhGvfJP7HwVlQLdUTaSGau64YRr97K"
+      },
+      "id": "sartor"
+    },
+    {
+      "id": "sektorlogic",
+      "act": "live",
+      "bio": "Sektorlogic is the psytrance project created in 2017 by Villian Marques, a music producer from Porto Alegre, RS, and one of the creators of Forest Shankara. Influenced by electronic music since 2009, Villian produces with his main references in artists from labels such as Sacred Technology, Sangoma, Iono Music, and Maharetta.\n\nToday, Sektorlogic builds its own waves — from strong, groovy basslines to nocturnal and psychedelic elements, dark atmospheres, and enveloping melodies — using advanced mixing in his live performances and creating a unique feeling from start to finish.",
+      "base": "Porto Alegre, Brazil",
+      "name": "Sektorlogic",
+      "role": "Artist",
+      "sets": [
+        {
+          "href": "https://www.youtube.com/watch?v=gaN6Bd0pLgM",
+          "label": "Sektorlogic vs After June @ Forest Shankara | Full-On Night"
+        }
+      ],
+      "tier": "roster",
+      "bioPt": "Sektorlogic é o nome do projeto de Psytrance criado em 2017 por Villian Marques, produtor musical, natural de Porto Alegre, RS, e um dos criadores da Forest Shankara. Com influência da música eletrônica desde 2009, Villian vem buscando produzir suas músicas tendo como referência principal artistas de grandes gravadoras, como Sacred Technology, Sangoma, Iono Music, Maharetta, entre outras.\n\nAtualmente, Sektorlogic sintetiza as próprias ondas — dos basslines fortes e cheios de groove aos elementos noturnos e psicodélicos, com atmosferas sombrias e melodias envolventes — utilizando técnicas avançadas de mixagem em suas apresentações e criando um feeling único do início ao fim.",
+      "links": {
+        "spotify": "https://open.spotify.com/artist/2rB4wvnThnNRQNRieLIy9W",
+        "youtube": "https://www.youtube.com/@sektorlogic",
+        "beatport": "https://www.beatport.com/artist/sektorlogic/846009",
+        "facebook": "https://www.facebook.com/sektorlogic",
+        "pressKit": "https://drive.google.com/drive/folders/1dgMt-ko9qdseQ3PO02to3gSOXXydqU6F?usp=sharing"
+      },
+      "photo": "/artist-portraits/sektorlogic.png",
       "genres": [
         "Full-On",
         "Night"
       ],
-      "bio": "Sektorlogic is the psytrance project created in 2017 by Villian Marques, a music producer from Porto Alegre, RS, and one of the creators of Forest Shankara. Influenced by electronic music since 2009, Villian produces with his main references in artists from labels such as Sacred Technology, Sangoma, Iono Music, and Maharetta.\n\nToday, Sektorlogic builds its own waves — from strong, groovy basslines to nocturnal and psychedelic elements, dark atmospheres, and enveloping melodies — using advanced mixing in his live performances and creating a unique feeling from start to finish.",
-      "bioPt": "Sektorlogic é o nome do projeto de Psytrance criado em 2017 por Villian Marques, produtor musical, natural de Porto Alegre, RS, e um dos criadores da Forest Shankara. Com influência da música eletrônica desde 2009, Villian vem buscando produzir suas músicas tendo como referência principal artistas de grandes gravadoras, como Sacred Technology, Sangoma, Iono Music, Maharetta, entre outras.\n\nAtualmente, Sektorlogic sintetiza as próprias ondas — dos basslines fortes e cheios de groove aos elementos noturnos e psicodélicos, com atmosferas sombrias e melodias envolventes — utilizando técnicas avançadas de mixagem em suas apresentações e criando um feeling único do início ao fim.",
-      "photo": "/artist-portraits/sektorlogic.png",
-      "instagram": "https://www.instagram.com/sektorlogic/",
-      "soundcloud": "https://soundcloud.com/sektorlogiclive",
-      "id": "sektorlogic",
-      "role": "Artist",
-      "base": "Porto Alegre, Brazil",
-      "act": "live",
-      "tier": "roster",
-      "links": {
-        "facebook": "https://www.facebook.com/sektorlogic",
-        "youtube": "https://www.youtube.com/@sektorlogic",
-        "spotify": "https://open.spotify.com/artist/2rB4wvnThnNRQNRieLIy9W",
-        "beatport": "https://www.beatport.com/artist/sektorlogic/846009",
-        "pressKit": "https://drive.google.com/drive/folders/1dgMt-ko9qdseQ3PO02to3gSOXXydqU6F?usp=sharing"
-      },
-      "sets": [
+      "projects": [
         {
-          "label": "Sektorlogic vs After June @ Forest Shankara | Full-On Night",
-          "href": "https://www.youtube.com/watch?v=gaN6Bd0pLgM"
+          "href": "https://www.forestshankara.com/",
+          "label": "Forest Shankara"
         }
       ],
       "releases": [
         {
-          "label": "Trip To Space — LW Recordings",
           "href": "https://www.beatport.com/track/trip-to-space/20399593",
-          "releasedAt": "2025-05-02",
-          "badge": "NEW"
+          "badge": "NEW",
+          "label": "Trip To Space — LW Recordings",
+          "releasedAt": "2025-05-02"
         },
         {
-          "label": "Trip To Space — Sonitum Records",
           "href": "https://www.beatport.com/track/trip-to-space/20021724",
-          "releasedAt": "2025-01-24",
-          "badge": "2025"
+          "badge": "2025",
+          "label": "Trip To Space — Sonitum Records",
+          "releasedAt": "2025-01-24"
         },
         {
-          "label": "Deep Travel — Sonitum Records",
           "href": "https://www.beatport.com/track/deep-travel/20021723",
-          "releasedAt": "2025-01-24",
-          "badge": "2025"
+          "badge": "2025",
+          "label": "Deep Travel — Sonitum Records",
+          "releasedAt": "2025-01-24"
         },
         {
-          "label": "Forest Alien — Sonitum Records",
           "href": "https://www.beatport.com/track/forest-alien/20021722",
-          "releasedAt": "2025-01-24",
-          "badge": "2025"
+          "badge": "2025",
+          "label": "Forest Alien — Sonitum Records",
+          "releasedAt": "2025-01-24"
         },
         {
-          "label": "Tree Of Life — Sonitum Records",
           "href": "https://www.beatport.com/track/tree-of-life/20021721",
-          "releasedAt": "2025-01-24",
-          "badge": "2025"
+          "badge": "2025",
+          "label": "Tree Of Life — Sonitum Records",
+          "releasedAt": "2025-01-24"
         },
         {
-          "label": "Alienation — Fresh Frequencies",
           "href": "https://www.beatport.com/track/alienation/19304779",
-          "releasedAt": "2024-07-26",
-          "badge": "2024"
+          "badge": "2024",
+          "label": "Alienation — Fresh Frequencies",
+          "releasedAt": "2024-07-26"
         },
         {
-          "label": "Underconstruction — Fresh Frequencies",
           "href": "https://www.beatport.com/track/underconstruction/19292440",
-          "releasedAt": "2024-07-19",
-          "badge": "2024"
+          "badge": "2024",
+          "label": "Underconstruction — Fresh Frequencies",
+          "releasedAt": "2024-07-19"
         },
         {
-          "label": "Mind Control — Sonektar Records",
           "href": "https://www.beatport.com/track/mind-control/18090999",
-          "releasedAt": "2023-10-09",
-          "badge": "2023"
+          "badge": "2023",
+          "label": "Mind Control — Sonektar Records",
+          "releasedAt": "2023-10-09"
         },
         {
-          "label": "Underconstruction — Ovnimoon Records",
           "href": "https://www.beatport.com/track/underconstruction/18069565",
-          "releasedAt": "2023-09-29",
-          "badge": "2023"
+          "badge": "2023",
+          "label": "Underconstruction — Ovnimoon Records",
+          "releasedAt": "2023-09-29"
         },
         {
-          "label": "Alienation — Ovnimoon Records",
           "href": "https://www.beatport.com/release/alienation/4206070",
-          "releasedAt": "2023-07-24",
-          "badge": "2023"
+          "badge": "2023",
+          "label": "Alienation — Ovnimoon Records",
+          "releasedAt": "2023-07-24"
         },
         {
-          "label": "Afterworld — Ovnimoon Records",
           "href": "https://www.beatport.com/release/afterworld/3964961",
-          "releasedAt": "2022-12-19",
-          "badge": "2022"
+          "badge": "2022",
+          "label": "Afterworld — Ovnimoon Records",
+          "releasedAt": "2022-12-19"
         },
         {
-          "label": "Lost Signal — Geomagnetic",
           "href": "https://www.beatport.com/release/lost-signal/3253718",
-          "releasedAt": "2021-01-22",
-          "badge": "2021"
+          "badge": "2021",
+          "label": "Lost Signal — Geomagnetic",
+          "releasedAt": "2021-01-22"
         },
         {
-          "label": "Subconscious — Geomagnetic",
           "href": "https://www.beatport.com/release/subconscious/2864322",
-          "releasedAt": "2020-03-13",
-          "badge": "2020"
+          "badge": "2020",
+          "label": "Subconscious — Geomagnetic",
+          "releasedAt": "2020-03-13"
         }
       ],
-      "projects": [
-        {
-          "label": "Forest Shankara",
-          "href": "https://www.forestshankara.com/"
-        }
-      ]
+      "instagram": "https://www.instagram.com/sektorlogic/",
+      "isoCountry": "BR",
+      "soundcloud": "https://soundcloud.com/sektorlogiclive",
+      "countryFlag": "🇧🇷"
     },
     {
+      "id": "shivaion",
+      "act": "live",
+      "bio": "Born in Brazil and living in Dublin for the last years, Shivaion — the project of DJ & producer Wesley Batista — embodies the perfect fusion of groove, rhythm, and emotion. Deeply connected to music culture since childhood, he crafts a unique sound marked by driving basslines, melodic touches, and infectious synths that ignite the dancefloor with euphoria.",
+      "base": "Dublin, Ireland",
       "name": "Shivaion",
-      "isoCountry": "BR",
-      "countryFlag": "🇧🇷",
+      "role": "Co-Founder · Visual & Spatial Director",
+      "sets": [
+        {
+          "href": "https://www.youtube.com/watch?v=B0ZK_4UI3DU",
+          "label": "Fuinneamh 2024"
+        },
+        {
+          "href": "https://www.youtube.com/watch?v=uXp3gkmZ2YY",
+          "label": "Fuinneamh 2023"
+        },
+        {
+          "href": "https://www.youtube.com/watch?v=O26Uug-kIYw",
+          "label": "Altered Events Pres Sonic Species"
+        }
+      ],
+      "tier": "founder",
+      "bioPt": "Nascido no Brasil e vivendo em Dublin nos últimos anos, Shivaion — o projeto do DJ e produtor Wesley Batista — encarna a fusão perfeita entre groove, ritmo e emoção. Profundamente conectado à cultura musical desde a infância, cria um som único marcado por basslines pulsantes, toques melódicos e sintetizadores contagiantes que incendeiam a pista com euforia.",
+      "links": {
+        "tiktok": "https://www.tiktok.com/@shivaionmusic",
+        "spotify": "https://open.spotify.com/artist/0BJ1UPDJBbrhH7mc9UNasO",
+        "youtube": "https://www.youtube.com/@shivaionmusic",
+        "bandcamp": "https://shivaionmusic.bandcamp.com/track/the-future-of-children",
+        "facebook": "https://www.facebook.com/shivaionmusic/",
+        "pressKit": "https://drive.google.com/drive/folders/14jrUSlFqS62c3zd7fkSm8PKnLeosXYhq?usp=drive_link"
+      },
+      "photo": "/artists/media/shivaion",
       "genres": [
         "Full-On",
         "Psytrance"
       ],
-      "bio": "Born in Brazil and living in Dublin for the last years, Shivaion — the project of DJ & producer Wesley Batista — embodies the perfect fusion of groove, rhythm, and emotion. Deeply connected to music culture since childhood, he crafts a unique sound marked by driving basslines, melodic touches, and infectious synths that ignite the dancefloor with euphoria.",
-      "bioPt": "Nascido no Brasil e vivendo em Dublin nos últimos anos, Shivaion — o projeto do DJ e produtor Wesley Batista — encarna a fusão perfeita entre groove, ritmo e emoção. Profundamente conectado à cultura musical desde a infância, cria um som único marcado por basslines pulsantes, toques melódicos e sintetizadores contagiantes que incendeiam a pista com euforia.",
-      "photo": "/artist-portraits/shivaion.webp",
+      "country": "Brazil",
       "website": "https://www.shivaion.com/",
-      "instagram": "https://www.instagram.com/shivaionmusic",
-      "soundcloud": "https://soundcloud.com/shivaion",
-      "id": "shivaion",
-      "role": "Co-Founder · Visual & Spatial Director",
-      "base": "Dublin, Ireland",
-      "act": "live",
-      "tier": "founder",
-      "links": {
-        "facebook": "https://www.facebook.com/shivaionmusic/",
-        "youtube": "https://www.youtube.com/@shivaionmusic",
-        "spotify": "https://open.spotify.com/artist/0BJ1UPDJBbrhH7mc9UNasO",
-        "bandcamp": "https://shivaionmusic.bandcamp.com/track/the-future-of-children",
-        "tiktok": "https://www.tiktok.com/@shivaionmusic",
-        "pressKit": "https://drive.google.com/drive/folders/14jrUSlFqS62c3zd7fkSm8PKnLeosXYhq?usp=drive_link"
-      },
-      "sets": [
+      "projects": [
         {
-          "label": "Fuinneamh 2024",
-          "href": "https://www.youtube.com/watch?v=B0ZK_4UI3DU"
+          "href": "https://www.instagram.com/tropicalnomads.events/",
+          "label": "Tropical Nomads Events"
         },
         {
-          "label": "Fuinneamh 2023",
-          "href": "https://www.youtube.com/watch?v=uXp3gkmZ2YY"
-        },
-        {
-          "label": "Altered Events Pres Sonic Species",
-          "href": "https://www.youtube.com/watch?v=O26Uug-kIYw"
+          "href": "https://www.instagram.com/psy.groove/",
+          "label": "Psy Groove"
         }
       ],
       "releases": [
         {
-          "label": "The Future of Children",
           "href": "https://shivaionmusic.bandcamp.com/track/the-future-of-children",
-          "releasedAt": "2025-01-31",
-          "badge": "OUT NOW"
+          "badge": "OUT NOW",
+          "label": "The Future of Children",
+          "releasedAt": "2025-01-31"
         }
       ],
-      "projects": [
-        {
-          "label": "Tropical Nomads Events",
-          "href": "https://www.instagram.com/tropicalnomads.events/"
-        },
-        {
-          "label": "Psy Groove",
-          "href": "https://www.instagram.com/psy.groove/"
-        }
-      ]
+      "instagram": "https://www.instagram.com/shivaionmusic",
+      "isoCountry": "BR",
+      "soundcloud": "https://soundcloud.com/shivaion",
+      "countryFlag": "BR"
     },
     {
+      "id": "shivaion-in-dub",
       "name": "Shivaion in Dub",
       "genres": [
         "Dub"
-      ]
+      ],
+      "country": "Brazil",
+      "livesIn": "Dublin",
+      "isoCountry": "BR",
+      "countryFlag": "BR",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/14jrUSlFqS62c3zd7fkSm8PKnLeosXYhq"
+      }
     },
     {
       "name": "Shivapo",
-      "isoCountry": "IN",
-      "countryFlag": "🇮🇳",
       "genres": [
         "Full-On"
-      ]
+      ],
+      "isoCountry": "IN",
+      "countryFlag": "🇮🇳",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1_Dhf2qKtVM8bnKlUA_xfc1DWEudwGZ7h"
+      },
+      "id": "shivapo"
     },
     {
       "name": "Sindy",
@@ -1578,78 +1589,57 @@
     {
       "name": "Solar Plexus",
       "isoCountry": "GT",
-      "countryFlag": "🇬🇹"
-    },
-    {
-      "name": "Sollus Live",
-      "isoCountry": "BR",
-      "countryFlag": "🇧🇷",
-      "genres": [
-        "Progressive",
-        "Melodic"
-      ],
-      "bio": "Sollus Live is the project of Guilherme Rodrigo, an artist from Rio do Sul, Brazil, who has been shaping melodic Progressive Psytrance for over a decade. Drawing from jazz, blues, rock, and classical music, he creates deep, atmospheric productions that have surpassed 230,000 streams.\n\nHis sound has reached dancefloors at Natural Forest, Savanna, D’ Lud, D’ Club, and Elemental E-music, with releases through Goa Records, Sting Records, Blacktarj, and Parábola Music. Each live performance blends melody and energy into an immersive sonic journey.",
-      "bioPt": "Sollus Live é o projeto de Guilherme Rodrigo, artista de Rio do Sul, Brasil, que desenvolve sua identidade no Progressive Psytrance melódico há mais de uma década. Com influências do jazz, blues, rock e música clássica, cria produções profundas e atmosféricas que já ultrapassaram 230 mil reproduções.\n\nSeu som já passou pelas pistas da Natural Forest, Savanna, D’ Lud, D’ Club e Elemental E-music, com lançamentos pela Goa Records, Sting Records, Blacktarj e Parábola Music. Cada apresentação ao vivo combina melodia e energia em uma jornada sonora imersiva.",
-      "photo": "/artist-portraits/sollus-live.png",
-      "instagram": "https://www.instagram.com/solluslivemusic/",
-      "soundcloud": "https://soundcloud.com/solluslive",
-      "id": "sollus-live",
-      "role": "Artist",
-      "base": "Brazil",
-      "act": "live",
-      "tier": "roster"
+      "countryFlag": "🇬🇹",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1AiA8Of8mdSa1nalvhTRFDGFc-Pd1CFl5"
+      },
+      "id": "solar-plexus"
     },
     {
       "name": "Sylent Hill",
       "genres": [
         "Dark",
         "Forest"
-      ]
+      ],
+      "links": {
+        "pressKit": "https://drive.google.com/file/d/1a0f2XiqLC6UEiPbZdR5L5imEtdUuwEOQ/view"
+      },
+      "id": "sylent-hill"
     },
     {
       "name": "Technology",
-      "isoCountry": "BR",
-      "countryFlag": "🇧🇷",
       "genres": [
         "Full-On",
         "Night"
-      ]
+      ],
+      "isoCountry": "BR",
+      "countryFlag": "🇧🇷",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1Fc1SzzmKbh8nK9o7YB3bIuLANcewNQz1"
+      },
+      "id": "technology"
     },
     {
       "name": "Teejota",
       "genres": [
         "Techno"
-      ]
+      ],
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1EUPyZvlCwSK-ZHjJBWLPbvWULwIGFUaX"
+      },
+      "id": "teejota"
     },
     {
       "name": "Texo",
-      "isoCountry": "DE",
-      "countryFlag": "🇩🇪",
       "genres": [
         "Full-On"
-      ]
-    },
-    {
-      "name": "Thallom",
-      "isoCountry": "BR",
-      "countryFlag": "🇧🇷",
-      "genres": [
-        "Full-On",
-        "Psytrance"
       ],
-      "bio": "Thales, also known as Thallom, is a Brazilian DJ who has been immersed in the music industry since 2009. With a full DJ course completed at Point Blank Music College, Thallom has honed his skills to perfection.\n\nKnown for his style of psychedelic trance, specifically full-on, Thallom has played stages around the world. One of his notable performances was at Universo Paralello in Brazil. Over the years, he has become a resident artist on rotation for Illuminaughty, one of the biggest psytrance party producers in the UK.\n\nThallom is the driving force behind the London parties IllusiOm and Cohesion. His style has made him a well-known figure in the UK scene, leading him to festivals including Boomtown, Illusive, Creamfields, Equinox, Sunrise Celebration, and Psymera.\n\nHe has also played London nightclubs including Heaven Club, Ministry of Sound, Fire Club, Scala, Electric Brixton, and Egg Club, and shared the stage with Astrix, Infected Mushroom, Blastoys, Ace Ventura, Skazi, Avalon, Tristan, and Vini Vici.\n\nHe is a label artist on Expo Records, from South Africa, and on the English label Phantasm Records. Alongside those releases, Thallom is in full production as Mentalogic.",
-      "bioPt": "Thales, também conhecido como Thallom, é um DJ brasileiro imerso na indústria da música desde 2009. Com um curso completo de DJ na Point Blank Music College, Thallom refinou sua técnica.\n\nConhecido pelo seu psytrance, especialmente no full-on, Thallom passou por palcos ao redor do mundo. Uma das apresentações marcantes foi no Universo Paralello, no Brasil. Ao longo dos anos, tornou-se artista residente em rotação da Illuminaughty, uma das maiores produtoras de festas de psytrance do Reino Unido.\n\nThallom é a força por trás das festas londrinas IllusiOm e Cohesion. Seu estilo o tornou uma figura conhecida na cena do Reino Unido, levando-o a festivais como Boomtown, Illusive, Creamfields, Equinox, Sunrise Celebration e Psymera.\n\nTambém tocou em casas noturnas de Londres, entre elas Heaven Club, Ministry of Sound, Fire Club, Scala, Electric Brixton e Egg Club, e dividiu o palco com Astrix, Infected Mushroom, Blastoys, Ace Ventura, Skazi, Avalon, Tristan e Vini Vici.\n\nÉ artista das gravadoras Expo Records, da África do Sul, e da inglesa Phantasm Records. Em paralelo aos lançamentos, está em plena produção como Mentalogic.",
-      "photo": "/artist-portraits/thallom.jpg",
-      "instagram": "https://www.instagram.com/thallom_official/",
-      "soundcloud": "https://soundcloud.com/thallom",
-      "id": "thallom",
-      "role": "Artist",
-      "base": "London, United Kingdom",
-      "act": "dj",
-      "tier": "roster",
+      "isoCountry": "DE",
+      "countryFlag": "🇩🇪",
       "links": {
-        "pressKit": "https://www.dropbox.com/scl/fo/6pnioo1dzp3blqwhb4vxd/AENjOEa6zo8mE79RHWBvwWk?rlkey=fo2692vw8lgeafq82jwb1szl7&st=agz4zip4&dl=0"
-      }
+        "pressKit": "https://drive.google.com/drive/folders/1945Zfz5HkY6t24vki3hbvN0z5K5Noozj"
+      },
+      "id": "texo"
     },
     {
       "name": "The Drifter",
@@ -1663,208 +1653,114 @@
       "genres": [
         "High BPM",
         "Hitech"
-      ]
+      ],
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1_DngRDGRjrTihmm8aYf-Hga_F-2PZq9U"
+      },
+      "id": "total-illusion"
     },
     {
       "name": "Tyusha",
-      "isoCountry": "DE",
-      "countryFlag": "🇩🇪",
       "genres": [
         "Progressive Psytrance"
-      ]
+      ],
+      "isoCountry": "DE",
+      "countryFlag": "🇩🇪"
     },
     {
       "name": "Underbeat",
-      "isoCountry": "BR",
-      "countryFlag": "🇧🇷",
       "genres": [
         "Psytechno"
-      ]
+      ],
+      "isoCountry": "BR",
+      "countryFlag": "🇧🇷",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1KGxiDeYpyMrYV3shC6XHmpG-tmhg0FSr"
+      },
+      "id": "underbeat"
     },
     {
       "name": "Valar",
-      "isoCountry": "NL",
-      "countryFlag": "🇳🇱",
       "genres": [
         "Progressive Psytrance"
-      ]
+      ],
+      "isoCountry": "NL",
+      "countryFlag": "🇳🇱",
+      "links": {
+        "pressKit": "https://www.dropbox.com/scl/fo/7f8tjlgeil9ut02fy3ad1/AN5w7S9qblOx5e9KkEw39kQ"
+      },
+      "id": "valar"
     },
     {
-      "name": "Valkyrie",
-      "isoCountry": "BR",
-      "countryFlag": "🇧🇷",
-      "genres": [
-        "Full-On"
-      ],
-      "bio": "Morgana Amaral, also known as Valkyrie, is a DJ from Pernambuco, Brazil, based in the Netherlands. She came into the club scene young and, in 2016, started Valkyrie in full-on psytrance.\n\nHer sets stay in full-on, from groove to night, told as a story with a lot of energy on the floor. She has shared the decks with Michelle Adamson, Bubble, Talamasca, and Sesto Sento.\n\nShe is a resident DJ with Sonitum Records and a DJ and booker with Wav Bookings. She also performs as MoA, and since 2021 has worked in artist and stage management at festivals across Europe, launching M-United in 2022.",
-      "bioPt": "Morgana Amaral, também conhecida como Valkyrie, é uma DJ pernambucana baseada na Holanda. Entrou na cena de clubes cedo e, em 2016, criou o projeto Valkyrie no full-on.\n\nSeus sets ficam no full-on, do groove à night, contados como uma história e com muita energia na pista. Já dividiu a cabine com Michelle Adamson, Bubble, Talamasca e Sesto Sento.\n\nÉ DJ residente da Sonitum Records e atua na Wav Bookings como DJ e booker. Também se apresenta como MoA e, desde 2021, soma a gestão de artistas e de palco em festivais pela Europa, com a marca M-United lançada em 2022.",
-      "photo": "/artist-portraits/valkyrie.jpg",
-      "website": "https://m-unitedmusic.eu/",
-      "instagram": "https://www.instagram.com/moadjmusic/",
-      "soundcloud": "https://soundcloud.com/valkyriedjset",
       "id": "valkyrie",
-      "role": "Artist",
-      "base": "Netherlands",
       "act": "dj",
+      "bio": "Morgana Amaral, also known as Valkyrie, is a DJ from Pernambuco, Brazil, based in the Netherlands. She came into the club scene young and, in 2016, started Valkyrie in full-on psytrance.\n\nHer sets stay in full-on, from groove to night, told as a story with a lot of energy on the floor. She has shared the decks with Michelle Adamson, Bubble, Talamasca, and Sesto Sento.\n\nShe is a resident DJ with Sonitum Records and a DJ and booker with Wav Bookings. She also performs as MoA, and since 2021 has worked in artist and stage management at festivals across Europe, launching M-United in 2022.",
+      "base": "Netherlands",
+      "name": "Valkyrie",
+      "role": "Artist",
       "tier": "roster",
+      "bioPt": "Morgana Amaral, também conhecida como Valkyrie, é uma DJ pernambucana baseada na Holanda. Entrou na cena de clubes cedo e, em 2016, criou o projeto Valkyrie no full-on.\n\nSeus sets ficam no full-on, do groove à night, contados como uma história e com muita energia na pista. Já dividiu a cabine com Michelle Adamson, Bubble, Talamasca e Sesto Sento.\n\nÉ DJ residente da Sonitum Records e atua na Wav Bookings como DJ e booker. Também se apresenta como MoA e, desde 2021, soma a gestão de artistas e de palco em festivais pela Europa, com a marca M-United lançada em 2022.",
       "links": {
         "facebook": "https://www.facebook.com/valkyriedjset",
         "pressKit": "https://drive.google.com/drive/folders/125W5GYKR7I3dJhoHxZrpE6_82W2Ph568"
-      }
+      },
+      "photo": "/artist-portraits/valkyrie.jpg",
+      "genres": [
+        "Full-On"
+      ],
+      "website": "https://m-unitedmusic.eu/",
+      "instagram": "https://www.instagram.com/moadjmusic/",
+      "isoCountry": "BR",
+      "soundcloud": "https://soundcloud.com/valkyriedjset",
+      "countryFlag": "🇧🇷"
     },
     {
+      "id": "vinius",
+      "act": "dj",
+      "bio": "VINIUS is a Brazilian DJ based in Dublin, rooted in Fullon Groove and Morning. His sets move on dynamic, high-energy beats laced with striking melodies, deep basslines, and psychedelic textures that shift the dancefloor into a new frequency. Immersive, transitional journeys made for that exact moment the sun sets and the festival begins to surrender to the night.",
+      "base": "Dublin, Ireland",
       "name": "Vinius",
-      "isoCountry": "BR",
-      "countryFlag": "🇧🇷",
+      "role": "Artist",
+      "sets": [
+        {
+          "href": "https://www.youtube.com/watch?v=OkKL8tQqxrc",
+          "badge": "NEW",
+          "label": "Melodic Full-On Psytrance Mix 2026 ☀️ Morning Vibe (Ep. 1)"
+        },
+        {
+          "href": "https://www.youtube.com/watch?v=0HdMnzvv0No",
+          "label": "VINIUS Live DJ Set 🌴 Tropical Groove @ Spring Awakening"
+        },
+        {
+          "href": "https://www.youtube.com/watch?v=S799a-GX8W4",
+          "label": "The Roots of Morning Psytrance 🌱 Classic Full-On Mix (Ep. 2)"
+        }
+      ],
+      "tier": "roster",
+      "bioPt": "VINIUS é um DJ brasileiro radicado em Dublin, enraizado no Fullon Groove e no Morning. Seus sets avançam sobre batidas dinâmicas e pulsantes, entrelaçadas com melodias marcantes, linhas de baixo profundas e texturas psicodélicas que mudam a frequência da pista. Jornadas imersivas de transição, feitas para aquele exato momento em que o sol se põe e o festival começa a se entregar à noite.",
+      "links": {
+        "tiktok": "https://www.tiktok.com/@marcelovazdias",
+        "youtube": "https://www.youtube.com/@ViniusDJ",
+        "pressKit": "https://drive.google.com/drive/folders/1SZwd_7LRVPrJ6qsHm-K_nm5ZAv9kZ-BV?usp=sharing"
+      },
+      "photo": "/artist-portraits/vinius.png",
       "genres": [
         "Full-On Groove",
         "Morning"
       ],
-      "bio": "VINIUS is a Brazilian DJ based in Dublin, rooted in Fullon Groove and Morning. His sets move on dynamic, high-energy beats laced with striking melodies, deep basslines, and psychedelic textures that shift the dancefloor into a new frequency. Immersive, transitional journeys made for that exact moment the sun sets and the festival begins to surrender to the night.",
-      "bioPt": "VINIUS é um DJ brasileiro radicado em Dublin, enraizado no Fullon Groove e no Morning. Seus sets avançam sobre batidas dinâmicas e pulsantes, entrelaçadas com melodias marcantes, linhas de baixo profundas e texturas psicodélicas que mudam a frequência da pista. Jornadas imersivas de transição, feitas para aquele exato momento em que o sol se põe e o festival começa a se entregar à noite.",
-      "photo": "/artist-portraits/vinius.png",
       "instagram": "https://www.instagram.com/viniusdj/",
+      "isoCountry": "BR",
       "soundcloud": "https://soundcloud.com/user-243136858",
-      "id": "vinius",
-      "role": "Artist",
-      "base": "Dublin, Ireland",
-      "act": "dj",
-      "tier": "roster",
-      "links": {
-        "youtube": "https://www.youtube.com/@ViniusDJ",
-        "tiktok": "https://www.tiktok.com/@marcelovazdias",
-        "pressKit": "https://drive.google.com/drive/folders/1SZwd_7LRVPrJ6qsHm-K_nm5ZAv9kZ-BV?usp=sharing"
-      },
-      "sets": [
-        {
-          "label": "Melodic Full-On Psytrance Mix 2026 ☀️ Morning Vibe (Ep. 1)",
-          "href": "https://www.youtube.com/watch?v=OkKL8tQqxrc",
-          "badge": "NEW"
-        },
-        {
-          "label": "VINIUS Live DJ Set 🌴 Tropical Groove @ Spring Awakening",
-          "href": "https://www.youtube.com/watch?v=0HdMnzvv0No"
-        },
-        {
-          "label": "The Roots of Morning Psytrance 🌱 Classic Full-On Mix (Ep. 2)",
-          "href": "https://www.youtube.com/watch?v=S799a-GX8W4"
-        }
-      ]
-    },
-    {
-      "name": "X-Side",
-      "isoCountry": "MX",
-      "countryFlag": "🇲🇽",
-      "genres": [
-        "Psytrance"
-      ],
-      "bio": "X-Side is the musical endeavor of Luis Cruz from Mexico. The intense scene in Mexico City gave him all the inspiration he needed to sharpen his skills and to start creating some maddening tracks.\n\nAfter some time spent experimenting, he finally found a sound that is truly his: energetic, fast paced, relentless, rumbling awesomeness. It's a spinning, topsy turvy laser show turned into music, yet precise enough to target single neurons at will. Eat a light meal because you'll be moving plenty to the unrelenting kick and bass with heavy mass. This is fir anyone who likes to shake it properly until the end of the night.\n\nX-Side Music allowed him to play across Europe and it caught the interests of legendary producers with whom he got to share views and ideas and work on amazing collaborative tracks.\n\nThis is a rolling rock that won't be stopped. It's only gonna get better.",
-      "bioPt": "X-Side é o projeto musical de Luis Cruz, do México. A intensa cena da Cidade do México deu a ele toda a inspiração de que precisava para afiar suas habilidades e começar a criar faixas enlouquecedoras.\n\nDepois de um tempo experimentando, ele finalmente encontrou um som que é verdadeiramente seu: energético, acelerado, implacável, uma maravilha estrondosa. É um show de lasers giratório e vertiginoso transformado em música, mas preciso o bastante para atingir neurônios um a um. Coma uma refeição leve, porque você vai se mexer bastante com o bumbo e o baixo implacáveis e de grande massa. Isto é para quem gosta de se sacudir direito até o fim da noite.\n\nA música de X-Side permitiu que ele tocasse pela Europa e chamou a atenção de produtores lendários, com quem pôde compartilhar visões e ideias e trabalhar em faixas colaborativas incríveis.\n\nIsto é uma pedra rolando que não vai parar. Só vai ficar melhor.",
-      "photo": "/artist-portraits/x-side.jpg",
-      "instagram": "https://www.instagram.com/luis_xside",
-      "soundcloud": "https://soundcloud.com/x_sidemusic",
-      "id": "x-side",
-      "role": "Artist",
-      "base": "Mexico City, Mexico",
-      "act": "dj",
-      "tier": "roster",
-      "links": {
-        "facebook": "https://www.facebook.com/x.side.music",
-        "youtube": "https://www.youtube.com/watch?v=kFXBHeYp3fU",
-        "spotify": "https://open.spotify.com/artist/6qnor3a61EUFYAO8cHPzJR",
-        "bandcamp": "https://x-side-music.bandcamp.com",
-        "pressKit": "https://drive.google.com/drive/folders/1YSmhIx4nBvVHJZ5r5dcqSyi-egjpmPmQ"
-      },
-      "sets": [
-        {
-          "label": "X-SIDE (Quantum Sorcery Records) Set",
-          "href": "https://www.youtube.com/watch?v=kFXBHeYp3fU"
-        }
-      ],
-      "releases": [
-        {
-          "label": "Electric Experience",
-          "href": "https://open.spotify.com/track/3bWC2M7a9XV5zIrXGbkriv",
-          "badge": "NEW"
-        },
-        {
-          "label": "Hypnotic Vibration",
-          "href": "https://open.spotify.com/album/5vCm3tGjrv4UaoWPVr4EwO"
-        },
-        {
-          "label": "The Station",
-          "href": "https://open.spotify.com/track/7DU2LZEY5Mh0DNwdPMBRr8"
-        },
-        {
-          "label": "Nothing Stays the Same",
-          "href": "https://open.spotify.com/track/0QiR2eSZIo2XuzEWlwAJ9H"
-        }
-      ],
-      "projects": [
-        {
-          "label": "Quantum Sorcery Records",
-          "href": "https://quantumsorceryrecords.bandcamp.com/"
-        }
-      ]
+      "countryFlag": "🇧🇷"
     },
     {
       "name": "Yesca",
       "isoCountry": "BR",
-      "countryFlag": "🇧🇷"
-    },
-    {
-      "name": "Yuri Pacheko",
-      "isoCountry": "PT",
-      "countryFlag": "🇵🇹",
-      "genres": [
-        "Psy-techno",
-        "Hypnotic"
-      ],
-      "bio": "Yuri Pacheko's artistic project was born from a genuine need for self-expression. In music, he found a place of refuge, confrontation and healing. What began as a personal transformation evolved into a desire to share with others what music had given him.\n\nHis experiences at underground parties and major international festivals such as Boom and Ozora deepened his connection to electronic music culture and the psychedelic universe.\n\nRooted in the hypnotic side of psy-techno, his music comes from an honest and personal place. Each production and DJ set is crafted with intention and dedication, seeking to offer the audience a space for connection, release and transformation.",
-      "bioPt": "O projeto artístico de Yuri Pacheko nasceu de uma necessidade genuína de autoexpressão. Na música, ele encontrou um lugar de refúgio, confronto e cura. O que começou como uma transformação pessoal evoluiu para o desejo de partilhar com os outros aquilo que a música lhe tinha dado.\n\nAs suas experiências em festas underground e em grandes festivais internacionais como o Boom e o Ozora aprofundaram a sua ligação à cultura da música eletrónica e ao universo psicadélico.\n\nEnraizada no lado hipnótico do psy-techno, a sua música vem de um lugar honesto e pessoal. Cada produção e cada set de DJ são feitos com intenção e dedicação, procurando oferecer ao público um espaço de conexão, libertação e transformação.",
-      "photo": "/artist-portraits/yuri-pacheko.jpg",
-      "instagram": "https://www.instagram.com/yuripacheko/",
-      "soundcloud": "https://soundcloud.com/yuripacheko",
-      "id": "yuri-pacheko",
-      "role": "Artist",
-      "base": "Portugal",
-      "act": "dj",
-      "tier": "roster",
+      "countryFlag": "🇧🇷",
       "links": {
-        "spotify": "https://open.spotify.com/artist/6hjMVDE8g8Yq1NGtsFWWFE",
-        "tiktok": "https://www.tiktok.com/@yuripacheko",
-        "beatport": "https://www.beatport.com/artist/yuri-pacheko/2447824",
-        "pressKit": "https://drive.google.com/drive/folders/1X6iUaLytMcScPAdBYfeQF_B6jnWq3xRk"
+        "pressKit": "https://drive.google.com/drive/folders/1l4E83RoQ-tk26vzb20JIGNepHWRYz4ge"
       },
-      "sets": [
-        {
-          "label": "Psy/hypnotic techno set (Yuri Pacheko)",
-          "href": "https://soundcloud.com/yuripacheko/psy-hypnotic-techno-set",
-          "badge": "NEW"
-        },
-        {
-          "label": "PSY TECH DJ SET 130-138 bpm",
-          "href": "https://soundcloud.com/yuripacheko/psy-tech-dj-set-130-138-bpm"
-        },
-        {
-          "label": "PSY TECHNO (SYNK safe journey)",
-          "href": "https://soundcloud.com/yuripacheko/synk-safe-journey"
-        }
-      ],
-      "releases": [
-        {
-          "label": "Truth Disorder",
-          "href": "https://www.beatport.com/track/truth-disorder/30191014"
-        },
-        {
-          "label": "Truth Disorder (SYMO Remix)",
-          "href": "https://www.beatport.com/track/truth-disorder/30191015"
-        },
-        {
-          "label": "Internal Conflict",
-          "href": "https://www.beatport.com/track/internal-conflict/30191013"
-        }
-      ]
+      "id": "yesca"
     },
     {
       "name": "Zintek",
@@ -1873,193 +1769,544 @@
       ]
     },
     {
-      "id": "respectmusic",
-      "name": "Respectmusic",
+      "id": "ale-vaz",
+      "act": "live",
+      "bio": "Ale Vaz is a DJ and producer from Curitiba and one of the standout names of Brazil's new psytrance generation. A founder of Mushadelic Records and the MushAdelic Festival, he has performed at major festivals and clubs across Brazil, Mexico, Argentina, and Chile, including Universo Paralello, Playground Festival, Atmosphere Festival, and Unity Festival.\n\nWith releases on X7M Records, Psyfeature, Avant Garde, Minus32, and his own label, Ale combines creativity, technical precision, and a distinctive sound identity that energizes dancefloors wherever he performs.",
+      "base": "Brazil",
+      "name": "Ale Vaz",
+      "role": "Artist",
+      "tier": "roster",
+      "bioPt": "Ale Vaz é DJ e produtor de Curitiba e um dos nomes de destaque da nova geração do psytrance brasileiro. Fundador da Mushadelic Records e do MushAdelic Festival, já se apresentou em grandes festivais e clubes no Brasil, México, Argentina e Chile, incluindo Universo Paralello, Playground Festival, Atmosphere Festival e Unity Festival.\n\nCom lançamentos por selos como X7M Records, Psyfeature, Avant Garde, Minus32 e sua própria gravadora, Ale combina criatividade, precisão técnica e uma identidade sonora marcante que contagia as pistas por onde passa.",
+      "links": {
+        "spotify": "https://open.spotify.com/artist/2WIVlSAybZF9fFaKj3FlS0",
+        "beatport": "https://www.beatport.com/artist/ale-vaz/749043",
+        "pressKit": "https://www.dropbox.com/scl/fo/68ilq3vii9jnknld6xznn/AC655QYb4eWT7wlnOVZvfKw?rlkey=vpxkeso2eeysvco2jxpfef7n8&st=xfeev5mk&dl=0"
+      },
+      "photo": "/artist-portraits/ale-vaz.png",
       "genres": [
         "Progressive"
-      ]
+      ],
+      "projects": [
+        {
+          "href": "https://www.instagram.com/mushadelic/",
+          "label": "MushAdelic Festival"
+        },
+        {
+          "href": "https://www.instagram.com/mushadelicrecords/",
+          "label": "Mushadelic Records"
+        },
+        {
+          "href": "https://www.beatport.com/label/mushadelic-records/84164",
+          "label": "Mushadelic Records on Beatport"
+        }
+      ],
+      "releases": [
+        {
+          "href": "https://www.beatport.com/track/samastah/25642706",
+          "badge": "NEW",
+          "label": "Samastah — Chapeleiro, Ale Vaz & Gan3sh",
+          "releasedAt": "2025-12-26"
+        },
+        {
+          "href": "https://www.beatport.com/track/soldiers/22517397",
+          "badge": "2025",
+          "label": "Soldiers — Diazzi & Ale Vaz",
+          "releasedAt": "2025-12-05"
+        },
+        {
+          "href": "https://www.beatport.com/track/people/22487782",
+          "badge": "2025",
+          "label": "People — Ale Vaz & No Rullez",
+          "releasedAt": "2025-11-21"
+        },
+        {
+          "href": "https://www.beatport.com/track/shankara/20111834",
+          "badge": "2025",
+          "label": "Shankara — Ale Vaz, Sultanos & Psyfeature",
+          "releasedAt": "2025-02-27"
+        },
+        {
+          "href": "https://www.beatport.com/track/its-a-moment/19775211",
+          "badge": "2024",
+          "label": "It's a Moment — Ale Vaz, Baruk Live & Rev",
+          "releasedAt": "2024-11-22"
+        },
+        {
+          "href": "https://www.beatport.com/release/inner-fire/4575266",
+          "badge": "2024",
+          "label": "Inner Fire — Ale Vaz & Harmonic7",
+          "releasedAt": "2024-05-23"
+        },
+        {
+          "href": "https://www.beatport.com/track/the-mission/18651990",
+          "badge": "2024",
+          "label": "The Mission — Ale Vaz & Reversemind",
+          "releasedAt": "2024-02-22"
+        },
+        {
+          "href": "https://www.beatport.com/release/my-only/4398285",
+          "badge": "2024",
+          "label": "My Only — Ale Vaz & Go On",
+          "releasedAt": "2024-01-18"
+        },
+        {
+          "href": "https://www.beatport.com/track/peace/18323136",
+          "badge": "2023",
+          "label": "Peace — Ale Vaz & FM.GO",
+          "releasedAt": "2023-11-23"
+        },
+        {
+          "href": "https://www.beatport.com/track/getiopapa/18053513",
+          "badge": "2023",
+          "label": "Getiopapa — Kauffman & Ale Vaz",
+          "releasedAt": "2023-08-22"
+        },
+        {
+          "href": "https://www.beatport.com/track/about-love/17950011",
+          "badge": "2023",
+          "label": "About Love — Ale Vaz & LUM1NA",
+          "releasedAt": "2023-07-18"
+        },
+        {
+          "href": "https://www.beatport.com/release/what-if/3569270",
+          "badge": "2021",
+          "label": "What If — m.Mad & Ale Vaz",
+          "releasedAt": "2021-11-22"
+        },
+        {
+          "href": "https://www.beatport.com/release/in-my-mind/2511804",
+          "badge": "2019",
+          "label": "In My Mind — Resonance & Ale Vaz",
+          "releasedAt": "2019-03-16"
+        }
+      ],
+      "instagram": "https://www.instagram.com/alevazmusic/",
+      "isoCountry": "BR",
+      "soundcloud": "https://soundcloud.com/alevazmusic",
+      "countryFlag": "🇧🇷"
+    },
+    {
+      "id": "exotica",
+      "act": "dj",
+      "bio": "Pedro Gramaxo (Lisbon, 1989) is the name behind Exotica. A visual artist and DJ, he first encountered psytrance in 2003 while training in piano composition. His growing passion for electronic music led him to start playing DJ sets in 2010, at indoor and outdoor parties from north to south of Portugal.\n\nSince then, he has held a steady, ritual, transcendental presence in the psychedelic scene. He has played in Portugal, Spain, England, and South Korea, with crews and labels such as Tribus Org, Visionaries, and ZANTARA. His energetic, melodic sets move across BPMs and leads — from progressive rhythms to Full-On and Psy.",
+      "base": "Lisbon, Portugal",
+      "name": "Exotica",
+      "role": "Artist",
+      "sets": [
+        {
+          "href": "https://soundcloud.com/exotica_psy/mar24",
+          "badge": "2024",
+          "label": "Exotica — Progressive mix Mar 24 for ZANTARA",
+          "releasedAt": "2024-03-01"
+        },
+        {
+          "href": "https://soundcloud.com/exotica_psy/jul23",
+          "badge": "2023",
+          "label": "Exotica — Psytrance mix Jul 23 for TRIBUS ORG",
+          "releasedAt": "2023-07-01"
+        }
+      ],
+      "tier": "roster",
+      "bioPt": "Pedro Gramaxo (Lisboa, 1989) é o nome por detrás do projecto Exotica. Artista plástico e DJ, teve o seu primeiro contacto com o psytrance em 2003 enquanto tinha formação musical em composição para piano. A paixão crescente pela música eletrónica levou-o, em 2010, a começar a tocar DJ sets em festas indoor e outdoor de norte a sul do País.\n\nDesde então, mantém a sua assiduidade e importância ritualística transcendental no panorama psicadélico. Já tocou em Portugal, Espanha, Inglaterra e Coreia do Sul, com labels como a Tribus Org, Visionaries, ZANTARA, entre outros. Os seus sets enérgicos e melódicos variam de BPMs e leads — desde ritmos progressivos a Full-On e Psy.",
+      "links": {
+        "mixcloud": "https://www.mixcloud.com/Exotica_psy/"
+      },
+      "photo": "/artist-portraits/exotica.png",
+      "genres": [
+        "Progressive",
+        "Full-On"
+      ],
+      "instagram": "https://www.instagram.com/exotica_psy/",
+      "isoCountry": "PT",
+      "soundcloud": "https://soundcloud.com/exotica_psy",
+      "countryFlag": "🇵🇹"
+    },
+    {
+      "id": "fln",
+      "act": "live",
+      "bio": "FLN (Filipe Jhonattan) is a psytrance producer and DJ active since 2010, also performing under the projects Psynthese and Lienmind, and co-founder of Polifonia Records. His productions are marked by hypnotic melodies, powerful basslines, and immersive grooves, and his live sets move across the different shades of psytrance — delivering an energetic, psychedelic journey that keeps the dancefloor connected from start to finish.",
+      "base": "Brazil",
+      "name": "FLN",
+      "role": "Artist",
+      "tier": "roster",
+      "bioPt": "FLN (Filipe Jhonattan) é produtor e DJ de psytrance desde 2010, atuando também nos projetos Psynthese e Lienmind, e cofundador da Polifonia Records. Suas produções são marcadas por melodias hipnóticas, basslines impactantes e grooves envolventes, e seus lives transitam entre diferentes vertentes do psytrance — entregando uma experiência energética e psicodélica que conecta o público à pista do início ao fim.",
+      "links": {
+        "spotify": "https://open.spotify.com/artist/7IkZV9HopOaHjZYjmY8JsZ",
+        "beatport": "https://www.beatport.com/artist/fln/496735",
+        "pressKit": "https://drive.google.com/drive/folders/1RB8_MpPy8bMCPKXgcOtmxGj0b-iLLVk_?usp=drive_link"
+      },
+      "photo": "/artist-portraits/fln.png",
+      "genres": [
+        "Full-On",
+        "Psytrance"
+      ],
+      "projects": [
+        {
+          "href": "https://www.instagram.com/polifoniarec/",
+          "label": "Polifonia Records"
+        }
+      ],
+      "releases": [
+        {
+          "href": "https://www.beatport.com/release/psychedelic-friends-vol-02-compiled-by-fln/5955821",
+          "badge": "2026",
+          "label": "Psychedelic Friends, Vol. 02 (Compiled by FLN)",
+          "releasedAt": "2026-02-26"
+        },
+        {
+          "href": "https://open.spotify.com/artist/7IkZV9HopOaHjZYjmY8JsZ",
+          "badge": "2025",
+          "label": "Mundo da Lua",
+          "releasedAt": "2025-11-06"
+        },
+        {
+          "href": "https://open.spotify.com/artist/7IkZV9HopOaHjZYjmY8JsZ",
+          "badge": "2024",
+          "label": "33 Visions",
+          "releasedAt": "2024-09-13"
+        },
+        {
+          "href": "https://open.spotify.com/artist/7IkZV9HopOaHjZYjmY8JsZ",
+          "badge": "2024",
+          "label": "Trick of Life",
+          "releasedAt": "2024-09-05"
+        }
+      ],
+      "instagram": "https://www.instagram.com/filipe.fln/",
+      "isoCountry": "BR",
+      "soundcloud": "https://soundcloud.com/fln",
+      "countryFlag": "🇧🇷"
+    },
+    {
+      "id": "psychomeiko",
+      "act": "dj",
+      "bio": "PsychoMeiko plays twilight psytrance at 145–150 BPM, blending driving basslines, psychedelic atmospheres, and night-time energy. A Dutch DJ based in Amsterdam and rooted in the underground since the early 2000s, his sound connects energy, psychedelia, and dancefloor flow.\n\nHe is also one of the forces behind Psychedelic Grateful Punks, a project built to strengthen the psychedelic scene together with the tribe.",
+      "base": "Amsterdam, Netherlands",
+      "name": "PsychoMeiko",
+      "role": "Artist",
+      "tier": "roster",
+      "bioPt": "PsychoMeiko toca psytrance twilight entre 145 e 150 BPM, misturando linhas de baixo marcadas, atmosferas psicodélicas e energia de night. DJ holandês baseado em Amsterdã e enraizado no underground desde o início dos anos 2000, seu som liga energia, psicodelia e fluxo de pista.\n\nTambém é uma das forças por trás do Psychedelic Grateful Punks, um projeto feito para fortalecer a cena psicodélica junto com a tribo.",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/16zESKCpRibi1l60M3cpSgcjNGKHuE8Kq"
+      },
+      "photo": "/artist-portraits/psychomeiko.jpg",
+      "genres": [
+        "Twilight",
+        "Night"
+      ],
+      "projects": [
+        {
+          "href": "https://psychedelicgratefulpunks.nl/",
+          "label": "Psychedelic Grateful Punks"
+        }
+      ],
+      "instagram": "https://www.instagram.com/psychomeiko/",
+      "isoCountry": "NL",
+      "countryFlag": "🇳🇱"
+    },
+    {
+      "id": "sollus-live",
+      "act": "live",
+      "bio": "Sollus Live is the project of Guilherme Rodrigo, an artist from Rio do Sul, Brazil, who has been shaping melodic Progressive Psytrance for over a decade. Drawing from jazz, blues, rock, and classical music, he creates deep, atmospheric productions that have surpassed 230,000 streams.\n\nHis sound has reached dancefloors at Natural Forest, Savanna, D’ Lud, D’ Club, and Elemental E-music, with releases through Goa Records, Sting Records, Blacktarj, and Parábola Music. Each live performance blends melody and energy into an immersive sonic journey.",
+      "base": "Brazil",
+      "name": "Sollus Live",
+      "role": "Artist",
+      "tier": "roster",
+      "bioPt": "Sollus Live é o projeto de Guilherme Rodrigo, artista de Rio do Sul, Brasil, que desenvolve sua identidade no Progressive Psytrance melódico há mais de uma década. Com influências do jazz, blues, rock e música clássica, cria produções profundas e atmosféricas que já ultrapassaram 230 mil reproduções.\n\nSeu som já passou pelas pistas da Natural Forest, Savanna, D’ Lud, D’ Club e Elemental E-music, com lançamentos pela Goa Records, Sting Records, Blacktarj e Parábola Music. Cada apresentação ao vivo combina melodia e energia em uma jornada sonora imersiva.",
+      "photo": "/artists/media/sollus-live",
+      "genres": [
+        "Progressive",
+        "Melodic"
+      ],
+      "instagram": "https://www.instagram.com/solluslivemusic/",
+      "isoCountry": "BR",
+      "soundcloud": "https://soundcloud.com/solluslive",
+      "countryFlag": "BR"
+    },
+    {
+      "id": "thallom",
+      "act": "dj",
+      "bio": "Thales, also known as Thallom, is a Brazilian DJ who has been immersed in the music industry since 2009. With a full DJ course completed at Point Blank Music College, Thallom has honed his skills to perfection.\n\nKnown for his style of psychedelic trance, specifically full-on, Thallom has played stages around the world. One of his notable performances was at Universo Paralello in Brazil. Over the years, he has become a resident artist on rotation for Illuminaughty, one of the biggest psytrance party producers in the UK.\n\nThallom is the driving force behind the London parties IllusiOm and Cohesion. His style has made him a well-known figure in the UK scene, leading him to festivals including Boomtown, Illusive, Creamfields, Equinox, Sunrise Celebration, and Psymera.\n\nHe has also played London nightclubs including Heaven Club, Ministry of Sound, Fire Club, Scala, Electric Brixton, and Egg Club, and shared the stage with Astrix, Infected Mushroom, Blastoys, Ace Ventura, Skazi, Avalon, Tristan, and Vini Vici.\n\nHe is a label artist on Expo Records, from South Africa, and on the English label Phantasm Records. Alongside those releases, Thallom is in full production as Mentalogic.",
+      "base": "London, United Kingdom",
+      "name": "Thallom",
+      "role": "Artist",
+      "tier": "roster",
+      "bioPt": "Thales, também conhecido como Thallom, é um DJ brasileiro imerso na indústria da música desde 2009. Com um curso completo de DJ na Point Blank Music College, Thallom refinou sua técnica.\n\nConhecido pelo seu psytrance, especialmente no full-on, Thallom passou por palcos ao redor do mundo. Uma das apresentações marcantes foi no Universo Paralello, no Brasil. Ao longo dos anos, tornou-se artista residente em rotação da Illuminaughty, uma das maiores produtoras de festas de psytrance do Reino Unido.\n\nThallom é a força por trás das festas londrinas IllusiOm e Cohesion. Seu estilo o tornou uma figura conhecida na cena do Reino Unido, levando-o a festivais como Boomtown, Illusive, Creamfields, Equinox, Sunrise Celebration e Psymera.\n\nTambém tocou em casas noturnas de Londres, entre elas Heaven Club, Ministry of Sound, Fire Club, Scala, Electric Brixton e Egg Club, e dividiu o palco com Astrix, Infected Mushroom, Blastoys, Ace Ventura, Skazi, Avalon, Tristan e Vini Vici.\n\nÉ artista das gravadoras Expo Records, da África do Sul, e da inglesa Phantasm Records. Em paralelo aos lançamentos, está em plena produção como Mentalogic.",
+      "links": {
+        "pressKit": "https://www.dropbox.com/scl/fo/6pnioo1dzp3blqwhb4vxd/AENjOEa6zo8mE79RHWBvwWk?rlkey=fo2692vw8lgeafq82jwb1szl7&st=agz4zip4&dl=0"
+      },
+      "photo": "/artist-portraits/thallom.jpg",
+      "genres": [
+        "Full-On",
+        "Psytrance"
+      ],
+      "instagram": "https://www.instagram.com/thallom_official/",
+      "isoCountry": "BR",
+      "soundcloud": "https://soundcloud.com/thallom",
+      "countryFlag": "🇧🇷"
+    },
+    {
+      "id": "little-hand",
+      "name": "Little Hand",
+      "genres": [
+        "Full-On"
+      ],
+      "country": "Brazil",
+      "isoCountry": "BR",
+      "countryFlag": "BR"
+    },
+    {
+      "id": "italo",
+      "name": "Italo",
+      "genres": [
+        "Full-On"
+      ],
+      "country": "Brazil",
+      "isoCountry": "BR",
+      "countryFlag": "BR"
     },
     {
       "id": "lorphy",
       "name": "Lorphy",
       "genres": [
         "Progressive"
-      ]
-    },
-    {
-      "id": "android",
-      "name": "Android",
-      "genres": [
-        "Fullon"
-      ]
-    },
-    {
-      "id": "italo",
-      "name": "Italo",
-      "genres": [
-        "Fullon"
-      ]
-    },
-    {
-      "id": "little-hand",
-      "name": "Little Hand",
-      "genres": [
-        "Fullon"
-      ]
-    },
-    {
-      "id": "vini",
-      "name": "Vini",
-      "genres": [
-        "Fullon"
-      ]
+      ],
+      "country": "Brazil",
+      "isoCountry": "BR",
+      "countryFlag": "BR"
     },
     {
       "id": "anestetic",
       "name": "Anestetic",
       "genres": [
+        "Full-On",
         "Night"
-      ]
+      ],
+      "country": "Portugal",
+      "isoCountry": "PT",
+      "countryFlag": "PT"
     },
     {
-      "id": "kayara",
-      "name": "Kayara",
+      "id": "l3af",
+      "act": "live",
+      "bio": "Who is L3AF\r\nL3AF is a genre-defying sonic artist. Breaking the rules without losing respect for tradition, his productions move between Psy, House, Glitch Hop and the wider reaches of IDM.\r\n\r\nAs one of the leading voices in Brazilian sound design, that craft surfaces in a sonority entirely his own — heavy melodic weight fused with immersive texture, an experience that moves fluidly between the organic and the digital.\r\n\r\nThe producer has collaborated with names such as 4i20, Mandragora, Kadum, FNX and Audiosonic. His catalogue carries releases on reference labels including Alien Records, Synk87, Hub Records and Zenon Records.\r\n\r\nL3AF also directs the curation of his own imprint, 333 Records — a space dedicated to musical bets of high artistic content, deeply psychedelic and innovative.",
+      "base": "São Paulo",
+      "name": "L3AF",
+      "tier": "roster",
+      "links": {
+        "spotify": "https://open.spotify.com/artist/6PrOoECINzfKEUyMRv6fWI",
+        "youtube": "https://www.youtube.com/@l3af333",
+        "beatport": "https://www.beatport.com/artist/l3af/763020",
+        "pressKit": "https://drive.google.com/drive/folders/1jJMkufDhagooZDY-pRIXZngynk80BB-a?usp=share_link"
+      },
+      "photo": "/artists/media/l3af",
       "genres": [
-        "Progressive / Fullon"
-      ]
+        "Psytrance"
+      ],
+      "country": "Brazil",
+      "website": "https://l3afmusic.github.io/l3af-press-kit/",
+      "instagram": "https://www.instagram.com/l3afmusic/",
+      "isoCountry": "BR",
+      "soundcloud": "https://soundcloud.com/l3afbr",
+      "countryFlag": "BR"
     },
     {
-      "id": "auroria",
-      "name": "Auroria",
+      "id": "earthspace",
+      "name": "Earthspace",
       "genres": [
-        "Progressive / Fullon"
-      ]
+        "Full-On",
+        "Psytrance"
+      ],
+      "country": "Brazil",
+      "isoCountry": "BR",
+      "countryFlag": "BR"
     },
     {
-      "id": "krassic",
-      "name": "Krassic",
+      "id": "yuri-pacheko",
+      "act": "dj",
+      "bio": "Yuri Pacheko's artistic project was born from a genuine need for self-expression. In music, he found a place of refuge, confrontation and healing. What began as a personal transformation evolved into a desire to share with others what music had given him.\n\nHis experiences at underground parties and major international festivals such as Boom and Ozora deepened his connection to electronic music culture and the psychedelic universe.\n\nRooted in the hypnotic side of psy-techno, his music comes from an honest and personal place. Each production and DJ set is crafted with intention and dedication, seeking to offer the audience a space for connection, release and transformation.",
+      "base": "Portugal",
+      "name": "Yuri Pacheko",
+      "role": "Artist",
+      "sets": [
+        {
+          "href": "https://soundcloud.com/yuripacheko/psy-hypnotic-techno-set",
+          "badge": "NEW",
+          "label": "Psy/hypnotic techno set (Yuri Pacheko)"
+        },
+        {
+          "href": "https://soundcloud.com/yuripacheko/psy-tech-dj-set-130-138-bpm",
+          "label": "PSY TECH DJ SET 130-138 bpm"
+        },
+        {
+          "href": "https://soundcloud.com/yuripacheko/synk-safe-journey",
+          "label": "PSY TECHNO (SYNK safe journey)"
+        }
+      ],
+      "tier": "roster",
+      "bioPt": "O projeto artístico de Yuri Pacheko nasceu de uma necessidade genuína de autoexpressão. Na música, ele encontrou um lugar de refúgio, confronto e cura. O que começou como uma transformação pessoal evoluiu para o desejo de partilhar com os outros aquilo que a música lhe tinha dado.\n\nAs suas experiências em festas underground e em grandes festivais internacionais como o Boom e o Ozora aprofundaram a sua ligação à cultura da música eletrónica e ao universo psicadélico.\n\nEnraizada no lado hipnótico do psy-techno, a sua música vem de um lugar honesto e pessoal. Cada produção e cada set de DJ são feitos com intenção e dedicação, procurando oferecer ao público um espaço de conexão, libertação e transformação.",
+      "links": {
+        "tiktok": "https://www.tiktok.com/@yuripacheko",
+        "spotify": "https://open.spotify.com/artist/6hjMVDE8g8Yq1NGtsFWWFE",
+        "beatport": "https://www.beatport.com/artist/yuri-pacheko/2447824",
+        "pressKit": "https://drive.google.com/drive/folders/1X6iUaLytMcScPAdBYfeQF_B6jnWq3xRk"
+      },
+      "photo": "/artists/media/yuri-pacheko",
       "genres": [
-        "Psytech"
-      ]
+        "Psy-techno",
+        "Hypnotic"
+      ],
+      "releases": [
+        {
+          "href": "https://www.beatport.com/track/truth-disorder/30191014",
+          "label": "Truth Disorder"
+        },
+        {
+          "href": "https://www.beatport.com/track/truth-disorder/30191015",
+          "label": "Truth Disorder (SYMO Remix)"
+        },
+        {
+          "href": "https://www.beatport.com/track/internal-conflict/30191013",
+          "label": "Internal Conflict"
+        }
+      ],
+      "instagram": "https://www.instagram.com/yuripacheko/",
+      "isoCountry": "PT",
+      "soundcloud": "https://soundcloud.com/yuripacheko",
+      "countryFlag": "🇵🇹"
     },
     {
-      "id": "dharma-das",
-      "name": "Dharma Das",
+      "id": "x-side",
+      "act": "dj",
+      "bio": "X-Side is the musical endeavor of Luis Cruz from Mexico. The intense scene in Mexico City gave him all the inspiration he needed to sharpen his skills and to start creating some maddening tracks.\n\nAfter some time spent experimenting, he finally found a sound that is truly his: energetic, fast paced, relentless, rumbling awesomeness. It's a spinning, topsy turvy laser show turned into music, yet precise enough to target single neurons at will. Eat a light meal because you'll be moving plenty to the unrelenting kick and bass with heavy mass. This is fir anyone who likes to shake it properly until the end of the night.\n\nX-Side Music allowed him to play across Europe and it caught the interests of legendary producers with whom he got to share views and ideas and work on amazing collaborative tracks.\n\nThis is a rolling rock that won't be stopped. It's only gonna get better.",
+      "base": "Mexico City, Mexico",
+      "name": "X-Side",
+      "role": "Artist",
+      "sets": [
+        {
+          "href": "https://www.youtube.com/watch?v=kFXBHeYp3fU",
+          "label": "X-SIDE (Sonoora Records / Quantum Sorcery Records) Set"
+        }
+      ],
+      "tier": "roster",
+      "bioPt": "X-Side é o projeto musical de Luis Cruz, do México. A intensa cena da Cidade do México deu a ele toda a inspiração de que precisava para afiar suas habilidades e começar a criar faixas enlouquecedoras.\n\nDepois de um tempo experimentando, ele finalmente encontrou um som que é verdadeiramente seu: energético, acelerado, implacável, uma maravilha estrondosa. É um show de lasers giratório e vertiginoso transformado em música, mas preciso o bastante para atingir neurônios um a um. Coma uma refeição leve, porque você vai se mexer bastante com o bumbo e o baixo implacáveis e de grande massa. Isto é para quem gosta de se sacudir direito até o fim da noite.\n\nA música de X-Side permitiu que ele tocasse pela Europa e chamou a atenção de produtores lendários, com quem pôde compartilhar visões e ideias e trabalhar em faixas colaborativas incríveis.\n\nIsto é uma pedra rolando que não vai parar. Só vai ficar melhor.",
+      "links": {
+        "spotify": "https://open.spotify.com/artist/6qnor3a61EUFYAO8cHPzJR",
+        "youtube": "https://www.youtube.com/watch?v=kFXBHeYp3fU",
+        "bandcamp": "https://x-side-music.bandcamp.com",
+        "facebook": "https://www.facebook.com/x.side.music",
+        "pressKit": "https://drive.google.com/drive/folders/1YSmhIx4nBvVHJZ5r5dcqSyi-egjpmPmQ"
+      },
+      "photo": "/artists/media/x-side",
       "genres": [
-        "Night"
-      ]
-    },
-    {
-      "id": "batata",
-      "name": "Batata",
-      "genres": [
-        "Progressive"
-      ]
-    },
-    {
-      "id": "mycellium",
-      "name": "Mycellium",
-      "genres": [
-        "Fullon"
-      ]
-    },
-    {
-      "id": "alyverse",
-      "name": "Alyverse",
-      "genres": [
-        "Dark Psy"
-      ]
+        "Psytrance"
+      ],
+      "projects": [
+        {
+          "href": "https://quantumsorceryrecords.bandcamp.com/",
+          "label": "Quantum Sorcery Records"
+        }
+      ],
+      "releases": [
+        {
+          "href": "https://open.spotify.com/track/3bWC2M7a9XV5zIrXGbkriv",
+          "badge": "NEW",
+          "label": "Electric Experience"
+        },
+        {
+          "href": "https://open.spotify.com/album/5vCm3tGjrv4UaoWPVr4EwO",
+          "label": "Hypnotic Vibration"
+        },
+        {
+          "href": "https://open.spotify.com/track/7DU2LZEY5Mh0DNwdPMBRr8",
+          "label": "The Station"
+        },
+        {
+          "href": "https://open.spotify.com/track/0QiR2eSZIo2XuzEWlwAJ9H",
+          "label": "Nothing Stays the Same"
+        }
+      ],
+      "instagram": "https://www.instagram.com/luis_xside",
+      "isoCountry": "MX",
+      "soundcloud": "https://soundcloud.com/x_sidemusic",
+      "countryFlag": "🇲🇽"
     },
     {
       "id": "becker",
       "name": "Becker",
-      "genres": [
-        "Fullon"
-      ]
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1AR4eqTrrDs2f641l84jyyJVsxJuHBXtY"
+      }
     },
     {
-      "id": "psycho-meiko",
-      "name": "Psycho Meiko",
-      "genres": [
-        "Twilight / Forest"
-      ]
+      "id": "alucii",
+      "name": "Alucii",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1L0quJKJrvl4y_5BL5VliVYbZPyP2CTm6"
+      }
     },
     {
-      "id": "valkyria",
-      "name": "Valkyria",
-      "genres": [
-        "Fullon"
-      ]
+      "id": "gio-bergamini",
+      "name": "Gio Bergamini",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1e0oP0JsLkS5yhBOJO2PISvLQEH28EqOw"
+      }
     },
     {
-      "id": "barisessions",
-      "name": "BariSessions",
-      "genres": [
-        "Jam"
-      ]
+      "id": "luiz-neto",
+      "name": "Luiz Neto",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/12qkV8ejSTWRriEanLs4M33s9mI5AisEM"
+      }
     },
     {
-      "id": "maxx",
-      "name": "Maxx",
-      "genres": [
-        "Brasilidades"
-      ]
+      "id": "tworiel",
+      "name": "Tworiel",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/19b5OeFSmMq9jQrusd6IjYk2i4HfyodxV"
+      }
     },
     {
-      "id": "anry-ioan",
-      "name": "Anry Ioan",
-      "genres": [
-        "Tech House"
-      ]
+      "id": "natasha",
+      "name": "Natasha",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1-orEn_Fm4pJow621oDQbZILu-QqFkXCm"
+      }
     },
     {
-      "id": "janey",
-      "name": "Janey",
-      "genres": [
-        "Groovy House"
-      ]
+      "id": "future-noise",
+      "name": "Future Noise",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1CPRvIJ6PRaAh4gv5gLy-FlKZDKdB72qE"
+      }
     },
     {
-      "id": "jamsd",
-      "name": "Jamsd",
-      "genres": [
-        "Tech House"
-      ]
+      "id": "besouro-suco",
+      "name": "Besouro Suco",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1ewSgOJvY2LlcS_SCKc5v7Vt8udxvOMe-"
+      }
     },
     {
-      "id": "filguz",
-      "name": "Filguz",
-      "genres": [
-        "Tech House"
-      ]
+      "id": "adz",
+      "name": "Adz",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1_VlMe4MO6O4f6N2tFUimUnreBmYD4Xak"
+      }
     },
     {
-      "id": "cosmic-brother-project",
-      "name": "Cosmic Brother Project",
-      "genres": [
-        "PsyTrance"
-      ]
+      "id": "mycellium",
+      "name": "Mycellium",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1HxLWneRZSkP3nKPBe2EiU_SgtPWZNbyY"
+      }
     },
     {
-      "id": "doce-vita",
-      "name": "Doce Vita",
-      "genres": [
-        "FullOn"
-      ]
-    },
-    {
-      "id": "roma",
-      "name": "Roma",
-      "genres": [
-        "Techno / Peaktime Roma presskit"
-      ]
-    },
-    {
-      "id": "niahm",
-      "name": "Niahm",
-      "genres": [
-        "Techno / Peaktime Roma presskit"
-      ]
+      "id": "alyverse",
+      "name": "Alyverse",
+      "links": {
+        "pressKit": "https://drive.google.com/drive/folders/1tDoRkqwyIaJNhu2MycsdqqljmEf7hkYG"
+      }
     }
   ]
 }

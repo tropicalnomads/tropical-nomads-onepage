@@ -72,4 +72,13 @@ export const lookups = {
   artistOfferById: lookup('artistOffer', ['id'], true),
   productionById: lookup('production', ['id'], true),
   productionsByParty: lookup('production', ['partyId'], false),
+  socialPostById: lookup('socialPost', ['id'], true),
+  socialPostsByParty: lookup('socialPost', ['partyId'], false),
+  socialInviteById: lookup('socialInvite', ['id'], true),
+  socialAssignmentById: lookup('socialAssignment', ['id'], true),
+  socialAssignmentsByUser: lookup('socialAssignment', ['userId'], false),
+  socialAssetById: lookup('socialAsset', ['id'], true),
+  socialAssetsByPost: lookup('socialAsset', ['postId'], false),
+  socialExtraById: lookup('socialExtra', ['id'], true),
+  socialExtrasByParty: lookup('socialExtra', ['partyId'], false),
 } as const;

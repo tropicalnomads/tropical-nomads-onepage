@@ -857,6 +857,107 @@ export async function replaceStoredBookings(document: unknown, nextVersion: numb
   });
 }
 
+type SocialTable = 'posts' | 'invites' | 'assignments' | 'assets' | 'extras';
+
+const socialTables = {
+  posts: 'social_post',
+  invites: 'social_invite',
+  assignments: 'social_assignment',
+  assets: 'social_asset',
+  extras: 'social_extra',
+} as const;
+
+export async function readStoredSocial(name: SocialTable): Promise<unknown[]> {
+  const table = socialTables[name];
+  const rows = await db().query(`select document from ${table} order by id`);
+  return documents(rows.rows);
+}
+
+export async function replaceStoredSocial(name: SocialTable, records: readonly unknown[]): Promise<void> {
+  const table = socialTables[name];
+  await withTransaction(async (client) => {
+    await client.query(`delete from ${table}`);
+    for (const input of records) {
+      const record = asRecord(input, name);
+      switch (name) {
+        case 'posts':
+          await client.query('insert into social_post (id, version, party_id, document) values ($1, $2, $3, $4::jsonb)', [
+            requiredText(record, 'id', name),
+            requiredNumber(record, 'version', name),
+            requiredText(record, 'partyId', name),
+            JSON.stringify(record),
+          ]);
+          break;
+        case 'invites':
+          await client.query('insert into social_invite (id, document) values ($1, $2::jsonb)', [requiredText(record, 'id', name), JSON.stringify(record)]);
+          break;
+        case 'assignments':
+          await client.query('insert into social_assignment (id, user_id, party_id, document) values ($1, $2, $3, $4::jsonb)', [
+            requiredText(record, 'id', name),
+            requiredText(record, 'userId', name),
+            requiredText(record, 'partyId', name),
+            JSON.stringify(record),
+          ]);
+          break;
+        case 'assets':
+          await client.query('insert into social_asset (id, post_id, document) values ($1, $2, $3::jsonb)', [
+            requiredText(record, 'id', name),
+            requiredText(record, 'postId', name),
+            JSON.stringify(record),
+          ]);
+          break;
+        case 'extras':
+          await client.query('insert into social_extra (id, party_id, document) values ($1, $2, $3::jsonb)', [
+            requiredText(record, 'id', name),
+            requiredText(record, 'partyId', name),
+            JSON.stringify(record),
+          ]);
+          break;
+        default: {
+          const unexpected: never = name;
+          throw new Error(unexpected);
+        }
+      }
+    }
+  });
+}
+
+export async function upsertStoredSocialPost(document: unknown): Promise<void> {
+  const record = asRecord(document, 'social post');
+  await db().query(
+    `insert into social_post (id, version, party_id, document) values ($1, $2, $3, $4::jsonb)
+     on conflict (id) do update set version = excluded.version, party_id = excluded.party_id, document = excluded.document`,
+    [
+      requiredText(record, 'id', 'social post'),
+      requiredNumber(record, 'version', 'social post'),
+      requiredText(record, 'partyId', 'social post'),
+      JSON.stringify(record),
+    ],
+  );
+}
+
+export async function deleteStoredSocialPosts(ids: readonly string[]): Promise<void> {
+  if (ids.length === 0) {
+    return;
+  }
+  await db().query('delete from social_post where id = any($1::text[])', [ids]);
+}
+
+export async function updateStoredSocialPostIfVersion(document: unknown, expectedVersion: number): Promise<boolean> {
+  const record = asRecord(document, 'social post');
+  const result = await db().query(
+    'update social_post set version = $1, party_id = $2, document = $3::jsonb where id = $4 and version = $5',
+    [
+      requiredNumber(record, 'version', 'social post'),
+      requiredText(record, 'partyId', 'social post'),
+      JSON.stringify(record),
+      requiredText(record, 'id', 'social post'),
+      expectedVersion,
+    ],
+  );
+  return result.rowCount === 1;
+}
+
 export async function replaceStoredProductions(documents: readonly unknown[]): Promise<void> {
   await withTransaction(async (client) => {
     await client.query('delete from production');

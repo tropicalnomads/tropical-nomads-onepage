@@ -1,7 +1,7 @@
 export const workspacePaths = { events: '/events', bookings: '/bookings', shop: '/admin/shops/dashboard' } as const;
 export type WorkArea = keyof typeof workspacePaths;
 
-export type AdminSection = 'overview' | 'finances' | 'catalog' | 'artists' | 'shop' | 'orders' | 'scan' | 'parties' | 'tours' | 'mail';
+export type AdminSection = 'overview' | 'finances' | 'catalog' | 'artists' | 'social' | 'shop' | 'orders' | 'scan' | 'parties' | 'tours' | 'mail';
 
 function within(pathname: string, root: string): boolean {
   return pathname === root || pathname.startsWith(`${root}/`);
@@ -13,6 +13,7 @@ export function adminLocation(pathname: string): { area: WorkArea; section: Admi
   if (within(pathname, '/bookings/artists')) return { area: 'bookings', section: 'artists', eventDetail: false };
   if (within(pathname, '/bookings/mail')) return { area: 'bookings', section: 'mail', eventDetail: false };
   if (within(pathname, workspacePaths.bookings)) return { area: 'bookings', section: 'overview', eventDetail: false };
+  if (within(pathname, '/social')) return { area: 'events', section: 'social', eventDetail: false };
   if (within(pathname, workspacePaths.events)) return { area: 'events', section: 'overview', eventDetail: false };
   if (within(pathname, '/finances')) return { area: 'events', section: 'finances', eventDetail: false };
   if (within(pathname, '/admin/events') || within(pathname, '/production')) {

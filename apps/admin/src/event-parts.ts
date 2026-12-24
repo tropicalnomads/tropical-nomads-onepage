@@ -1,4 +1,4 @@
-export const eventParts = ['dashboard', 'details', 'lineup', 'offers', 'sales', 'lists', 'door', 'costs', 'balances', 'tasks', 'logistics'] as const;
+export const eventParts = ['dashboard', 'details', 'lineup', 'social', 'offers', 'sales', 'lists', 'door', 'costs', 'balances', 'tasks', 'logistics'] as const;
 export type EventPart = (typeof eventParts)[number];
 
 export function eventPart(value: string | undefined, promoted = false): EventPart {

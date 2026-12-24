@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { avatarByteLimit, normalizeAccountEmail, type VerifiedSignIn } from 'tropical-nomads-shared';
 import { commitAccountErasure } from './account-erasure.ts';
 import {
@@ -30,7 +33,7 @@ import {
 } from './check-in.ts';
 import { commitPayment, commitPaymentMethod, loadTraces, type PaymentCaller, type PaymentDraft } from './payments.ts';
 import { openSealed, sessionFromCookie } from './session-token.ts';
-import { commitDeleteParty, commitPartyLineup, commitPartyPublication, commitPartySave, loadAdminParties, type PartyLineupStage, type PartyOfferInput, type PartySaveInput } from './parties.ts';
+import { commitDeleteParty, commitPartyLineup, commitPartyPromo, commitPartyPublication, commitPartySave, loadAdminParties, type PartyLineupStage, type PartyOfferInput, type PartySaveInput } from './parties.ts';
 import {
   commitCreateProduction,
   commitDuplicateProduction,
@@ -45,7 +48,29 @@ import {
 import { listAdminOrders, listOwnOrders } from './order-views.ts';
 import { placeShopOrder, readShopPurchase } from './shop-orders.ts';
 import { markOrderPaid } from './shop-stock.ts';
-import { saveArtistProfile } from './artists.ts';
+import { harvestArtistPressKits, saveArtistPressKit, saveArtistProfile } from './artists.ts';
+import {
+  acceptDesignerInvite,
+  addManualSocialPost,
+  approveSocialArt,
+  generateSocialForProduction,
+  importOverviewHistory,
+  inviteDesigner,
+  listDesignerInvites,
+  listSocialExtras,
+  listSocialPosts,
+  markSocialPosted,
+  readSocialArt,
+  readSocialPost,
+  requestSocialChanges,
+  restoreSocialAsset,
+  revokeDesigner,
+  saveSocialExtra,
+  saveSocialPost,
+  syncLineupSocial,
+  uploadSocialArt,
+  afterProductionSocialSync,
+} from './social.ts';
 import {
   deleteTour,
   importGoabaseWindow,
@@ -104,6 +129,15 @@ function adminCaller(value: unknown, sessionSub: string): { role: 'admin'; actor
     throw new Error('request was not accepted');
   }
   return { role: 'admin', actorId: sessionSub };
+}
+
+async function socialCaller(sessionSub: string): Promise<{ role: 'admin' | 'designer'; actorId: string }> {
+  const accounts = await loadAccounts();
+  const profile = accounts.profiles.find((item) => item.sub === sessionSub && item.status === 'active');
+  if (!profile || (profile.role !== 'admin' && profile.role !== 'designer')) {
+    throw new Error('social is not allowed');
+  }
+  return { role: profile.role, actorId: sessionSub };
 }
 
 function offerField(value: unknown): string {
@@ -257,7 +291,15 @@ async function establish(input: unknown): Promise<string> {
     }
     return next;
   });
+  if (typeof input.invite === 'string' && input.invite.trim() !== '') {
+    await acceptDesignerInvite(input.invite.trim(), sub);
+  }
   return sub;
+}
+
+function overviewInstagramCsv(): string {
+  const here = typeof import.meta.dirname === 'string' ? import.meta.dirname : dirname(fileURLToPath(import.meta.url));
+  return readFileSync(join(here, '../../../scripts/data/overview-instagram-2026.csv'), 'utf8');
 }
 
 async function snapshot(): Promise<unknown> {
@@ -644,6 +686,9 @@ async function runAction(action: string, input: unknown, sessionSub: string | un
         currency,
         brand,
         ...(typeof production.partyId === 'string' ? { partyId: production.partyId } : {}),
+      }).then(async (created) => {
+        await afterProductionSocialSync(caller, created, undefined);
+        return created;
       });
     }
     case 'change-production': {
@@ -652,7 +697,10 @@ async function runAction(action: string, input: unknown, sessionSub: string | un
         throw new Error('production was not saved');
       }
       const caller = adminCaller(input.caller, sub);
-      return commitProductionCommand(caller, text(input.id, 'production'), input.version, input.command);
+      const previous = await readProduction(caller, text(input.id, 'production'));
+      const saved = await commitProductionCommand(caller, text(input.id, 'production'), input.version, input.command);
+      await afterProductionSocialSync(caller, saved, previous.dateStart);
+      return saved;
     }
     case 'save-artist-booking': {
       const sub = requireSignedIn(sessionSub);
@@ -673,7 +721,9 @@ async function runAction(action: string, input: unknown, sessionSub: string | un
         throw new Error('production was not saved');
       }
       const caller = adminCaller(input.caller, sub);
-      return commitDuplicateProduction(caller, text(input.id, 'production'));
+      const created = await commitDuplicateProduction(caller, text(input.id, 'production'));
+      await afterProductionSocialSync(caller, created, undefined);
+      return created;
     }
     case 'import-productions': {
       const sub = requireSignedIn(sessionSub);
@@ -771,6 +821,133 @@ async function runAction(action: string, input: unknown, sessionSub: string | un
       const profile = accounts.profiles.find((item) => item.sub === sub && item.status === 'active');
       const bytes = profile?.avatarKey ? await loadAvatar(profile.avatarKey) : undefined;
       return { bytes: bytes ? Buffer.from(bytes).toString('base64') : null, key: profile?.avatarKey ?? null };
+    }
+    case 'list-social': {
+      const sub = requireSignedIn(sessionSub);
+      return listSocialPosts(await socialCaller(sub));
+    }
+    case 'read-social-post': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input)) throw new Error('social was not saved');
+      return readSocialPost(await socialCaller(sub), text(input.id, 'social'));
+    }
+    case 'generate-social': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input)) throw new Error('social was not saved');
+      const caller = adminCaller(input.caller, sub);
+      return generateSocialForProduction(caller, text(input.productionId, 'social'), text(input.today, 'social'), input.shellOnly === true);
+    }
+    case 'save-social-default-designer': {
+      const caller = await socialCaller(requireSignedIn(sessionSub));
+      if (caller.role !== 'admin' || !isRecord(input) || typeof input.version !== 'number') throw new Error('social was not saved');
+      return commitProductionCommand(caller, text(input.productionId, 'social'), input.version,
+        { type: 'set-social-default-designer', designer: input.designer });
+    }
+    case 'save-social-post': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input) || typeof input.version !== 'number') throw new Error('social was not saved');
+      return saveSocialPost(await socialCaller(sub), input.version, input.post);
+    }
+    case 'add-social-post': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input)) throw new Error('social was not saved');
+      return addManualSocialPost(adminCaller(input.caller, sub), input.post);
+    }
+    case 'list-social-extras': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input)) throw new Error('social was not saved');
+      return listSocialExtras(await socialCaller(sub), text(input.partyId, 'social'));
+    }
+    case 'save-social-extra': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input)) throw new Error('social was not saved');
+      return saveSocialExtra(adminCaller(input.caller, sub), input.extra);
+    }
+    case 'upload-social-art': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input) || typeof input.base64 !== 'string') throw new Error('social was not saved');
+      return uploadSocialArt(await socialCaller(sub), text(input.postId, 'social'), new Uint8Array(Buffer.from(input.base64, 'base64')));
+    }
+    case 'read-social-art': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input)) throw new Error('social was not saved');
+      const art = await readSocialArt(await socialCaller(sub), text(input.assetId, 'social'));
+      return { contentType: art.contentType, bytes: Buffer.from(art.bytes).toString('base64') };
+    }
+    case 'approve-social-art': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input) || typeof input.version !== 'number') throw new Error('social was not saved');
+      return approveSocialArt(adminCaller(input.caller, sub), text(input.postId, 'social'), text(input.assetId, 'social'), input.version);
+    }
+    case 'request-social-changes': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input) || typeof input.version !== 'number') throw new Error('social was not saved');
+      return requestSocialChanges(adminCaller(input.caller, sub), text(input.postId, 'social'), text(input.note, 'social'), input.version);
+    }
+    case 'mark-social-posted': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input) || typeof input.version !== 'number') throw new Error('social was not saved');
+      return markSocialPosted(adminCaller(input.caller, sub), text(input.postId, 'social'), input.version, typeof input.liveUrl === 'string' ? input.liveUrl : '');
+    }
+    case 'restore-social-asset': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input) || typeof input.version !== 'number') throw new Error('social was not saved');
+      return restoreSocialAsset(adminCaller(input.caller, sub), text(input.postId, 'social'), text(input.assetId, 'social'), input.version);
+    }
+    case 'invite-designer': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input) || !Array.isArray(input.partyIds)) throw new Error('social was not saved');
+      return inviteDesigner(adminCaller(input.caller, sub), {
+        ...(typeof input.email === 'string' ? { email: input.email } : {}),
+        ...(typeof input.userId === 'string' ? { userId: input.userId } : {}),
+        partyIds: input.partyIds.filter((partyId): partyId is string => typeof partyId === 'string'),
+        confirmDoor: input.confirmDoor === true,
+      });
+    }
+    case 'revoke-designer': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input)) throw new Error('social was not saved');
+      return revokeDesigner(adminCaller(input.caller, sub), text(input.inviteId, 'social'));
+    }
+    case 'list-designer-invites': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input)) throw new Error('social was not saved');
+      return listDesignerInvites(adminCaller(input.caller, sub), text(input.partyId, 'social'));
+    }
+    case 'accept-designer-invite': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input)) throw new Error('social was not saved');
+      return acceptDesignerInvite(text(input.token, 'social'), sub, undefined, input.confirmDoor === true);
+    }
+    case 'sync-social-lineup': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input)) throw new Error('social was not saved');
+      return syncLineupSocial(adminCaller(input.caller, sub), text(input.productionId, 'social'), text(input.today, 'social'));
+    }
+    case 'import-social-history': {
+      const sub = requireSignedIn(sessionSub);
+      const caller = adminCaller(isRecord(input) ? input.caller : undefined, sub);
+      const productions = await listProductions(caller);
+      return importOverviewHistory(caller, overviewInstagramCsv(), productions);
+    }
+    case 'save-party-promo': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input) || !isRecord(input.links)) {
+        throw new Error('event was not saved');
+      }
+      const caller = adminCaller(input.caller, sub);
+      return commitPartyPromo(caller, text(input.id, 'event'), input.links);
+    }
+    case 'harvest-presskits': {
+      const sub = requireSignedIn(sessionSub);
+      adminCaller(isRecord(input) ? input.caller : undefined, sub);
+      return harvestArtistPressKits();
+    }
+    case 'save-artist-press-kit': {
+      const caller = await socialCaller(requireSignedIn(sessionSub));
+      if (caller.role !== 'admin' || !isRecord(input)) throw new Error('artist was not saved');
+      await saveArtistPressKit(text(input.artistId, 'artist'), text(input.pressKit, 'artist'));
+      return { saved: true };
     }
     default:
       throw new Error('request was not accepted');

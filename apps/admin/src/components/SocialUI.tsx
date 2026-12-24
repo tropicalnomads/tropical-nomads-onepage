@@ -1,0 +1,132 @@
+'use client';
+
+import { AlertCircle, ArrowRight, CalendarDays, ExternalLink, LoaderCircle, UserRound } from 'lucide-react';
+import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { useFormStatus } from 'react-dom';
+import { isPostOverdue, type SocialPost, type SocialPostStatus, type SocialPostType } from 'tropical-nomads-shared';
+import { useLanguage } from '@web/i18n/provider';
+
+const states = {
+  planned: ['Planned', 'Planeado', 'bg-white/10 text-ozora-cream'],
+  briefed: ['Brief ready', 'Brief pronto', 'bg-ozora-turquoise/15 text-ozora-turquoise'],
+  art_uploaded: ['Art uploaded', 'Arte enviada', 'bg-ozora-yellow/15 text-ozora-yellow'],
+  changes_requested: ['Changes requested', 'Alterações pedidas', 'bg-ozora-coral/15 text-ozora-coral'],
+  approved: ['Approved', 'Aprovado', 'bg-ozora-turquoise/20 text-ozora-turquoise'],
+  posted: ['Posted', 'Publicado', 'bg-white/10 text-ozora-cream'],
+  skipped: ['Skipped', 'Ignorado', 'bg-white/5 text-ozora-cream/75'],
+} satisfies Record<SocialPostStatus, [string, string, string]>;
+
+const formats = {
+  save_the_date: ['Save the date', 'Reserva a data'], flyer: ['Flyer', 'Flyer'], artist: ['Artist', 'Artista'],
+  extra: ['Extra', 'Extra'], lineup: ['Lineup', 'Lineup'], raffle: ['Raffle', 'Sorteio'],
+  raffle_result: ['Raffle result', 'Resultado do sorteio'], artist_call: ['Artist call', 'Convocatória para artistas'],
+  days_3: ['3 days to go', 'Faltam 3 dias'], timeline: ['Schedule', 'Horário'], tomorrow: ['Tomorrow', 'Amanhã'],
+  today: ['Today', 'Hoje'], thank_you: ['Thank you', 'Agradecimento'], aftermovie: ['Aftermovie', 'Aftermovie'],
+  tbt: ['TBT', 'TBT'], tickets: ['Tickets', 'Bilhetes'], lot: ['Ticket tier', 'Lote'], experience: ['Experience', 'Experiência'],
+  practical: ['Practical info', 'Informações úteis'], countdown: ['Countdown', 'Contagem decrescente'],
+  setup_bts: ['Behind the scenes', 'Bastidores'], custom: ['Custom', 'Personalizado'],
+} satisfies Record<SocialPostType, [string, string]>;
+
+export const socialPanel = 'min-w-0 rounded-3xl border border-white/10 bg-ozora-navy/70 p-4 sm:p-6';
+export const socialHero = 'rounded-3xl border border-ozora-turquoise/25 bg-[radial-gradient(ellipse_at_top_right,var(--tw-gradient-stops))] bg-ozora-navy from-ozora-turquoise/20 to-transparent to-70% p-5 sm:p-8';
+export const socialField = 'min-h-11 w-full min-w-0 rounded-xl border border-white/15 bg-black/20 px-3 py-2 text-base text-ozora-cream placeholder:text-ozora-cream/50 focus:border-ozora-turquoise focus:outline-none sm:text-sm';
+export const socialFocus = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ozora-yellow';
+export const socialAction = `inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-center text-sm font-bold motion-safe:transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${socialFocus}`;
+const tones = {
+  primary: 'border-transparent bg-ozora-yellow text-ozora-ink hover:bg-ozora-cream',
+  secondary: 'border-white/15 bg-white/5 text-ozora-cream hover:border-ozora-turquoise/50 hover:bg-white/10',
+  turquoise: 'border-transparent bg-ozora-turquoise text-ozora-ink hover:bg-ozora-cream',
+  coral: 'border-transparent bg-ozora-coral text-ozora-ink hover:bg-ozora-cream',
+} as const;
+
+export function SocialSubmit({ tone = 'secondary', children, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { tone?: keyof typeof tones }) {
+  const { pending } = useFormStatus();
+  const { language } = useLanguage();
+  return (
+    <button type="submit" {...props} className={`${socialAction} ${tones[tone]} ${props.className ?? ''}`} disabled={pending || props.disabled} aria-busy={pending}>
+      {pending ? <><LoaderCircle size={16} className="shrink-0 motion-safe:animate-spin" aria-hidden="true" />{language === 'pt' ? 'A processar…' : 'Working…'}</> : children}
+    </button>
+  );
+}
+
+export function postStatusLabel(status: SocialPostStatus, language: 'en' | 'pt') {
+  return states[status][language === 'pt' ? 1 : 0];
+}
+
+export function postTypeLabel(type: SocialPostType, language: 'en' | 'pt') {
+  return formats[type][language === 'pt' ? 1 : 0];
+}
+
+export function SocialStatus({ post, today }: { post: SocialPost; today: string }) {
+  const { language } = useLanguage();
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <span className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-bold leading-tight ${states[post.status][2]}`}>
+        <span className="size-1.5 shrink-0 rounded-full bg-current" aria-hidden="true" />{postStatusLabel(post.status, language)}
+      </span>
+      {isPostOverdue(post, today) ? <span className="inline-flex items-center gap-1 rounded-lg bg-ozora-coral/15 px-2 py-1 text-[11px] font-bold leading-tight text-ozora-coral"><AlertCircle className="shrink-0" size={12} aria-hidden="true" />{language === 'pt' ? 'Atrasado' : 'Overdue'}</span> : null}
+    </div>
+  );
+}
+
+export function SocialPostCard({ post, today, event, compact, showDate }: { post: SocialPost; today: string; event?: string; compact?: boolean; showDate?: boolean }) {
+  const { language } = useLanguage();
+  const designer = language === 'pt' ? 'Sem designer' : 'Unassigned';
+  return (
+    <a href={`/social/${post.id}`} className={`group block min-w-0 rounded-2xl border border-white/10 bg-ozora-navy motion-safe:transition-colors hover:border-ozora-turquoise/60 hover:bg-ozora-turquoise/10 ${socialFocus} ${compact ? 'px-2 py-2' : 'px-3 py-3 sm:flex sm:items-center sm:justify-between sm:gap-4 sm:px-4'}`}>
+      <div className="min-w-0">
+        <p className="break-words text-xs font-medium text-ozora-cream/65">
+          {showDate ? <><time dateTime={post.scheduledOn}>{post.scheduledOn}</time> · </> : null}
+          {post.hour}{compact ? '' : ` · ${postTypeLabel(post.type, language)}`}
+        </p>
+        <p className={`mt-1 break-words font-bold text-ozora-cream group-hover:text-ozora-turquoise ${compact ? 'text-xs' : 'text-base'}`}>{post.name}</p>
+        {event || (!compact && post.brand) ? <p className="mt-1 break-words text-xs text-ozora-cream/70">{[event, !compact && post.brand].filter(Boolean).join(' · ')}</p> : null}
+      </div>
+      <div className={`mt-2 flex min-w-0 flex-wrap items-center gap-2 ${compact ? '' : 'sm:mt-0 sm:justify-end'}`}>
+        <SocialStatus post={post} today={today} />
+        <span className="flex min-w-0 items-center gap-1.5 break-words text-xs text-ozora-cream/75"><UserRound size={13} className="shrink-0" aria-hidden="true" /><span className="min-w-0">{post.designer || designer}</span></span>
+        {!compact ? <ArrowRight size={16} className="ml-auto shrink-0 text-ozora-turquoise motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5 sm:ml-0" aria-hidden="true" /> : null}
+      </div>
+    </a>
+  );
+}
+
+export function SocialEmpty({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <div className="rounded-3xl border border-dashed border-white/20 bg-ozora-navy/50 px-4 py-9 text-center sm:px-8">
+      <span className="mx-auto mb-4 grid size-11 place-items-center rounded-2xl bg-ozora-turquoise/10 text-ozora-turquoise"><CalendarDays size={21} aria-hidden="true" /></span>
+      <p className="font-display text-lg font-bold text-ozora-cream">{title}</p>
+      {children ? <div className="mt-2 text-sm text-ozora-cream/70">{children}</div> : null}
+    </div>
+  );
+}
+
+export function SocialExternalLink({ href, children }: { href: string; children: ReactNode }) {
+  const { language } = useLanguage();
+  try {
+    if (!['https:', 'http:'].includes(new URL(href).protocol)) return null;
+  } catch {
+    return null;
+  }
+  return (
+    <a href={href} target="_blank" rel="noreferrer" className={`${socialAction} ${tones.secondary}`}>
+      {children}<ExternalLink size={14} className="shrink-0" aria-hidden="true" />
+      <span className="sr-only">{language === 'pt' ? ' (abre num novo separador)' : ' (opens in a new tab)'}</span>
+    </a>
+  );
+}
+
+export function SocialLoading({ brief = false }: { brief?: boolean }) {
+  const { language } = useLanguage();
+  return (
+    <div role="status" className={`mx-auto w-full space-y-4 px-4 py-6 sm:px-7 ${brief ? 'max-w-6xl' : 'max-w-7xl'}`}>
+      <div className={`${socialHero} flex items-center gap-3 text-sm font-semibold text-ozora-cream`}>
+        <LoaderCircle size={19} className="text-ozora-turquoise motion-safe:animate-spin" aria-hidden="true" />
+        {brief ? (language === 'pt' ? 'A carregar o brief…' : 'Loading post brief…') : (language === 'pt' ? 'A carregar campanhas…' : 'Loading campaigns…')}
+      </div>
+      <div aria-hidden="true" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {[1, 2, 3].map((item) => <div key={item} className={`${socialPanel} h-28 motion-safe:animate-pulse`} />)}
+      </div>
+    </div>
+  );
+}

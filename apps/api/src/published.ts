@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { sortByDateAsc } from 'tropical-nomads-shared';
 import { schemas } from './schemas.ts';
 
-function publishedDataDirectory(): string {
+export function publishedDataDirectory(): string {
   try {
     const here = typeof import.meta.dirname === 'string' ? import.meta.dirname : dirname(fileURLToPath(import.meta.url));
     const besideApi = join(here, '../../one-pager/public/data');

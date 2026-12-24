@@ -14,6 +14,13 @@
     "url": "https://www.instagram.com/psy.groove/"
   },
   {
+    "id": "instagram-shankara",
+    "platform": "instagram",
+    "label": "Forest Shankara on Instagram",
+    "handle": "@shankarafestivalbr",
+    "url": "https://www.instagram.com/shankarafestivalbr/"
+  },
+  {
     "id": "facebook-tropical-nomads",
     "platform": "facebook",
     "label": "Tropical Nomads on Facebook",

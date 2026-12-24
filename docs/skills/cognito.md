@@ -1,6 +1,6 @@
 # Cognito
 
-The web app user pool is `tropical-nomads-web` in Frankfurt. The app client has the same name, has no client secret, and signs in with email using SRP. The groups are `admin`, `door`, and `user`.
+The web app user pool is `tropical-nomads-web` in Frankfurt. The app client has the same name, has no client secret, and signs in with email using SRP. The groups are `admin`, `door`, `designer`, and `user`. Authorization still uses `profile.role`.
 
 The template is `infra/frankfurt/cognito-user-pool.yaml`. Google and Apple resources, the hosted domain, and the callback URL are parameters. Their defaults are empty, so a deploy with no parameters leaves email sign-in only. Do not write a client secret or an Apple key into git.
 
@@ -8,4 +8,4 @@ The app reads `COGNITO_USER_POOL_ID`, `COGNITO_CLIENT_ID`, `COGNITO_HOSTED_DOMAI
 
 The template is `infra/frankfurt/cognito-user-pool.yaml`. Email sign-in uses `USER_PASSWORD_AUTH`. Passwords stay in Cognito. The web app reads `COGNITO_USER_POOL_ID` and `COGNITO_CLIENT_ID` from the environment. Google and Apple are not configured. Do not write a client secret into git.
 
-The next change must not add a fourth group or store a password.
+The next change must not store a password. Designer is a profile role. Door stays door-only.

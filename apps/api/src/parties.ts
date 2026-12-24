@@ -892,6 +892,9 @@ export async function commitDeleteParty(caller: PartyCaller, id: string, file: A
     if (!removed) {
       throw new Error('event was not deleted');
     }
+    // Circular with social store: cancel unposted posts after the party row is gone.
+    const { cancelSocialForParty } = await import('./social.ts');
+    await cancelSocialForParty(id, root);
     return;
   }
   const directory = root ?? operationalDirectory();
@@ -904,6 +907,9 @@ export async function commitDeleteParty(caller: PartyCaller, id: string, file: A
   }
   writeManagedPartyFile(managed.filter((party) => party.id !== id), directory);
   await deletePartyProductions(id, directory);
+  // Circular with social store: cancel unposted posts after the party row is gone.
+  const { cancelSocialForParty } = await import('./social.ts');
+  await cancelSocialForParty(id, directory);
   if (existsSync(join(directory, 'guest-lists.json'))) {
     writeOperational('guest-lists', {
       schemaVersion: 1,
@@ -914,4 +920,42 @@ export async function commitDeleteParty(caller: PartyCaller, id: string, file: A
 
 export function partyOffersForSale(event: PublishedEvent): ReturnType<typeof euroTicketOffers> {
   return euroTicketOffers(readTicketOffers(event.offers));
+}
+
+export async function commitPartyPromo(
+  caller: PartyCaller,
+  partyId: string,
+  links: Record<string, unknown>,
+  root?: string,
+): Promise<ManagedParty> {
+  const decision = decideAccess({ action: 'create-party', role: caller.role, actorId: caller.actorId });
+  if (decision.effect !== 'allow') {
+    throw new Error('event was not saved');
+  }
+  const parties = await loadAdminParties(root);
+  const current = parties.find((party) => party.id === partyId);
+  if (!current) {
+    throw new Error('event was not saved');
+  }
+  const nextLinks = { ...(typeof current.event.links === 'object' && current.event.links !== null ? current.event.links : {}), ...links };
+  const saved: ManagedParty = {
+    ...current,
+    origin: current.origin === 'catalog' ? 'admin' : current.origin,
+    event: { ...current.event, links: nextLinks as PublishedEvent['links'] },
+    revisions: [...current.revisions, { actorId: caller.actorId, at: new Date().toISOString() }],
+  };
+  if (usingDatabase(root)) {
+    await upsertStoredParty({
+      origin: saved.origin,
+      publication: saved.publication,
+      revisions: saved.revisions,
+      offersManaged: saved.offersManaged,
+      event: { ...saved.event } as Record<string, unknown>,
+    });
+    return saved;
+  }
+  const directory = root ?? operationalDirectory();
+  const managed = readManagedPartyFile(directory).filter((party) => party.id !== partyId);
+  writeManagedPartyFile([...managed, saved], directory);
+  return saved;
 }

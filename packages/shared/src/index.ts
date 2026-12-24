@@ -26,7 +26,7 @@ export {
   roleForNewAccount,
   roles,
 } from './access/matrix.ts';
-export type { AccessAction, AccessDecision, AccessRequest, DoorInviteScope, Role } from './access/matrix.ts';
+export type { AccessAction, AccessDecision, AccessRequest, DesignerAssignmentScope, DoorInviteScope, Role } from './access/matrix.ts';
 export { textContract, textView } from './components/text.ts';
 export type { TextView } from './components/text.ts';
 export { acceptLocale, languageStorageKey, locales, normalizeLocale, selectLocale } from './constants/locales.ts';
@@ -44,10 +44,56 @@ export {
 } from './events/public-list.ts';
 export type { PublicEventLinks, PublicEventLineup, PublicEventWhen } from './events/public-list.ts';
 export { artistIdFromName, httpsProfileUrl, soundCloudPlayerUrl } from './events/artist-profile.ts';
+export {
+  applyPressKits,
+  canonicalPressKitName,
+  foldPressKitName,
+  formatPressKitReport,
+  isPressKitExtra,
+} from './events/presskit-catalog.ts';
+export type { HarvestedPressKit, PressKitArtist, PressKitReport } from './events/presskit-catalog.ts';
+export { harvestedPressKits2026 } from './events/presskit-harvest-2026.ts';
 export { knownTimeZone } from './events/time-zone.ts';
 export { assignEventSlugs, eventSlug, eventSlugFor } from './events/slug.ts';
 export type { SlugEvent } from './events/slug.ts';
-export type { Artist, ArtistContentLink, ArtistLinkSet, Venue } from './schema/catalog.ts';
+export type { Artist, ArtistContentLink, ArtistLinkSet, PartyListing, PartyLinks, Venue } from './schema/catalog.ts';
+export { listingStatuses } from './schema/catalog.ts';
+export type { ListingStatus } from './schema/catalog.ts';
+export {
+  socialAssetTypes,
+  socialChannels,
+  socialExtraKinds,
+  socialPostKinds,
+  socialPostStatuses,
+  socialPostTypes,
+  socialTemplates,
+} from './schema/social.ts';
+export type {
+  SocialAsset,
+  SocialAssignment,
+  SocialChannel,
+  SocialExtra,
+  SocialExtraKind,
+  SocialInvite,
+  SocialPost,
+  SocialPostKind,
+  SocialPostStatus,
+  SocialPostType,
+  SocialTemplate,
+} from './schema/social.ts';
+export { captionLanguage, partyTimezone, suggestPostHour } from './social/hours.ts';
+export { buildCaption, suggestedTrack } from './social/captions.ts';
+export { defaultInstagramPages, instagramPages, missingListingTodos, socialTemplateFor } from './social/promo.ts';
+export {
+  cancelSocialPosts,
+  generateCampaignShell,
+  generateSocialPlan,
+  isPostOverdue,
+  mergeRegeneratedPlan,
+  postponeSocialPosts,
+  sameDayArtistWarnings,
+  syncArtistPosts,
+} from './social/templates.ts';
 export { loteOffers, loteStatusFor, loteStatuses, openLoteOffers } from './events/ticket-lotes.ts';
 export type { LoteOffer, LoteStatus } from './events/ticket-lotes.ts';
 export { euroTicketOffers, eventSaleChoice, isPayableAmount, readTicketOffers } from './events/ticket-offer.ts';
@@ -84,6 +130,11 @@ export {
   parseQrPayload,
   qrPayloadText,
   parseSocialLink,
+  parseSocialPost,
+  parseSocialInvite,
+  parseSocialAssignment,
+  parseSocialAsset,
+  parseSocialExtra,
   parseStockCorrection,
   parseStockCount,
   parseStockCounts,

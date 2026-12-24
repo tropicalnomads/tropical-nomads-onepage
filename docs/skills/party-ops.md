@@ -10,4 +10,6 @@ Door staff do not open these screens. The records stay out of the public site. R
 
 Add expense can read a receipt photo when `XAI_API_KEY` is set. See [receipt-photo.md](receipt-photo.md). The photo only fills the form.
 
+The event workspace has a Social tab. Posting to-dos live on the production task list. Marking a post published ticks the lineup Post checkbox.
+
 The next change must not put a production on the published events file, let door read who is short, or add a transfer into the show result.

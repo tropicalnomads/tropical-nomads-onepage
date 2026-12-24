@@ -3,7 +3,7 @@ import { accountCanScan } from 'tropical-nomads-shared';
 import { currentAccounts } from '@web/remote-store';
 import { readSessionSub, sessionCookieName } from './account/session';
 
-export type StaffRole = 'admin' | 'door';
+export type StaffRole = 'admin' | 'door' | 'designer';
 
 export interface Staff {
   role: StaffRole;
@@ -25,6 +25,8 @@ export async function readStaff(): Promise<Staff | 'signed-out' | 'denied'> {
       return { role: 'admin', actorId: profile.sub };
     case 'door':
       return accountCanScan(profile) ? { role: 'door', actorId: profile.sub } : 'denied';
+    case 'designer':
+      return { role: 'designer', actorId: profile.sub };
     case 'user':
       return 'denied';
     default: {

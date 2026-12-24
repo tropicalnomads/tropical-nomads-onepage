@@ -6,6 +6,8 @@ The API is `apps/api/src/check-in.ts`. It is not an HTTP route. A sold ticket is
 
 Run `pnpm --filter tropical-nomads-api test` and `pnpm --filter tropical-nomads-web test`. The one-pager build still passes. The web shell is not deployed.
 
+Designer does not open check-in. Door stays door-only.
+
 The next ticket must not admit an unpaid ticket, check the same person in twice, put the QR secret on this page, or give door staff the party editor.
 
 ## The owner asked

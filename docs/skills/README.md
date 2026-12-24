@@ -35,6 +35,10 @@ This folder holds short procedures for people working on Tropical Nomads.
 - [ecs-api.md](ecs-api.md) — the private API container on Fargate.
 - [party-ops.md](party-ops.md) — how admin plans a show on the phone: money, tasks, lineup, and the sheet import.
 - [receipt-photo.md](receipt-photo.md) — photograph a receipt to fill an event expense, then review and save.
+- [social-media.md](social-media.md) — calendar, briefs, mark posted, and 2026 history.
+- [designer-desk.md](designer-desk.md) — designer invite, assigned events, art upload.
+- [press-kit-catalog.md](press-kit-catalog.md) — harvest Drive press kits onto the artist catalog.
+- [event-promotion.md](event-promotion.md) — event Instagram pages and listing links.
 
 A file belongs here when the procedure is real. Product decisions stay in the [master plan](../master-plan.md). Package, deploy, and data structure stay in [architecture](../architecture/monorepo-and-data.md). The [documentation index](../README.md) says which folder to use. The delivery sequence is [ticket-delivery.md](ticket-delivery.md) and the notes template is [implementation-notes.md](implementation-notes.md). Those two files are the procedures that were on tag `product-plan-v1`.
 

@@ -1,0 +1,125 @@
+'use client';
+
+import { Globe2, Instagram, Link2, Plus } from 'lucide-react';
+import { defaultInstagramPages, missingListingTodos } from 'tropical-nomads-shared';
+import { useLanguage } from '@web/i18n/provider';
+import { savePartyPromoAction } from '../social-actions';
+import { SocialExternalLink, SocialSubmit, socialField, socialPanel } from './SocialUI';
+
+const copy = {
+  en: {
+    title: 'Instagram and listings', save: 'Save promotion links', instagram: 'Instagram pages', other: 'Other platform',
+    missing: 'Missing listing', notNeeded: 'Not needed', listings: 'Listing platforms', open: 'Open link', url: 'Listing URL',
+    subtitle: 'Keep the event’s promotion destinations in one place.',
+    instagramHint: 'Enter one page URL per line.', instagramEmpty: 'No Instagram pages added yet.',
+    page: 'Instagram page', links: 'Instagram page links', name: 'Platform name', draft: 'Draft', listed: 'Listed', noUrl: 'No link yet',
+  },
+  pt: {
+    title: 'Instagram e listagens', save: 'Guardar links de promoção', instagram: 'Páginas de Instagram', other: 'Outra plataforma',
+    missing: 'Listagem em falta', notNeeded: 'Não é necessário', listings: 'Plataformas de divulgação', open: 'Abrir link', url: 'URL da listagem',
+    subtitle: 'Reúne num só lugar os canais de divulgação deste evento.',
+    instagramHint: 'Introduz um URL por linha.', instagramEmpty: 'Ainda não foram adicionadas páginas de Instagram.',
+    page: 'Página de Instagram', links: 'Links das páginas de Instagram', name: 'Nome da plataforma', draft: 'Rascunho', listed: 'Publicado', noUrl: 'Ainda sem link',
+  },
+} as const;
+
+const platformFields = [
+  { title: 'Goabase', field: 'goabase', checkbox: 'goabaseNotNeeded' },
+  { title: 'Resident Advisor', field: 'residentAdvisor', checkbox: 'raNotNeeded' },
+  { title: 'Eventbrite', field: 'eventbrite', checkbox: 'eventbriteNotNeeded' },
+] as const;
+const promoCard = 'min-w-0 space-y-3 rounded-2xl border border-white/10 bg-white/5 p-3 sm:p-4';
+
+export function EventPromoLinks({
+  partyId,
+  title,
+  city,
+  country,
+  links,
+}: {
+  partyId: string;
+  title: string;
+  city?: string;
+  country?: string;
+  links?: { goabase?: string; eventbrite?: string; residentAdvisor?: string; instagram?: string | readonly string[]; listings?: { name: string; url?: string }[]; listingStatus?: Record<string, string> };
+}) {
+  const { language } = useLanguage();
+  const text = copy[language];
+  const defaults = defaultInstagramPages({ title, city, country });
+  const todos = missingListingTodos({
+    goabase: links?.goabase,
+    residentAdvisor: links?.residentAdvisor,
+    eventbrite: links?.eventbrite,
+    listingStatus: links?.listingStatus,
+  });
+  const instagram = !links?.instagram ? defaults.map((page) => page.url) : typeof links.instagram === 'string' ? [links.instagram] : links.instagram;
+
+  return (
+    <form action={savePartyPromoAction} className={`${socialPanel} mt-6 space-y-6`}>
+      <input type="hidden" name="id" value={partyId} />
+      <header className="flex items-start gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-ozora-turquoise/15 text-ozora-turquoise"><Link2 size={20} aria-hidden="true" /></span>
+        <div><h2 className="font-display text-2xl font-bold text-ozora-cream">{text.title}</h2><p className="mt-1 text-sm text-ozora-cream/70">{text.subtitle}</p></div>
+      </header>
+      <section className="space-y-3">
+        <h3 className="flex items-center gap-2 font-display text-lg font-bold text-ozora-cream"><Instagram size={18} className="text-ozora-coral" aria-hidden="true" />{text.instagram}</h3>
+        {instagram.some(Boolean) ? (
+          <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            {[...new Set(instagram.filter(Boolean))].map((url) => {
+              const handle = /^https?:\/\/(?:www\.)?instagram\.com\/([^/?#]+)\/?(?:[?#].*)?$/i.exec(url)?.[1];
+              return (
+                <li key={url} className={promoCard}>
+                  <p className="break-all text-sm font-bold text-ozora-cream">{handle ? `@${handle}` : text.page}</p>
+                  {!handle ? <p className="break-all text-xs text-ozora-cream/70">{url}</p> : null}
+                  <SocialExternalLink href={url}>{text.open}<span className="sr-only">: {handle ? `@${handle}` : url}</span></SocialExternalLink>
+                </li>
+              );
+            })}
+          </ul>
+        ) : <p className="rounded-xl border border-dashed border-white/15 p-3 text-sm text-ozora-cream/70">{text.instagramEmpty}</p>}
+        <label className="block space-y-1.5 text-sm font-semibold text-ozora-cream">
+          {text.links}
+          <span className="block text-xs font-normal text-ozora-cream/70">{text.instagramHint}</span>
+          <textarea name="instagram" inputMode="url" defaultValue={instagram.join('\n')} rows={Math.min(4, Math.max(2, instagram.length))} className={`${socialField} resize-y leading-relaxed`} />
+        </label>
+      </section>
+      <section className="space-y-3">
+        <h3 className="flex items-center gap-2 font-display text-lg font-bold text-ozora-cream"><Globe2 size={18} className="text-ozora-turquoise" aria-hidden="true" />{text.listings}</h3>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {platformFields.map(({ title: platform, field, checkbox }) => {
+            const url = links?.[field];
+            const status = links?.listingStatus?.[field];
+            const missing = todos.includes(platform);
+            return (
+              <section key={field} className={promoCard}>
+                <h4 className="font-bold text-ozora-cream">{platform}</h4>
+                <p className={`inline-flex rounded-lg px-2 py-1 text-xs font-bold ${missing ? 'bg-ozora-coral/15 text-ozora-coral' : status === 'not_needed' || status === 'draft' ? 'bg-white/10 text-ozora-cream/75' : 'bg-ozora-turquoise/15 text-ozora-turquoise'}`}>{missing ? text.missing : status === 'not_needed' ? text.notNeeded : status === 'draft' ? text.draft : text.listed}</p>
+                {url ? <SocialExternalLink href={url}>{text.open}<span className="sr-only">: {platform}</span></SocialExternalLink> : null}
+                <label className="block space-y-1.5 text-sm text-ozora-cream">
+                  <span>{text.url}<span className="sr-only">: {platform}</span></span>
+                  <input name={field} inputMode="url" defaultValue={url ?? ''} placeholder="https://" className={socialField} />
+                </label>
+                <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-ozora-cream">
+                  <input type="checkbox" name={checkbox} defaultChecked={status === 'not_needed'} className="size-4 accent-ozora-turquoise" />
+                  <span>{text.notNeeded}<span className="sr-only">: {platform}</span></span>
+                </label>
+              </section>
+            );
+          })}
+          {links?.listings?.map((listing, index) => (
+            <section key={`${listing.name}-${index}`} className={promoCard}>
+              <h4 className="break-words font-bold text-ozora-cream">{listing.name}</h4>
+              {listing.url ? <SocialExternalLink href={listing.url}>{text.open}<span className="sr-only">: {listing.name}</span></SocialExternalLink> : <p className="text-xs text-ozora-cream/70">{text.noUrl}</p>}
+            </section>
+          ))}
+          <section className={promoCard}>
+            <h4 className="flex items-center gap-2 font-bold text-ozora-cream"><Plus size={16} className="text-ozora-turquoise" aria-hidden="true" />{text.other}</h4>
+            <label className="block space-y-1.5 text-sm text-ozora-cream">{text.name}<input name="listingName" placeholder="Skiddle" className={socialField} /></label>
+            <label className="block space-y-1.5 text-sm text-ozora-cream">{text.url}<input name="listingUrl" placeholder="https://" inputMode="url" className={socialField} /></label>
+          </section>
+        </div>
+      </section>
+      <footer className="border-t border-white/10 pt-4"><SocialSubmit tone="primary" className="w-full sm:w-auto">{text.save}</SocialSubmit></footer>
+    </form>
+  );
+}

@@ -99,6 +99,9 @@ export default async function EventsOverviewPage({ searchParams }: { searchParam
   if (staff === 'signed-out') {
     redirect('/account/sign-in');
   }
+  if (typeof staff !== 'string' && staff.role === 'designer') {
+    redirect('/social');
+  }
   if (staff === 'denied' || staff.role === 'door') {
     redirect('/');
   }

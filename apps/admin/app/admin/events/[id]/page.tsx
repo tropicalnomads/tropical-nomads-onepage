@@ -28,6 +28,9 @@ import { EventOverview } from '../../../../src/components/EventOverview';
 import { DeleteEventButton } from '../../../../src/components/DeleteEventButton';
 import { EventPublicationButton } from '../../../../src/components/EventPublicationButton';
 import { EventWorkspace } from '../../../../src/components/EventWorkspace';
+import { EventSocialPanel } from '../../../../src/components/EventSocialPanel';
+import { EventPromoLinks } from '../../../../src/components/EventPromoLinks';
+import { loadDesignerInvites, loadSocialExtras, loadSocialPosts } from '../../../../src/social-actions';
 import { ExternalTicketing } from '../../../../src/components/ExternalTicketing';
 import { SalesWorkspace } from '../../../../src/components/SalesWorkspace';
 import { withRecordedCrowd } from '../../../../src/year-board';
@@ -74,6 +77,9 @@ export default async function EditAdminEventPage({
   }
   if (staff === 'denied' || staff.role === 'door') {
     redirect('/');
+  }
+  if (staff.role === 'designer') {
+    redirect('/social');
   }
   const actor = await adminActor();
   if (!actor) {
@@ -239,8 +245,23 @@ export default async function EditAdminEventPage({
       {part === 'dashboard' && production ? (
         <EventOverview production={production} base={base} sold={soldCount} online={dashboard} {...(checkedIn === undefined ? {} : { checkedIn })} />
       ) : null}
-      {part === 'details' ? form : null}
+      {part === 'details' ? (
+        <>
+          {form}
+          <EventPromoLinks partyId={party.id} title={party.event.title} city={city} links={party.event.links} />
+        </>
+      ) : null}
       {part === 'lineup' ? lineup : null}
+      {part === 'social' ? (
+        <EventSocialPanel
+          partyId={party.id}
+          {...(production ? { production } : {})}
+          posts={(await loadSocialPosts()).filter((post) => post.partyId === party.id || (production && post.productionId === production.id))}
+          extras={await loadSocialExtras(party.id)}
+          invites={await loadDesignerInvites(party.id)}
+          admin={staff.role === 'admin'}
+        />
+      ) : null}
       {part === 'offers' ? form : null}
       {part === 'sales' ? (
         <SalesWorkspace

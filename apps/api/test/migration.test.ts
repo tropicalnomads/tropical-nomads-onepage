@@ -40,6 +40,11 @@ const tableForSchema = {
   artistOffer: 'artist_offer',
   production: 'production',
   bookingsDesk: 'bookings_desk',
+  socialPost: 'social_post',
+  socialInvite: 'social_invite',
+  socialAssignment: 'social_assignment',
+  socialAsset: 'social_asset',
+  socialExtra: 'social_extra',
 } as const;
 
 describe('database migration', () => {

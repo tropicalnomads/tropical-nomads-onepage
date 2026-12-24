@@ -26,6 +26,8 @@ erDiagram
   Artist ||--o{ ArtistOffer : offered
   EmailTemplate ||--o{ EmailSend : used
   Party ||--o| Production : "planned as"
+  Party ||--o{ SocialPost : "scheduled as"
+  SocialPost ||--o{ SocialAsset : "art versions"
   Production ||--|{ MoneyLine : records
 ```
 

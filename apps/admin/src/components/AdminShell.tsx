@@ -2,7 +2,7 @@
 
 import {
   ArrowLeft, CalendarDays, CalendarRange, ChevronDown, ChevronRight, ClipboardList, LayoutDashboard,
-  LogOut, Mail, Menu, QrCode, ShoppingBag, UsersRound, Wallet,
+  LogOut, Mail, Menu, Palette, QrCode, ShoppingBag, UsersRound, Wallet,
 } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
@@ -16,20 +16,21 @@ const copy = {
   en: {
     events: 'Events', bookings: 'Bookings', door: 'Door staff', menu: 'Menu', workspace: 'Workspace navigation',
     switchArea: 'Switch workspace', signOut: 'Sign out', overview: 'Overview', finances: 'Finances', catalog: 'Event catalog',
-    artists: 'Artists', tours: 'Tours', mail: 'Mail', shop: 'Shop', orders: 'Orders', scan: 'Check-in', parties: 'Parties', assigned: 'Assigned events',
+    artists: 'Artists', social: 'Social Media', tours: 'Tours', mail: 'Mail', shop: 'Shop', orders: 'Orders', scan: 'Check-in', parties: 'Parties', assigned: 'Assigned events', designer: 'Design studio',
   },
   pt: {
     events: 'Eventos', bookings: 'Bookings', door: 'Portaria', menu: 'Menu', workspace: 'Navegação da área',
     switchArea: 'Trocar de área', signOut: 'Sair', overview: 'Visão geral', finances: 'Finanças', catalog: 'Catálogo de eventos',
-    artists: 'Artistas', tours: 'Tours', mail: 'E-mail', shop: 'Loja', orders: 'Pedidos', scan: 'Validar ingressos', parties: 'Festas', assigned: 'Eventos atribuídos',
+    artists: 'Artistas', social: 'Redes sociais', tours: 'Tours', mail: 'E-mail', shop: 'Loja', orders: 'Pedidos', scan: 'Validar ingressos', parties: 'Festas', assigned: 'Eventos atribuídos', designer: 'Estúdio de design',
   },
-} satisfies Record<Locale, Record<WorkArea | AdminSection | 'door' | 'menu' | 'workspace' | 'switchArea' | 'signOut' | 'assigned', string>>;
+  } satisfies Record<Locale, Record<WorkArea | AdminSection | 'door' | 'menu' | 'workspace' | 'switchArea' | 'signOut' | 'assigned' | 'designer', string>>;
 
 const eventLinks = [
   { id: 'overview', href: workspacePaths.events, icon: LayoutDashboard },
   { id: 'finances', href: '/finances', icon: Wallet },
   { id: 'catalog', href: '/admin/events', icon: CalendarDays },
   { id: 'artists', href: '/admin/artists', icon: UsersRound },
+  { id: 'social', href: '/social', icon: CalendarDays },
   { id: 'scan', href: '/check-in', icon: QrCode },
 ] as const;
 const shopLinks = [
@@ -103,13 +104,13 @@ function ShellAreaIcon({ area }: { area: ShellArea }) {
   }
 }
 
-export function AdminSignOut() {
+export function AdminSignOut({ compact = false }: { compact?: boolean } = {}) {
   const { language } = useLanguage();
   return (
     <form action={leaveAction}>
-      <button type="submit" className={actionClass}>
+      <button type="submit" className={`${actionClass} ${compact ? 'min-h-11' : ''}`}>
         <LogOut size={16} aria-hidden="true" />
-        {copy[language].signOut}
+        <span className={compact ? 'sr-only sm:not-sr-only' : undefined}>{copy[language].signOut}</span>
       </button>
     </form>
   );
@@ -121,7 +122,28 @@ export function AdminShell({ role, children }: { role: StaffRole | 'denied' | 's
   const text = copy[language];
   const location = adminLocation(pathname);
   const door = role === 'door';
+  const designer = role === 'designer';
+  const designerPath = pathname === '/social' || pathname.startsWith('/social/');
 
+  if (designer) {
+    if (!designerPath) return <div className="flex min-h-dvh flex-col">{children}</div>;
+    return (
+      <div className="min-h-dvh bg-gradient-to-b from-ozora-turquoise/5 via-transparent" data-admin-area="designer">
+        <header className="sticky top-0 z-30 border-b border-ozora-turquoise/20 bg-ozora-navy/95 backdrop-blur">
+          <div className="mx-auto flex min-h-16 w-full max-w-7xl items-center justify-between gap-2 px-4 sm:px-7">
+            <nav aria-label={text.workspace} className="min-w-0">
+              <a href="/social" aria-current={pathname === '/social' ? 'page' : 'location'} className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-xl pr-3 text-ozora-cream motion-safe:transition-colors hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ozora-yellow">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-ozora-turquoise/15 text-ozora-turquoise"><Palette size={20} aria-hidden="true" /></span>
+                <span className="min-w-0"><span className="block font-display text-base font-bold leading-tight sm:text-lg">{text.designer}</span><span className="block text-xs font-medium text-ozora-cream/70">{text.social}</span></span>
+              </a>
+            </nav>
+            <AdminSignOut compact />
+          </div>
+        </header>
+        {children}
+      </div>
+    );
+  }
   if ((!door && (role !== 'admin' || !location)) || (door && pathname !== '/' && pathname !== '/check-in')) {
     return <div className="flex min-h-dvh flex-col">{children}</div>;
   }

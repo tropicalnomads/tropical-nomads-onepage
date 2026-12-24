@@ -59,11 +59,22 @@ export const schemas = {
   artistOffer: ['id', 'outsidePartyId', 'artistId', 'sendId'],
   production: productionFields,
   bookingsDesk: bookingsDeskFields,
+  socialPost: [
+    'id', 'version', 'partyId', 'productionId', 'brand', 'accounts', 'collabAccounts', 'type', 'kind', 'name',
+    'artistId', 'artistName', 'extraId', 'scheduledOn', 'hour', 'timezone', 'caption', 'captionAlt', 'track',
+    'status', 'designer', 'artDueOn', 'reviewDueOn', 'reviewNote', 'imported', 'traffic', 'likes', 'liveUrl',
+    'raffleWinner', 'tbtPhotoFolder', 'channels', 'approvedAssetId', 'uploaded', 'approved', 'posted', 'createdAt', 'updatedAt',
+  ],
+  socialInvite: ['id', 'email', 'userId', 'partyIds', 'token', 'revoked', 'createdAt'],
+  socialAssignment: ['id', 'userId', 'partyId', 'revoked'],
+  socialAsset: ['id', 'postId', 'version', 'contentType', 'key', 'uploadedBy', 'uploadedAt'],
+  socialExtra: ['id', 'partyId', 'kind', 'name', 'note'],
 } as const;
 
 export const publishedSchemas = ['party', 'artist', 'venue', 'partner', 'label', 'agency', 'socialLink'] as const;
 
 export { parseAffiliation, parseArtist, parseCalendarEntry, parsePartner, parseParty, parseSocialLink, parseVenueRecord } from './catalog.ts';
+export { parseSocialAsset, parseSocialAssignment, parseSocialExtra, parseSocialInvite, parseSocialPost } from './social.ts';
 export { parseBillingAddress, parsePaymentMethod, parseProfile } from './account.ts';
 export {
   parseCheckIn,

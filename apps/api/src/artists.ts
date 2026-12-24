@@ -1,7 +1,19 @@
-import { artistIdFromName, httpsProfileUrl, soundCloudPlayerUrl } from 'tropical-nomads-shared';
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import {
+  applyPressKits,
+  artistIdFromName,
+  harvestedPressKits2026,
+  httpsProfileUrl,
+  soundCloudPlayerUrl,
+  type HarvestedPressKit,
+  type PressKitArtist,
+  type PressKitReport,
+} from 'tropical-nomads-shared';
 import { usingDatabase } from './database.ts';
+import { publishedDataDirectory, readCatalog } from './published.ts';
 import { loadCatalogImages } from './s3-load.ts';
-import { queueDatabase, readStoredArtist, upsertStoredArtist } from './sql-store.ts';
+import { queueDatabase, readStoredArtist, readStoredCatalog, upsertStoredArtist } from './sql-store.ts';
 
 export interface ArtistSaveInput {
   id: string;
@@ -356,4 +368,127 @@ export async function saveArtistProfile(value: unknown): Promise<{ id: string }>
     await storePhoto(input, bytes);
   });
   return { id: input.id };
+}
+
+function artistsFilePath(): string {
+  return join(publishedDataDirectory(), 'artists.json');
+}
+
+function asPressKitArtist(value: unknown): PressKitArtist | undefined {
+  if (!isRecord(value) || typeof value.name !== 'string' || value.name.trim() === '') {
+    return undefined;
+  }
+  return value as PressKitArtist;
+}
+
+export function patchArtistPressKit(
+  existing: Record<string, unknown>,
+  pressKit: string,
+  replaceExisting = false,
+): Record<string, unknown> {
+  const href = httpsProfileUrl(pressKit);
+  if (!href) {
+    throw new Error('artist was not saved');
+  }
+  const name = typeof existing.name === 'string' ? existing.name : '';
+  const id = typeof existing.id === 'string' && existing.id.trim() !== '' ? existing.id.trim() : artistIdFromName(name);
+  const links = isRecord(existing.links) ? { ...existing.links } : {};
+  const current = typeof links.pressKit === 'string' ? links.pressKit.trim() : '';
+  if (!replaceExisting && current !== '' && current !== href) {
+    return { ...existing, id };
+  }
+  links.pressKit = href;
+  return { ...existing, id, links };
+}
+
+export async function saveArtistPressKit(id: string, pressKit: string): Promise<void> {
+  if (usingDatabase()) {
+    await queueDatabase(async () => {
+      const existing = await readStoredArtist(id);
+      if (!existing) throw new Error('artist was not saved');
+      await upsertStoredArtist(patchArtistPressKit(existing, pressKit, true));
+    });
+    return;
+  }
+  const envelope = readCatalog('artists');
+  if (!isRecord(envelope) || !Array.isArray(envelope.artists)) throw new Error('artist was not saved');
+  const index = envelope.artists.findIndex((item) => {
+    const artist = asPressKitArtist(item);
+    if (!artist) return false;
+    const storedId = typeof artist.id === 'string' ? artist.id.trim() : '';
+    return (storedId || artistIdFromName(artist.name)) === id;
+  });
+  const artist = asPressKitArtist(envelope.artists[index]);
+  if (!artist) throw new Error('artist was not saved');
+  const artists: unknown[] = [...envelope.artists];
+  artists[index] = patchArtistPressKit(artist, pressKit, true);
+  writeArtistsJson(envelope, artists);
+}
+
+async function loadPressKitArtists(): Promise<{ envelope: Record<string, unknown>; artists: PressKitArtist[] }> {
+  if (usingDatabase()) {
+    const stored = await readStoredCatalog('artists');
+    if (!isRecord(stored) || !Array.isArray(stored.artists)) {
+      throw new Error('artists catalog is not the published envelope');
+    }
+    return {
+      envelope: stored,
+      artists: stored.artists.flatMap((item) => {
+        const artist = asPressKitArtist(item);
+        return artist ? [artist] : [];
+      }),
+    };
+  }
+  const stored = readCatalog('artists');
+  if (!isRecord(stored) || !Array.isArray(stored.artists)) {
+    throw new Error('artists catalog is not the published envelope');
+  }
+  return {
+    envelope: stored,
+    artists: stored.artists.flatMap((item) => {
+      const artist = asPressKitArtist(item);
+      return artist ? [artist] : [];
+    }),
+  };
+}
+
+function writeArtistsJson(envelope: Record<string, unknown>, artists: readonly unknown[]): void {
+  const path = artistsFilePath();
+  mkdirSync(dirname(path), { recursive: true });
+  const next = {
+    ...envelope,
+    count: artists.length,
+    artists,
+  };
+  const temporary = `${path}.tmp`;
+  writeFileSync(temporary, `${JSON.stringify(next, null, 2)}\n`, 'utf8');
+  renameSync(temporary, path);
+}
+
+export async function harvestArtistPressKits(
+  harvested: readonly HarvestedPressKit[] = harvestedPressKits2026,
+): Promise<PressKitReport> {
+  const loaded = await loadPressKitArtists();
+  const applied = applyPressKits(loaded.artists, harvested);
+  writeArtistsJson(loaded.envelope, applied.artists);
+  if (usingDatabase()) {
+    await queueDatabase(async () => {
+      for (const artist of applied.artists) {
+        const id = typeof artist.id === 'string' && artist.id.trim() !== '' ? artist.id : artistIdFromName(artist.name);
+        const existing = await readStoredArtist(id);
+        const harvested = typeof artist.links?.pressKit === 'string' ? artist.links.pressKit : '';
+        if (existing) {
+          const next = harvested === '' ? { ...existing, id } : patchArtistPressKit({ ...existing, id }, harvested);
+          await upsertStoredArtist(next);
+        } else if (harvested !== '') {
+          await upsertStoredArtist({ ...artist, id });
+        }
+      }
+    });
+  }
+  return applied.report;
+}
+
+export function readArtistsJson(): unknown {
+  return JSON.parse(readFileSync(artistsFilePath(), 'utf8'));
 }

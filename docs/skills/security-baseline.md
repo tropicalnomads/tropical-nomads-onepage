@@ -1,6 +1,6 @@
 # Security baseline
 
-Ticket 09. The access list lives in `packages/shared/src/access/matrix.ts`. The roles are `admin`, `door`, and `user`. Call `decideAccess` for a request. `roleAllows` is the role matrix only.
+Ticket 09. The access list lives in `packages/shared/src/access/matrix.ts`. The roles are `admin`, `door`, `designer`, and `user`. Call `decideAccess` for a request. `roleAllows` is the role matrix only. Designer reads and uploads Social Media for assigned events only.
 
 Admin actions return the actor id so a later write can record who did it. An empty actor id is denied. An admin can scan a published party without an invite. Door can scan when the invite was loaded by the API, is not revoked, and includes that party. Do not take the invite from the browser. User can read purchases only when the subject id is their own actor id. Every role is denied someone else's purchases. A user cannot scan.
 
@@ -12,7 +12,7 @@ Run `pnpm --filter tropical-nomads-shared test`.
 
 A payment status sent by the app is ignored. See [payment-interfaces.md](payment-interfaces.md).
 
-The next ticket must not add a fourth role, install another identity product, accept an invite from the browser, or let the client declare a check-in or a confirmed payment.
+The next ticket must not install another identity product, accept an invite from the browser, or let the client declare a check-in or a confirmed payment. Designer must not read money.
 
 ## Three roles
 

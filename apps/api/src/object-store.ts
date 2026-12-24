@@ -229,3 +229,31 @@ export async function readArtistBookingObject(bucket: string, id: string): Promi
 export async function deleteArtistBookingObject(bucket: string, id: string): Promise<void> {
   await s3().send(new DeleteObjectCommand({ Bucket: bucket, Key: `artist-bookings/${id}` }));
 }
+
+export async function putSocialObject(key: string, bytes: Uint8Array, contentType: string): Promise<void> {
+  const bucket = assetsBucketName();
+  if (!bucket || !key.startsWith('social/')) {
+    throw new Error('art was not stored');
+  }
+  await s3().send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: bytes, ContentType: contentType }));
+}
+
+export async function readSocialObject(key: string): Promise<{ contentType: string; bytes: Uint8Array } | undefined> {
+  const bucket = assetsBucketName();
+  if (!bucket || !key.startsWith('social/')) {
+    return undefined;
+  }
+  try {
+    const response = await s3().send(new GetObjectCommand({ Bucket: bucket, Key: key }));
+    const payload = response.Body;
+    if (!payload) {
+      return undefined;
+    }
+    return { contentType: response.ContentType ?? 'application/octet-stream', bytes: new Uint8Array(await payload.transformToByteArray()) };
+  } catch (error) {
+    if (isMissingObject(error)) {
+      return undefined;
+    }
+    throw error;
+  }
+}

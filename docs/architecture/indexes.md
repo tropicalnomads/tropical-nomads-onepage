@@ -37,6 +37,7 @@ flowchart LR
 | Email | 27 | Template by `id`. Consent by subject kind and subject id. Consent by `stopToken`. | Template `id`. One consent row per subject. `stopToken`. | Marketing sends only where consent exists and `stoppedAt` is empty. The stop link uses the token. |
 | Artist offers | 22 | Outside party by `id`. Artist by `id`. | Outside-party `id`, disjoint from public party ids | Admin. The public events file is not a source for the outside-party id. |
 | Party production | 33 | Production by `id`. Productions by `partyId`. | `Production.id` | Admin. Door and user are denied. |
+| Social Media | 39 | Social post by `id`. Posts by `partyId`. Assignment by `userId`. | Post, invite, asset, extra ids | Admin. Designer reads assigned events only. |
 
 Bookings uses the catalog and calendar lookups. It does not keep a second index. English and Portuguese are a field on the profile and on each template. They are not a lookup.
 

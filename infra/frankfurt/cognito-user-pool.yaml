@@ -203,6 +203,14 @@ Resources:
       Precedence: 3
       UserPoolId: !Ref UserPool
 
+  DesignerGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      GroupName: designer
+      Description: Uploads art for assigned Social Media events.
+      Precedence: 4
+      UserPoolId: !Ref UserPool
+
   GoogleLinkRole:
     Type: AWS::IAM::Role
     Properties:

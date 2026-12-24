@@ -66,12 +66,28 @@ export interface Stage {
   artists: readonly StageArtist[];
 }
 
+export const listingStatuses = ['missing', 'draft', 'listed', 'not_needed'] as const;
+export type ListingStatus = (typeof listingStatuses)[number];
+
+export interface PartyListing {
+  name: string;
+  url?: string;
+  status: ListingStatus;
+}
+
 export interface PartyLinks {
   goabase: string;
   eventbrite?: string;
   tickets?: string;
   instagram?: readonly string[];
   instagramPost?: string;
+  residentAdvisor?: string;
+  listings?: readonly PartyListing[];
+  listingStatus?: {
+    goabase?: ListingStatus;
+    residentAdvisor?: ListingStatus;
+    eventbrite?: ListingStatus;
+  };
 }
 
 export interface PartyOffer {
@@ -223,19 +239,76 @@ function parseLinks(value: unknown, errors: string[]): PartyLinks | undefined {
     errors.push('links is required');
     return undefined;
   }
-  rejectUnknown(value, ['goabase', 'eventbrite', 'tickets', 'instagram', 'instagramPost'], errors);
+  rejectUnknown(value, ['goabase', 'eventbrite', 'tickets', 'instagram', 'instagramPost', 'residentAdvisor', 'listings', 'listingStatus'], errors);
   const goabase = requireString(value, 'goabase', errors);
   const eventbrite = optionalString(value, 'eventbrite', errors);
   const tickets = optionalString(value, 'tickets', errors);
   const instagramPost = optionalString(value, 'instagramPost', errors);
+  const residentAdvisor = optionalString(value, 'residentAdvisor', errors);
   let instagram: string[] | undefined;
   if ('instagram' in value && value.instagram !== undefined) {
     instagram = stringList(value.instagram, 'instagram', errors);
   }
+  const listings = parseListings(value.listings, errors);
+  const listingStatus = parseListingStatus(value.listingStatus, errors);
   if (!goabase) {
     return undefined;
   }
-  return { goabase, eventbrite, tickets, instagram, instagramPost };
+  return { goabase, eventbrite, tickets, instagram, instagramPost, residentAdvisor, listings, listingStatus };
+}
+
+function parseListings(value: unknown, errors: string[]): PartyListing[] | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (!Array.isArray(value)) {
+    errors.push('listings must be a list');
+    return undefined;
+  }
+  const listings: PartyListing[] = [];
+  for (const item of value) {
+    if (!isRecord(item)) {
+      errors.push('listing is not valid');
+      continue;
+    }
+    rejectUnknown(item, ['name', 'url', 'status'], errors);
+    const name = requireString(item, 'name', errors);
+    const url = optionalString(item, 'url', errors);
+    const status = parseEnum(item.status, listingStatuses, 'listing status');
+    if (!status.ok) {
+      errors.push(...status.errors);
+      continue;
+    }
+    if (!name) {
+      continue;
+    }
+    listings.push({ name, status: status.value, ...(url ? { url } : {}) });
+  }
+  return listings;
+}
+
+function parseListingStatus(value: unknown, errors: string[]): PartyLinks['listingStatus'] {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (!isRecord(value)) {
+    errors.push('listingStatus is not valid');
+    return undefined;
+  }
+  rejectUnknown(value, ['goabase', 'residentAdvisor', 'eventbrite'], errors);
+  const listingStatus: NonNullable<PartyLinks['listingStatus']> = {};
+  for (const key of ['goabase', 'residentAdvisor', 'eventbrite'] as const) {
+    if (!(key in value) || value[key] === undefined) {
+      continue;
+    }
+    const status = parseEnum(value[key], listingStatuses, key);
+    if (!status.ok) {
+      errors.push(...status.errors);
+    } else {
+      listingStatus[key] = status.value;
+    }
+  }
+  return listingStatus;
 }
 
 function parseStageArtist(value: unknown, errors: string[]): StageArtist | undefined {

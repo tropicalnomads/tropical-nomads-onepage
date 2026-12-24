@@ -39,6 +39,17 @@ function loadProductionApi() {
   return import('tropical-nomads-api/production');
 }
 
+function loadSocialApi() {
+  return import('tropical-nomads-api/social');
+}
+
+async function syncSocialAfterProduction(caller: { role: 'admin'; actorId: string }, production: Production, previousDate?: string) {
+  if (apiOrigin()) {
+    return;
+  }
+  await (await loadSocialApi()).afterProductionSocialSync(caller, production, previousDate);
+}
+
 const intents = [
   'create',
   'import',
@@ -170,8 +181,11 @@ async function applyCommand(current: { role: 'admin'; actorId: string }, id: str
   if (apiOrigin()) {
     return callPrivate<Production>('change-production', { caller: current, id, version, command });
   }
-  const { commitProductionCommand } = await loadProductionApi();
-  return commitProductionCommand(current, id, version, command);
+  const { commitProductionCommand, readProduction } = await loadProductionApi();
+  const previous = await readProduction(current, id);
+  const saved = await commitProductionCommand(current, id, version, command);
+  await syncSocialAfterProduction(current, saved, previous.dateStart);
+  return saved;
 }
 
 async function writeShowNames(parties: readonly NamedParty[]): Promise<Production[]> {
@@ -245,6 +259,7 @@ export async function productionFormAction(formData: FormData): Promise<void> {
         const created = apiOrigin()
           ? await callPrivate<Production>('create-production', { caller: current, production: input })
           : await (await loadProductionApi()).commitCreateProduction(current, input);
+        await syncSocialAfterProduction(current, created);
         next = showPath(formData, created.id, 'money');
         break;
       }
@@ -263,6 +278,7 @@ export async function productionFormAction(formData: FormData): Promise<void> {
         const created = apiOrigin()
           ? await callPrivate<Production>('duplicate-production', { caller: current, id })
           : await (await loadProductionApi()).commitDuplicateProduction(current, id);
+        await syncSocialAfterProduction(current, created);
         next = showPath(formData, created.id, 'lineup');
         break;
       }
@@ -621,6 +637,7 @@ export async function ensureEventProduction(input: {
   const created = apiOrigin()
     ? await callPrivate<Production>('create-production', { caller: current, production: createdInput })
     : await (await loadProductionApi()).commitCreateProduction(current, createdInput);
+  await syncSocialAfterProduction(current, created);
   await publishEventLineup(created);
   return created;
 }

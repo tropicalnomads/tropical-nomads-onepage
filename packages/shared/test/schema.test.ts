@@ -127,6 +127,11 @@ describe('schemas', () => {
       'emailSend',
       'outsideParty',
       'artistOffer',
+      'socialPost',
+      'socialInvite',
+      'socialAssignment',
+      'socialAsset',
+      'socialExtra',
     ];
     for (const name of names) {
       assert.ok(name in schemas, name);
@@ -162,7 +167,7 @@ describe('schemas', () => {
     assert.equal((schemas.party as readonly string[]).includes('headliners'), true);
   });
 
-  it('rejects a profile without a username or a name, and a role outside the three', () => {
+  it('rejects a profile without a username or a name, and a role outside the list', () => {
     const parsed = parseProfile(profile('ada'));
     assert.equal(parsed.ok, true);
     if (parsed.ok) {

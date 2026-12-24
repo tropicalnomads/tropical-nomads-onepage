@@ -18,6 +18,8 @@ it('routes workspace links and distinguishes individual event tools from the cat
     assert.deepEqual(adminLocation(path), { area: 'bookings', section: 'tours', eventDetail: false });
   }
   assert.deepEqual(adminLocation('/events'), { area: 'events', section: 'overview', eventDetail: false });
+  assert.deepEqual(adminLocation('/social'), { area: 'events', section: 'social', eventDetail: false });
+  assert.deepEqual(adminLocation('/social/post-1'), { area: 'events', section: 'social', eventDetail: false });
   assert.deepEqual(adminLocation('/finances'), { area: 'events', section: 'finances', eventDetail: false });
   for (const path of ['/admin/events', '/admin/events/new', '/production/new']) {
     assert.deepEqual(adminLocation(path), { area: 'events', section: 'catalog', eventDetail: false });
