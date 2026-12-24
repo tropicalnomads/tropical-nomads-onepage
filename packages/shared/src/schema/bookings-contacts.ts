@@ -3,8 +3,9 @@ import type { SceneContact } from './bookings.ts';
 const instagramSkip = new Set([
   'p', 'reel', 'reels', 'stories', 'tv', 'explore', 'accounts', 'about', 'legal', 'directory',
   'media', 'static', 'graphql', 'developer', 'nametag', 'direct', 'emails', 'session', 'challenge',
+  'context', 'hugs', 'hunger', 'bock', 'mit', 'davon', 'property', 'zu', 'freuen',
 ]);
-const emailDomainHandle = /\.(com|net|org|de|ch|it|fr|nl|at|es|pt|io|info|eu)$/i;
+const emailDomainHandle = /^(gmail|googlemail|hotmail|outlook|yahoo|gmx|icloud|live|msn)\./i;
 const blockedHosts = new Set(['goabase.net', 'www.goabase.net', 'facebook.com', 'www.facebook.com', 'fb.me', 'fb.com', 'whatsapp.com', 'chat.whatsapp.com', 'instagram.com', 'www.instagram.com', 'instagr.am']);
 const emailPattern = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
 const instagramHandlePattern = /^[A-Za-z0-9._]{1,30}$/;
@@ -59,8 +60,8 @@ export function instagramProfileUrl(value: string): string | undefined {
     if (host !== 'instagram.com' && host !== 'instagr.am') {
       return undefined;
     }
-    const handle = url.pathname.split('/').filter(Boolean)[0] ?? '';
-    if (!instagramHandlePattern.test(handle) || handle.startsWith('_') || instagramSkip.has(handle.toLowerCase()) || emailDomainHandle.test(handle)) {
+    const handle = (url.pathname.split('/').filter(Boolean)[0] ?? '').replace(/\.+$/, '');
+    if (!instagramHandlePattern.test(handle) || handle.length < 3 || handle.startsWith('_') || instagramSkip.has(handle.toLowerCase()) || emailDomainHandle.test(handle)) {
       return undefined;
     }
     return `https://www.instagram.com/${handle}/`;

@@ -305,6 +305,7 @@ describe('scene parties', () => {
     assert.equal(instagramProfileUrl('http://instagram.com/raumklang_events'), 'https://www.instagram.com/raumklang_events/');
     assert.equal(instagramProfileUrl('insta@kingbongkong'), 'https://www.instagram.com/kingbongkong/');
     assert.equal(instagramProfileUrl('https://www.instagram.com/gmail.com/'), undefined);
+    assert.equal(instagramProfileUrl('https://www.instagram.com/crazymarmots.ch/'), 'https://www.instagram.com/crazymarmots.ch/');
     assert.equal(instagramProfileUrl('https://www.instagram.com/media/'), undefined);
     assert.equal(contactsFromText('Write to book@gmail.com').instagram, undefined);
     assert.equal(organizerWebsite('https://parivararecords.com/'), 'https://parivararecords.com/');

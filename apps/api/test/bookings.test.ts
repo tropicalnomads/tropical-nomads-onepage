@@ -277,13 +277,13 @@ describe('bookings desk', () => {
           return { organizer: { email: 'goabase@example.com' }, sameAs: ['https://forest.example/'] };
         }
         if (url.includes('/json/701')) {
-          return { party: { urlOrganizer: 'https://forest.example/', textMore: '' } };
+          return { party: { urlOrganizer: 'https://forest.example/\nhttps://www.instagram.com/forest.example/', textMore: '' } };
         }
         return {};
       },
       async (url) => {
         assert.equal(url, 'https://forest.example/');
-        return 'Bookings: <a href="https://www.instagram.com/forest.example/">Instagram</a> or write goabase@example.com';
+        return 'Bookings: write goabase@example.com';
       },
     );
     assert.equal(filled.filledEmail, 0);

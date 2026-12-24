@@ -812,7 +812,8 @@ async function readPublishedContact(
   const kept = cleanImportedContact(party.contact);
   if (website && missingImportedContact({ email: found.email ?? kept?.email, instagram: found.instagram ?? kept?.instagram })) {
     try {
-      found = mergeFound(found, contactsFromHtml(await fetchHtml(website)));
+      const site = contactsFromHtml(await fetchHtml(website));
+      found = mergeFound(found, { email: site.email });
     } catch {
       // Keep the Goabase contact when the organizer site cannot be read.
     }
