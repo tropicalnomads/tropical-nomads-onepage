@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { facebookEventHref, httpsProfileUrl, socialArtFormats, socialReviewFeedbackLimit, type SocialArtFormat, type SocialDesigner, type SocialExtra, type SocialInvite, type SocialPost } from 'tropical-nomads-shared';
+import { facebookEventHref, generalSocialPartyId, httpsProfileUrl, socialArtFormats, socialReviewFeedbackLimit, type SocialArtFormat, type SocialDesigner, type SocialExtra, type SocialInvite, type SocialPost } from 'tropical-nomads-shared';
 import { apiOrigin } from '@web/api-origin';
 import { callPrivate } from '@web/remote-store';
 import { saveArtistPressKit } from 'tropical-nomads-api/artists';
@@ -158,16 +158,21 @@ export async function socialFormAction(formData: FormData): Promise<void> {
     }
     case 'add-post': {
       if (caller.role !== 'admin') throw new Error('social is not allowed');
+      const type = field(formData, 'template') === 'tbt' ? 'tbt' : 'custom';
       const post = {
-        partyId: field(formData, 'partyId'),
+        partyId: type === 'tbt' ? generalSocialPartyId : field(formData, 'partyId') || generalSocialPartyId,
         name: field(formData, 'name'),
         scheduledOn: field(formData, 'scheduledOn'),
-        type: 'custom',
+        type,
         kind: field(formData, 'kind') || 'feed',
         medium: field(formData, 'medium') || 'static',
       };
-      if (apiOrigin()) await callPrivate('add-social-post', { caller, post });
-      else await api?.addManualSocialPost(caller, post);
+      const saved = apiOrigin() ? await callPrivate<SocialPost>('add-social-post', { caller, post })
+        : await api?.addManualSocialPost(caller, post);
+      if (saved && field(formData, 'openBrief') === '1') {
+        refresh();
+        redirect(`/social/${encodeURIComponent(saved.id)}`);
+      }
       break;
     }
     case 'save-extra': {

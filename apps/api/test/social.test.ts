@@ -71,6 +71,23 @@ function root(): string {
 }
 
 describe('social store', () => {
+  it('creates a weekly TBT draft only on submit, without a party campaign or duplicate', async () => {
+    const directory = root();
+    const input = { partyId: 'geral', type: 'tbt', name: 'Throwback Thursday', scheduledOn: '2027-01-07' };
+    assert.deepEqual(await listSocialPosts(admin, directory), []);
+    await assert.rejects(() => addManualSocialPost(designer, input, directory), /not allowed/);
+    await assert.rejects(() => addManualSocialPost(admin, { ...input, scheduledOn: '2027-01-08' }, directory), /not saved/);
+    const saved = await addManualSocialPost(admin, input, directory);
+    const retry = await addManualSocialPost(admin, { ...input, name: 'Duplicate' }, directory);
+    assert.equal(retry.id, saved.id);
+    assert.equal(retry.name, input.name);
+    assert.equal(saved.productionId, undefined);
+    assert.equal(saved.status, 'planned');
+    assert.deepEqual(saved.accounts, ['@tropicalnomads.events']);
+    assert.equal((await listSocialPosts(admin, directory)).length, 1);
+    assert.deepEqual(await listSocialPosts(admin, directory, ['specific-party']), []);
+  });
+
   it('invites a designer, hides another event, and keeps upload approve post versioned', async () => {
     const directory = root();
     const dublin = await commitCreateProduction(admin, { title: 'Dublin', dateStart: '2027-03-12', city: 'Dublin', venueName: 'Soundhouse', currency: 'EUR', brand: 'tropical-groove' }, directory);

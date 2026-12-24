@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { SocialPost } from 'tropical-nomads-shared';
-import { campaignFocus, compareSchedule, eventTitle, filterSocialPosts, matchBriefArtist, sortSocialPosts, unassignedDesignerFilter } from '../src/social-board.ts';
+import { campaignFocus, compareSchedule, eventTitle, filterSocialPeriod, filterSocialPosts, groupSocialDays, matchBriefArtist, socialEventChoices, socialMonthWeeks, sortSocialPosts, unassignedDesignerFilter, weeklyTbtPlaceholders } from '../src/social-board.ts';
 
 const alpha = 'party-cfe34a6ce78174eb57';
 const beta = '13-03-st-patrick';
@@ -19,6 +19,40 @@ function post(overrides: Partial<SocialPost> = {}): SocialPost {
 }
 
 describe('social board', () => {
+  it('only offers unclaimed Thursdays, regardless of posts from another party', () => {
+    const records = [
+      post({ partyId: 'geral', type: 'tbt', scheduledOn: '2027-01-07' }),
+      post({ id: 'social-weekly-tbt-2027-01-21', partyId: 'geral', type: 'tbt', scheduledOn: '2027-01-22' }),
+      post({ partyId: alpha, type: 'tbt', scheduledOn: '2027-01-14' }),
+    ];
+    assert.deepEqual([...weeklyTbtPlaceholders(records, '2027-01', 31, 4, '2027-01-01')], ['2027-01-14', '2027-01-28']);
+    assert.deepEqual([...weeklyTbtPlaceholders(records, '2027-01', 31, 4, '2027-01-14')], ['2027-01-28']);
+    assert.equal(weeklyTbtPlaceholders([], '2027-01', 31, 4, '2027-02-01').size, 0);
+  });
+
+  it('orders upcoming events soonest first and past events most recent first in the selected year', () => {
+    const dates = { soon: '2027-07-01', later: '2027-09-10', older: '2027-01-03', recent: '2027-05-01', outside: '2026-12-01' };
+    const posts = [...Object.keys(dates), 'unknown'].map((partyId) => post({ partyId, scheduledOn: '2027-06-17' }));
+    assert.deepEqual(socialEventChoices(posts, dates, '2027', '2027-06-15').map(({ id, upcoming }) => [id, upcoming]),
+      [['unknown', true], ['soon', true], ['later', true], ['recent', false], ['older', false]]);
+  });
+
+  it('combines list date ranges with event filters without leaking days across months or years', () => {
+    const weeks = socialMonthWeeks('2024-02', 29, 3);
+    assert.deepEqual(weeks[0], { start: '2024-02-01', end: '2024-02-04' });
+    assert.deepEqual(weeks.at(-1), { start: '2024-02-26', end: '2024-02-29' });
+    const leapDay = post({ id: 'leap', scheduledOn: '2024-02-29' });
+    const march = post({ id: 'march', scheduledOn: '2024-03-01' });
+    const nextYear = post({ id: 'next', scheduledOn: '2025-02-28' });
+    const otherEvent = post({ id: 'other', partyId: beta, scheduledOn: '2024-02-27' });
+    const posts = filterSocialPosts([leapDay, march, nextYear, otherEvent], { event: alpha }, titles, today);
+    assert.deepEqual(filterSocialPeriod(posts, '2024'), [leapDay, march]);
+    assert.deepEqual(filterSocialPeriod(posts, '2024-02', weeks.at(-1)), [leapDay]);
+    assert.deepEqual(filterSocialPeriod(posts, ''), [leapDay, march, nextYear]);
+    assert.deepEqual([...groupSocialDays([march, leapDay, { ...leapDay, id: 'second' }])].map(([day, items]) => [day, items.length]),
+      [['2024-03-01', 1], ['2024-02-29', 2]]);
+  });
+
   it('opens the campaign in the next active post’s month, then falls back to history or the event date', () => {
     const late = post({ scheduledOn: '2026-05-01' });
     const next = post({ scheduledOn: '2026-04-04', status: 'approved' });

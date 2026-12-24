@@ -994,7 +994,7 @@ export async function upsertStoredSocialPost(document: unknown): Promise<void> {
   await upsertStoredSocialPosts([document]);
 }
 
-export async function upsertStoredSocialPosts(documents: readonly unknown[]): Promise<void> {
+export async function upsertStoredSocialPosts(documents: readonly unknown[], insertOnly = false): Promise<void> {
   if (documents.length === 0) {
     return;
   }
@@ -1018,7 +1018,7 @@ export async function upsertStoredSocialPosts(documents: readonly unknown[]): Pr
     });
     await db().query(
       `insert into social_post (id, version, party_id, document) values ${tuples.join(', ')}
-       on conflict (id) do update set version = excluded.version, party_id = excluded.party_id, document = excluded.document`,
+       on conflict (id) ${insertOnly ? 'do nothing' : 'do update set version = excluded.version, party_id = excluded.party_id, document = excluded.document'}`,
       values,
     );
   }

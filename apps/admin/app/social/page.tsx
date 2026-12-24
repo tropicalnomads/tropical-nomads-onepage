@@ -22,24 +22,33 @@ export default async function SocialPage() {
 }
 
 async function SocialBoard({ admin }: { admin: boolean }) {
-  const [posts, titles] = await Promise.all([loadSocialPosts(), loadEventTitles(admin)]);
-  const visibleTitles = Object.fromEntries(posts.flatMap(({ partyId }) => Object.hasOwn(titles, partyId) ? [[partyId, titles[partyId]]] : []));
-  return <SocialWorkspace posts={posts} admin={admin} eventTitles={visibleTitles} />;
+  const [posts, events] = await Promise.all([loadSocialPosts(), loadEvents(admin)]);
+  const visibleEvents = [...new Set(posts.map(({ partyId }) => partyId))].flatMap((id) =>
+    Object.hasOwn(events, id) ? [[id, events[id]!] as const] : []);
+  return <SocialWorkspace posts={posts} admin={admin}
+    eventTitles={Object.fromEntries(visibleEvents.map(([id, event]) => [id, event.title]))}
+    eventDates={Object.fromEntries(visibleEvents.map(([id, event]) => [id, event.date]))}
+    createEvents={admin ? Object.entries(events).flatMap(([id, event]) =>
+      event.selectable ? [{ id, title: event.title, date: event.date }] : []) : []} />;
 }
 
-async function loadEventTitles(admin: boolean): Promise<Record<string, string>> {
+async function loadEvents(admin: boolean): Promise<Record<string, { title: string; date: string; selectable?: boolean }>> {
   if (admin) {
     const [parties, productions] = await Promise.all([loadAdminEventList(), loadProductionList()]);
     return Object.fromEntries([
-      ...productions.flatMap(({ id, partyId, title }) => partyId ? [[id, title], [partyId, title]] : [[id, title]]),
-      ...parties.flatMap(({ event }) => event.slug ? [[event.slug, event.title]] : []),
-      ...parties.flatMap(({ id, event }) => [[id, event.title], [event.id, event.title]]),
+      ...productions.flatMap(({ id, partyId, title, dateStart }) => (partyId ? [id, partyId] : [id]).map((key) =>
+        [key, { title, date: dateStart, selectable: key === (partyId ?? id) }] as const)),
+      ...parties.flatMap(({ id, event }) => [...new Set([id, event.id, event.slug].filter(Boolean))].map((key) =>
+        [key, { title: event.title, date: event.dateStart, selectable: key === id && event.external !== true }] as const)),
     ]);
   }
   const body: unknown = await readPublishedJson('/events').catch(() => undefined);
   if (!body || typeof body !== 'object' || !('events' in body) || !Array.isArray(body.events)) return {};
   return Object.fromEntries(body.events.flatMap((event: unknown) =>
     event && typeof event === 'object' && 'id' in event && typeof event.id === 'string' &&
-    'title' in event && typeof event.title === 'string' ? [[event.id, event.title]] : [],
+    'title' in event && typeof event.title === 'string' ? [[event.id, {
+      title: event.title,
+      date: 'dateStart' in event && typeof event.dateStart === 'string' ? event.dateStart : 'date' in event && typeof event.date === 'string' ? event.date : '',
+    }]] : [],
   ));
 }

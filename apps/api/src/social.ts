@@ -4,6 +4,8 @@ import { dirname, join } from 'node:path';
 import {
   decideAccess,
   generateCampaignShell,
+  generalSocialPartyId,
+  weeklySocialTbtId,
   generateSocialPlan,
   mergeRegeneratedPlan,
   normalizeAccountEmail,
@@ -611,6 +613,30 @@ export async function addManualSocialPost(caller: SocialCaller, input: unknown, 
     throw new Error(rejected);
   }
   const designer = 'designerUserId' in input ? await selectedDesigner(input.designerUserId, root) : undefined;
+  const parsed = manualSocialPost(input, designer);
+  if (parsed.type === 'tbt' && parsed.partyId === generalSocialPartyId) {
+    const date = new Date(`${parsed.scheduledOn}T00:00:00Z`);
+    if (date.getUTCDay() !== 4 || date.toISOString().slice(0, 10) !== parsed.scheduledOn) throw new Error(rejected);
+    const posts = await readPosts(root);
+    const id = weeklySocialTbtId(parsed.scheduledOn);
+    const existing = posts.find((post) => post.id === id ||
+      (post.partyId === generalSocialPartyId && post.type === 'tbt' && post.scheduledOn === parsed.scheduledOn));
+    if (existing) return existing;
+    const saved = { ...parsed, id };
+    if (usingDatabase(root)) await upsertStoredSocialPosts([saved], true);
+    else await writePosts(root, [...posts, saved]);
+    return saved;
+  }
+  const production = parsed.partyId === generalSocialPartyId ? undefined
+    : (await listProductions(caller, root)).find((item) => (item.partyId ?? item.id) === parsed.partyId);
+  const extras = production ? await listSocialExtras(caller, parsed.partyId, root) : [];
+  const saved = production ? (await fillCaptions([parsed], production, extras, root))[0] ?? parsed : parsed;
+  if (usingDatabase(root)) await upsertStoredSocialPosts([saved]);
+  else await writePosts(root, [...await readPosts(root), saved]);
+  return saved;
+}
+
+function manualSocialPost(input: Record<string, unknown>, designer?: SocialDesigner): SocialPost {
   const now = new Date().toISOString();
   const parsed = parseSocialPost({
     version: 1,
@@ -640,13 +666,7 @@ export async function addManualSocialPost(caller: SocialCaller, input: unknown, 
   if (!parsed.ok) {
     throw new Error(rejected);
   }
-  const productions = await listProductions(caller, root);
-  const production = productions.find((item) => (item.partyId ?? item.id) === parsed.value.partyId);
-  const extras = production ? await listSocialExtras(caller, parsed.value.partyId, root) : [];
-  const saved = production ? (await fillCaptions([parsed.value], production, extras, root))[0] ?? parsed.value : parsed.value;
-  const posts = await readPosts(root);
-  await writePosts(root, [...posts, saved]);
-  return saved;
+  return parsed.value;
 }
 
 function assetType(bytes: Uint8Array): SocialAsset['contentType'] | undefined {

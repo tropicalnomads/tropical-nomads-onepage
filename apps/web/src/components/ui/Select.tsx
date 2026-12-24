@@ -1,13 +1,14 @@
 'use client';
 
 import { Check, ChevronDown, Search } from 'lucide-react';
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
 export interface SelectOption {
   value: string;
   label: string;
   description?: string;
+  group?: string;
   keywords?: string;
   icon?: ReactNode;
   disabled?: boolean;
@@ -414,8 +415,11 @@ export function SelectField({
               const selected = option.value === current;
               const active = index === activeIndex;
               return (
+                <Fragment key={option.value}>
+                {option.group && option.group !== visibleOptions[index - 1]?.group ? (
+                  <div role="presentation" className="border-t border-white/10 px-3 pb-1 pt-2 text-xs font-bold uppercase tracking-wide text-ozora-cream/65">{option.group}</div>
+                ) : null}
                 <div
-                  key={option.value}
                   id={`${uid}-option-${index}`}
                   role="option"
                   aria-selected={selected}
@@ -449,6 +453,7 @@ export function SelectField({
                     {selected ? <Check size={15} strokeWidth={3} aria-hidden="true" /> : null}
                   </span>
                 </div>
+                </Fragment>
               );
             })}
             </div>

@@ -1,12 +1,70 @@
 import {
-  artistIdFromName, canonicalPressKitName, foldPressKitName, hasScheduledSocialChannels, isPostOverdue,
-  type SocialPost,
+  artistIdFromName, canonicalPressKitName, foldPressKitName, generalSocialPartyId, hasScheduledSocialChannels, isPostOverdue,
+  weeklySocialTbtId, type SocialPost,
 } from 'tropical-nomads-shared';
 
 export type EventTitles = Readonly<Record<string, string>>;
 export type PostFilters = Partial<Record<'query' | 'event' | 'brand' | 'status' | 'designer' | 'type' | 'kind' | 'medium', string>> & { overdue?: boolean };
 export type PostSort = 'date' | 'event' | 'status' | 'designer';
 export const unassignedDesignerFilter = 'unassigned:';
+
+export interface SocialWeek {
+  start: string;
+  end: string;
+}
+
+export function socialMonthWeeks(month: string, days: number, firstWeekday: number): SocialWeek[] {
+  const date = (day: number) => `${month}-${String(day).padStart(2, '0')}`;
+  const weeks: SocialWeek[] = [];
+  for (let start = 1, end = 7 - firstWeekday; start <= days; start = end + 1, end += 7) {
+    weeks.push({ start: date(start), end: date(Math.min(days, end)) });
+  }
+  return weeks;
+}
+
+export function filterSocialPeriod(posts: readonly SocialPost[], period: string, week?: SocialWeek): SocialPost[] {
+  return posts.filter(({ scheduledOn }) => (!period || scheduledOn.startsWith(`${period}-`)) &&
+    (!week || (scheduledOn >= week.start && scheduledOn <= week.end)));
+}
+
+export function groupSocialDays(posts: readonly SocialPost[]): Map<string, SocialPost[]> {
+  const byDay = new Map<string, SocialPost[]>();
+  for (const post of posts) {
+    const items = byDay.get(post.scheduledOn) ?? [];
+    items.push(post);
+    byDay.set(post.scheduledOn, items);
+  }
+  return byDay;
+}
+
+export function weeklyTbtPlaceholders(posts: readonly SocialPost[], month: string, days: number, firstWeekday: number, today: string): Set<string> {
+  const occupied = new Set(posts.filter((post) => post.partyId === generalSocialPartyId && post.type === 'tbt').map((post) => post.scheduledOn));
+  const ids = new Set(posts.map((post) => post.id));
+  const placeholders = new Set<string>();
+  for (let day = 1 + (3 - firstWeekday + 7) % 7; day <= days; day += 7) {
+    const date = `${month}-${String(day).padStart(2, '0')}`;
+    if (date > today && !occupied.has(date) && !ids.has(weeklySocialTbtId(date))) placeholders.add(date);
+  }
+  return placeholders;
+}
+
+export function socialEventChoices(posts: readonly SocialPost[], dates: EventTitles, year: string, today: string) {
+  const daysByEvent = new Map<string, string[]>();
+  for (const { partyId, scheduledOn } of posts) {
+    const days = daysByEvent.get(partyId) ?? [];
+    days.push(scheduledOn);
+    daysByEvent.set(partyId, days);
+  }
+  return [...daysByEvent].flatMap(([id, days]) => {
+    days.sort();
+    const known = Object.hasOwn(dates, id) ? dates[id]?.slice(0, 10) : undefined;
+    const date = known && /^\d{4}-\d{2}-\d{2}$/.test(known) && Number.isFinite(Date.parse(known))
+      ? known : days.find((day) => day >= today) ?? days.at(-1);
+    if (!date || (year && !date.startsWith(`${year}-`))) return [];
+    return [{ id, date, upcoming: date >= today }];
+  }).sort((a, b) => Number(b.upcoming) - Number(a.upcoming) ||
+    (a.upcoming ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date)) || a.id.localeCompare(b.id));
+}
 
 export function displayPostStatus(post: SocialPost): SocialPost['status'] | 'scheduled' {
   if (post.status === 'posted' || post.status === 'skipped') return post.status;

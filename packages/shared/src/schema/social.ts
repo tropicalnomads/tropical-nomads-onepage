@@ -3,6 +3,10 @@ import { parseEnum, requireRef, type SchemaRefs } from './values.ts';
 
 export const socialPostStatuses = ['planned', 'briefed', 'art_uploaded', 'changes_requested', 'approved', 'posted', 'skipped'] as const;
 export type SocialPostStatus = (typeof socialPostStatuses)[number];
+export const generalSocialPartyId = 'geral';
+export function weeklySocialTbtId(day: string): string {
+  return `social-weekly-tbt-${day}`;
+}
 
 export const socialPostTypes = [
   'save_the_date',

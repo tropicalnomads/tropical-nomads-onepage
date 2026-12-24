@@ -67,6 +67,8 @@ export {
   socialAssetTypes,
   socialChannelPostsSettled,
   hasScheduledSocialChannels,
+  generalSocialPartyId,
+  weeklySocialTbtId,
   socialChannelPostStatuses,
   socialChannels,
   socialExtraKinds,
