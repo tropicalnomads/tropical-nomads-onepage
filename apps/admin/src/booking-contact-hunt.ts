@@ -42,7 +42,7 @@ export async function huntPartyContact(
       const found = contactsFromText(page);
       const verified = pageContainsContact(page, {
         ...(!party.contact?.email && found.email ? { email: found.email } : {}),
-        ...(!party.contact?.instagram && found.instagram ? { instagram: found.instagram } : {}),
+        ...(!instagramProfileUrl(party.contact?.instagram ?? '') && found.instagram ? { instagram: found.instagram } : {}),
       });
       if (verified.email || verified.instagram) {
         return {
@@ -61,7 +61,7 @@ export async function huntPartyContact(
 
 export function partiesNeedingHunt(parties: readonly SceneParty[], leads: readonly ContactLead[]): SceneParty[] {
   const pending = new Set(leads.map((lead) => lead.partyId));
-  return parties.filter((party) => party.relationship === 'imported' && (!party.contact?.email || !party.contact.instagram) && !pending.has(party.id));
+  return parties.filter((party) => party.relationship === 'imported' && (!party.contact?.email || !instagramProfileUrl(party.contact.instagram ?? '')) && !pending.has(party.id));
 }
 
 async function fetchPublicHtml(url: string): Promise<string> {

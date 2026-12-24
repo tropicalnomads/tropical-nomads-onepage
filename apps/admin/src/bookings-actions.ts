@@ -89,12 +89,12 @@ export async function requireBookingsAdmin(): Promise<void> {
   }
 }
 
-export async function fillImportedContactsAction(version: number): Promise<ContactFillCounts> {
+export async function fillImportedContactsAction(version: number, afterId = ''): Promise<ContactFillCounts> {
   const current = await actor();
   if (apiOrigin()) {
-    return callPrivate<ContactFillCounts>('fill-imported-contacts', { caller: current, version });
+    return callPrivate<ContactFillCounts>('fill-imported-contacts', { caller: current, version, afterId });
   }
-  return fillImportedContacts(current, version);
+  return fillImportedContacts(current, version, undefined, undefined, undefined, afterId);
 }
 
 export async function huntImportedContactsAction(version: number, afterId = ''): Promise<{ version: number; found: number; remaining: number; lastId: string; configured: boolean }> {
@@ -105,7 +105,7 @@ export async function huntImportedContactsAction(version: number, afterId = ''):
   if (scene.desk.version !== version) {
     throw new Error('bookings was changed');
   }
-  const waiting = partiesNeedingHunt(scene.parties, scene.desk.contactLeads)
+  const waiting = partiesNeedingHunt(scene.parties, scene.desk.contactLeads ?? [])
     .filter((party) => party.id > afterId)
     .sort((left, right) => left.id.localeCompare(right.id));
   if (!contactHuntConfigured()) {

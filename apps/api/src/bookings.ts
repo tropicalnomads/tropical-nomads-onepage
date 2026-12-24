@@ -14,10 +14,12 @@ import {
   parseStoredSceneParty,
   contactsFromGoabaseJsonLd,
   contactsFromGoabaseParty,
+  contactsFromHtml,
   contactsFromText,
   fillEmptyContact,
   isPublicHostname,
   mergeFound,
+  instagramProfileUrl,
   missingImportedContact,
   organizerWebsite,
   sceneFromCatalog,
@@ -111,6 +113,7 @@ export interface ContactFillCounts {
   filledInstagram: number;
   processed: number;
   remaining: number;
+  lastId: string;
 }
 
 export interface ContactLeadInput {
@@ -655,13 +658,17 @@ export async function fillImportedContacts(
   root?: string,
   fetchPage: GoabasePageFetch = fetchGoabasePage,
   fetchHtml: PublicHtmlFetch = fetchPublicHtml,
+  afterId = '',
 ): Promise<ContactFillCounts> {
   assertAdmin(caller);
   const current = await readDesk(root);
   if (current.version !== version) {
     throw new Error(changed);
   }
-  const pending = current.parties.filter((party) => party.relationship === 'imported' && missingImportedContact(party.contact)).slice(0, contactFillBatch);
+  const waiting = current.parties
+    .filter((party) => party.relationship === 'imported' && missingImportedContact(cleanImportedContact(party.contact)) && party.id > afterId)
+    .sort((left, right) => left.id.localeCompare(right.id));
+  const pending = waiting.slice(0, contactFillBatch);
   const enriched = await enrichImportedParties(pending, fetchPage, fetchHtml);
   let filledEmail = 0;
   let filledInstagram = 0;
@@ -672,13 +679,14 @@ export async function fillImportedContacts(
       if (!next) {
         return party;
       }
-      if (!party.contact?.email && next.contact?.email) {
+      const kept = cleanImportedContact(party.contact);
+      if (!kept?.email && next.contact?.email) {
         filledEmail += 1;
       }
-      if (!party.contact?.instagram && next.contact?.instagram) {
+      if (!kept?.instagram && next.contact?.instagram) {
         filledInstagram += 1;
       }
-      const contact = fillEmptyContact(party.contact, { email: next.contact?.email, instagram: next.contact?.instagram }, next.contact?.name ?? party.organizer);
+      const contact = fillEmptyContact(kept, { email: next.contact?.email, instagram: next.contact?.instagram }, next.contact?.name ?? party.organizer);
       return contact ? { ...party, contact } : party;
     });
     const complete = new Set(parties.filter((party) => party.contact?.email && party.contact.instagram).map((party) => party.id));
@@ -693,7 +701,8 @@ export async function fillImportedContacts(
     filledEmail,
     filledInstagram,
     processed: pending.length,
-    remaining: desk.parties.filter((party) => party.relationship === 'imported' && missingImportedContact(party.contact)).length,
+    remaining: desk.parties.filter((party) => party.relationship === 'imported' && missingImportedContact(cleanImportedContact(party.contact))).length,
+    lastId: pending.at(-1)?.id ?? afterId,
   };
 }
 
@@ -710,8 +719,9 @@ export async function saveContactLeads(
       if (!party || !input.sourceUrl.startsWith('https://')) {
         throw new Error(rejected);
       }
-      const email = !party.contact?.email ? input.email?.trim().toLowerCase() : undefined;
-      const instagram = !party.contact?.instagram ? input.instagram?.trim() : undefined;
+      const kept = cleanImportedContact(party.contact);
+      const email = !kept?.email ? input.email?.trim().toLowerCase() : undefined;
+      const instagram = !kept?.instagram ? input.instagram?.trim() : undefined;
       if (!email && !instagram) {
         continue;
       }
@@ -777,12 +787,12 @@ async function enrichImportedParties(
 ): Promise<StoredSceneParty[]> {
   const next: StoredSceneParty[] = [];
   for (const party of parties) {
-    if (Date.now() > deadline || !party.goabaseId || !missingImportedContact(party.contact)) {
+    if (Date.now() > deadline || !party.goabaseId || !missingImportedContact(cleanImportedContact(party.contact))) {
       next.push(party);
       continue;
     }
     const found = await readPublishedContact(party, fetchPage, fetchHtml);
-    const contact = fillEmptyContact(party.contact, found, party.organizer);
+    const contact = fillEmptyContact(cleanImportedContact(party.contact), found, party.organizer);
     next.push(contact ? { ...party, contact } : party);
   }
   return next;
@@ -799,9 +809,10 @@ async function readPublishedContact(
     found = mergeFound(found, await readJsonContact(`https://www.goabase.net/api/party/jsonld/${party.goabaseId}`, fetchPage, contactsFromGoabaseJsonLd));
   }
   const website = found.website ?? organizerWebsite(party.sourceUrl ?? '');
-  if (website && missingImportedContact({ email: found.email ?? party.contact?.email, instagram: found.instagram ?? party.contact?.instagram })) {
+  const kept = cleanImportedContact(party.contact);
+  if (website && missingImportedContact({ email: found.email ?? kept?.email, instagram: found.instagram ?? kept?.instagram })) {
     try {
-      found = mergeFound(found, contactsFromText(await fetchHtml(website)));
+      found = mergeFound(found, contactsFromHtml(await fetchHtml(website)));
     } catch {
       // Keep the Goabase contact when the organizer site cannot be read.
     }
@@ -819,6 +830,20 @@ async function readJsonContact(
   } catch {
     return {};
   }
+}
+
+function cleanImportedContact(contact: SceneContact | undefined): SceneContact | undefined {
+  if (!contact) {
+    return undefined;
+  }
+  const instagram = contact.instagram ? instagramProfileUrl(contact.instagram) : undefined;
+  const next: SceneContact = {
+    ...(contact.name ? { name: contact.name } : {}),
+    ...(contact.email ? { email: contact.email } : {}),
+    ...(instagram ? { instagram } : {}),
+    ...(contact.note ? { note: contact.note } : {}),
+  };
+  return next.name || next.email || next.instagram || next.note ? next : undefined;
 }
 
 async function fetchPublicHtml(url: string): Promise<string> {

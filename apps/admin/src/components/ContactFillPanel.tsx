@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useLanguage } from '@web/i18n/provider';
 import { fillImportedContactsAction, huntImportedContactsAction } from '../bookings-actions';
 
@@ -42,6 +43,7 @@ const copy = {
 export function ContactFillPanel({ version }: { version: number }) {
   const { language } = useLanguage();
   const text = copy[language];
+  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
 
@@ -50,12 +52,14 @@ export function ContactFillPanel({ version }: { version: number }) {
     setNotice('');
     try {
       let current = version;
+      let afterId = '';
       let filledEmail = 0;
       let filledInstagram = 0;
       let remaining = 0;
-      for (let step = 0; step < 80; step += 1) {
-        const result = await fillImportedContactsAction(current);
+      for (let step = 0; step < 200; step += 1) {
+        const result = await fillImportedContactsAction(current, afterId);
         current = result.desk.version;
+        afterId = result.lastId;
         filledEmail += result.filledEmail;
         filledInstagram += result.filledInstagram;
         remaining = result.remaining;
@@ -64,6 +68,7 @@ export function ContactFillPanel({ version }: { version: number }) {
         }
       }
       setNotice(`${text.filled}: ${filledEmail} ${text.email}, ${filledInstagram} ${text.instagram}. ${remaining} ${text.remaining}.`);
+      router.refresh();
     } catch {
       setNotice(text.failed);
     } finally {
@@ -94,6 +99,7 @@ export function ContactFillPanel({ version }: { version: number }) {
         }
       }
       setNotice(`${found} ${text.found}. ${remaining} ${text.remaining}.`);
+      router.refresh();
     } catch {
       setNotice(text.failed);
     } finally {

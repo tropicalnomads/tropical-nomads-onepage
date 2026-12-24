@@ -1,6 +1,10 @@
 import type { SceneContact } from './bookings.ts';
 
-const instagramSkip = new Set(['p', 'reel', 'reels', 'stories', 'tv', 'explore', 'accounts', 'about', 'legal', 'directory']);
+const instagramSkip = new Set([
+  'p', 'reel', 'reels', 'stories', 'tv', 'explore', 'accounts', 'about', 'legal', 'directory',
+  'media', 'static', 'graphql', 'developer', 'nametag', 'direct', 'emails', 'session', 'challenge',
+]);
+const emailDomainHandle = /\.(com|net|org|de|ch|it|fr|nl|at|es|pt|io|info|eu)$/i;
 const blockedHosts = new Set(['goabase.net', 'www.goabase.net', 'facebook.com', 'www.facebook.com', 'fb.me', 'fb.com', 'whatsapp.com', 'chat.whatsapp.com', 'instagram.com', 'www.instagram.com', 'instagr.am']);
 const emailPattern = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
 const instagramHandlePattern = /^[A-Za-z0-9._]{1,30}$/;
@@ -38,7 +42,7 @@ export function instagramProfileUrl(value: string): string | undefined {
   }
   const labeled = /^(?:insta(?:gram)?|ig)[:\s@]+@?([A-Za-z0-9._]{1,30})$/i.exec(raw)
     ?? /^@([A-Za-z0-9._]{1,30})$/.exec(raw);
-  if (labeled?.[1] && instagramHandlePattern.test(labeled[1]) && !instagramSkip.has(labeled[1].toLowerCase())) {
+  if (labeled?.[1] && instagramHandlePattern.test(labeled[1]) && !instagramSkip.has(labeled[1].toLowerCase()) && !emailDomainHandle.test(labeled[1])) {
     return `https://www.instagram.com/${labeled[1]}/`;
   }
   const candidate = raw.startsWith('http://') || raw.startsWith('https://')
@@ -56,7 +60,7 @@ export function instagramProfileUrl(value: string): string | undefined {
       return undefined;
     }
     const handle = url.pathname.split('/').filter(Boolean)[0] ?? '';
-    if (!instagramHandlePattern.test(handle) || instagramSkip.has(handle.toLowerCase())) {
+    if (!instagramHandlePattern.test(handle) || handle.startsWith('_') || instagramSkip.has(handle.toLowerCase()) || emailDomainHandle.test(handle)) {
       return undefined;
     }
     return `https://www.instagram.com/${handle}/`;
@@ -127,6 +131,19 @@ export function organizerWebsite(value: string): string | undefined {
     return url;
   }
   return undefined;
+}
+
+export function contactsFromHtml(value: string): FoundContact {
+  const found: FoundContact = {};
+  const instagram = instagramFromText(value);
+  const email = emailFromText(value);
+  if (instagram) {
+    found.instagram = instagram;
+  }
+  if (email) {
+    found.email = email;
+  }
+  return found;
 }
 
 export function contactsFromText(value: string): FoundContact {
@@ -262,7 +279,7 @@ function instagramFromText(value: string): string | undefined {
       return profile;
     }
   }
-  const labeled = /(?:instagram\.com\/|insta(?:gram)?[:\s@]+|ig[:\s@]+|@)([A-Za-z0-9._]{1,30})/gi;
+  const labeled = /(?:instagram\.com\/|insta(?:gram)?[:\s@]+|ig[:\s@]+)([A-Za-z0-9._]{1,30})/gi;
   for (const match of value.matchAll(labeled)) {
     const profile = instagramProfileUrl(`https://www.instagram.com/${match[1]}/`);
     if (profile) {

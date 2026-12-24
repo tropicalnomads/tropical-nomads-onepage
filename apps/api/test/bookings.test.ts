@@ -288,6 +288,7 @@ describe('bookings desk', () => {
     );
     assert.equal(filled.filledEmail, 0);
     assert.equal(filled.filledInstagram, 1);
+    assert.equal(filled.lastId, 'goabase-701');
     assert.equal(filled.desk.parties[0]?.contact?.email, 'typed@example.com');
     assert.equal(filled.desk.parties[0]?.contact?.instagram, 'https://www.instagram.com/forest.example/');
   });

@@ -159,6 +159,7 @@ export {
   contactsFromGoabaseJsonLd,
   contactsFromGoabaseList,
   contactsFromGoabaseParty,
+  contactsFromHtml,
   contactsFromText,
   fillEmptyContact,
   goabasePartyRecord,

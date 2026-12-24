@@ -846,7 +846,7 @@ async function runAction(action: string, input: unknown, sessionSub: string | un
         throw new Error('bookings was not saved');
       }
       const caller = adminCaller(input.caller, sub);
-      return fillImportedContacts(caller, input.version);
+      return fillImportedContacts(caller, input.version, undefined, undefined, undefined, typeof input.afterId === 'string' ? input.afterId : '');
     }
     case 'save-contact-leads': {
       const sub = requireSignedIn(sessionSub);
