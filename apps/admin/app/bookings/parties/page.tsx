@@ -16,6 +16,7 @@ export default async function PartiesPage({ searchParams }: { searchParams: Prom
   return (
     <PartyCalendar
       parties={scene.parties}
+      leads={scene.desk.contactLeads}
       version={scene.desk.version}
       year={yearFrom(query.year, today)}
       notice={query.notice}

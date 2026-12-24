@@ -12,6 +12,7 @@ import { NewSocialPost, type NewSocialEvent } from './NewSocialPost';
 import { CalendarDropDay, CalendarMovePost, SocialCalendarMove } from './SocialCalendarMove';
 import { SocialCalendarWeek } from './SocialCalendarWeek';
 import { PostFormat, postFormatLabel, PostKindIcon, postKindLabel, postStatusLabel, PostCategoryIcon, postTypeLabel, SocialEmpty, SocialPostCard, SocialPostLink, SocialStatus, SocialSubmit, socialAction, socialField, socialFocus, socialHero, socialPanel } from './SocialUI';
+import { SocialCalendarLink } from './SocialCalendarLink';
 import { SocialPostMenu } from './SocialPostMenu';
 
 const copy = {
@@ -71,8 +72,8 @@ const filterFields = ['event', 'status', 'designer', 'type', 'kind'] as const;
 const campaignFilters = ['status', 'designer', 'type', 'kind'] as const;
 const campaignSorts = ['date', 'status', 'designer'] as const;
 
-export function SocialWorkspace({ posts, admin, eventTitles, eventDates, campaignDate, createEvents = [], canGenerate, actions }: {
-  posts: SocialPost[]; admin: boolean; eventTitles: EventTitles; eventDates?: EventTitles; campaignDate?: string; createEvents?: readonly NewSocialEvent[]; canGenerate?: boolean; actions?: ReactNode;
+export function SocialWorkspace({ posts, admin, eventTitles, eventDates, campaignDate, createEvents = [], canGenerate, actions, calendarUrl }: {
+  posts: SocialPost[]; admin: boolean; eventTitles: EventTitles; eventDates?: EventTitles; campaignDate?: string; createEvents?: readonly NewSocialEvent[]; canGenerate?: boolean; actions?: ReactNode; calendarUrl?: string;
 }) {
   const { language } = useLanguage();
   const text = copy[language];
@@ -337,6 +338,7 @@ export function SocialWorkspace({ posts, admin, eventTitles, eventDates, campaig
             <form action={socialFormAction}><input type="hidden" name="intent" value="import-history" /><input type="hidden" name="returnTo" value="/social" /><SocialSubmit className="w-full">{text.importHistory}</SocialSubmit></form>
             <form action={socialFormAction}><input type="hidden" name="intent" value="harvest" /><input type="hidden" name="returnTo" value="/social" /><SocialSubmit className="w-full">{text.harvest}</SocialSubmit></form>
           </div>
+          {calendarUrl ? <SocialCalendarLink url={calendarUrl} /> : null}
         </section>
       ) : null}
       <section aria-label={text[mode]} className="space-y-4">

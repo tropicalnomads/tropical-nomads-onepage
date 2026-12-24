@@ -23,6 +23,7 @@
     "./bookings": "./src/bookings.ts",
     "./booking-mail": "./src/booking-mail.ts",
     "./social": "./src/social.ts",
+    "./social-calendar": "./src/social-calendar.ts",
     "./artists-harvest": "./src/artists.ts"
   },
   "scripts": {

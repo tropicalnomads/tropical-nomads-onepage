@@ -4,9 +4,13 @@ import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { readStaff } from './staff';
 import {
+  approveContactLead,
   deleteTour,
+  fillImportedContacts,
   importGoabaseWindow,
   readBookingsScene,
+  rejectContactLead,
+  saveContactLeads,
   saveFriendParty,
   saveImportedContact,
   saveOursNote,
@@ -14,6 +18,7 @@ import {
   saveTour,
   setPitch,
   type BookingsScene,
+  type ContactFillCounts,
 } from 'tropical-nomads-api/bookings';
 import { listBookingMail, sendBookingMail, type BookingMailSend } from 'tropical-nomads-api/booking-mail';
 import { pitchStatuses, tourAvailabilities, tourPrecisions, worldCountries } from 'tropical-nomads-shared';
@@ -22,8 +27,10 @@ import { apiOrigin } from '@web/api-origin';
 import { callPrivate } from '@web/remote-store';
 import { loadArtistProfiles } from '@web/artists/load';
 import { tourFormDate } from './bookings-format';
+import { huntPartyContact, partiesNeedingHunt } from './booking-contact-hunt';
+import { contactHuntConfigured, searchContactPages } from './contact-hunt-grok';
 
-const intents = ['save-friend', 'save-note', 'save-imported-contact', 'save-tour', 'delete-tour', 'set-pitch', 'save-pitch-note', 'import-goabase'] as const;
+const intents = ['save-friend', 'save-note', 'save-imported-contact', 'save-tour', 'delete-tour', 'set-pitch', 'save-pitch-note', 'import-goabase', 'approve-contact-lead', 'reject-contact-lead'] as const;
 type Intent = (typeof intents)[number];
 
 function field(formData: FormData, name: string): string {
@@ -80,6 +87,52 @@ export async function requireBookingsAdmin(): Promise<void> {
   if (staff === 'denied' || staff.role === 'door') {
     redirect('/');
   }
+}
+
+export async function fillImportedContactsAction(version: number): Promise<ContactFillCounts> {
+  const current = await actor();
+  if (apiOrigin()) {
+    return callPrivate<ContactFillCounts>('fill-imported-contacts', { caller: current, version });
+  }
+  return fillImportedContacts(current, version);
+}
+
+export async function huntImportedContactsAction(version: number, afterId = ''): Promise<{ version: number; found: number; remaining: number; lastId: string; configured: boolean }> {
+  const current = await actor();
+  const scene = apiOrigin()
+    ? await callPrivate<BookingsScene>('read-bookings', { caller: current })
+    : await readBookingsScene(current);
+  if (scene.desk.version !== version) {
+    throw new Error('bookings was changed');
+  }
+  const waiting = partiesNeedingHunt(scene.parties, scene.desk.contactLeads)
+    .filter((party) => party.id > afterId)
+    .sort((left, right) => left.id.localeCompare(right.id));
+  if (!contactHuntConfigured()) {
+    return { version, found: 0, remaining: waiting.length, lastId: afterId, configured: false };
+  }
+  const pending = waiting.slice(0, 3);
+  const leads = [];
+  for (const party of pending) {
+    const lead = await huntPartyContact(party, searchContactPages);
+    if (lead) {
+      leads.push(lead);
+    }
+  }
+  const desk = leads.length === 0
+    ? scene.desk
+    : apiOrigin()
+      ? await callPrivate<{ version: number }>('save-contact-leads', { caller: current, version, leads })
+      : await saveContactLeads(current, version, leads);
+  refresh();
+  const lastId = pending.at(-1)?.id ?? afterId;
+  return {
+    version: desk.version,
+    found: leads.length,
+    remaining: waiting.length - pending.length,
+    lastId,
+    configured: true,
+  };
 }
 
 export async function loadBookingsScene(): Promise<BookingsScene | undefined> {
@@ -310,6 +363,24 @@ async function run(
         ? await callPrivate<{ added: number; updated: number }>('import-goabase', { caller: current, version, from, to })
         : await importGoabaseWindow(current, version, from, to);
       return withNotice('/bookings/parties', 'imported', { added: String(saved.added), updated: String(saved.updated), year: from.slice(0, 4) });
+    }
+    case 'approve-contact-lead': {
+      const id = field(formData, 'id');
+      if (apiOrigin()) {
+        await callPrivate('approve-contact-lead', { caller: current, version, id });
+      } else {
+        await approveContactLead(current, version, id);
+      }
+      return withNotice(fallback, 'saved');
+    }
+    case 'reject-contact-lead': {
+      const id = field(formData, 'id');
+      if (apiOrigin()) {
+        await callPrivate('reject-contact-lead', { caller: current, version, id });
+      } else {
+        await rejectContactLead(current, version, id);
+      }
+      return withNotice(fallback, 'saved');
     }
     default: {
       const unexpected: never = intent;

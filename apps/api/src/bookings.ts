@@ -12,6 +12,14 @@ import {
   mergeImported,
   parseBookingsDesk,
   parseStoredSceneParty,
+  contactsFromGoabaseJsonLd,
+  contactsFromGoabaseParty,
+  contactsFromText,
+  fillEmptyContact,
+  isPublicHostname,
+  mergeFound,
+  missingImportedContact,
+  organizerWebsite,
   sceneFromCatalog,
   sceneFromGoabase,
   tourAvailabilities,
@@ -21,6 +29,8 @@ import {
   type OursNote,
   type PitchStatus,
   type Role,
+  type ContactLead,
+  type FoundContact,
   type SceneContact,
   type SceneParty,
   type StoredSceneParty,
@@ -93,6 +103,25 @@ const goabaseLimit = 200;
 const goabasePages = 40;
 
 export type GoabasePageFetch = (url: string) => Promise<unknown>;
+export type PublicHtmlFetch = (url: string) => Promise<string>;
+
+export interface ContactFillCounts {
+  desk: BookingsDesk;
+  filledEmail: number;
+  filledInstagram: number;
+  processed: number;
+  remaining: number;
+}
+
+export interface ContactLeadInput {
+  partyId: string;
+  sourceUrl: string;
+  email?: string;
+  instagram?: string;
+}
+
+const contactFillBatch = 5;
+const importDetailBudgetMs = 18_000;
 
 function assertAdmin(caller: BookingsCaller): void {
   const decision = decideAccess({ action: 'manage-bookings', role: caller.role, actorId: caller.actorId });
@@ -123,6 +152,7 @@ function deskFromFile(value: unknown): BookingsDesk {
     notes: value.notes,
     tours: value.tours,
     pitches: value.pitches,
+    contactLeads: value.contactLeads,
   });
   if (!parsed.ok || containsCardNumber(parsed.value)) {
     throw new Error(rejected);
@@ -605,15 +635,208 @@ export async function importGoabaseWindow(
   to: string,
   root?: string,
   fetchPage: GoabasePageFetch = fetchGoabasePage,
+  fetchHtml: PublicHtmlFetch = fetchPublicHtml,
 ): Promise<ImportCounts> {
-  const incoming = await collectGoabase(from, to, fetchPage);
+  const incoming = await enrichImportedParties(await collectGoabase(from, to, fetchPage), fetchPage, fetchHtml, Date.now() + importDetailBudgetMs);
   let added = 0;
   let updated = 0;
   const desk = await updateDesk(caller, version, (current) => {
     const merged = mergeImported(current.parties, incoming);
     added = merged.added;
     updated = merged.updated;
-    return { ...current, parties: merged.parties };
+    return { ...current, parties: merged.parties, contactLeads: current.contactLeads.filter((lead) => merged.parties.some((party) => party.id === lead.partyId)) };
   }, root);
   return { desk, added, updated };
+}
+
+export async function fillImportedContacts(
+  caller: BookingsCaller,
+  version: number,
+  root?: string,
+  fetchPage: GoabasePageFetch = fetchGoabasePage,
+  fetchHtml: PublicHtmlFetch = fetchPublicHtml,
+): Promise<ContactFillCounts> {
+  assertAdmin(caller);
+  const current = await readDesk(root);
+  if (current.version !== version) {
+    throw new Error(changed);
+  }
+  const pending = current.parties.filter((party) => party.relationship === 'imported' && missingImportedContact(party.contact)).slice(0, contactFillBatch);
+  const enriched = await enrichImportedParties(pending, fetchPage, fetchHtml);
+  let filledEmail = 0;
+  let filledInstagram = 0;
+  const desk = await updateDesk(caller, version, (deskNow) => {
+    const byId = new Map(enriched.map((party) => [party.id, party]));
+    const parties = deskNow.parties.map((party) => {
+      const next = byId.get(party.id);
+      if (!next) {
+        return party;
+      }
+      if (!party.contact?.email && next.contact?.email) {
+        filledEmail += 1;
+      }
+      if (!party.contact?.instagram && next.contact?.instagram) {
+        filledInstagram += 1;
+      }
+      const contact = fillEmptyContact(party.contact, { email: next.contact?.email, instagram: next.contact?.instagram }, next.contact?.name ?? party.organizer);
+      return contact ? { ...party, contact } : party;
+    });
+    const complete = new Set(parties.filter((party) => party.contact?.email && party.contact.instagram).map((party) => party.id));
+    return {
+      ...deskNow,
+      parties,
+      contactLeads: deskNow.contactLeads.filter((lead) => !complete.has(lead.partyId)),
+    };
+  }, root);
+  return {
+    desk,
+    filledEmail,
+    filledInstagram,
+    processed: pending.length,
+    remaining: desk.parties.filter((party) => party.relationship === 'imported' && missingImportedContact(party.contact)).length,
+  };
+}
+
+export async function saveContactLeads(
+  caller: BookingsCaller,
+  version: number,
+  leads: readonly ContactLeadInput[],
+  root?: string,
+): Promise<BookingsDesk> {
+  return updateDesk(caller, version, (desk) => {
+    const next = [...desk.contactLeads];
+    for (const input of leads) {
+      const party = desk.parties.find((item) => item.id === input.partyId && item.relationship === 'imported');
+      if (!party || !input.sourceUrl.startsWith('https://')) {
+        throw new Error(rejected);
+      }
+      const email = !party.contact?.email ? input.email?.trim().toLowerCase() : undefined;
+      const instagram = !party.contact?.instagram ? input.instagram?.trim() : undefined;
+      if (!email && !instagram) {
+        continue;
+      }
+      const lead: ContactLead = {
+        id: next.find((item) => item.partyId === party.id)?.id ?? `lead-${randomBytes(8).toString('hex')}`,
+        partyId: party.id,
+        sourceUrl: input.sourceUrl.slice(0, 300),
+        ...(email ? { email } : {}),
+        ...(instagram ? { instagram } : {}),
+      };
+      const index = next.findIndex((item) => item.partyId === party.id);
+      if (index >= 0) {
+        next[index] = lead;
+      } else {
+        next.push(lead);
+      }
+    }
+    return { ...desk, contactLeads: next };
+  }, root);
+}
+
+export async function approveContactLead(
+  caller: BookingsCaller,
+  version: number,
+  id: string,
+  root?: string,
+): Promise<BookingsDesk> {
+  return updateDesk(caller, version, (desk) => {
+    const lead = desk.contactLeads.find((item) => item.id === id);
+    if (!lead) {
+      throw new Error(rejected);
+    }
+    const parties = desk.parties.map((party) => {
+      if (party.id !== lead.partyId) {
+        return party;
+      }
+      const contact = fillEmptyContact(party.contact, { email: lead.email, instagram: lead.instagram }, party.organizer);
+      return contact ? { ...party, contact } : party;
+    });
+    return { ...desk, parties, contactLeads: desk.contactLeads.filter((item) => item.id !== id) };
+  }, root);
+}
+
+export async function rejectContactLead(
+  caller: BookingsCaller,
+  version: number,
+  id: string,
+  root?: string,
+): Promise<BookingsDesk> {
+  return updateDesk(caller, version, (desk) => {
+    if (!desk.contactLeads.some((item) => item.id === id)) {
+      throw new Error(rejected);
+    }
+    return { ...desk, contactLeads: desk.contactLeads.filter((item) => item.id !== id) };
+  }, root);
+}
+
+async function enrichImportedParties(
+  parties: readonly StoredSceneParty[],
+  fetchPage: GoabasePageFetch,
+  fetchHtml: PublicHtmlFetch,
+  deadline = Number.POSITIVE_INFINITY,
+): Promise<StoredSceneParty[]> {
+  const next: StoredSceneParty[] = [];
+  for (const party of parties) {
+    if (Date.now() > deadline || !party.goabaseId || !missingImportedContact(party.contact)) {
+      next.push(party);
+      continue;
+    }
+    const found = await readPublishedContact(party, fetchPage, fetchHtml);
+    const contact = fillEmptyContact(party.contact, found, party.organizer);
+    next.push(contact ? { ...party, contact } : party);
+  }
+  return next;
+}
+
+async function readPublishedContact(
+  party: StoredSceneParty,
+  fetchPage: GoabasePageFetch,
+  fetchHtml: PublicHtmlFetch,
+): Promise<FoundContact> {
+  let found: FoundContact = {};
+  if (party.goabaseId) {
+    found = mergeFound(found, await readJsonContact(`https://www.goabase.net/api/party/json/${party.goabaseId}`, fetchPage, contactsFromGoabaseParty));
+    found = mergeFound(found, await readJsonContact(`https://www.goabase.net/api/party/jsonld/${party.goabaseId}`, fetchPage, contactsFromGoabaseJsonLd));
+  }
+  const website = found.website ?? organizerWebsite(party.sourceUrl ?? '');
+  if (website && missingImportedContact({ email: found.email ?? party.contact?.email, instagram: found.instagram ?? party.contact?.instagram })) {
+    try {
+      found = mergeFound(found, contactsFromText(await fetchHtml(website)));
+    } catch {
+      // Keep the Goabase contact when the organizer site cannot be read.
+    }
+  }
+  return found;
+}
+
+async function readJsonContact(
+  url: string,
+  fetchPage: GoabasePageFetch,
+  read: (input: unknown) => FoundContact,
+): Promise<FoundContact> {
+  try {
+    return read(await fetchPage(url));
+  } catch {
+    return {};
+  }
+}
+
+async function fetchPublicHtml(url: string): Promise<string> {
+  const parsed = new URL(url);
+  if (parsed.protocol !== 'https:' || !isPublicHostname(parsed.hostname)) {
+    throw new Error(rejected);
+  }
+  const response = await fetch(parsed, {
+    headers: { accept: 'text/html,application/xhtml+xml', 'user-agent': 'tropical-nomads-bookings' },
+    redirect: 'follow',
+    signal: AbortSignal.timeout(12_000),
+  });
+  if (!response.ok) {
+    throw new Error(rejected);
+  }
+  const finalUrl = new URL(response.url);
+  if (finalUrl.protocol !== 'https:' || !isPublicHostname(finalUrl.hostname)) {
+    throw new Error(rejected);
+  }
+  return response.text();
 }

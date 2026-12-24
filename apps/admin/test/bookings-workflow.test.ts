@@ -7,6 +7,8 @@ import { rosterGigs } from '../src/bookings-gigs.ts';
 import { artistCommitments, dateConflict } from '../src/bookings-logistics.ts';
 import { groupByMonth, offerDrafts, overlappingTours } from '../src/bookings-offer.ts';
 import { deliveredMailIndex, deliveredPartyMailIndex, partyMailState } from '../src/bookings-outreach.ts';
+import { huntPartyContact } from '../src/booking-contact-hunt.ts';
+import { partyMatchesContactFilter } from '../src/bookings-contact-filters.ts';
 
 it('distinguishes the signed roster, known partners, touring guests and other event artists', () => {
   const roster = new Set(['after-june', 'signed']);
@@ -120,3 +122,36 @@ it('prefills an offer draft and groups overlapping tour parties by month', () =>
   assert.match(drafts.pt.body, /Shivaion/);
   assert.deepEqual(groupByMonth([{ party }, { party: { ...party, startsOn: '2027-03-01' } }]).map(([month]) => month), ['2027-02', '2027-03']);
 });
+
+it('filters imported parties by missing email, missing Instagram, and review leads', () => {
+  const imported = {
+    id: 'goabase-1', relationship: 'imported' as const, title: 'Forest', startsOn: '2027-02-06', endsOn: '2027-02-06',
+    city: 'Berlin', country: 'Germany', isoCountry: 'DE', lineupNames: [],
+  };
+  const leads = [{ id: 'lead-abcdef01', partyId: 'goabase-1', sourceUrl: 'https://forest.example/', email: 'book@example.com' }];
+  assert.equal(partyMatchesContactFilter(imported, 'missing-email', []), true);
+  assert.equal(partyMatchesContactFilter(imported, 'missing-instagram', []), true);
+  assert.equal(partyMatchesContactFilter({ ...imported, contact: { email: 'book@example.com' } }, 'missing-email', []), false);
+  assert.equal(partyMatchesContactFilter(imported, 'review', leads), true);
+  assert.equal(partyMatchesContactFilter(imported, 'has', []), false);
+});
+
+it('keeps a hunted contact only when the source page shows it', async () => {
+  const party = {
+    id: 'goabase-1', relationship: 'imported' as const, title: 'Forest', startsOn: '2027-02-06', endsOn: '2027-02-06',
+    city: 'Berlin', country: 'Germany', isoCountry: 'DE', lineupNames: [], organizer: 'Forest',
+  };
+  const found = await huntPartyContact(
+    party,
+    async () => ['https://forest.example/contact'],
+    async () => 'Write to book@forest.example and follow https://www.instagram.com/forest.example/',
+  );
+  assert.equal(found?.email, 'book@forest.example');
+  assert.equal(found?.instagram, 'https://www.instagram.com/forest.example/');
+  const missed = await huntPartyContact(
+    party,
+    async () => ['https://forest.example/contact'],
+    async () => 'No contacts on this page.',
+  );
+  assert.equal(missed, undefined);
+}); 

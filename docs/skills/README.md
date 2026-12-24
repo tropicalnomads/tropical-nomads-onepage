@@ -39,6 +39,7 @@ This folder holds short procedures for people working on Tropical Nomads.
 - [designer-desk.md](designer-desk.md) — designer invite, assigned events, art upload.
 - [press-kit-catalog.md](press-kit-catalog.md) — harvest Drive press kits onto the artist catalog.
 - [event-promotion.md](event-promotion.md) — event Instagram pages and listing links.
+- [bookings-contacts.md](bookings-contacts.md) — import Goabase parties, fill Instagram and email, and review guessed contacts.
 
 A file belongs here when the procedure is real. Product decisions stay in the [master plan](../master-plan.md). Package, deploy, and data structure stay in [architecture](../architecture/monorepo-and-data.md). The [documentation index](../README.md) says which folder to use. The delivery sequence is [ticket-delivery.md](ticket-delivery.md) and the notes template is [implementation-notes.md](implementation-notes.md). Those two files are the procedures that were on tag `product-plan-v1`.
 

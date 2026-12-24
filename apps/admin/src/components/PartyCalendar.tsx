@@ -1,11 +1,14 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { barSpan, directContact, rangesOverlap, sceneRelationships, worldCountries, type SceneParty, type SceneRelationship } from 'tropical-nomads-shared';
+import { barSpan, rangesOverlap, sceneRelationships, worldCountries, type ContactLead, type SceneParty, type SceneRelationship } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
 import { bookingsFormAction } from '../bookings-actions';
+import { contactFilters, partyMatchesContactFilter, type ContactFilter } from '../bookings-contact-filters';
 import { monthBounds, monthNames, shortRange } from '../bookings-format';
 import { NativeSelect } from '@web/components/ui/NativeSelect';
+import { ContactFillPanel } from './ContactFillPanel';
+import { ContactLeadReview } from './ContactLeadReview';
 
 const copy = {
   en: {
@@ -16,7 +19,12 @@ const copy = {
     country: 'Country',
     month: 'Month',
     all: 'All',
-    contact: 'Has email or Instagram',
+    contact: 'Contact',
+    contactAll: 'All contacts',
+    has: 'Has email or Instagram',
+    missingEmail: 'Missing email',
+    missingInstagram: 'Missing Instagram',
+    review: 'Needs review',
     instagram: 'Instagram',
     ours: 'Ours',
     friend: 'Friend',
@@ -46,7 +54,12 @@ const copy = {
     country: 'País',
     month: 'Mês',
     all: 'Todos',
-    contact: 'Tem e-mail ou Instagram',
+    contact: 'Contato',
+    contactAll: 'Todos os contatos',
+    has: 'Tem e-mail ou Instagram',
+    missingEmail: 'Sem e-mail',
+    missingInstagram: 'Sem Instagram',
+    review: 'Precisa de revisão',
     instagram: 'Instagram',
     ours: 'Nossa',
     friend: 'Amigo',
@@ -74,6 +87,25 @@ const limit = 150;
 const tone = { ours: 'bg-ozora-turquoise', friend: 'bg-ozora-yellow', imported: 'bg-ozora-cream' } as const;
 const outline = { ours: 'border-ozora-turquoise', friend: 'border-ozora-yellow', imported: 'border-ozora-cream' } as const;
 
+function contactFilterLabel(filter: ContactFilter, text: (typeof copy)[keyof typeof copy]): string {
+  switch (filter) {
+    case 'all':
+      return text.contactAll;
+    case 'has':
+      return text.has;
+    case 'missing-email':
+      return text.missingEmail;
+    case 'missing-instagram':
+      return text.missingInstagram;
+    case 'review':
+      return text.review;
+    default: {
+      const unexpected: never = filter;
+      return unexpected;
+    }
+  }
+}
+
 function toggleHidden(current: ReadonlySet<SceneRelationship>, relationship: SceneRelationship): Set<SceneRelationship> {
   const next = new Set(current);
   if (next.has(relationship)) {
@@ -86,6 +118,7 @@ function toggleHidden(current: ReadonlySet<SceneRelationship>, relationship: Sce
 
 export function PartyCalendar({
   parties,
+  leads,
   version,
   year,
   notice,
@@ -93,6 +126,7 @@ export function PartyCalendar({
   updated,
 }: {
   parties: readonly SceneParty[];
+  leads: readonly ContactLead[];
   version: number;
   year: number;
   notice?: string;
@@ -103,7 +137,7 @@ export function PartyCalendar({
   const text = copy[language];
   const [country, setCountry] = useState('all');
   const [month, setMonth] = useState('all');
-  const [contactOnly, setContactOnly] = useState(false);
+  const [contact, setContact] = useState<ContactFilter>('all');
   const [hidden, setHidden] = useState<ReadonlySet<SceneRelationship>>(() => new Set());
   const [timeline, setTimeline] = useState(false);
   const [shown, setShown] = useState(limit);
@@ -122,7 +156,7 @@ export function PartyCalendar({
           return false;
         }
       }
-      if (contactOnly && !directContact(party)) {
+      if (!partyMatchesContactFilter(party, contact, leads)) {
         return false;
       }
       if (hidden.has(party.relationship)) {
@@ -130,7 +164,7 @@ export function PartyCalendar({
       }
       return true;
     });
-  }, [parties, year, country, month, contactOnly, hidden]);
+  }, [parties, leads, year, country, month, contact, hidden]);
   const rows = visible.slice(0, shown);
   return (
     <main className="px-4 py-6 md:px-8">
@@ -162,9 +196,10 @@ export function PartyCalendar({
             {months.map((name, index) => <option key={index} value={String(index + 1)}>{name}</option>)}
           </NativeSelect>
         </label>
-        <label className="flex items-center gap-2 self-end text-sm text-ozora-cream/80">
-          <input type="checkbox" checked={contactOnly} onChange={(event) => setContactOnly(event.target.checked)} />
-          {text.contact}
+        <label className="text-sm text-ozora-cream/80">{text.contact}
+          <NativeSelect value={contact} onChange={(event) => setContact(event.target.value as ContactFilter)} className="mt-1 block rounded-xl border border-white/15 bg-black/20 px-3 py-2 text-ozora-cream">
+            {contactFilters.map((item) => <option key={item} value={item}>{contactFilterLabel(item, text)}</option>)}
+          </NativeSelect>
         </label>
       </div>
       <ul className="mt-3 flex flex-wrap gap-3 text-xs font-semibold text-ozora-cream/80">
@@ -197,7 +232,7 @@ export function PartyCalendar({
               <span>
                 <span className="block font-bold">{party.title}</span>
                 <span className="text-sm text-ozora-cream/65">{party.city}, {party.country}</span>
-                {party.contact?.email || party.contact?.instagram ? <span className="mt-1 block text-xs text-ozora-turquoise">{[party.contact.email, party.contact.instagram ? text.instagram : undefined].filter(Boolean).join(' · ')}</span> : null}
+                {party.contact?.email || party.contact?.instagram ? <span className="mt-1 block text-xs text-ozora-turquoise">{[party.contact.email, party.contact.instagram].filter(Boolean).join(' · ')}</span> : null}
               </span>
               <span className="inline-flex items-center gap-2 text-xs"><i aria-hidden="true" className={`size-2 rounded-full ${tone[party.relationship]}`} />{text[party.relationship]}</span>
             </a>
@@ -246,6 +281,8 @@ export function PartyCalendar({
           <button type="submit" className="min-h-11 rounded-full bg-ozora-yellow px-4 py-2 text-sm font-bold text-ozora-ink">{text.import}</button>
         </footer>
       </form>
+      <ContactFillPanel version={version} />
+      <ContactLeadReview leads={leads} parties={parties} version={version} year={year} />
     </main>
   );
 }

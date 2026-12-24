@@ -78,10 +78,15 @@ import {
   uploadSocialArt,
   afterProductionSocialSync,
 } from './social.ts';
+import { ensureSocialCalendarToken, rotateSocialCalendarToken } from './social-calendar.ts';
 import {
+  approveContactLead,
   deleteTour,
+  fillImportedContacts,
   importGoabaseWindow,
   readBookingsScene,
+  rejectContactLead,
+  saveContactLeads,
   saveFriendParty,
   saveImportedContact,
   saveOursNote,
@@ -89,6 +94,7 @@ import {
   saveTour,
   setPitch,
   type ContactInput,
+  type ContactLeadInput,
   type FriendInput,
   type NoteInput,
   type TourInput,
@@ -834,6 +840,38 @@ async function runAction(action: string, input: unknown, sessionSub: string | un
       const caller = adminCaller(input.caller, sub);
       return importGoabaseWindow(caller, input.version, text(input.from, 'bookings'), text(input.to, 'bookings'));
     }
+    case 'fill-imported-contacts': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input) || typeof input.version !== 'number') {
+        throw new Error('bookings was not saved');
+      }
+      const caller = adminCaller(input.caller, sub);
+      return fillImportedContacts(caller, input.version);
+    }
+    case 'save-contact-leads': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input) || typeof input.version !== 'number' || !Array.isArray(input.leads)) {
+        throw new Error('bookings was not saved');
+      }
+      const caller = adminCaller(input.caller, sub);
+      return saveContactLeads(caller, input.version, input.leads.map(contactLeadInput));
+    }
+    case 'approve-contact-lead': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input) || typeof input.version !== 'number') {
+        throw new Error('bookings was not saved');
+      }
+      const caller = adminCaller(input.caller, sub);
+      return approveContactLead(caller, input.version, text(input.id, 'bookings'));
+    }
+    case 'reject-contact-lead': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input) || typeof input.version !== 'number') {
+        throw new Error('bookings was not saved');
+      }
+      const caller = adminCaller(input.caller, sub);
+      return rejectContactLead(caller, input.version, text(input.id, 'bookings'));
+    }
     case 'import-workbook': {
       const sub = requireSignedIn(sessionSub);
       if (!isRecord(input)) {
@@ -847,6 +885,14 @@ async function runAction(action: string, input: unknown, sessionSub: string | un
       const profile = await loadProfile(sub);
       const bytes = profile?.status === 'active' && profile.avatarKey ? await loadAvatar(profile.avatarKey) : undefined;
       return { bytes: bytes ? Buffer.from(bytes).toString('base64') : null, key: profile?.avatarKey ?? null };
+    }
+    case 'read-social-calendar': {
+      const caller = await socialCaller(requireSignedIn(sessionSub));
+      return { token: await ensureSocialCalendarToken(caller) };
+    }
+    case 'rotate-social-calendar': {
+      const caller = await socialCaller(requireSignedIn(sessionSub));
+      return { token: await rotateSocialCalendarToken(caller) };
     }
     case 'list-social': {
       const sub = requireSignedIn(sessionSub);
@@ -1057,6 +1103,18 @@ function friendInput(value: Record<string, unknown>): FriendInput {
     ...(optionalText(value, 'email') === undefined ? {} : { email: optionalText(value, 'email') }),
     ...(optionalText(value, 'instagram') === undefined ? {} : { instagram: optionalText(value, 'instagram') }),
     ...(optionalText(value, 'note') === undefined ? {} : { note: optionalText(value, 'note') }),
+  };
+}
+
+function contactLeadInput(value: unknown): ContactLeadInput {
+  if (!isRecord(value)) {
+    throw new Error('bookings was not saved');
+  }
+  return {
+    partyId: text(value.partyId, 'bookings'),
+    sourceUrl: text(value.sourceUrl, 'bookings'),
+    ...(optionalText(value, 'email') === undefined ? {} : { email: optionalText(value, 'email') }),
+    ...(optionalText(value, 'instagram') === undefined ? {} : { instagram: optionalText(value, 'instagram') }),
   };
 }
 

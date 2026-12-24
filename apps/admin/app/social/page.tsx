@@ -1,11 +1,13 @@
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
+import { socialCalendarFeedPath } from 'tropical-nomads-api/social-calendar';
 import { loadAdminEventList } from '@web/admin/actions';
 import { readPublishedJson } from '@web/published-json';
 import { SocialWorkspace } from '../../src/components/SocialWorkspace';
 import { SocialLoading } from '../../src/components/SocialUI';
 import { loadProductionList } from '../../src/production-actions';
-import { loadSocialPosts } from '../../src/social-actions';
+import { loadSocialCalendarToken, loadSocialPosts } from '../../src/social-actions';
 import { readStaff } from '../../src/staff';
 
 export const dynamic = 'force-dynamic';
@@ -22,14 +24,21 @@ export default async function SocialPage() {
 }
 
 async function SocialBoard({ admin }: { admin: boolean }) {
-  const [posts, events] = await Promise.all([loadSocialPosts(), loadEvents(admin)]);
+  const [posts, events, calendarToken] = await Promise.all([
+    loadSocialPosts(),
+    loadEvents(admin),
+    admin ? loadSocialCalendarToken() : Promise.resolve(undefined),
+  ]);
   const visibleEvents = [...new Set(posts.map(({ partyId }) => partyId))].flatMap((id) =>
     Object.hasOwn(events, id) ? [[id, events[id]!] as const] : []);
+  const host = (await headers()).get('host') ?? 'admin.tropical-nomads.com';
+  const calendarUrl = calendarToken ? `${host.includes('localhost') || host.startsWith('127.') ? 'http' : 'https'}://${host}${socialCalendarFeedPath(calendarToken)}` : undefined;
   return <SocialWorkspace posts={posts} admin={admin}
     eventTitles={Object.fromEntries(visibleEvents.map(([id, event]) => [id, event.title]))}
     eventDates={Object.fromEntries(visibleEvents.map(([id, event]) => [id, event.date]))}
     createEvents={admin ? Object.entries(events).flatMap(([id, event]) =>
-      event.selectable ? [{ id, title: event.title, date: event.date }] : []) : []} />;
+      event.selectable ? [{ id, title: event.title, date: event.date }] : []) : []}
+    {...(calendarUrl ? { calendarUrl } : {})} />;
 }
 
 async function loadEvents(admin: boolean): Promise<Record<string, { title: string; date: string; selectable?: boolean }>> {

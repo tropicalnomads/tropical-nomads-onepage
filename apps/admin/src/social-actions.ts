@@ -38,6 +38,13 @@ function isPostKind(value: string): value is (typeof socialPostKinds)[number] {
   return (socialPostKinds as readonly string[]).includes(value);
 }
 
+export async function loadSocialCalendarToken(): Promise<string> {
+  const caller = await staffCaller();
+  if (caller.role !== 'admin') throw new Error('social is not allowed');
+  if (apiOrigin()) return (await callPrivate<{ token: string }>('read-social-calendar', {})).token;
+  return (await import('tropical-nomads-api/social-calendar')).ensureSocialCalendarToken(caller);
+}
+
 export async function loadSocialPosts(partyIds?: readonly string[], productionId?: string): Promise<SocialPost[]> {
   const caller = await staffCaller();
   if (apiOrigin()) {
@@ -272,6 +279,12 @@ export async function socialFormAction(formData: FormData): Promise<void> {
       const today = new Date().toISOString().slice(0, 10);
       if (apiOrigin()) await callPrivate('sync-social-lineup', { caller, productionId, today });
       else await api?.syncLineupSocial(caller, productionId, today);
+      break;
+    }
+    case 'rotate-calendar': {
+      if (caller.role !== 'admin') throw new Error('social is not allowed');
+      if (apiOrigin()) await callPrivate('rotate-social-calendar', {});
+      else await (await import('tropical-nomads-api/social-calendar')).rotateSocialCalendarToken(caller);
       break;
     }
     default:

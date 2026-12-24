@@ -154,6 +154,23 @@ export {
   tourPrecisions,
   tourWindow,
 } from './bookings.ts';
+export {
+  contactEmail,
+  contactsFromGoabaseJsonLd,
+  contactsFromGoabaseList,
+  contactsFromGoabaseParty,
+  contactsFromText,
+  fillEmptyContact,
+  goabasePartyRecord,
+  instagramProfileUrl,
+  isPublicHostname,
+  mergeFound,
+  missingImportedContact,
+  organizerWebsite,
+  pageContainsContact,
+  publicHttpsUrl,
+} from './bookings-contacts.ts';
+export type { FoundContact } from './bookings-contacts.ts';
 export { artistOfferDraft } from './bookings-offer.ts';
 export type { ArtistOfferDraft, OfferArtist } from './bookings-offer.ts';
 export { declareLookup, lookups } from './lookups.ts';

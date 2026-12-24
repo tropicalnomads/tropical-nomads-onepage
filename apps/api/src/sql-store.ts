@@ -1046,6 +1046,20 @@ export async function updateStoredSocialPostIfVersion(document: unknown, expecte
   return result.rowCount === 1;
 }
 
+export async function readStoredSocialCalendarToken(): Promise<string | undefined> {
+  const rows = await db().query('select token from social_calendar_feed where id = $1', ['default']);
+  const token = rows.rows[0]?.token;
+  return typeof token === 'string' && token !== '' ? token : undefined;
+}
+
+export async function writeStoredSocialCalendarToken(token: string): Promise<void> {
+  await db().query(
+    `insert into social_calendar_feed (id, token) values ('default', $1)
+     on conflict (id) do update set token = excluded.token`,
+    [token],
+  );
+}
+
 export async function replaceStoredProductions(documents: readonly unknown[]): Promise<void> {
   await withTransaction(async (client) => {
     await client.query('delete from production');

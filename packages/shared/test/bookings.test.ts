@@ -12,6 +12,13 @@ import {
   collapseDuplicateParties,
   sceneFromCatalog,
   sceneFromGoabase,
+  contactsFromGoabaseJsonLd,
+  contactsFromGoabaseParty,
+  contactsFromText,
+  fillEmptyContact,
+  instagramProfileUrl,
+  organizerWebsite,
+  pageContainsContact,
   suggestForTour,
   tourWindow,
   worldCode,
@@ -254,7 +261,7 @@ describe('scene parties', () => {
       nameStatus: 'Scheduled',
     });
     assert.equal(incoming?.id, 'goabase-118835');
-    assert.equal(incoming?.contact?.instagram, 'https://www.instagram.com/namastekk_connectiv');
+    assert.equal(incoming?.contact?.instagram, 'https://www.instagram.com/namastekk_connectiv/');
     assert.equal(sceneFromGoabase({ id: 1, nameParty: 'Away', dateStart: '2026-01-01', nameTown: 'Siem Reap', nameCountry: 'Cambodia', isoCountry: 'KH' }), undefined);
     const friend: StoredSceneParty = {
       id: 'friend-abcdef01',
@@ -269,7 +276,7 @@ describe('scene parties', () => {
     const saved: StoredSceneParty = {
       ...(incoming as StoredSceneParty),
       title: 'Old title',
-      contact: { email: 'book@example.com', instagram: 'https://www.instagram.com/namastekk_connectiv' },
+      contact: { email: 'book@example.com', instagram: 'https://www.instagram.com/namastekk_connectiv/' },
     };
     const merged = mergeImported([friend, saved], [incoming as StoredSceneParty]);
     assert.equal(merged.added, 0);
@@ -277,6 +284,47 @@ describe('scene parties', () => {
     assert.equal(merged.parties[0]?.id, friend.id);
     assert.equal(merged.parties[1]?.title, 'X-Tatic');
     assert.equal(merged.parties[1]?.contact?.email, 'book@example.com');
+  });
+
+  it('reads Instagram from a multi-line organizer field and ignores post URLs', () => {
+    const incoming = sceneFromGoabase({
+      id: 118734,
+      nameParty: 'The Lippen',
+      dateStart: '2026-12-31T21:00:00+01:00',
+      dateEnd: '2027-01-01T08:00:00+01:00',
+      nameCountry: 'Germany',
+      isoCountry: 'DE',
+      nameTown: 'Emmendingen',
+      nameOrganizer: 'The Lippen',
+      urlOrganizer: 'https://www.instagram.com/the_lippen_psychedelic_events?dmpr=abc\nhttps://www.facebook.com/share/1KVHzsWzbQ/',
+      urlPartyHtml: 'https://www.goabase.net/party/the-lippen/118734',
+      nameStatus: 'Scheduled',
+    });
+    assert.equal(incoming?.contact?.instagram, 'https://www.instagram.com/the_lippen_psychedelic_events/');
+    assert.equal(instagramProfileUrl('https://www.instagram.com/p/Df0Qz2cAgxl/'), undefined);
+    assert.equal(instagramProfileUrl('http://instagram.com/raumklang_events'), 'https://www.instagram.com/raumklang_events/');
+    assert.equal(instagramProfileUrl('insta@kingbongkong'), 'https://www.instagram.com/kingbongkong/');
+    assert.equal(organizerWebsite('https://parivararecords.com/'), 'https://parivararecords.com/');
+  });
+
+  it('reads the organizer email from Goabase JSON-LD and keeps a typed contact', () => {
+    const fromParty = contactsFromGoabaseParty({
+      party: {
+        urlOrganizer: '',
+        textMore: 'Write to book@example.com or https://www.instagram.com/forest.example/',
+      },
+    });
+    const fromLd = contactsFromGoabaseJsonLd({
+      organizer: { email: 'goldstein.eventproduction@gmail.com', name: 'Erek' },
+      sameAs: ['https://www.goabase.net/party/nebula/118739'],
+    });
+    assert.equal(fromParty.email, 'book@example.com');
+    assert.equal(fromParty.instagram, 'https://www.instagram.com/forest.example/');
+    assert.equal(fromLd.email, 'goldstein.eventproduction@gmail.com');
+    const kept = fillEmptyContact({ email: 'typed@example.com' }, fromLd);
+    assert.equal(kept?.email, 'typed@example.com');
+    assert.equal(contactsFromText('instagram.com/p/abc123').instagram, undefined);
+    assert.deepEqual(pageContainsContact('Find us at https://www.instagram.com/forest.example/', { instagram: 'https://www.instagram.com/forest.example/' }), { instagram: 'https://www.instagram.com/forest.example/' });
   });
 
   it('accepts a worldwide friend party and still refuses a secret', () => {
@@ -300,6 +348,7 @@ describe('scene parties', () => {
       notes: [],
       tours: [],
       pitches: [],
+      contactLeads: [],
     });
     assert.equal(parsed.ok, true);
   });
@@ -311,6 +360,7 @@ describe('scene parties', () => {
       notes: [],
       tours: [],
       pitches: [],
+      contactLeads: [],
       secret: 'ticket-secret',
     });
     assert.equal(parsed.ok, false);
@@ -343,6 +393,7 @@ describe('scene parties', () => {
         notes: [],
         tours: [],
         pitches: [],
+        contactLeads: [],
       },
     );
     assert.deepEqual(scene.map((item) => item.relationship), ['ours', 'friend']);

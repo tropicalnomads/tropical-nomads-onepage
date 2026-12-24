@@ -134,6 +134,10 @@ function parseExtra(value: unknown): SocialExtra | undefined {
   return parsed.ok ? parsed.value : undefined;
 }
 
+export async function listAllSocialPosts(root?: string): Promise<SocialPost[]> {
+  return (await readPosts(root)).map(displayPost);
+}
+
 async function readPosts(root?: string): Promise<SocialPost[]> {
   if (usingDatabase(root)) {
     return (await readStoredSocial('posts')).flatMap((item) => parsePost(item) ?? []);

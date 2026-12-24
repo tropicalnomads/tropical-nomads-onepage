@@ -225,6 +225,19 @@ export {
   sceneFromCatalog,
   sceneFromGoabase,
   sceneRelationships,
+  contactEmail,
+  contactsFromGoabaseJsonLd,
+  contactsFromGoabaseList,
+  contactsFromGoabaseParty,
+  contactsFromText,
+  fillEmptyContact,
+  goabasePartyRecord,
+  instagramProfileUrl,
+  isPublicHostname,
+  mergeFound,
+  missingImportedContact,
+  organizerWebsite,
+  pageContainsContact,
   pitchStatuses,
   storedRelationships,
   suggestForTour,
@@ -278,6 +291,7 @@ export type {
   SceneRelationship,
   StoredRelationship,
   StoredSceneParty,
+  ContactLead,
   Suggestion,
   Tour,
   TourAvailability,
@@ -285,6 +299,7 @@ export type {
   TourSuggestions,
 } from './schema/bookings.ts';
 export type { ArtistOfferDraft, OfferArtist } from './schema/bookings-offer.ts';
+export type { FoundContact } from './schema/bookings-contacts.ts';
 export type { NamedParty, NamedShow, ShowNamePlan } from './schema/show-title.ts';
 export { hasToken, tokens } from './theme/tokens.ts';
 export type { TypeStep } from './theme/tokens.ts';

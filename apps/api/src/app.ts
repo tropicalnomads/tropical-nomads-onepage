@@ -110,6 +110,20 @@ async function storedCatalog(catalog: PublishedCatalog): Promise<unknown> {
 }
 
 const routes = new Hono()
+  .get('/social-calendar/:token', async (c) => {
+    if (new URL(c.req.url).search !== '') {
+      return c.json({ error: 'unknown query' } satisfies ApiError, 400);
+    }
+    const { readSocialCalendarIcs } = await import('./social-calendar.ts');
+    const ics = await readSocialCalendarIcs(c.req.param('token'));
+    if (!ics) {
+      return c.json({ error: 'not found' } satisfies ApiError, 404);
+    }
+    return c.body(ics, 200, {
+      'Content-Type': 'text/calendar; charset=utf-8',
+      'Cache-Control': 'public, max-age=300',
+    });
+  })
   .get('/health', (c) => {
     if (new URL(c.req.url).search !== '') {
       return c.json({ error: 'unknown query' } satisfies ApiError, 400);
@@ -218,8 +232,10 @@ export const api = new Hono()
   )
   .use('*', async (c, next) => {
     await next();
-    c.header('Content-Type', 'application/json; charset=utf-8');
-    c.header('Cache-Control', 'no-store');
+    if (!new URL(c.req.url).pathname.startsWith('/social-calendar/')) {
+      c.header('Content-Type', 'application/json; charset=utf-8');
+      c.header('Cache-Control', 'no-store');
+    }
     const origin = c.req.header('origin') ?? '';
     const sharedCatalog = new URL(c.req.url).pathname === '/artists' && bookingsOrigins.has(origin);
     c.header('Cross-Origin-Resource-Policy', sharedCatalog ? 'cross-origin' : 'same-origin');

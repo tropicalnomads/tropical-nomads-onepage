@@ -1,7 +1,13 @@
 import { fail, finish, isRecord, ok, rejectSensitive, rejectUnknown, type ParseResult } from './result.ts';
 import { parseEnum } from './values.ts';
+import {
+  contactsFromGoabaseList,
+  contactsFromGoabaseParty,
+  fillEmptyContact,
+  instagramProfileUrl,
+} from './bookings-contacts.ts';
 
-export const bookingsDeskFields = ['version', 'parties', 'notes', 'tours', 'pitches'] as const;
+export const bookingsDeskFields = ['version', 'parties', 'notes', 'tours', 'pitches', 'contactLeads'] as const;
 
 export const sceneRelationships = ['ours', 'friend', 'imported'] as const;
 export type SceneRelationship = (typeof sceneRelationships)[number];
@@ -401,12 +407,21 @@ export interface Pitch {
   note?: string;
 }
 
+export interface ContactLead {
+  id: string;
+  partyId: string;
+  sourceUrl: string;
+  email?: string;
+  instagram?: string;
+}
+
 export interface BookingsDesk {
   version: number;
   parties: StoredSceneParty[];
   notes: OursNote[];
   tours: Tour[];
   pitches: Pitch[];
+  contactLeads: ContactLead[];
 }
 
 export interface SceneParty {
@@ -478,7 +493,7 @@ const friendIdPattern = /^friend-[a-f0-9]{8,32}$/;
 const goabaseIdPattern = /^\d{1,12}$/;
 
 export function emptyBookingsDesk(): BookingsDesk {
-  return { version: 1, parties: [], notes: [], tours: [], pitches: [] };
+  return { version: 1, parties: [], notes: [], tours: [], pitches: [], contactLeads: [] };
 }
 
 export function oursSceneId(catalogPartyId: string): string {
@@ -577,7 +592,8 @@ export function parseBookingsDesk(input: unknown): ParseResult<BookingsDesk> {
   const notes = parseList(read.value.notes, 'notes', parseOursNote, errors);
   const tours = parseList(read.value.tours, 'tours', parseTour, errors);
   const pitches = parseList(read.value.pitches, 'pitches', parsePitch, errors);
-  if (version === undefined || !parties || !notes || !tours || !pitches) {
+  const contactLeads = read.value.contactLeads === undefined ? [] : parseList(read.value.contactLeads, 'contactLeads', parseContactLead, errors);
+  if (version === undefined || !parties || !notes || !tours || !pitches || !contactLeads) {
     return fail(errors);
   }
   if (new Set(parties.map((party) => party.id)).size !== parties.length) {
@@ -604,7 +620,19 @@ export function parseBookingsDesk(input: unknown): ParseResult<BookingsDesk> {
     }
     seenPitch.add(key);
   }
-  return finish(errors, { version, parties, notes, tours, pitches });
+  const partyIds = new Set(parties.map((party) => party.id));
+  if (new Set(contactLeads.map((lead) => lead.id)).size !== contactLeads.length) {
+    errors.push('contactLeads repeat an id');
+  }
+  if (new Set(contactLeads.map((lead) => lead.partyId)).size !== contactLeads.length) {
+    errors.push('contactLeads repeat a party');
+  }
+  for (const lead of contactLeads) {
+    if (!partyIds.has(lead.partyId)) {
+      errors.push('contact lead party is missing');
+    }
+  }
+  return finish(errors, { version, parties, notes, tours, pitches, contactLeads });
 }
 
 export function parseStoredSceneParty(input: unknown): ParseResult<StoredSceneParty> {
@@ -892,9 +920,9 @@ export function sceneFromGoabase(input: unknown): StoredSceneParty | undefined {
   if (sourceUrl.startsWith('https://')) {
     party.sourceUrl = sourceUrl.slice(0, 300);
   }
-  const instagram = instagramUrl(typeof input.urlOrganizer === 'string' ? input.urlOrganizer : '');
-  if (instagram) {
-    party.contact = { ...(organizer ? { name: organizer.slice(0, 120) } : {}), instagram };
+  const found = fillEmptyContact(undefined, { ...contactsFromGoabaseList(input), ...contactsFromGoabaseParty(input) }, organizer ? organizer.slice(0, 120) : undefined);
+  if (found) {
+    party.contact = found;
   }
   return party;
 }
@@ -1015,7 +1043,7 @@ function partnerContact(name: string | undefined, instagram: string | undefined)
   if (name?.trim()) {
     contact.name = name.trim();
   }
-  const link = instagramUrl(instagram ?? '') ?? (instagram?.trim().startsWith('https://www.instagram.com/') ? instagram.trim() : undefined);
+  const link = instagramProfileUrl(instagram ?? '') ?? (instagram?.trim().startsWith('https://www.instagram.com/') ? instagram.trim() : undefined);
   if (link) {
     contact.instagram = link;
   }
@@ -1043,21 +1071,47 @@ function mergeContact(kept: SceneContact | undefined, incoming: SceneContact | u
   return contact.name || contact.email || contact.instagram || contact.note ? contact : undefined;
 }
 
-function instagramUrl(value: string): string | undefined {
-  const text = value.trim();
-  if (text === '') {
-    return undefined;
+function parseContactLead(input: unknown): ParseResult<ContactLead> {
+  const read = readObject(input);
+  if (!read.ok) {
+    return read;
   }
-  try {
-    const url = new URL(text);
-    const host = url.hostname.toLowerCase().replace(/^www\./, '');
-    if (url.protocol !== 'https:' || host !== 'instagram.com') {
-      return undefined;
-    }
-    return url.toString().slice(0, 200);
-  } catch {
-    return undefined;
+  const errors: string[] = [];
+  rejectUnknown(read.value, ['id', 'partyId', 'sourceUrl', 'email', 'instagram'], errors);
+  rejectSensitive(read.value, errors);
+  const id = cleanRequired(read.value.id, 'id', errors, 80);
+  const partyId = cleanRequired(read.value.partyId, 'partyId', errors, 80);
+  const sourceUrl = cleanRequired(read.value.sourceUrl, 'sourceUrl', errors, 300);
+  const email = cleanOptional(read.value, 'email', errors, 254);
+  const instagram = cleanOptional(read.value, 'instagram', errors, 200);
+  if (id && !/^lead-[a-f0-9]{8,32}$/.test(id)) {
+    errors.push('id is required');
   }
+  if (partyId && !idPattern.test(partyId)) {
+    errors.push('partyId is required');
+  }
+  if (sourceUrl && !sourceUrl.startsWith('https://')) {
+    errors.push('sourceUrl is required');
+  }
+  if (email && (!email.includes('@') || email.includes(' '))) {
+    errors.push('email is required');
+  }
+  if (instagram && !instagramProfileUrl(instagram)) {
+    errors.push('instagram is required');
+  }
+  if (!email && !instagram) {
+    errors.push('contact is required');
+  }
+  if (!id || !partyId || !sourceUrl || errors.length > 0) {
+    return fail(errors);
+  }
+  return finish(errors, {
+    id,
+    partyId,
+    sourceUrl,
+    ...(email ? { email } : {}),
+    ...(instagram ? { instagram: instagramProfileUrl(instagram) ?? instagram } : {}),
+  });
 }
 
 function parseOursNote(input: unknown): ParseResult<OursNote> {
