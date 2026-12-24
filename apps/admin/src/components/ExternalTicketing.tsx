@@ -87,7 +87,7 @@ export function ExternalTicketing({
             <span className="mt-1 block text-ozora-cream/50">{text.moneyHelp}</span>
           </p>
         ) : null}
-        <OperationSubmit>{text.save}</OperationSubmit>
+        <footer className="tn-form-actions flex justify-end"><OperationSubmit>{text.save}</OperationSubmit></footer>
       </form>
     </section>
   );

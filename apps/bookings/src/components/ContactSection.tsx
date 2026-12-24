@@ -139,14 +139,16 @@ export function ContactSection({ artists }: ContactSectionProps): JSX.Element {
             aria-label={t.formMessage}
             rows={3}
           />
-          <button
-            type="submit"
-            className="mt-1 inline-flex items-center justify-center gap-2 rounded-xl bg-ozora-yellow px-5 py-3 text-sm font-bold text-ozora-ink transition hover:bg-ozora-coral focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ozora-yellow"
-          >
-            <Send size={16} aria-hidden="true" />
-            {t.formSubmit}
-          </button>
           <p className="text-center text-xs text-ozora-cream/50">{t.formNote}</p>
+          <footer className="tn-form-actions">
+            <button
+              type="submit"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-ozora-yellow px-5 py-3 text-sm font-bold text-ozora-ink transition hover:bg-ozora-coral focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ozora-yellow"
+            >
+              <Send size={16} aria-hidden="true" />
+              {t.formSubmit}
+            </button>
+          </footer>
         </form>
       </div>
     </section>

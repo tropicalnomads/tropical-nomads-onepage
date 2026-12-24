@@ -1,65 +1,85 @@
 'use client';
 
-import { ArrowLeft, ArrowUpRight, CalendarDays, Check, Copy, Download, FileImage, Images, Instagram, LoaderCircle, UploadCloud, UserRound } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, CalendarDays, Check, ChevronDown, Copy, FileImage, Images, UserRound } from 'lucide-react';
 import { useActionState, useRef, useState, type ReactNode } from 'react';
-import type { SocialDesigner, SocialPost } from 'tropical-nomads-shared';
+import { liveUrlFromChannelPosts, socialChannels, type SocialArtFormat, type SocialChannel, type SocialDesigner, type SocialPost } from 'tropical-nomads-shared';
+import { fieldClass } from '@web/components/ui/field';
 import { useLanguage } from '@web/i18n/provider';
-import { downloadSocialArt, saveBriefPressKitAction, socialFormAction } from '../social-actions';
-import { DesignerSelect } from './DesignerSelect';
-import { SocialExternalLink, SocialStatus, SocialSubmit, socialAction, socialField, socialFocus, socialHero, socialPanel } from './SocialUI';
+import { saveBriefPressKitAction, socialFormAction } from '../social-actions';
+import { CaptionAssist } from './CaptionAssist';
+import { ArtDownload, ArtPreview, ArtUploadCard, artFormatOf, publishArt, type BriefAsset } from './PostArt';
+import { PostBriefFields } from './PostBriefFields';
+import { PostBriefTabs, briefTabPath } from './PostBriefTabs';
+import { PostReview } from './PostReview';
+import { ReviewFeedback } from './ReviewFeedback';
+import { postFormatLabel, SocialExternalLink, SocialStatus, SocialSubmit, socialAction, socialField, socialFocus, socialHero } from './SocialUI';
 
 const copy = {
   en: {
-    brief: 'Post brief', caption: 'Caption', copy: 'Copy caption', download: 'Download art', upload: 'Upload art',
-    approve: 'Approve', changes: 'Request changes', posted: 'Mark posted', restore: 'Restore this version',
-    live: 'Live Instagram URL', track: 'Suggested track', press: 'Press kit', missing: 'Press kit missing or private',
-    save: 'Save brief', versions: 'Art versions', note: 'Review note', winner: 'Raffle winner', tbt: 'TBT photo folder',
-    back: 'Social Media', event: 'Event', date: 'Date', hour: 'Hour', designer: 'Designer', unassigned: 'Unassigned',
-    studio: 'Design studio', openPress: 'Open press kit', artwork: 'Artwork', artHint: 'Choose a JPG, PNG, WebP, MP4, or PDF.',
+    brief: 'Post brief', caption: 'Caption', copy: 'Copy caption', download: 'Download', upload: 'Upload',
+    posted: 'Mark as posted', skip: 'Skip', restore: 'Restore this version',
+    live: 'Live link', press: 'Press kit', missing: 'Press kit missing or private',
+    channelPosted: 'Posted', channelSkipped: 'Skipped', channelPending: 'Waiting', channelUndo: 'Undo',
+    save: 'Save brief', versions: 'Art versions',
+    back: 'Social Media', unassigned: 'Unassigned',
+    studio: 'Design studio', openPress: 'Open press kit', artwork: 'Artwork',
+    postArt: 'Post size', storyArt: 'Story size', motionArt: 'Motion',
+    postHint: 'JPG, PNG, or WebP. Feed size, 4:5 or 1:1.',
+    storyHint: 'JPG, PNG, or WebP. Story size, 9:16.',
+    motionHint: 'Optional MP4 for a motion post or story.',
     noArt: 'No artwork uploaded yet.', approvedArt: 'Approved version', review: 'Review', publish: 'Publish',
-    noApproval: 'Upload artwork before approving.', publishHint: 'After publishing on Instagram, save the live link here.',
-    openPost: 'Open live post', rewrite: 'Rewrite with Grok', copied: 'Copied', copyError: 'Couldn’t copy the caption. You can select and copy it manually.',
-    downloadError: 'Couldn’t download the artwork. Try again.',
-    captionAlt: 'Second-language caption (optional)', channels: 'Publication channels',
-    channelsHint: 'Instagram stays on the calendar. Tick any other channels you plan to use.',
+    captionPlaceholder: 'Write the caption that will go with this post…', artworkHint: 'Upload the post and story sizes. Motion is optional.',
+    publishHint: 'Copy the caption, download the art, then mark each social media as posted or skip it. The flyer is posted only after every channel is done.',
+    readyCaption: 'Final caption', missingArt: 'This size is not uploaded yet.',
+    openPost: 'Open live post', copied: 'Copied', copyError: 'Couldn’t copy the caption. You can select and copy it manually.',
+    captionAlt: 'Second-language caption', channels: 'Publication channels',
     newKit: 'New press-kit URL', kitHint: 'Replace a private or outdated link with a shareable HTTPS URL.',
     saveKit: 'Save press-kit link', kitSaved: 'Press-kit link saved.', invalidKit: 'Enter a valid HTTPS URL.',
     kitFailed: 'Couldn’t save the press-kit link. Try again.', noArtist: 'No artist profile is linked to this brief.',
   },
   pt: {
-    brief: 'Brief do post', caption: 'Legenda', copy: 'Copiar legenda', download: 'Descarregar arte', upload: 'Enviar arte',
-    approve: 'Aprovar', changes: 'Pedir alterações', posted: 'Marcar publicado', restore: 'Restaurar esta versão',
-    live: 'URL do Instagram', track: 'Faixa sugerida', press: 'Press kit', missing: 'Press kit em falta ou privado',
-    save: 'Guardar brief', versions: 'Versões da arte', note: 'Nota de revisão', winner: 'Vencedor do sorteio', tbt: 'Pasta de fotos TBT',
-    back: 'Redes sociais', event: 'Evento', date: 'Data', hour: 'Hora', designer: 'Designer', unassigned: 'Sem designer',
-    studio: 'Estúdio de design', openPress: 'Abrir press kit', artwork: 'Arte', artHint: 'Escolhe um ficheiro JPG, PNG, WebP, MP4 ou PDF.',
+    brief: 'Brief do post', caption: 'Legenda', copy: 'Copiar legenda', download: 'Descarregar', upload: 'Enviar',
+    posted: 'Marcar como publicado', skip: 'Saltar', restore: 'Restaurar esta versão',
+    live: 'Link publicado', press: 'Press kit', missing: 'Press kit em falta ou privado',
+    channelPosted: 'Publicado', channelSkipped: 'Saltado', channelPending: 'Em espera', channelUndo: 'Desfazer',
+    save: 'Guardar brief', versions: 'Versões da arte',
+    back: 'Redes sociais', unassigned: 'Sem designer',
+    studio: 'Estúdio de design', openPress: 'Abrir press kit', artwork: 'Arte',
+    postArt: 'Tamanho post', storyArt: 'Tamanho story', motionArt: 'Motion',
+    postHint: 'JPG, PNG ou WebP. Tamanho de feed, 4:5 ou 1:1.',
+    storyHint: 'JPG, PNG ou WebP. Tamanho de story, 9:16.',
+    motionHint: 'MP4 opcional para um post ou story em movimento.',
     noArt: 'Ainda não foi enviada nenhuma arte.', approvedArt: 'Versão aprovada', review: 'Revisão', publish: 'Publicação',
-    noApproval: 'Envia a arte antes de aprovar.', publishHint: 'Depois de publicar no Instagram, guarda aqui o link do post.',
-    openPost: 'Abrir post publicado', rewrite: 'Reescrever com Grok', copied: 'Copiado', copyError: 'Não foi possível copiar a legenda. Podes selecioná-la e copiá-la manualmente.',
-    downloadError: 'Não foi possível descarregar a arte. Tenta novamente.',
-    captionAlt: 'Legenda noutro idioma (opcional)', channels: 'Canais de publicação',
-    channelsHint: 'O Instagram continua no calendário. Marca os outros canais que pretendes usar.',
+    captionPlaceholder: 'Escreve a legenda que vai acompanhar este post…', artworkHint: 'Envia os tamanhos de post e story. O motion é opcional.',
+    publishHint: 'Copia a legenda, descarrega a arte e marca cada rede como publicada ou salta-a. O flyer só fica publicado quando todos os canais estiverem resolvidos.',
+    readyCaption: 'Legenda final', missingArt: 'Este tamanho ainda não foi enviado.',
+    openPost: 'Abrir post publicado', copied: 'Copiado', copyError: 'Não foi possível copiar a legenda. Podes selecioná-la e copiá-la manualmente.',
+    captionAlt: 'Legenda noutro idioma', channels: 'Canais de publicação',
     newKit: 'Novo URL do press kit', kitHint: 'Substitui um link privado ou desatualizado por um URL HTTPS partilhável.',
     saveKit: 'Guardar link do press kit', kitSaved: 'Link do press kit guardado.', invalidKit: 'Introduz um URL HTTPS válido.',
     kitFailed: 'Não foi possível guardar o link. Tenta novamente.', noArtist: 'Nenhum perfil de artista está associado a este brief.',
   },
 } as const;
 
-function StudioTitle({ step, children }: { step: string; children: ReactNode }) {
+function BriefSectionHeading({ title, hint, actions }: { title: string; hint?: string | undefined; actions?: ReactNode }) {
   return (
-    <h2 className="flex items-center gap-3 font-display text-xl font-bold text-ozora-cream">
-      <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-ozora-turquoise/10 text-xs font-bold text-ozora-turquoise" aria-hidden="true">{step}</span>{children}
-    </h2>
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h2 className="font-display text-xl font-bold text-ozora-cream sm:text-2xl">{title}</h2>
+        {hint ? <p className="mt-1 text-sm text-ozora-cream/70">{hint}</p> : null}
+      </div>
+      {actions}
+    </div>
   );
 }
 
 const fieldLabel = 'block min-w-0 space-y-1.5 text-sm font-semibold text-ozora-cream/85';
 const utilityButton = `${socialAction} border-white/15 bg-white/5 text-ozora-cream hover:bg-white/10`;
-
 export function PostBrief({
   post,
   assets,
   admin,
+  viewerId,
   designers,
   event,
   artistId,
@@ -68,8 +88,9 @@ export function PostBrief({
   bioPt,
 }: {
   post: SocialPost;
-  assets: { id: string; version: number; contentType: string }[];
+  assets: { id: string; version: number; format?: string; contentType: string }[];
   admin: boolean;
+  viewerId: string;
   designers: SocialDesigner[];
   event?: { id: string; title: string };
   artistId?: string;
@@ -80,186 +101,183 @@ export function PostBrief({
   const { language } = useLanguage();
   const text = copy[language];
   const artistBio = language === 'pt' ? bioPt || bio : bio || bioPt;
-  const hasPressKitSection = post.type === 'artist' || Boolean(artistId || pressKit || artistBio);
-  const studioStep = (step: number) => String(step + Number(hasPressKitSection)).padStart(2, '0');
+  const hasPressKitSection = Boolean(artistId || pressKit || bio || bioPt);
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'error'>('idle');
-  const [downloadState, setDownloadState] = useState<'idle' | 'pending' | 'error'>('idle');
+  const [publishCopyState, setPublishCopyState] = useState<'idle' | 'copied' | 'error'>('idle');
+  const [caption, setCaption] = useState(post.caption);
   const captionField = useRef<HTMLTextAreaElement>(null);
-  const approved = assets.find((asset) => asset.id === post.approvedAssetId) ?? assets[assets.length - 1];
+  const publishCaptionField = useRef<HTMLTextAreaElement>(null);
+  const briefAssets: BriefAsset[] = assets.map((asset) => ({ ...asset, format: artFormatOf(asset) }));
+  const readyPost = publishArt(briefAssets, post, 'post');
+  const readyStory = publishArt(briefAssets, post, 'story');
+  const readyMotion = publishArt(briefAssets, post, 'motion');
   const today = new Date().toISOString().slice(0, 10);
-  const returnTo = `/social/${post.id}`;
-
-  async function copyCaption() {
-    try {
-      await navigator.clipboard.writeText(captionField.current?.value ?? post.caption);
-      setCopyState('copied');
-    } catch {
-      setCopyState('error');
+  function formatLabel(format: SocialArtFormat): string {
+    switch (format) {
+      case 'post':
+        return text.postArt;
+      case 'story':
+        return text.storyArt;
+      case 'motion':
+        return text.motionArt;
+      default: {
+        const unexpected: never = format;
+        return unexpected;
+      }
     }
   }
 
-  async function download() {
-    if (!approved) return;
-    setDownloadState('pending');
+  async function copyCaption(value: string, target: 'caption' | 'publish') {
     try {
-      const file = await downloadSocialArt(approved.id);
-      const link = document.createElement('a');
-      link.href = `data:${file.contentType};base64,${file.base64}`;
-      const extension = file.contentType.split('/')[1];
-      link.download = `${post.name}-v${approved.version}${extension ? `.${extension}` : ''}`;
-      link.click();
-      setDownloadState('idle');
+      await navigator.clipboard.writeText(value);
+      if (target === 'publish') setPublishCopyState('copied');
+      else setCopyState('copied');
     } catch {
-      setDownloadState('error');
+      if (target === 'publish') {
+        publishCaptionField.current?.focus();
+        publishCaptionField.current?.select();
+        setPublishCopyState('error');
+      } else {
+        captionField.current?.focus();
+        captionField.current?.select();
+        setCopyState('error');
+      }
     }
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-5 sm:px-7 sm:py-7">
+    <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4 sm:px-7 sm:py-6">
       <a href="/social" className={`inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-ozora-turquoise hover:bg-white/5 ${socialFocus}`}><ArrowLeft size={16} aria-hidden="true" />{text.back}</a>
-      <header className={socialHero}>
-        <p className="mb-3 text-xs font-bold uppercase tracking-[0.18em] text-ozora-turquoise">{text.studio} / {text.brief}</p>
-        <h1 className="break-words font-display text-3xl font-bold tracking-tight text-ozora-cream sm:text-5xl">{post.name}</h1>
-        <div className="mt-4"><SocialStatus post={post} today={today} /></div>
-        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/10 pt-4 text-sm text-ozora-cream/80">
+      <header className={`${socialHero} !p-4 sm:!p-6`}>
+        <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-ozora-turquoise">{text.studio} / {text.brief}</p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="min-w-0 break-words font-display text-3xl font-bold tracking-tight text-ozora-cream sm:text-4xl">{post.name}</h1>
+          <SocialStatus post={post} today={today} />
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-white/10 pt-3 text-sm text-ozora-cream/80">
           <span className="flex items-center gap-2"><CalendarDays size={16} className="shrink-0 text-ozora-turquoise" aria-hidden="true" />{post.scheduledOn} · {post.hour} · {post.timezone}</span>
+          <span className="rounded-lg bg-white/10 px-2 py-1 text-xs font-bold text-ozora-cream">{postFormatLabel(post, language)}</span>
           <span className="flex min-w-0 items-center gap-2 break-all"><UserRound size={16} className="shrink-0 text-ozora-turquoise" aria-hidden="true" />{post.designer || text.unassigned}</span>
           {admin && event ? <a href={`/admin/events/${encodeURIComponent(event.id)}?part=social`} className={`inline-flex min-h-11 items-center gap-1 rounded-lg px-2 font-semibold text-ozora-turquoise hover:bg-white/5 ${socialFocus}`}>{event.title}<ArrowUpRight size={14} className="shrink-0" aria-hidden="true" /></a> : null}
         </div>
       </header>
-      {post.reviewNote ? (
-        <aside className="rounded-2xl border border-ozora-coral/30 bg-ozora-coral/10 p-4">
-          <p className="text-xs font-bold uppercase tracking-wider text-ozora-coral">{text.note}</p>
-          <p className="mt-1 whitespace-pre-wrap break-words text-sm text-ozora-cream">{post.reviewNote}</p>
-        </aside>
-      ) : null}
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="grid min-w-0 gap-4">
-          {hasPressKitSection ? <section className={socialPanel}>
-            <StudioTitle step="01">{text.press}</StudioTitle>
-            <div className="mt-4">
-              {pressKit ? <SocialExternalLink href={pressKit}>{text.openPress}</SocialExternalLink> : <p className="rounded-xl border border-dashed border-ozora-coral/30 p-3 text-sm text-ozora-coral">{text.missing}</p>}
+      {!admin ? <ReviewFeedback post={post} /> : null}
+      <PostBriefTabs label={text.brief} labels={text} panels={{
+        caption: (
+          <>
+            <form key={post.version} action={socialFormAction} className="space-y-4" onInvalid={(event) => {
+              const details = (event.target as HTMLElement).closest('details');
+              if (details) details.open = true;
+            }}>
+              <PostActionFields post={post} returnTo={briefTabPath(post.id, 'caption')} />
+              <PostBriefFields post={post} designers={designers} admin={admin}>
+                <section className="space-y-2" aria-label={text.caption}>
+                  <BriefSectionHeading title={text.caption} actions={
+                    <button type="button" disabled={!caption.trim()} onClick={() => void copyCaption(caption, 'caption')} className={utilityButton}>
+                      {copyState === 'copied' ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
+                      <span aria-live="polite">{copyState === 'copied' ? text.copied : text.copy}</span>
+                    </button>
+                  } />
+                  {copyState === 'error' ? <p role="alert" className="text-sm text-ozora-coral">{text.copyError}</p> : null}
+                  <textarea ref={captionField} aria-label={text.caption} name="caption" value={caption}
+                    onChange={(event) => { setCaption(event.target.value); setCopyState('idle'); }} rows={9}
+                    placeholder={text.captionPlaceholder} className={`${socialField} resize-y py-3 leading-relaxed`} />
+                  <CaptionAssist
+                    postId={post.id}
+                    caption={caption}
+                    language={post.timezone.includes('Sao_Paulo') ? 'pt' : 'en'}
+                    onCaption={(value) => { setCaption(value); setCopyState('idle'); }}
+                    {...(event?.title ? { eventTitle: event.title } : {})}
+                    {...(artistBio ? { artistBio } : {})}
+                  />
+                </section>
+              </PostBriefFields>
+              <footer className="tn-form-actions flex justify-end">
+                <SocialSubmit name="intent" value="save-post" tone="primary" className="w-full sm:w-auto">{text.save}</SocialSubmit>
+              </footer>
+            </form>
+            {hasPressKitSection ? (
+              <details className="group rounded-xl border border-white/10 bg-white/5 px-3">
+                <summary className={`flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg text-sm font-bold text-ozora-cream [&::-webkit-details-marker]:hidden ${socialFocus}`}>
+                  <FileImage size={16} className="text-ozora-turquoise" aria-hidden="true" />{text.press}
+                  <ChevronDown size={16} className="ml-auto group-open:rotate-180" aria-hidden="true" />
+                </summary>
+                <div className="space-y-3 border-t border-white/10 py-3">
+                  {pressKit ? <SocialExternalLink href={pressKit}>{text.openPress}</SocialExternalLink> : <p className="text-sm text-ozora-coral">{text.missing}</p>}
+                  {artistBio ? <p className="whitespace-pre-line break-words text-sm leading-relaxed text-ozora-cream/80">{artistBio}</p> : null}
+                  {admin && (artistId ? <PressKitForm artistId={artistId} /> : <p className="text-sm text-ozora-cream/65">{text.noArtist}</p>)}
+                </div>
+              </details>
+            ) : null}
+          </>
+        ),
+        artwork: (
+          <>
+            <BriefSectionHeading title={text.artwork} hint={text.artworkHint} />
+            <div className="grid gap-3 lg:grid-cols-2">
+              <ArtUploadCard post={post} format="post" title={text.postArt} hint={text.postHint} accept="image/jpeg,image/png,image/webp,application/pdf" uploadLabel={`${text.upload} ${text.postArt}`} />
+              <ArtUploadCard post={post} format="story" title={text.storyArt} hint={text.storyHint} accept="image/jpeg,image/png,image/webp,application/pdf" uploadLabel={`${text.upload} ${text.storyArt}`} />
             </div>
-            {artistBio ? <p className="mt-4 whitespace-pre-line break-words text-sm leading-relaxed text-ozora-cream/80">{artistBio}</p> : null}
-            {admin && (artistId ? <PressKitForm artistId={artistId} /> : <p className="mt-3 text-sm text-ozora-cream/65">{text.noArtist}</p>)}
-          </section> : null}
-          <section className={`${socialPanel} space-y-4`}>
+            <ArtUploadCard post={post} format="motion" title={text.motionArt} hint={text.motionHint} accept="video/mp4" uploadLabel={`${text.upload} ${text.motionArt}`} />
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <StudioTitle step={studioStep(1)}>{text.caption}</StudioTitle>
-              <button type="button" onClick={() => void copyCaption()} className={utilityButton}>
-                {copyState === 'copied' ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
-                <span aria-live="polite">{copyState === 'copied' ? text.copied : text.copy}</span>
-              </button>
+              <h3 className="flex items-center gap-2 text-sm font-bold text-ozora-cream"><Images size={16} className="text-ozora-turquoise" aria-hidden="true" />{text.versions}<span className="rounded-md bg-white/10 px-1.5 py-0.5 text-xs tabular-nums">{briefAssets.length}</span></h3>
             </div>
-            {copyState === 'error' ? <p role="alert" className="text-sm text-ozora-coral">{text.copyError}</p> : null}
-            <form key={post.version} action={socialFormAction} className="space-y-4">
-              <PostActionFields post={post} returnTo={returnTo} />
-              <textarea key={post.caption} ref={captionField} aria-label={text.caption} name="caption" defaultValue={post.caption} onChange={() => setCopyState('idle')} rows={8} className={`${socialField} resize-y py-3 leading-relaxed`} />
-              <label className={fieldLabel}>{text.captionAlt}<textarea name="captionAlt" defaultValue={post.captionAlt ?? ''} rows={4} className={`${socialField} resize-y py-3 leading-relaxed`} /></label>
-              <label className={fieldLabel}>{text.track}<input name="track" defaultValue={post.track ?? ''} className={socialField} /></label>
-              <fieldset className="rounded-2xl border border-white/10 bg-white/5 px-3 pb-3">
-                <legend className="px-1 text-sm font-bold text-ozora-cream">{text.channels}</legend>
-                <p className="my-2 text-sm text-ozora-cream/70">{text.channelsHint}</p>
-                <div className="flex flex-wrap gap-2">
-                  <span className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-ozora-turquoise/10 px-3 text-sm font-semibold text-ozora-turquoise"><Instagram size={16} aria-hidden="true" />Instagram</span>
-                  {admin ? <input type="hidden" name="channels" value="instagram" /> : null}
-                  {(['facebook', 'whatsapp'] as const).map((channel) => (
-                    <label key={channel} className="flex min-h-11 items-center gap-2 rounded-xl border border-white/15 px-3 text-sm text-ozora-cream has-[:checked]:border-ozora-turquoise/50">
-                      <input type="checkbox" name="channels" value={channel} defaultChecked={post.channels.includes(channel)} disabled={!admin} className="size-4 accent-ozora-turquoise" />{channel === 'facebook' ? 'Facebook' : 'WhatsApp'}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-              {admin ? (
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <label className={fieldLabel}>{text.date}<input type="date" name="scheduledOn" defaultValue={post.scheduledOn} className={`${socialField} [color-scheme:dark]`} /></label>
-                  <label className={fieldLabel}>{text.hour}<input name="hour" defaultValue={post.hour} className={socialField} /></label>
-                  <DesignerSelect name="designerUserId" label={text.designer} selectedId={post.designerUserId} designers={designers} />
-                </div>
-              ) : null}
-              {admin && post.type === 'raffle_result' ? <label className={fieldLabel}>{text.winner}<input name="raffleWinner" defaultValue={post.raffleWinner ?? ''} className={socialField} /></label> : null}
-              {admin && post.type === 'tbt' ? <label className={fieldLabel}>{text.tbt}<input name="tbtPhotoFolder" defaultValue={post.tbtPhotoFolder ?? ''} className={socialField} /></label> : null}
-              <div className="flex flex-wrap gap-2 border-t border-white/10 pt-4">
-                <SocialSubmit name="intent" value="save-post" tone="primary">{text.save}</SocialSubmit>
-                {admin ? <SocialSubmit name="intent" value="rewrite">{text.rewrite}</SocialSubmit> : null}
+            {briefAssets.length ? (
+              <div className="space-y-4">
+                {(['post', 'story', 'motion'] as const).map((format) => {
+                  const versions = briefAssets.filter((asset) => asset.format === format).sort((left, right) => right.version - left.version);
+                  if (!versions.length) return null;
+                  return (
+                    <section key={format} className="space-y-2">
+                      <h4 className="text-sm font-bold text-ozora-cream">{formatLabel(format)}</h4>
+                      <ul className="space-y-2">
+                        {versions.map((asset) => (
+                          <li key={asset.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/5 p-3 text-sm text-ozora-cream">
+                            <div className="min-w-0">
+                              <p className="font-bold">v{asset.version} <span className="text-xs font-normal text-ozora-cream/65">· {asset.contentType}</span></p>
+                              {asset.id === post.approvedAssetId || asset.id === post.approvedStoryAssetId || asset.id === post.approvedMotionAssetId ? <p className="text-xs font-semibold text-ozora-turquoise">{text.approvedArt}</p> : null}
+                            </div>
+                            <div className="flex flex-wrap gap-2">
+                              <ArtDownload asset={asset} name={`${post.name}-${format}-v${asset.version}`} label={text.download} />
+                              {admin ? (
+                                <form action={socialFormAction}>
+                                  <PostActionFields post={post} returnTo={briefTabPath(post.id, 'artwork')} intent="restore" />
+                                  <input type="hidden" name="assetId" value={asset.id} />
+                                  <SocialSubmit>{text.restore}</SocialSubmit>
+                                </form>
+                              ) : null}
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  );
+                })}
               </div>
-            </form>
-          </section>
-        </div>
-        <div className="grid min-w-0 gap-4">
-          <section className={`${socialPanel} space-y-4`}>
-            <StudioTitle step={studioStep(2)}>{text.artwork}</StudioTitle>
-            <form action={socialFormAction} className="rounded-2xl border border-dashed border-ozora-turquoise/35 bg-ozora-turquoise/5 p-3 sm:p-4">
-              <PostActionFields post={post} returnTo={returnTo} intent="upload" />
-              <label className={fieldLabel}>
-                <span className="flex items-center gap-2"><FileImage size={16} className="text-ozora-turquoise" aria-hidden="true" />{text.upload}</span>
-                <span className="block text-xs font-normal text-ozora-cream/70">{text.artHint}</span>
-                <input type="file" name="art" accept="image/jpeg,image/png,image/webp,video/mp4,application/pdf" className={`${socialField} file:mr-2 file:cursor-pointer file:rounded-md file:border-0 file:bg-white/10 file:px-2 file:py-1 file:text-ozora-cream`} />
-              </label>
-              <SocialSubmit tone="turquoise" className="mt-3 w-full"><UploadCloud size={16} aria-hidden="true" />{text.upload}</SocialSubmit>
-            </form>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="flex items-center gap-2 text-sm font-bold text-ozora-cream"><Images size={16} className="text-ozora-turquoise" aria-hidden="true" />{text.versions}</h3>
-              {approved ? (
-                <button type="button" onClick={() => void download()} disabled={downloadState === 'pending'} aria-busy={downloadState === 'pending'} className={utilityButton}>
-                  {downloadState === 'pending' ? <LoaderCircle size={16} className="motion-safe:animate-spin" aria-hidden="true" /> : <Download size={16} aria-hidden="true" />}{text.download}
-                </button>
-              ) : null}
-            </div>
-            {downloadState === 'error' ? <p role="alert" className="text-sm text-ozora-coral">{text.downloadError}</p> : null}
-            {assets.length ? (
-              <ul className="space-y-2">
-                {assets.map((asset) => (
-                  <li key={asset.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/5 p-3 text-sm text-ozora-cream">
-                    <div className="min-w-0">
-                      <p className="font-bold">v{asset.version} <span className="text-xs font-normal text-ozora-cream/65">· {asset.contentType}</span></p>
-                      {asset.id === post.approvedAssetId ? <p className="text-xs font-semibold text-ozora-turquoise">{text.approvedArt}</p> : null}
-                    </div>
-                    {admin ? (
-                      <form action={socialFormAction}>
-                        <PostActionFields post={post} returnTo={returnTo} intent="restore" />
-                        <input type="hidden" name="assetId" value={asset.id} />
-                        <SocialSubmit>{text.restore}</SocialSubmit>
-                      </form>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
             ) : <p className="rounded-xl border border-dashed border-white/15 p-3 text-sm text-ozora-cream/70">{text.noArt}</p>}
-          </section>
-          {admin ? (
-            <section className={`${socialPanel} space-y-4`}>
-              <StudioTitle step={studioStep(3)}>{text.review}</StudioTitle>
-              {approved ? (
-                <form action={socialFormAction}>
-                  <PostActionFields post={post} returnTo={returnTo} intent="approve" />
-                  <input type="hidden" name="assetId" value={approved.id} />
-                  <SocialSubmit tone="primary" className="w-full"><Check size={16} aria-hidden="true" />{text.approve} · v{approved.version}</SocialSubmit>
-                </form>
-              ) : <p className="text-sm text-ozora-cream/70">{text.noApproval}</p>}
-              <form action={socialFormAction} className="space-y-3">
-                <PostActionFields post={post} returnTo={returnTo} intent="changes" />
-                <label className={fieldLabel}>{text.note}<input name="note" className={socialField} /></label>
-                <SocialSubmit className="w-full">{text.changes}</SocialSubmit>
-              </form>
-            </section>
-          ) : null}
-          {admin || post.liveUrl ? (
-            <section className={`${socialPanel} space-y-3`}>
-              <StudioTitle step={studioStep(admin ? 4 : 3)}>{text.publish}</StudioTitle>
-              {admin ? (
-                <form action={socialFormAction} className="space-y-3">
-                  <PostActionFields post={post} returnTo={returnTo} intent="posted" />
-                  <p className="text-sm text-ozora-cream/70">{text.publishHint}</p>
-                  <label className={fieldLabel}>{text.live}<input key={post.liveUrl} name="liveUrl" inputMode="url" defaultValue={post.liveUrl ?? ''} className={socialField} /></label>
-                  <SocialSubmit tone="coral" className="w-full">{text.posted}</SocialSubmit>
-                </form>
-              ) : null}
-              {post.liveUrl ? <SocialExternalLink href={post.liveUrl}>{text.openPost}</SocialExternalLink> : null}
-            </section>
-          ) : null}
-        </div>
-      </div>
+          </>
+        ),
+        review: admin ? <PostReview post={post} assets={briefAssets} viewerId={viewerId} /> : null,
+        publish: admin || post.liveUrl || post.status === 'posted' || Boolean(liveUrlFromChannelPosts(post.channelPosts)) ? (
+          <>
+            <BriefSectionHeading title={text.publish} hint={admin ? text.publishHint : undefined} actions={
+              (post.liveUrl || liveUrlFromChannelPosts(post.channelPosts)) ? <SocialExternalLink href={post.liveUrl || liveUrlFromChannelPosts(post.channelPosts) || ''}>{text.openPost}</SocialExternalLink> : null
+            } />
+            <PublishReady
+              post={post}
+              text={text}
+              copyState={publishCopyState}
+              captionField={publishCaptionField}
+              readyPost={readyPost}
+              readyStory={readyStory}
+              readyMotion={readyMotion}
+              formatLabel={formatLabel}
+              onCopy={() => void copyCaption(post.caption, 'publish')}
+            />
+            <ChannelPublishList post={post} text={text} editable={admin} />
+          </>
+        ) : null,
+      }} />
     </div>
   );
 }
@@ -278,6 +296,132 @@ function PressKitForm({ artistId }: { artistId: string }) {
       {state === 'saved' ? <p role="status" className="text-sm text-ozora-turquoise">{text.kitSaved}</p> : null}
       {state === 'invalid' || state === 'failed' ? <p role="alert" className="text-sm text-ozora-coral">{state === 'invalid' ? text.invalidKit : text.kitFailed}</p> : null}
     </form>
+  );
+}
+
+function channelLabel(channel: SocialChannel): string {
+  switch (channel) {
+    case 'instagram':
+      return 'Instagram';
+    case 'facebook':
+      return 'Facebook';
+    case 'whatsapp':
+      return 'WhatsApp';
+    case 'youtube':
+      return 'YouTube';
+    case 'tiktok':
+      return 'TikTok';
+    default: {
+      const unexpected: never = channel;
+      return unexpected;
+    }
+  }
+}
+
+function PublishReady({
+  post,
+  text,
+  copyState,
+  captionField,
+  readyPost,
+  readyStory,
+  readyMotion,
+  formatLabel,
+  onCopy,
+}: {
+  post: SocialPost;
+  text: typeof copy.en | typeof copy.pt;
+  copyState: 'idle' | 'copied' | 'error';
+  captionField: { current: HTMLTextAreaElement | null };
+  readyPost?: BriefAsset;
+  readyStory?: BriefAsset;
+  readyMotion?: BriefAsset;
+  formatLabel: (format: SocialArtFormat) => string;
+  onCopy: () => void;
+}) {
+  return (
+    <>
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-bold text-ozora-cream">{text.readyCaption}</h3>
+          <button type="button" onClick={onCopy} className={utilityButton}>
+            {copyState === 'copied' ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
+            <span aria-live="polite">{copyState === 'copied' ? text.copied : text.copy}</span>
+          </button>
+        </div>
+        {copyState === 'error' ? <p role="alert" className="text-sm text-ozora-coral">{text.copyError}</p> : null}
+        <textarea ref={captionField} readOnly aria-label={text.readyCaption} value={post.caption} rows={12} className={`${socialField} resize-y py-3 leading-relaxed`} />
+        {post.captionAlt ? <textarea readOnly aria-label={text.captionAlt} value={post.captionAlt} rows={4} className={`${socialField} resize-y py-3 leading-relaxed`} /> : null}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {([
+          ['post', readyPost],
+          ['story', readyStory],
+          ['motion', readyMotion],
+        ] as const).map(([format, asset]) => (
+          asset || format !== 'motion' ? (
+            <section key={format} className="space-y-2 rounded-2xl border border-white/10 bg-white/5 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-bold text-ozora-cream">{formatLabel(format)}</h3>
+                {asset ? <ArtDownload asset={asset} name={`${post.name}-${format}-v${asset.version}`} label={text.download} /> : null}
+              </div>
+              {asset ? <ArtPreview asset={asset} alt={formatLabel(format)} format={format} /> : <p className="text-sm text-ozora-cream/70">{text.missingArt}</p>}
+            </section>
+          ) : null
+        ))}
+      </div>
+    </>
+  );
+}
+
+function channelStateLabel(status: 'posted' | 'skipped' | undefined, text: typeof copy.en | typeof copy.pt): string {
+  switch (status) {
+    case 'posted':
+      return text.channelPosted;
+    case 'skipped':
+      return text.channelSkipped;
+    case undefined:
+      return text.channelPending;
+    default: {
+      const unexpected: never = status;
+      return unexpected;
+    }
+  }
+}
+
+function ChannelPublishList({ post, text, editable }: { post: SocialPost; text: typeof copy.en | typeof copy.pt; editable: boolean }) {
+  const legacyUrl = post.liveUrl !== liveUrlFromChannelPosts(post.channelPosts) ? post.liveUrl : undefined;
+  return (
+    <section className="space-y-2">
+      <h3 className="text-sm font-bold text-ozora-cream">{text.channels}</h3>
+      <div className="divide-y divide-white/10 rounded-xl border border-white/10 bg-white/5 [container-type:inline-size]">
+        {socialChannels.map((channel) => {
+          const label = channelLabel(channel);
+          const entry = post.channelPosts?.[channel];
+          const url = entry?.url ?? (!entry && channel === 'instagram' ? legacyUrl : undefined);
+          return (
+            <form key={`${channel}-${post.version}`} action={socialFormAction} className={`grid items-center gap-x-3 gap-y-1.5 px-2 py-2 sm:px-3 [@container_(min-width:36rem)]:grid-cols-[12.5rem_minmax(0,1fr)] ${editable && entry ? 'grid-cols-[minmax(0,1fr)_auto]' : ''}`}>
+              <PostActionFields post={post} returnTo={briefTabPath(post.id, 'publish')} />
+              <input type="hidden" name="channel" value={channel} />
+              <div className="flex min-w-0 items-center gap-1.5">
+                <h4 className="text-sm font-bold text-ozora-cream">{label}</h4>
+                <span className={`whitespace-nowrap rounded-lg px-1.5 py-0.5 text-xs font-bold ${entry?.status === 'posted' ? 'bg-ozora-turquoise/15 text-ozora-turquoise' : entry?.status === 'skipped' ? 'bg-white/10 text-ozora-cream/75' : 'bg-ozora-yellow/15 text-ozora-yellow'}`}>{channelStateLabel(entry?.status, text)}</span>
+                {url ? <SocialExternalLink href={url} iconOnly>{`${text.openPost}: ${label}`}</SocialExternalLink> : null}
+              </div>
+              {editable && entry ? (
+                <SocialSubmit name="intent" value="channel-undo" aria-label={`${text.channelUndo} ${channelStateLabel(entry.status, text)}: ${label}`} className="justify-self-end">{text.channelUndo}</SocialSubmit>
+              ) : editable ? (
+                <div className="grid min-w-0 grid-cols-[minmax(4rem,1fr)_fit-content(45%)_auto] items-center gap-1.5">
+                  <input aria-label={`${text.live}: ${label}`} name="liveUrl" type="url" inputMode="url" required pattern="https://.*" defaultValue={url ?? ''} placeholder="https://" className={`${fieldClass} min-h-11 min-w-0 px-2 py-2 text-base`} />
+                  <SocialSubmit name="intent" value="channel-posted" tone="coral" aria-label={`${text.posted}: ${label}`}>{text.posted}</SocialSubmit>
+                  <SocialSubmit name="intent" value="channel-skipped" formNoValidate aria-label={`${text.skip}: ${label}`}>{text.skip}</SocialSubmit>
+                </div>
+              ) : null}
+            </form>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 

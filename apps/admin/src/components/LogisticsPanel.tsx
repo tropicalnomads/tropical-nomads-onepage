@@ -129,7 +129,7 @@ function ArrangementForm({ production, returnTo, intent, options, item }: {
         </NativeSelect>
       </label>
       <label className={`${labelClass} sm:col-span-2`}>{t.detail}<textarea name="detail" rows={2} defaultValue={item?.detail} className={field} /></label>
-      <OperationSubmit>{t.save}</OperationSubmit>
+      <footer className="tn-form-actions col-span-full flex justify-end"><OperationSubmit>{t.save}</OperationSubmit></footer>
     </form>
   );
 }
@@ -310,7 +310,7 @@ export function LogisticsPanel({ production, returnTo, partyDate, notice, artist
               <label className={labelClass}>{t.from}<input name="fromPlace" className={field} /></label>
               <label className={labelClass}>{t.to}<input name="toPlace" className={field} /></label>
               <label className={`${labelClass} sm:col-span-2`}>{t.place}<input name="stay" className={field} /></label>
-              <OperationSubmit>{t.addTravel}</OperationSubmit>
+              <footer className="tn-form-actions col-span-full flex justify-end"><OperationSubmit>{t.addTravel}</OperationSubmit></footer>
             </form>
           </details>
         </section>
@@ -338,7 +338,7 @@ export function LogisticsPanel({ production, returnTo, partyDate, notice, artist
               <label className={labelClass}>{t.from}<input name="origin" required className={field} /></label>
               <label className={labelClass}>{t.to}<input name="destination" required className={field} /></label>
               <label className={`${labelClass} sm:col-span-2`}>{t.at}<input name="at" type="datetime-local" required className={field} /></label>
-              <OperationSubmit>{t.addRun}</OperationSubmit>
+              <footer className="tn-form-actions col-span-full flex justify-end"><OperationSubmit>{t.addRun}</OperationSubmit></footer>
             </form>
           </details>
         </section>

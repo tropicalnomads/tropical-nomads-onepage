@@ -242,7 +242,9 @@ export function PartyCalendar({
           <label className="text-sm text-ozora-cream/80">{text.from}<input className="mt-1 block w-full rounded-xl border border-white/15 bg-black/20 px-3 py-2" type="date" name="from" required defaultValue={`${year}-01-01`} /></label>
           <label className="text-sm text-ozora-cream/80">{text.to}<input className="mt-1 block w-full rounded-xl border border-white/15 bg-black/20 px-3 py-2" type="date" name="to" required defaultValue={`${year}-12-31`} /></label>
         </div>
-        <button type="submit" className="mt-4 rounded-full bg-ozora-yellow px-4 py-2 text-sm font-bold text-ozora-ink">{text.import}</button>
+        <footer className="tn-form-actions mt-4 flex justify-end">
+          <button type="submit" className="min-h-11 rounded-full bg-ozora-yellow px-4 py-2 text-sm font-bold text-ozora-ink">{text.import}</button>
+        </footer>
       </form>
     </main>
   );

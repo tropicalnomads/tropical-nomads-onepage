@@ -14,7 +14,8 @@
     "dev": {
       "cache": false,
       "persistent": true,
-      "env": ["API_BASE_URL"]
+      "env": ["API_BASE_URL"],
+      "passThroughEnv": ["XAI_API_KEY", "XAI_BASE_URL"]
     },
     "start": {
       "cache": false,

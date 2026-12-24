@@ -130,6 +130,7 @@ export function readHomeEvent(
   const images = isRecord(value.images) ? value.images : {};
   const media = isRecord(value.media) ? value.media : {};
   const goabase = httpsLink(links.goabase);
+  const facebook = httpsLink(links.facebook);
   const dateEnd = readString(value.dateEnd);
   const timezone = readString(value.timezone);
   const venueName = venue ? readString(venue.name) : undefined;
@@ -184,6 +185,7 @@ export function readHomeEvent(
     ...(timetableUrl ? { timetableUrl } : {}),
     ...(instagramPost ? { instagramPost } : {}),
     ...(goabase ? { goabaseUrl: goabase } : {}),
+    ...(facebook ? { facebookUrl: facebook } : {}),
     partnerIds: readStringList(value.partnerIds),
     ...(value.external === true ? { external: true } : {}),
     photos: readMedia(media.photos),

@@ -130,9 +130,9 @@ export function ArtistBookingPanel({ production, base, artist, notice }: {
             <label className={label}>{t.attach}<input className={field} name="file" type="file" /></label>
           </div>
         </section>
-        <div className="lg:col-span-2">
+        <footer className="tn-form-actions flex justify-end lg:col-span-2">
           <button type="submit" className="rounded-full bg-ozora-yellow px-5 py-2.5 text-sm font-bold text-ozora-ink">{t.save}</button>
-        </div>
+        </footer>
       </form>
     </div>
   );

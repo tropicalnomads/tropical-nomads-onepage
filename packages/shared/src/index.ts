@@ -60,31 +60,44 @@ export type { Artist, ArtistContentLink, ArtistLinkSet, PartyListing, PartyLinks
 export { listingStatuses } from './schema/catalog.ts';
 export type { ListingStatus } from './schema/catalog.ts';
 export {
+  liveUrlFromChannelPosts,
+  normalizeSocialChannels,
+  requiredSocialChannels,
+  socialArtFormats,
   socialAssetTypes,
+  socialChannelPostsSettled,
+  socialChannelPostStatuses,
   socialChannels,
   socialExtraKinds,
   socialPostKinds,
+  socialPostMedia,
   socialPostStatuses,
   socialPostTypes,
+  socialReviewFeedbackLimit,
   socialTemplates,
 } from './schema/social.ts';
 export type {
+  SocialArtFormat,
   SocialAsset,
   SocialAssignment,
   SocialChannel,
+  SocialChannelPost,
+  SocialChannelPostStatus,
   SocialDesigner,
   SocialExtra,
   SocialExtraKind,
   SocialInvite,
   SocialPost,
   SocialPostKind,
+  SocialPostMedium,
   SocialPostStatus,
   SocialPostType,
+  SocialReviewFeedback,
   SocialTemplate,
 } from './schema/social.ts';
 export { captionLanguage, partyTimezone, suggestPostHour } from './social/hours.ts';
-export { buildCaption, suggestedTrack } from './social/captions.ts';
-export { defaultInstagramPages, instagramPages, missingListingTodos, socialTemplateFor } from './social/promo.ts';
+export { buildCaption, isLegacyGeneratedCaption, suggestedTrack } from './social/captions.ts';
+export { defaultInstagramPages, facebookEventCreateUrl, facebookEventHref, instagramPages, missingListingTodos, socialAccountHandle, socialPostingAccounts, socialTemplateFor } from './social/promo.ts';
 export {
   cancelSocialPosts,
   generateCampaignShell,

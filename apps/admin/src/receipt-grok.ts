@@ -1,4 +1,5 @@
 import type { ProductionCurrency } from 'tropical-nomads-shared';
+import { aiModelId } from './ai-model';
 import {
   readReceiptSuggestion,
   receiptPrompt,
@@ -6,18 +7,17 @@ import {
   type ReceiptImageType,
   type ReceiptReadResult,
 } from './receipt-read';
+import { xaiApiKey, xaiBaseUrl } from './xai-env';
 
 const defaultBaseUrl = 'https://api.grok.com/v1';
-const receiptModel = 'grok-4.3';
+const receiptModel = aiModelId;
 
 function apiKey(): string | undefined {
-  const key = process.env.XAI_API_KEY?.trim() ?? '';
-  return key === '' ? undefined : key;
+  return xaiApiKey();
 }
 
 function baseUrl(): string {
-  const configured = process.env.XAI_BASE_URL?.trim() ?? '';
-  return configured === '' ? defaultBaseUrl : configured.replace(/\/$/, '');
+  return xaiBaseUrl(defaultBaseUrl);
 }
 
 function responseText(body: unknown): string | undefined {

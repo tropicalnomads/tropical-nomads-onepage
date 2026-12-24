@@ -11,24 +11,35 @@ import {
   parseSocialAssignment,
   parseSocialExtra,
   parseSocialInvite,
+  liveUrlFromChannelPosts,
   parseSocialPost,
+  socialArtFormats,
+  socialChannelPostsSettled,
+  socialChannelPostStatuses,
+  socialChannels,
+  socialReviewFeedbackLimit,
   postponeSocialPosts,
   cancelSocialPosts,
   syncArtistPosts,
   buildCaption,
   canonicalPressKitName,
+  isLegacyGeneratedCaption,
   type Production,
   type Role,
+  type SocialArtFormat,
   type SocialAsset,
   type SocialAssignment,
+  type SocialChannel,
+  type SocialChannelPostStatus,
   type SocialDesigner,
   type SocialExtra,
   type SocialInvite,
   type SocialPost,
 } from 'tropical-nomads-shared';
-import { activeDesigner, loadAccounts, loadActiveDesigner, updateAccounts, type AccountFile } from './accounts.ts';
+import { activeDesigner, loadAccounts, loadActiveDesigner, loadProfile, updateAccounts, type AccountFile } from './accounts.ts';
 import { usingDatabase } from './database.ts';
 import { operationalDirectory } from './operational.ts';
+import { loadAdminParties } from './parties.ts';
 import { commitProductionCommand, listProductions, readProduction } from './production.ts';
 import {
   deleteStoredSocialPosts,
@@ -42,7 +53,8 @@ import {
   upsertStoredSocialPosts,
 } from './sql-store.ts';
 import { parseOverviewInstagram } from './social-import.ts';
-import { readArtistCatalog } from './catalog.ts';
+import { readPartyCatalog } from './catalog.ts';
+import { readCatalog } from './published.ts';
 
 export interface SocialCaller {
   role: Role;
@@ -128,15 +140,16 @@ async function readEventPosts(partyIds: readonly string[], productionId?: string
   return (await readPosts(root)).filter((post) => allowed.has(post.partyId) || (productionId && post.productionId === productionId));
 }
 async function writePosts(root: string | undefined, records: readonly SocialPost[]): Promise<void> {
+  const unique = [...new Map(records.map((post) => [post.id, post])).values()];
   if (usingDatabase(root)) {
     const current = await readPosts(root);
     const currentById = new Map(current.map((post) => [post.id, post]));
-    const nextIds = new Set(records.map((post) => post.id));
+    const nextIds = new Set(unique.map((post) => post.id));
     await deleteStoredSocialPosts(current.filter((post) => !nextIds.has(post.id)).map((post) => post.id));
-    await upsertStoredSocialPosts(records.filter((post) => JSON.stringify(currentById.get(post.id)) !== JSON.stringify(post)));
+    await upsertStoredSocialPosts(unique.filter((post) => JSON.stringify(currentById.get(post.id)) !== JSON.stringify(post)));
     return;
   }
-  writeJson(rootOf(root), 'social-posts.json', records);
+  writeJson(rootOf(root), 'social-posts.json', unique);
 }
 async function readInvites(root?: string): Promise<SocialInvite[]> {
   if (usingDatabase(root)) return (await readStoredSocial('invites')).flatMap((item) => parseInvite(item) ?? []);
@@ -226,7 +239,7 @@ async function assertUpload(caller: SocialCaller, partyId: string, root?: string
 }
 
 function displayPost(post: SocialPost): SocialPost {
-  if (!post.designer || post.designerUserId || post.imported || post.posted || post.status === 'posted') return post;
+  if (!post.designer || post.designerUserId || post.designerOverride || post.imported || post.posted || post.status === 'posted') return post;
   return { ...post, designer: '' };
 }
 
@@ -322,7 +335,12 @@ export async function generateSocialForProduction(
   const existing = await readPosts(root);
   const partyId = production.partyId ?? production.id;
   const current = existing.filter((post) => post.partyId === partyId);
-  const merged = fillCaptions(mergeRegeneratedPlan(current, generated), production).filter(
+  const refreshed = await fillCaptions(current, production, extras, root);
+  if (refreshed.some((post, index) => post.caption !== current[index]?.caption)) {
+    const latest = await readPosts(root);
+    await writePosts(root, [...latest.filter((post) => post.partyId !== partyId), ...refreshed]);
+  }
+  const merged = (await fillCaptions(mergeRegeneratedPlan(refreshed, generated), production, extras, root)).filter(
     (post) => post.type !== 'tbt' || post.imported,
   );
   const latest = await readPosts(root);
@@ -331,29 +349,136 @@ export async function generateSocialForProduction(
   return merged;
 }
 
-function fillCaptions(posts: SocialPost[], production: Production): SocialPost[] {
-  let artists: { name: string; bio?: string; bioPt?: string; country?: string; isoCountry?: string; genres?: string[]; instagram?: string; soundcloud?: string; releases?: { label: string; href: string }[]; sets?: { label: string; href: string }[]; links?: { pressKit?: string } }[] = [];
+interface CaptionCatalogArtist {
+  name: string;
+  bio?: string;
+  bioPt?: string;
+  country?: string;
+  isoCountry?: string;
+  countryFlag?: string;
+  genres?: string[];
+  instagram?: string;
+  soundcloud?: string;
+  releases?: { label: string; href: string }[];
+  sets?: { label: string; href: string }[];
+  links?: { pressKit?: string };
+}
+
+function captionCatalog(): CaptionCatalogArtist[] {
   try {
-    artists = readArtistCatalog().artists as typeof artists;
+    const stored = readCatalog('artists');
+    if (!isRecord(stored) || !Array.isArray(stored.artists)) {
+      return [];
+    }
+    return stored.artists.flatMap((item) => {
+      if (!isRecord(item) || typeof item.name !== 'string' || item.name.trim() === '') {
+        return [];
+      }
+      return [{
+        name: item.name,
+        ...(typeof item.bio === 'string' ? { bio: item.bio } : {}),
+        ...(typeof item.bioPt === 'string' ? { bioPt: item.bioPt } : {}),
+        ...(typeof item.country === 'string' ? { country: item.country } : {}),
+        ...(typeof item.isoCountry === 'string' ? { isoCountry: item.isoCountry } : {}),
+        ...(typeof item.countryFlag === 'string' ? { countryFlag: item.countryFlag } : {}),
+        ...(Array.isArray(item.genres) ? { genres: item.genres.filter((genre): genre is string => typeof genre === 'string') } : {}),
+        ...(typeof item.instagram === 'string' ? { instagram: item.instagram } : {}),
+        ...(typeof item.soundcloud === 'string' ? { soundcloud: item.soundcloud } : {}),
+        ...(isRecord(item.links) && typeof item.links.pressKit === 'string' ? { links: { pressKit: item.links.pressKit } } : {}),
+      }];
+    });
   } catch {
-    artists = [];
+    return [];
   }
+}
+
+function findCaptionArtist(artists: readonly CaptionCatalogArtist[], name: string | undefined): CaptionCatalogArtist | undefined {
+  if (!name || name.trim() === '') {
+    return undefined;
+  }
+  const folded = name.trim().toLowerCase();
+  return artists.find((item) => item.name === name)
+    ?? artists.find((item) => canonicalPressKitName(item.name) === canonicalPressKitName(name))
+    ?? artists.find((item) => folded.startsWith(`${item.name.trim().toLowerCase()} `) || item.name.trim().toLowerCase().startsWith(`${folded} `));
+}
+
+function nightMinutes(value: string | undefined): number {
+  const match = /(\d{2}):(\d{2})/.exec(value ?? '');
+  if (!match) {
+    return Number.MAX_SAFE_INTEGER;
+  }
+  const hour = Number(match[1]);
+  const minute = Number(match[2]);
+  return ((hour < 12 ? hour + 24 : hour) * 60) + minute;
+}
+
+async function captionVenue(production: Production, root?: string): Promise<string> {
+  if (production.venueName.trim() !== '') {
+    return production.venueName.trim();
+  }
+  try {
+    const party = (await loadAdminParties(root)).find((item) => item.id === (production.partyId ?? production.id));
+    const venue = party?.event.venue;
+    if (typeof venue === 'object' && venue !== null && 'name' in venue && typeof venue.name === 'string' && venue.name.trim() !== '') {
+      return venue.name.trim();
+    }
+  } catch {
+    // Fall through to the published catalog when the admin party list is unavailable.
+  }
+  try {
+    const party = readPartyCatalog().events.find((event) => event.id === (production.partyId ?? production.id));
+    const venue = party?.venue;
+    return typeof venue === 'object' && venue !== null && 'name' in venue && typeof venue.name === 'string' ? venue.name.trim() : '';
+  } catch {
+    return '';
+  }
+}
+
+async function fillCaptions(posts: SocialPost[], production: Production, extras: readonly SocialExtra[], root?: string): Promise<SocialPost[]> {
+  const artists = captionCatalog();
+  const venueName = await captionVenue(production, root);
+  const lineup = production.stages.flatMap((stage) =>
+    stage.slots
+      .filter((slot) => slot.artistName.trim() !== '' && slot.artistName !== 'End')
+      .map((slot) => {
+        const profile = findCaptionArtist(artists, slot.artistName.split(/\s+b2b\s+/i)[0]);
+        return {
+          name: slot.artistName,
+          startsAt: slot.startsAt,
+          stage: stage.name,
+          ...(slot.genre ? { genre: slot.genre } : {}),
+          ...(slot.country || profile?.country ? { country: slot.country || profile?.country } : {}),
+          ...(profile?.isoCountry ? { isoCountry: profile.isoCountry } : {}),
+          ...(profile?.countryFlag ? { countryFlag: profile.countryFlag } : {}),
+          ...(profile?.instagram ? { instagram: profile.instagram } : {}),
+        };
+      }),
+  ).sort((left, right) => nightMinutes(left.startsAt) - nightMinutes(right.startsAt) || left.name.localeCompare(right.name));
+  const stages = production.stages.map((stage) => stage.name).filter((name) => name.trim() !== '');
   return posts.map((post) => {
-    if (post.caption.trim() !== '' || post.imported) {
+    if (post.imported || post.status === 'posted' || post.status === 'skipped' || !isLegacyGeneratedCaption(post.caption)) {
       return post;
     }
-    const artist = artists.find((item) =>
-      item.name === post.artistName ||
-      item.name === post.name ||
-      (post.artistName !== undefined && canonicalPressKitName(item.name) === canonicalPressKitName(post.artistName)),
-    );
+    const artist = findCaptionArtist(artists, post.artistName ?? (post.type === 'artist' ? post.name : undefined));
+    const extra = extras.find((item) => item.id === post.extraId);
     const built = buildCaption({
       ...(artist ? { artist } : {}),
-      party: { title: production.title, dateStart: production.dateStart, venueName: production.venueName, city: production.city },
+      party: {
+        title: production.title,
+        dateStart: production.dateStart,
+        venueName,
+        city: production.city,
+        brand: production.brand,
+      },
       hour: post.hour,
-      extraName: post.name,
+      extraName: extra?.name ?? post.name,
+      type: post.type,
+      extras,
+      lineup,
+      stages,
+      ...(extra ? { extraKind: extra.kind } : {}),
     });
-    return { ...post, caption: built.caption, ...(built.track ? { track: built.track } : {}) };
+    return { ...post, caption: built.caption, ...(built.track && !post.track ? { track: built.track } : {}) };
   });
 }
 
@@ -406,6 +531,16 @@ export async function saveSocialPost(
   patch: unknown,
   root?: string,
 ): Promise<SocialPost> {
+  if (isRecord(patch) && ('reviewFeedback' in patch || 'reviewNote' in patch)) throw new Error(denied);
+  return saveSocialPostPatch(caller, expectedVersion, patch, root);
+}
+
+async function saveSocialPostPatch(
+  caller: SocialCaller,
+  expectedVersion: number,
+  patch: unknown,
+  root?: string,
+): Promise<SocialPost> {
   if (!isRecord(patch) || typeof patch.id !== 'string') {
     throw new Error(rejected);
   }
@@ -418,7 +553,7 @@ export async function saveSocialPost(
     assertAdmin(caller);
   } else {
     await assertUpload(caller, current.partyId, root);
-    const allowed = ['caption', 'captionAlt', 'track', 'reviewNote'];
+    const allowed = ['caption', 'captionAlt', 'track'];
     if (Object.keys(patch).some((key) => key !== 'id' && !allowed.includes(key))) {
       throw new Error(denied);
     }
@@ -426,16 +561,20 @@ export async function saveSocialPost(
   if (current.version !== expectedVersion) {
     throw new Error(changed);
   }
-  if ('designer' in patch || 'designerOverride' in patch) throw new Error(rejected);
+  if ('designerOverride' in patch) throw new Error(rejected);
+  if ('designer' in patch && caller.role !== 'admin') throw new Error(denied);
   const assigning = 'designerUserId' in patch;
   const designer = assigning ? await selectedDesigner(patch.designerUserId, root) : undefined;
   const designerChanged = assigning && current.designerUserId !== designer?.id;
+  const designerLabel = typeof patch.designer === 'string' ? patch.designer.trim() : undefined;
+  const nextDesigner = designer?.name
+    ?? (assigning && !designer ? (designerLabel ?? '') : (designerLabel ?? current.designer));
   const next = parseSocialPost({
     ...current,
     ...patch,
     designerUserId: assigning ? designer?.id : current.designerUserId,
-    designer: designer?.name ?? (designerChanged ? '' : current.designer),
-    designerOverride: current.designerOverride || designerChanged,
+    designer: nextDesigner,
+    designerOverride: current.designerOverride || designerChanged || (designerLabel !== undefined && designerLabel !== current.designer),
     id: current.id,
     partyId: current.partyId,
     version: current.version + 1,
@@ -458,7 +597,7 @@ export async function saveSocialPost(
 
 export async function addManualSocialPost(caller: SocialCaller, input: unknown, root?: string): Promise<SocialPost> {
   assertAdmin(caller);
-  if (!isRecord(input)) {
+  if (!isRecord(input) || 'reviewFeedback' in input || 'reviewNote' in input) {
     throw new Error(rejected);
   }
   const designer = 'designerUserId' in input ? await selectedDesigner(input.designerUserId, root) : undefined;
@@ -469,12 +608,13 @@ export async function addManualSocialPost(caller: SocialCaller, input: unknown, 
     accounts: ['@tropicalnomads.events'],
     collabAccounts: [],
     kind: 'feed',
+    medium: 'static',
     hour: '18:00',
     timezone: 'Europe/Dublin',
     caption: '',
     status: 'planned',
     imported: false,
-    channels: ['instagram'],
+    channels: ['instagram', 'facebook'],
     createdAt: now,
     updatedAt: now,
     artDueOn: input.scheduledOn,
@@ -490,9 +630,13 @@ export async function addManualSocialPost(caller: SocialCaller, input: unknown, 
   if (!parsed.ok) {
     throw new Error(rejected);
   }
+  const productions = await listProductions(caller, root);
+  const production = productions.find((item) => (item.partyId ?? item.id) === parsed.value.partyId);
+  const extras = production ? await listSocialExtras(caller, parsed.value.partyId, root) : [];
+  const saved = production ? (await fillCaptions([parsed.value], production, extras, root))[0] ?? parsed.value : parsed.value;
   const posts = await readPosts(root);
-  await writePosts(root, [...posts, parsed.value]);
-  return parsed.value;
+  await writePosts(root, [...posts, saved]);
+  return saved;
 }
 
 function assetType(bytes: Uint8Array): SocialAsset['contentType'] | undefined {
@@ -513,11 +657,40 @@ function assetPath(root: string, key: string): string {
   return join(root, 'social-files', key.replace(/[\\/]/g, '_'));
 }
 
+export function parseArtFormat(value: unknown): SocialArtFormat {
+  if (value === undefined || value === '') return 'post';
+  if (typeof value === 'string' && (socialArtFormats as readonly string[]).includes(value)) {
+    return value as SocialArtFormat;
+  }
+  throw new Error(rejected);
+}
+
+function formatAllows(format: SocialArtFormat, contentType: SocialAsset['contentType']): boolean {
+  switch (format) {
+    case 'post':
+    case 'story':
+      return contentType !== 'video/mp4';
+    case 'motion':
+      return contentType === 'video/mp4';
+    default: {
+      const unexpected: never = format;
+      return unexpected;
+    }
+  }
+}
+
+function latestAsset(assets: readonly SocialAsset[], postId: string, format: SocialArtFormat): SocialAsset | undefined {
+  return assets
+    .filter((item) => item.postId === postId && item.format === format)
+    .sort((left, right) => right.version - left.version)[0];
+}
+
 export async function uploadSocialArt(
   caller: SocialCaller,
   postId: string,
   bytes: Uint8Array,
   root?: string,
+  format: SocialArtFormat = 'post',
 ): Promise<SocialAsset> {
   const posts = await readPosts(root);
   const post = posts.find((item) => item.id === postId);
@@ -526,17 +699,18 @@ export async function uploadSocialArt(
   }
   await assertUpload(caller, post.partyId, root);
   const contentType = assetType(bytes);
-  if (!contentType) {
+  if (!contentType || !formatAllows(format, contentType)) {
     throw new Error(rejected);
   }
   const assets = await readAssets(root);
-  const version = assets.filter((item) => item.postId === postId).reduce((max, item) => Math.max(max, item.version), 0) + 1;
+  const version = assets.filter((item) => item.postId === postId && item.format === format).reduce((max, item) => Math.max(max, item.version), 0) + 1;
   const id = newId('asset');
   const key = `social/${postId}/${id}`;
   const asset: SocialAsset = {
     id,
     postId,
     version,
+    format,
     contentType,
     key,
     uploadedBy: caller.actorId,
@@ -594,14 +768,190 @@ export async function readSocialArt(caller: SocialCaller, assetId: string, root?
   return remote;
 }
 
-export async function approveSocialArt(caller: SocialCaller, postId: string, assetId: string, expectedVersion: number, root?: string): Promise<SocialPost> {
+export async function approveSocialArt(
+  caller: SocialCaller,
+  postId: string,
+  assetId: string,
+  expectedVersion: number,
+  root?: string,
+  reviewed?: { storyId: string; motionId: string },
+): Promise<SocialPost> {
   assertAdmin(caller);
-  return saveSocialPost(caller, expectedVersion, { id: postId, status: 'approved', approvedAssetId: assetId, approved: { actorId: caller.actorId, at: new Date().toISOString() } }, root);
+  const { post, assets } = await readSocialPost(caller, postId, root);
+  if (post.status === 'posted') throw new Error(rejected);
+  const chosen = assets.find((item) => item.id === assetId && item.postId === postId);
+  if (!chosen) {
+    throw new Error(rejected);
+  }
+  const postArt = chosen.format === 'post' ? chosen : latestAsset(assets, postId, 'post');
+  const storyArt = chosen.format === 'story' ? chosen : latestAsset(assets, postId, 'story');
+  const motionArt = chosen.format === 'motion' ? chosen : latestAsset(assets, postId, 'motion');
+  if (!postArt || !storyArt) {
+    throw new Error(rejected);
+  }
+  if (reviewed && (assetId !== postArt.id || latestAsset(assets, postId, 'post')?.id !== postArt.id
+    || storyArt.id !== reviewed.storyId || (motionArt?.id ?? '') !== reviewed.motionId)) {
+    throw new Error(changed);
+  }
+  return saveSocialPost(caller, expectedVersion, {
+    id: postId,
+    status: 'approved',
+    approvedAssetId: postArt.id,
+    approvedStoryAssetId: storyArt.id,
+    approvedMotionAssetId: motionArt?.id,
+    approved: { actorId: caller.actorId, at: new Date().toISOString() },
+  }, root);
 }
 
 export async function requestSocialChanges(caller: SocialCaller, postId: string, note: string, expectedVersion: number, root?: string): Promise<SocialPost> {
   assertAdmin(caller);
-  return saveSocialPost(caller, expectedVersion, { id: postId, status: 'changes_requested', reviewNote: note }, root);
+  const { post } = await readSocialPost(caller, postId, root);
+  const text = feedbackText(note);
+  if (post.status === 'posted') throw new Error(rejected);
+  const profile = await loadProfile(caller.actorId, root);
+  const authorName = profile?.displayName?.trim() || (profile ? `${profile.givenName} ${profile.familyName}`.trim() || profile.username : '');
+  const entry = { id: newId('feedback'), authorId: caller.actorId, authorName, text, createdAt: new Date().toISOString() };
+  return saveSocialPostPatch(caller, expectedVersion, {
+    id: postId, status: 'changes_requested', reviewFeedback: [...(post.reviewFeedback ?? []), entry],
+  }, root);
+}
+
+function feedbackText(note: string): string {
+  const text = note.trim();
+  if (!text || text.length > socialReviewFeedbackLimit) throw new Error(rejected);
+  return text;
+}
+
+export async function changeSocialReviewFeedback(
+  caller: SocialCaller,
+  postId: string,
+  expectedVersion: number,
+  feedbackId: string,
+  change: { type: 'edit'; text: string } | { type: 'delete' },
+  root?: string,
+): Promise<SocialPost> {
+  assertAdmin(caller);
+  const { post } = await readSocialPost(caller, postId, root);
+  const feedback = post.reviewFeedback ?? [];
+  const entry = feedback.find((item) => item.id === feedbackId);
+  if (!entry || entry.authorId !== caller.actorId) throw new Error(denied);
+  const next = change.type === 'delete'
+    ? feedback.filter((item) => item.id !== feedbackId)
+    : feedback.map((item) => item.id === feedbackId ? { ...item, text: feedbackText(change.text), editedAt: new Date().toISOString() } : item);
+  return saveSocialPostPatch(caller, expectedVersion, { id: postId, reviewFeedback: next }, root);
+}
+
+function httpsLiveUrl(value: string): string {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'https:') {
+      throw new Error(rejected);
+    }
+    return url.toString();
+  } catch {
+    throw new Error(rejected);
+  }
+}
+
+function isSocialChannel(value: string): value is SocialChannel {
+  return (socialChannels as readonly string[]).includes(value);
+}
+
+function isChannelPostStatus(value: string): value is SocialChannelPostStatus {
+  return (socialChannelPostStatuses as readonly string[]).includes(value);
+}
+
+async function syncPostedSocial(caller: SocialCaller, saved: SocialPost, complete: boolean, root?: string): Promise<SocialPost> {
+  if (!saved.productionId) {
+    return saved;
+  }
+  const production = await readProduction(caller, saved.productionId, root);
+  const task = production.tasks.find((item) => item.title === `Post: ${saved.name}` && item.notes === saved.id)
+    ?? production.tasks.find((item) => item.title === `Post: ${saved.name}`);
+  let next = production;
+  if (task && (task.status === 'done') !== complete) {
+    next = await commitProductionCommand(caller, production.id, production.version, {
+      type: 'set-task',
+      taskId: task.id,
+      title: task.title,
+      notes: task.notes,
+      ownerWalletId: task.ownerWalletId,
+      status: complete ? 'done' : 'open',
+      dueOn: task.dueOn ?? '',
+    }, root);
+  }
+  if (saved.artistName) {
+    const posted = complete || (await readPosts(root)).some((post) => post.id !== saved.id
+      && post.productionId === saved.productionId && post.artistName === saved.artistName && post.status === 'posted');
+    for (const stage of next.stages) {
+      const slot = stage.slots.find((item) => item.artistName === saved.artistName);
+      if (slot && Boolean(slot.posted) !== posted) {
+        next = await commitProductionCommand(caller, next.id, next.version, {
+          type: 'save-slot',
+          stageId: stage.id,
+          slotId: slot.id,
+          startsAt: slot.startsAt,
+          artistName: slot.artistName,
+          artistId: slot.artistId ?? '',
+          country: slot.country,
+          logistics: slot.logistics,
+          kit: slot.kit,
+          posted,
+        }, root);
+      }
+    }
+  }
+  return saved;
+}
+
+export async function markSocialChannel(
+  caller: SocialCaller,
+  postId: string,
+  expectedVersion: number,
+  channel: string,
+  status: string,
+  liveUrl: string,
+  root?: string,
+): Promise<SocialPost> {
+  const decision = decideAccess({ action: 'mark-social-posted', role: caller.role, actorId: caller.actorId });
+  if (decision.effect !== 'allow') {
+    throw new Error(denied);
+  }
+  if (!isSocialChannel(channel) || (status !== 'pending' && !isChannelPostStatus(status))) {
+    throw new Error(rejected);
+  }
+  const { post } = await readSocialPost(caller, postId, root);
+  const channelPosts = { ...post.channelPosts };
+  if (status === 'pending') {
+    if (!channelPosts[channel]) throw new Error(rejected);
+    delete channelPosts[channel];
+  } else {
+    channelPosts[channel] = status === 'posted' ? { status, url: httpsLiveUrl(liveUrl) } : { status };
+  }
+  const settled = socialChannelPostsSettled(channelPosts);
+  const reopened = post.status === 'posted' && socialChannelPostsSettled(post.channelPosts) && !settled;
+  const legacyUrl = post.liveUrl !== liveUrlFromChannelPosts(post.channelPosts) ? post.liveUrl : undefined;
+  const saved = await saveSocialPost(
+    caller,
+    expectedVersion,
+    {
+      id: postId,
+      channelPosts,
+      channels: socialChannels.filter((item) => channelPosts[item]?.status === 'posted' || item === 'instagram' || item === 'facebook'),
+      liveUrl: legacyUrl ?? (settled ? liveUrlFromChannelPosts(channelPosts) : undefined),
+      ...(settled ? {
+        status: 'posted',
+        prePublishStatus: post.status === 'posted' ? post.prePublishStatus : post.status,
+        posted: post.posted ?? { actorId: caller.actorId, at: new Date().toISOString() },
+      } : reopened ? {
+        status: post.prePublishStatus ?? (post.approvedAssetId || post.approved ? 'approved' : post.uploaded ? 'art_uploaded' : post.caption ? 'briefed' : 'planned'),
+        prePublishStatus: undefined,
+        posted: undefined,
+      } : {}),
+    },
+    root,
+  );
+  return settled || reopened ? syncPostedSocial(caller, saved, settled, root) : saved;
 }
 
 export async function markSocialPosted(caller: SocialCaller, postId: string, expectedVersion: number, liveUrl: string, root?: string): Promise<SocialPost> {
@@ -609,48 +959,19 @@ export async function markSocialPosted(caller: SocialCaller, postId: string, exp
   if (decision.effect !== 'allow') {
     throw new Error(denied);
   }
-  const saved = await saveSocialPost(
-    caller,
-    expectedVersion,
-    { id: postId, status: 'posted', liveUrl, posted: { actorId: caller.actorId, at: new Date().toISOString() } },
-    root,
-  );
-  if (saved.productionId) {
-    const production = await readProduction(caller, saved.productionId, root);
-    const task = production.tasks.find((item) => item.title === `Post: ${saved.name}` && item.status !== 'done');
-    let next = production;
-    if (task) {
-      next = await commitProductionCommand(caller, production.id, production.version, {
-        type: 'set-task',
-        taskId: task.id,
-        title: task.title,
-        notes: task.notes,
-        ownerWalletId: task.ownerWalletId,
-        status: 'done',
-        dueOn: task.dueOn ?? '',
-      }, root);
-    }
-    if (saved.artistName) {
-      for (const stage of next.stages) {
-        const slot = stage.slots.find((item) => item.artistName === saved.artistName);
-        if (slot && !slot.posted) {
-          next = await commitProductionCommand(caller, next.id, next.version, {
-            type: 'save-slot',
-            stageId: stage.id,
-            slotId: slot.id,
-            startsAt: slot.startsAt,
-            artistName: slot.artistName,
-            artistId: slot.artistId ?? '',
-            country: slot.country,
-            logistics: slot.logistics,
-            kit: slot.kit,
-            posted: true,
-          }, root);
-        }
-      }
-    }
+  const current = await readSocialPost(caller, postId, root);
+  if (!socialChannelPostsSettled(current.post.channelPosts)) {
+    throw new Error(rejected);
   }
-  return saved;
+  const saved = current.post.status === 'posted'
+    ? current.post
+    : await saveSocialPost(
+      caller,
+      expectedVersion,
+      { id: postId, status: 'posted', prePublishStatus: current.post.status, liveUrl: liveUrl || liveUrlFromChannelPosts(current.post.channelPosts) || '', posted: { actorId: caller.actorId, at: new Date().toISOString() } },
+      root,
+    );
+  return syncPostedSocial(caller, saved, true, root);
 }
 
 export async function restoreSocialAsset(caller: SocialCaller, postId: string, assetId: string, expectedVersion: number, root?: string): Promise<SocialPost> {
@@ -659,7 +980,18 @@ export async function restoreSocialAsset(caller: SocialCaller, postId: string, a
   if (!asset) {
     throw new Error(rejected);
   }
-  return saveSocialPost(caller, expectedVersion, { id: postId, approvedAssetId: assetId, status: 'approved' }, root);
+  switch (asset.format) {
+    case 'post':
+      return saveSocialPost(caller, expectedVersion, { id: postId, approvedAssetId: assetId, status: 'approved' }, root);
+    case 'story':
+      return saveSocialPost(caller, expectedVersion, { id: postId, approvedStoryAssetId: assetId, status: 'approved' }, root);
+    case 'motion':
+      return saveSocialPost(caller, expectedVersion, { id: postId, approvedMotionAssetId: assetId, status: 'approved' }, root);
+    default: {
+      const unexpected: never = asset.format;
+      throw new Error(unexpected);
+    }
+  }
 }
 
 function applyDesignerRole(file: AccountFile, email: string, userId: string | undefined, now: string, confirmDoor: boolean): AccountFile {
@@ -792,7 +1124,8 @@ export async function syncLineupSocial(caller: SocialCaller, productionId: strin
   );
   const posts = await readPosts(root);
   const current = posts.filter((post) => post.partyId === partyId);
-  const synced = fillCaptions(syncArtistPosts(current, { event: await eventFromProduction(production, root), artists, today }), production);
+  const extras = await listSocialExtras(caller, partyId, root);
+  const synced = await fillCaptions(syncArtistPosts(current, { event: await eventFromProduction(production, root), artists, today }), production, extras, root);
   const latest = await readPosts(root);
   await writePosts(root, [...latest.filter((post) => post.partyId !== partyId), ...synced]);
   await syncSocialTasks(caller, production, synced, root);

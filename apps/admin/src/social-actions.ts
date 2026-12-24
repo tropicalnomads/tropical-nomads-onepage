@@ -4,13 +4,13 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { httpsProfileUrl, type SocialDesigner, type SocialExtra, type SocialInvite, type SocialPost } from 'tropical-nomads-shared';
+import { facebookEventHref, httpsProfileUrl, socialArtFormats, socialReviewFeedbackLimit, type SocialArtFormat, type SocialDesigner, type SocialExtra, type SocialInvite, type SocialPost } from 'tropical-nomads-shared';
 import { apiOrigin } from '@web/api-origin';
 import { callPrivate } from '@web/remote-store';
 import { saveArtistPressKit } from 'tropical-nomads-api/artists';
 import { commitPartyPromo } from 'tropical-nomads-api/parties';
 import { commitProductionCommand } from 'tropical-nomads-api/production';
-import { rewriteCaptionWithGrok } from './caption-grok';
+import { captionRewriteConfigured, rewriteCaptionWithGrok } from './caption-grok';
 import { readStaff } from './staff';
 
 function loadSocialApi() {
@@ -28,6 +28,10 @@ async function staffCaller() {
 function field(formData: FormData, name: string): string {
   const value = formData.get(name);
   return typeof value === 'string' ? value.trim() : '';
+}
+
+function isArtFormat(value: string): value is SocialArtFormat {
+  return (socialArtFormats as readonly string[]).includes(value);
 }
 
 export async function loadSocialPosts(partyIds?: readonly string[], productionId?: string): Promise<SocialPost[]> {
@@ -48,7 +52,7 @@ export async function loadSocialDesigners(): Promise<SocialDesigner[]> {
 export async function loadSocialPost(id: string) {
   const caller = await staffCaller();
   if (apiOrigin()) {
-    return callPrivate<{ post: SocialPost; assets: { id: string; version: number; contentType: string }[] }>('read-social-post', { id });
+    return callPrivate<{ post: SocialPost; assets: { id: string; version: number; format: SocialArtFormat; contentType: string }[] }>('read-social-post', { id });
   }
   return (await loadSocialApi()).readSocialPost(caller, id);
 }
@@ -101,7 +105,15 @@ export async function socialFormAction(formData: FormData): Promise<void> {
         ? await callPrivate<{ post: SocialPost }>('read-social-post', { id: field(formData, 'id') })
         : await api?.readSocialPost(caller, field(formData, 'id'));
       if (!current) throw new Error('social was not saved');
-      const rewritten = await rewriteCaptionWithGrok(current.post.caption, current.post.timezone.includes('Sao_Paulo') ? 'pt' : 'en');
+      const rewritten = await rewriteCaptionWithGrok({
+        caption: current.post.caption,
+        language: current.post.timezone.includes('Sao_Paulo') ? 'pt' : 'en',
+        postName: current.post.name,
+        postType: current.post.type,
+        scheduledOn: current.post.scheduledOn,
+        hour: current.post.hour,
+        ...(current.post.artistName ? { artistName: current.post.artistName } : {}),
+      });
       if (rewritten) {
         const post = { id: current.post.id, caption: rewritten };
         if (apiOrigin()) await callPrivate('save-social-post', { version: current.post.version, post });
@@ -110,20 +122,32 @@ export async function socialFormAction(formData: FormData): Promise<void> {
       break;
     }
     case 'save-post': {
-      if (caller.role !== 'admin' && ['scheduledOn', 'hour', 'designerUserId', 'channels', 'liveUrl', 'raffleWinner', 'tbtPhotoFolder', 'status'].some((key) => formData.has(key))) {
+      if (caller.role !== 'admin' && ['name', 'type', 'artistName', 'scheduledOn', 'hour', 'timezone', 'artDueOn', 'reviewDueOn', 'designer', 'designerUserId', 'kind', 'medium', 'brand', 'accounts', 'collabAccounts', 'channels', 'channelPosts', 'liveUrl', 'raffleWinner', 'tbtPhotoFolder', 'status'].some((key) => formData.has(key))) {
         throw new Error('social is not allowed');
       }
       const version = Number(field(formData, 'version'));
+      const list = (name: string) => field(formData, name).split(/[,\r\n]+/).map((item) => item.trim()).filter((item) => item !== '');
       const post = {
         id: field(formData, 'id'),
         caption: field(formData, 'caption'),
         ...(formData.has('captionAlt') ? { captionAlt: field(formData, 'captionAlt') } : {}),
         track: field(formData, 'track'),
         ...(caller.role === 'admin' ? {
+          ...(formData.has('name') ? { name: field(formData, 'name') } : {}),
+          ...(formData.has('type') ? { type: field(formData, 'type') } : {}),
+          ...(formData.has('artistName') ? { artistName: field(formData, 'artistName') } : {}),
           ...(formData.has('scheduledOn') ? { scheduledOn: field(formData, 'scheduledOn') } : {}),
           ...(formData.has('hour') ? { hour: field(formData, 'hour') } : {}),
+          ...(formData.has('timezone') ? { timezone: field(formData, 'timezone') } : {}),
+          ...(formData.has('artDueOn') ? { artDueOn: field(formData, 'artDueOn') } : {}),
+          ...(formData.has('reviewDueOn') ? { reviewDueOn: field(formData, 'reviewDueOn') } : {}),
           ...(formData.has('designerUserId') ? { designerUserId: field(formData, 'designerUserId') } : {}),
-          ...(formData.has('channels') ? { channels: ['instagram', ...formData.getAll('channels').filter((channel) => channel === 'facebook' || channel === 'whatsapp')] } : {}),
+          ...(formData.has('designer') ? { designer: field(formData, 'designer') } : {}),
+          ...(formData.has('kind') ? { kind: field(formData, 'kind') } : {}),
+          ...(formData.has('medium') ? { medium: field(formData, 'medium') } : {}),
+          ...(formData.has('brand') ? { brand: field(formData, 'brand') } : {}),
+          ...(formData.has('accounts') ? { accounts: list('accounts') } : {}),
+          ...(formData.has('collabAccounts') ? { collabAccounts: list('collabAccounts') } : {}),
           ...(formData.has('raffleWinner') ? { raffleWinner: field(formData, 'raffleWinner') } : {}),
           ...(formData.has('tbtPhotoFolder') ? { tbtPhotoFolder: field(formData, 'tbtPhotoFolder') } : {}),
         } : {}),
@@ -139,6 +163,8 @@ export async function socialFormAction(formData: FormData): Promise<void> {
         name: field(formData, 'name'),
         scheduledOn: field(formData, 'scheduledOn'),
         type: 'custom',
+        kind: field(formData, 'kind') || 'feed',
+        medium: field(formData, 'medium') || 'static',
       };
       if (apiOrigin()) await callPrivate('add-social-post', { caller, post });
       else await api?.addManualSocialPost(caller, post);
@@ -158,28 +184,24 @@ export async function socialFormAction(formData: FormData): Promise<void> {
     }
     case 'upload': {
       const file = formData.get('art');
-      if (!(file instanceof File)) throw new Error('social was not saved');
+      const format = field(formData, 'format');
+      if (!(file instanceof File) || !isArtFormat(format)) throw new Error('social was not saved');
       const bytes = Buffer.from(await file.arrayBuffer()).toString('base64');
-      if (apiOrigin()) await callPrivate('upload-social-art', { postId: field(formData, 'id'), base64: bytes });
-      else await api?.uploadSocialArt(caller, field(formData, 'id'), new Uint8Array(Buffer.from(bytes, 'base64')));
+      if (apiOrigin()) await callPrivate('upload-social-art', { postId: field(formData, 'id'), base64: bytes, format });
+      else await api?.uploadSocialArt(caller, field(formData, 'id'), new Uint8Array(Buffer.from(bytes, 'base64')), undefined, format);
       break;
     }
-    case 'approve': {
+    case 'channel-posted':
+    case 'channel-skipped':
+    case 'channel-undo': {
       if (caller.role !== 'admin') throw new Error('social is not allowed');
-      if (apiOrigin()) await callPrivate('approve-social-art', { caller, postId: field(formData, 'id'), assetId: field(formData, 'assetId'), version: Number(field(formData, 'version')) });
-      else await api?.approveSocialArt(caller, field(formData, 'id'), field(formData, 'assetId'), Number(field(formData, 'version')));
-      break;
-    }
-    case 'changes': {
-      if (caller.role !== 'admin') throw new Error('social is not allowed');
-      if (apiOrigin()) await callPrivate('request-social-changes', { caller, postId: field(formData, 'id'), note: field(formData, 'note'), version: Number(field(formData, 'version')) });
-      else await api?.requestSocialChanges(caller, field(formData, 'id'), field(formData, 'note'), Number(field(formData, 'version')));
-      break;
-    }
-    case 'posted': {
-      if (caller.role !== 'admin') throw new Error('social is not allowed');
-      if (apiOrigin()) await callPrivate('mark-social-posted', { caller, postId: field(formData, 'id'), version: Number(field(formData, 'version')), liveUrl: field(formData, 'liveUrl') });
-      else await api?.markSocialPosted(caller, field(formData, 'id'), Number(field(formData, 'version')), field(formData, 'liveUrl'));
+      const version = Number(field(formData, 'version'));
+      const postId = field(formData, 'id');
+      const channel = field(formData, 'channel');
+      const status = intent === 'channel-undo' ? 'pending' : intent === 'channel-posted' ? 'posted' : 'skipped';
+      const liveUrl = field(formData, 'liveUrl');
+      if (apiOrigin()) await callPrivate('mark-social-channel', { caller, postId, version, channel, status, liveUrl });
+      else await api?.markSocialChannel(caller, postId, version, channel, status, liveUrl);
       break;
     }
     case 'restore': {
@@ -232,6 +254,96 @@ export async function socialFormAction(formData: FormData): Promise<void> {
   redirect(returnTo);
 }
 
+export async function reviewSocialArtAction(
+  _previous: 'idle' | 'invalid' | 'failed',
+  formData: FormData,
+): Promise<'idle' | 'invalid' | 'failed'> {
+  const caller = await readStaff();
+  if (typeof caller === 'string' || caller.role !== 'admin') return 'failed';
+  const intent = field(formData, 'intent');
+  const postId = field(formData, 'id');
+  const version = Number(field(formData, 'version'));
+  const note = field(formData, 'note');
+  const assetId = field(formData, 'assetId');
+  const storyAssetId = field(formData, 'storyAssetId');
+  const motionAssetId = field(formData, 'motionAssetId');
+  if (!postId || !Number.isSafeInteger(version) || version < 1) return 'failed';
+  try {
+    if (intent === 'changes') {
+      if (!note || note.length > socialReviewFeedbackLimit) return 'invalid';
+      if (apiOrigin()) await callPrivate('request-social-changes', { postId, version, note });
+      else await (await loadSocialApi()).requestSocialChanges(caller, postId, note, version);
+    } else if (intent === 'approve') {
+      if (!assetId || !storyAssetId || note) return 'failed';
+      if (apiOrigin()) await callPrivate('approve-social-art', { caller, postId, version, assetId, storyAssetId, motionAssetId });
+      else await (await loadSocialApi()).approveSocialArt(caller, postId, assetId, version, undefined, { storyId: storyAssetId, motionId: motionAssetId });
+    } else {
+      return 'failed';
+    }
+  } catch {
+    return 'failed';
+  }
+  refresh();
+  return 'idle';
+}
+
+export async function changeReviewFeedbackAction(
+  _previous: 'idle' | 'invalid' | 'failed',
+  formData: FormData,
+): Promise<'idle' | 'invalid' | 'failed'> {
+  const caller = await readStaff();
+  if (typeof caller === 'string' || caller.role !== 'admin') return 'failed';
+  const intent = field(formData, 'intent');
+  const postId = field(formData, 'id');
+  const feedbackId = field(formData, 'feedbackId');
+  const version = Number(field(formData, 'version'));
+  const note = field(formData, 'note');
+  if (!postId || !feedbackId || !Number.isSafeInteger(version) || version < 1) return 'failed';
+  if (intent !== 'edit' && intent !== 'delete') return 'failed';
+  if (intent === 'edit' && (!note || note.length > socialReviewFeedbackLimit)) return 'invalid';
+  try {
+    if (apiOrigin()) await callPrivate('change-social-review-feedback', { postId, version, feedbackId, intent, note });
+    else await (await loadSocialApi()).changeSocialReviewFeedback(caller, postId, version, feedbackId, intent === 'edit' ? { type: 'edit', text: note } : { type: 'delete' });
+  } catch {
+    return 'failed';
+  }
+  refresh();
+  return 'idle';
+}
+
+export async function regenerateCaptionAction(input: {
+  id: string;
+  caption: string;
+  instruction: string;
+  language: 'en' | 'pt';
+  eventTitle?: string;
+  artistBio?: string;
+}): Promise<{ ok: true; caption: string } | { ok: false; error: 'unconfigured' | 'failed' }> {
+  const caller = await staffCaller();
+  const current = apiOrigin()
+    ? await callPrivate<{ post: SocialPost }>('read-social-post', { id: input.id })
+    : await (await loadSocialApi()).readSocialPost(caller, input.id);
+  if (!current) {
+    return { ok: false, error: 'failed' };
+  }
+  if (!captionRewriteConfigured()) {
+    return { ok: false, error: 'unconfigured' };
+  }
+  const rewritten = await rewriteCaptionWithGrok({
+    caption: input.caption,
+    language: input.language,
+    instruction: input.instruction,
+    postName: current.post.name,
+    postType: current.post.type,
+    scheduledOn: current.post.scheduledOn,
+    hour: current.post.hour,
+    ...(input.eventTitle ? { eventTitle: input.eventTitle } : {}),
+    ...(current.post.artistName ? { artistName: current.post.artistName } : {}),
+    ...(input.artistBio ? { artistBio: input.artistBio } : {}),
+  });
+  return rewritten ? { ok: true, caption: rewritten } : { ok: false, error: 'failed' };
+}
+
 export async function saveBriefPressKitAction(
   artistId: string,
   _previous: 'idle' | 'saved' | 'invalid' | 'failed',
@@ -260,15 +372,22 @@ export async function savePartyPromoAction(formData: FormData): Promise<void> {
   const instagram = field(formData, 'instagram').split(/[,\r\n]+/).map((item) => item.trim()).filter((item) => item !== '');
   const listingName = field(formData, 'listingName');
   const listingUrl = field(formData, 'listingUrl');
+  const facebookRaw = field(formData, 'facebook');
+  const facebook = facebookRaw === '' ? '' : facebookEventHref(facebookRaw);
+  if (facebookRaw !== '' && !facebook) {
+    throw new Error('event was not saved');
+  }
   const links = {
     goabase: field(formData, 'goabase'),
     residentAdvisor: field(formData, 'residentAdvisor'),
     eventbrite: field(formData, 'eventbrite'),
+    facebook: facebook ?? '',
     instagram,
     listingStatus: {
       goabase: formData.get('goabaseNotNeeded') ? 'not_needed' : field(formData, 'goabase') ? 'listed' : 'missing',
       residentAdvisor: formData.get('raNotNeeded') ? 'not_needed' : field(formData, 'residentAdvisor') ? 'listed' : 'missing',
       eventbrite: formData.get('eventbriteNotNeeded') ? 'not_needed' : field(formData, 'eventbrite') ? 'listed' : 'missing',
+      facebook: formData.get('facebookNotNeeded') ? 'not_needed' : facebook ? 'listed' : 'missing',
     },
     ...(listingName ? { listings: [{ name: listingName, url: listingUrl, status: listingUrl ? 'listed' : 'missing' }] } : {}),
   };

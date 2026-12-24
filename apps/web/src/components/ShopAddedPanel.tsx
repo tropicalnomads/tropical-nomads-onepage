@@ -75,16 +75,18 @@ export function ShopAddedPanel({ line, image, subtotal, onClose }: { line: ShopL
               </p>
             </div>
           </div>
-          <div className="mt-auto flex items-center justify-between border-t border-white/10 pt-4">
-            <p className="text-sm font-semibold uppercase tracking-[0.14em] text-ozora-cream/60">{shopText(language, 'subtotal')}</p>
-            <p className="text-2xl font-bold text-ozora-yellow">{subtotal}</p>
-          </div>
-          <Button href="/shop/cart" className="w-full">
-            {shopText(language, 'viewCart')}
-          </Button>
-          <Button type="button" tone="ghost" className="w-full" onClick={onClose}>
-            {shopText(language, 'continue')}
-          </Button>
+          <footer className="tn-form-actions tn-form-actions--dialog mt-auto space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-semibold uppercase tracking-[0.14em] text-ozora-cream/60">{shopText(language, 'subtotal')}</p>
+              <p className="text-2xl font-bold text-ozora-yellow">{subtotal}</p>
+            </div>
+            <Button href="/shop/cart" className="w-full">
+              {shopText(language, 'viewCart')}
+            </Button>
+            <Button type="button" tone="ghost" className="w-full" onClick={onClose}>
+              {shopText(language, 'continue')}
+            </Button>
+          </footer>
         </div>
       </aside>
     </div>

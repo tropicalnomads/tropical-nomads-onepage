@@ -9,13 +9,16 @@ import {
   acceptDesignerInvite,
   addManualSocialPost,
   approveSocialArt,
+  changeSocialReviewFeedback,
   generateSocialForProduction,
   importOverviewHistory,
   inviteDesigner,
   listSocialDesigners,
   listSocialPosts,
+  markSocialChannel,
   markSocialPosted,
   readSocialPost,
+  requestSocialChanges,
   saveSocialPost,
   uploadSocialArt,
 } from '../src/social.ts';
@@ -24,6 +27,7 @@ import { parseOverviewInstagram } from '../src/social-import.ts';
 const admin = { role: 'admin' as const, actorId: 'admin-1' };
 const designer = { role: 'designer' as const, actorId: 'designer-1' };
 const jpeg = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0, 0, 0, 0, 0]);
+const mp4 = Uint8Array.from([0, 0, 0, 0, 0x66, 0x74, 0x79, 0x70, 0, 0, 0, 0]);
 
 function root(): string {
   const directory = mkdtempSync(join(tmpdir(), 'tn-social-'));
@@ -83,21 +87,162 @@ describe('social store', () => {
     const post = dublinPosts[0];
     assert.ok(post);
     await assert.rejects(() => saveSocialPost(designer, post.version, { id: post.id, channels: ['instagram', 'facebook'] }, directory), /not allowed/);
-    const updated = await saveSocialPost(admin, post.version, { id: post.id, channels: ['instagram', 'facebook', 'whatsapp'], captionAlt: 'Segunda legenda' }, directory);
-    assert.deepEqual(updated.channels, ['instagram', 'facebook', 'whatsapp']);
+    const updated = await saveSocialPost(admin, post.version, { id: post.id, channels: ['whatsapp', 'youtube', 'tiktok'], captionAlt: 'Segunda legenda' }, directory);
+    assert.deepEqual(updated.channels, ['instagram', 'facebook', 'whatsapp', 'youtube', 'tiktok']);
     assert.equal(updated.captionAlt, 'Segunda legenda');
     const asset = await uploadSocialArt(designer, post.id, jpeg, directory);
+    const postOnly = await readSocialPost(admin, post.id, directory);
+    await assert.rejects(() => approveSocialArt(admin, post.id, asset.id, postOnly.post.version, directory), /not saved/);
+    const story = await uploadSocialArt(designer, post.id, jpeg, directory, 'story');
+    assert.equal(asset.format, 'post');
+    assert.equal(story.format, 'story');
+    assert.equal(story.version, 1);
     const uploaded = await readSocialPost(admin, post.id, directory);
-    const approved = await approveSocialArt(admin, post.id, asset.id, uploaded.post.version, directory);
-    await assert.rejects(() => markSocialPosted(designer, post.id, approved.version, 'https://instagram.com/p/x', directory), /not allowed/);
-    const posted = await markSocialPosted(admin, post.id, approved.version, 'https://instagram.com/p/x', directory);
-    assert.equal(posted.status, 'posted');
-    assert.equal(posted.liveUrl, 'https://instagram.com/p/x');
+    const feedbackRequested = await requestSocialChanges(admin, post.id, 'Please check the flyer title.', uploaded.post.version, directory);
+    const designerBrief = await readSocialPost(designer, post.id, directory);
+    assert.equal(designerBrief.post.reviewFeedback?.[0]?.authorName, 'Ada Admin');
+    assert.equal(designerBrief.post.reviewFeedback?.[0]?.text, 'Please check the flyer title.');
+    const approved = await approveSocialArt(admin, post.id, asset.id, feedbackRequested.version, directory);
+    assert.equal(approved.approvedAssetId, asset.id);
+    assert.equal(approved.approvedStoryAssetId, story.id);
+    await assert.rejects(() => markSocialChannel(designer, post.id, approved.version, 'instagram', 'posted', 'https://instagram.com/p/x', directory), /not allowed/);
+    await assert.rejects(() => markSocialPosted(admin, post.id, approved.version, 'https://instagram.com/p/x', directory), /not saved/);
+    let current = approved;
+    for (const channel of ['instagram', 'facebook', 'whatsapp', 'youtube', 'tiktok'] as const) {
+      current = await markSocialChannel(
+        admin,
+        post.id,
+        current.version,
+        channel,
+        channel === 'instagram' ? 'posted' : 'skipped',
+        channel === 'instagram' ? 'https://instagram.com/p/x' : '',
+        directory,
+      );
+      if (channel !== 'tiktok') {
+        assert.notEqual(current.status, 'posted');
+      }
+    }
+    assert.equal(current.status, 'posted');
+    assert.equal(current.liveUrl, 'https://instagram.com/p/x');
+    assert.equal(current.channelPosts?.instagram?.status, 'posted');
+    assert.equal(current.channelPosts?.tiktok?.status, 'skipped');
+    await assert.rejects(() => requestSocialChanges(admin, post.id, 'Update the date', current.version, directory), /not saved/);
+    await assert.rejects(() => approveSocialArt(admin, post.id, asset.id, current.version, directory), /not saved/);
+    const postingTask = async () => (await readProduction(admin, dublin.id, directory)).tasks.find((task) => task.title === `Post: ${post.name}`);
+    assert.equal((await postingTask())?.status, 'done');
+    await assert.rejects(() => markSocialChannel(designer, post.id, current.version, 'tiktok', 'pending', '', directory), /not allowed/);
+    await assert.rejects(() => markSocialChannel(admin, post.id, approved.version, 'tiktok', 'pending', '', directory), /changed/);
+
+    current = await markSocialChannel(admin, post.id, current.version, 'tiktok', 'pending', '', directory);
+    assert.equal(current.status, 'approved');
+    assert.equal(current.posted, undefined);
+    assert.equal(current.channelPosts?.tiktok, undefined);
+    assert.equal(current.channelPosts?.instagram?.url, 'https://instagram.com/p/x');
+    assert.equal((await postingTask())?.status, 'open');
+
+    current = await markSocialChannel(admin, post.id, current.version, 'tiktok', 'skipped', '', directory);
+    assert.equal(current.status, 'posted');
+    assert.equal((await postingTask())?.status, 'done');
+    current = await markSocialChannel(admin, post.id, current.version, 'instagram', 'pending', '', directory);
+    assert.equal(current.status, 'approved');
+    assert.equal(current.channelPosts?.instagram, undefined);
+    assert.equal(current.channelPosts?.tiktok?.status, 'skipped');
+    assert.equal(current.liveUrl, undefined);
+    assert.equal((await postingTask())?.status, 'open');
+  });
+
+  it('restores the previous review status and clears the lineup flag when publishing is reopened', async () => {
+    const directory = root();
+    const production = await commitCreateProduction(admin, { title: 'Dublin', dateStart: '2027-03-12', city: 'Dublin', venueName: 'Soundhouse', currency: 'EUR', brand: 'tropical-groove' }, directory);
+    const staged = await commitProductionCommand(admin, production.id, production.version, { type: 'add-stage', name: 'Main' }, directory);
+    const stage = staged.stages.find((item) => item.name === 'Main');
+    assert.ok(stage);
+    await commitProductionCommand(admin, staged.id, staged.version, {
+      type: 'add-slot', stageId: stage.id, startsAt: '20:00', artistName: 'Test Artist', artistId: '', genre: 'Psytrance', country: 'IE',
+    }, directory);
+    const artist = await addManualSocialPost(admin, {
+      partyId: production.partyId ?? production.id, productionId: production.id, name: 'Test Artist announcement',
+      type: 'artist', artistName: 'Test Artist', scheduledOn: '2027-03-01',
+    }, directory);
+    let current = await saveSocialPost(admin, artist.version, { id: artist.id, status: 'changes_requested' }, directory);
+    for (const channel of ['instagram', 'facebook', 'whatsapp', 'youtube', 'tiktok']) {
+      current = await markSocialChannel(admin, artist.id, current.version, channel, 'skipped', '', directory);
+    }
+    const slot = async () => (await readProduction(admin, production.id, directory)).stages.find((item) => item.id === stage.id)?.slots[0];
+    assert.equal(current.status, 'posted');
+    assert.equal((await slot())?.posted, true);
+    current = await markSocialChannel(admin, artist.id, current.version, 'instagram', 'pending', '', directory);
+    assert.equal(current.status, 'changes_requested');
+    assert.equal((await slot())?.posted, false);
+    assert.equal((await slot())?.genre, 'Psytrance');
+  });
+
+  it('keeps post, story, and optional motion as separate artwork slots', async () => {
+    const directory = root();
+    const production = await commitCreateProduction(admin, { title: 'Dublin', dateStart: '2027-03-12', city: 'Dublin', venueName: 'Soundhouse', currency: 'EUR', brand: 'tropical-groove' }, directory);
+    const posts = await generateSocialForProduction(admin, production.id, '2027-02-01', true, directory);
+    const post = posts[0];
+    assert.ok(post);
+    await inviteDesigner(admin, { userId: designer.actorId, partyIds: [production.partyId ?? production.id] }, directory);
+    await assert.rejects(() => uploadSocialArt(designer, post.id, mp4, directory, 'post'), /not saved/);
+    await assert.rejects(() => uploadSocialArt(designer, post.id, jpeg, directory, 'motion'), /not saved/);
+    const motion = await uploadSocialArt(designer, post.id, mp4, directory, 'motion');
+    assert.equal(motion.format, 'motion');
+    assert.equal(motion.contentType, 'video/mp4');
+    const listed = await readSocialPost(admin, post.id, directory);
+    assert.equal(listed.assets[0]?.format, 'motion');
+  });
+
+  it('saves actionable feedback and approves only the reviewed artwork versions', async () => {
+    const directory = root();
+    const post = await addManualSocialPost(admin, { partyId: 'review-event', name: 'Review flyer', scheduledOn: '2027-03-01' }, directory);
+    const feed = await uploadSocialArt(admin, post.id, jpeg, directory);
+    const firstStory = await uploadSocialArt(admin, post.id, jpeg, directory, 'story');
+    let current = (await readSocialPost(admin, post.id, directory)).post;
+    await assert.rejects(() => requestSocialChanges(admin, post.id, '  ', current.version, directory), /not saved/);
+    await assert.rejects(() => requestSocialChanges(designer, post.id, 'Move the logo', current.version, directory), /not allowed/);
+    current = await requestSocialChanges(admin, post.id, '  Move the logo on the story.  ', current.version, directory);
+    assert.equal(current.status, 'changes_requested');
+    const feedback = current.reviewFeedback?.[0];
+    assert.ok(feedback);
+    assert.equal(feedback.text, 'Move the logo on the story.');
+    assert.equal(feedback.authorId, admin.actorId);
+    assert.equal(feedback.authorName, 'Ada Admin');
+    const otherAdmin = { role: 'admin' as const, actorId: 'admin-2' };
+    for (const actor of [otherAdmin, designer]) {
+      await assert.rejects(() => changeSocialReviewFeedback(actor, post.id, current.version, feedback.id, { type: 'edit', text: 'Not mine' }, directory), /not allowed/);
+      await assert.rejects(() => changeSocialReviewFeedback(actor, post.id, current.version, feedback.id, { type: 'delete' }, directory), /not allowed/);
+    }
+    await assert.rejects(() => saveSocialPost(otherAdmin, current.version, { id: post.id, reviewFeedback: [] }, directory), /not allowed/);
+    const originalVersion = current.version;
+    current = await changeSocialReviewFeedback(admin, post.id, current.version, feedback.id, { type: 'edit', text: 'Move the logo down on the story.' }, directory);
+    assert.equal(current.reviewFeedback?.[0]?.createdAt, feedback.createdAt);
+    assert.ok(current.reviewFeedback?.[0]?.editedAt);
+    assert.equal(current.status, 'changes_requested');
+    await assert.rejects(() => changeSocialReviewFeedback(admin, post.id, originalVersion, feedback.id, { type: 'delete' }, directory), /changed/);
+    current = await requestSocialChanges(admin, post.id, 'Keep the feed version as is.', current.version, directory);
+    assert.equal(current.reviewFeedback?.length, 2);
+    const secondStory = await uploadSocialArt(admin, post.id, jpeg, directory, 'story');
+    const motion = await uploadSocialArt(admin, post.id, mp4, directory, 'motion');
+    current = (await readSocialPost(admin, post.id, directory)).post;
+    assert.equal(current.status, 'art_uploaded');
+    assert.equal(current.reviewFeedback?.[0]?.text, 'Move the logo down on the story.');
+    await assert.rejects(() => approveSocialArt(admin, post.id, feed.id, current.version, directory, { storyId: firstStory.id, motionId: motion.id }), /changed/);
+    await assert.rejects(() => approveSocialArt(admin, post.id, feed.id, current.version, directory, { storyId: secondStory.id, motionId: '' }), /changed/);
+    current = await approveSocialArt(admin, post.id, feed.id, current.version, directory, { storyId: secondStory.id, motionId: motion.id });
+    assert.equal(current.status, 'approved');
+    assert.equal(current.approvedAssetId, feed.id);
+    assert.equal(current.approvedStoryAssetId, secondStory.id);
+    assert.equal(current.approvedMotionAssetId, motion.id);
+    assert.equal(current.reviewFeedback?.length, 2);
+    current = await changeSocialReviewFeedback(admin, post.id, current.version, feedback.id, { type: 'delete' }, directory);
+    assert.equal(current.status, 'approved');
+    assert.deepEqual(current.reviewFeedback?.map((entry) => entry.text), ['Keep the feed version as is.']);
   });
 
   it('uses an active designer account as the event default, or leaves new posts unassigned', async () => {
     const directory = root();
-    assert.deepEqual(await listSocialDesigners(admin, directory), []);
+    assert.deepEqual(await listSocialDesigners(admin, directory), [{ id: admin.actorId, name: 'Ada Admin' }]);
     await assert.rejects(() => listSocialDesigners(designer, directory), /not allowed/);
     const production = await commitCreateProduction(admin, { title: 'Dublin', dateStart: '2027-03-12', city: 'Dublin', venueName: 'Soundhouse', currency: 'EUR', brand: 'tropical-groove' }, directory);
     const baseline = await generateSocialForProduction(admin, production.id, '2027-02-01', false, directory);
@@ -105,12 +250,12 @@ describe('social store', () => {
     assert.equal(baseline.some((post) => post.type === 'tbt'), false);
     const current = await readProduction(admin, production.id, directory);
     assert.ok(current);
-    for (const id of ['Studio A', 'admin-1', 'designer-1']) {
+    for (const id of ['Studio A', 'designer-1']) {
       await assert.rejects(() => commitProductionCommand(admin, production.id, current.version, { type: 'set-social-default-designer', designer: id }, directory), /not saved/);
     }
     await inviteDesigner(admin, { userId: designer.actorId, partyIds: ['another-party'] }, directory);
     const roster = await listSocialDesigners(admin, directory);
-    assert.deepEqual(roster, [{ id: designer.actorId, name: 'Dee Signer' }]);
+    assert.deepEqual(roster, [{ id: admin.actorId, name: 'Ada Admin' }, { id: designer.actorId, name: 'Dee Signer' }]);
     await commitProductionCommand(admin, production.id, current.version, { type: 'set-social-default-designer', designer: ' designer-1 ' }, directory);
     assert.deepEqual(await listSocialPosts(admin, directory), baseline);
     const leftoverPath = join(directory, 'social-posts.json');
@@ -150,10 +295,14 @@ describe('social store', () => {
     assert.deepEqual(await listSocialPosts(admin, directory, ['new-event-id']), []);
     assert.deepEqual(await listSocialPosts(admin, directory, ['new-event-id'], 'production-1'), [post]);
     await assert.rejects(() => saveSocialPost(admin, post.version, { id: post.id, designerUserId: designer.actorId }, directory), /not saved/);
-    await assert.rejects(() => saveSocialPost(admin, post.version, { id: post.id, designer: 'Free text' }, directory), /not saved/);
+    const labelled = await saveSocialPost(admin, post.version, { id: post.id, designer: 'FLN' }, directory);
+    assert.equal(labelled.designer, 'FLN');
+    assert.equal(labelled.designerUserId, undefined);
+    assert.equal(labelled.designerOverride, true);
     await inviteDesigner(admin, { userId: designer.actorId, partyIds: [post.partyId] }, directory);
-    await assert.rejects(() => saveSocialPost(designer, post.version, { id: post.id, designerUserId: designer.actorId }, directory), /not allowed/);
-    const assigned = await saveSocialPost(admin, post.version, { id: post.id, designerUserId: designer.actorId }, directory);
+    await assert.rejects(() => saveSocialPost(designer, labelled.version, { id: post.id, designerUserId: designer.actorId }, directory), /not allowed/);
+    await assert.rejects(() => saveSocialPost(designer, labelled.version, { id: post.id, name: 'Nope' }, directory), /not allowed/);
+    const assigned = await saveSocialPost(admin, labelled.version, { id: post.id, designerUserId: designer.actorId }, directory);
     assert.equal(assigned.designer, 'Dee Signer');
     assert.equal(assigned.designerUserId, designer.actorId);
     assert.equal(assigned.designerOverride, true);
@@ -161,8 +310,30 @@ describe('social store', () => {
       ...accounts,
       profiles: accounts.profiles.map((profile) => profile.sub === designer.actorId ? { ...profile, status: 'disabled' } : profile),
     }), directory);
-    assert.deepEqual(await listSocialDesigners(admin, directory), []);
+    assert.deepEqual(await listSocialDesigners(admin, directory), [{ id: admin.actorId, name: 'Ada Admin' }]);
     await assert.rejects(() => saveSocialPost(admin, assigned.version, { id: post.id, designerUserId: designer.actorId }, directory), /not saved/);
+    const adminAssigned = await saveSocialPost(admin, assigned.version, { id: post.id, designerUserId: admin.actorId }, directory);
+    assert.equal(adminAssigned.designer, 'Ada Admin');
+    assert.equal(adminAssigned.designerUserId, admin.actorId);
+    const formatted = await saveSocialPost(admin, adminAssigned.version, { id: post.id, kind: 'story', medium: 'motion' }, directory);
+    assert.equal(formatted.kind, 'story');
+    assert.equal(formatted.medium, 'motion');
+    await assert.rejects(() => saveSocialPost(designer, formatted.version, { id: post.id, kind: 'reel' }, directory), /not allowed/);
+    const edited = await saveSocialPost(admin, formatted.version, {
+      id: post.id, name: 'Natal flyer', type: 'flyer', artistName: '', scheduledOn: '2026-12-25',
+      hour: '19:30', timezone: 'America/Sao_Paulo', artDueOn: '2026-12-20', reviewDueOn: '2026-12-24',
+      brand: '@psy.groove', accounts: ['@psy.groove'], collabAccounts: ['@tropicalnomads.events'],
+    }, directory);
+    assert.equal(edited.name, 'Natal flyer');
+    assert.equal(edited.type, 'flyer');
+    assert.equal(edited.artistName, undefined);
+    assert.equal(edited.scheduledOn, '2026-12-25');
+    assert.equal(edited.hour, '19:30');
+    assert.equal(edited.timezone, 'America/Sao_Paulo');
+    assert.equal(edited.brand, '@psy.groove');
+    assert.deepEqual(edited.accounts, ['@psy.groove']);
+    assert.deepEqual(edited.collabAccounts, ['@tropicalnomads.events']);
+    await assert.rejects(() => saveSocialPost(admin, edited.version, { id: post.id, name: '' }, directory), /not saved/);
   });
 
   it('accepts a register token and imports history once', async () => {

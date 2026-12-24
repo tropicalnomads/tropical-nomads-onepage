@@ -8,6 +8,7 @@ import { expenseCategory, expenseLedger, expenseMatches, readExpense, readExpens
 import { productionFormAction, removeExpense, readReceiptAction, saveExpense, updateExpenseAmount, updateExpenseDetail } from '../production-actions';
 import type { ReceiptReadResult, ReceiptSuggestion } from '../receipt-read';
 import { NativeSelect } from '@web/components/ui/NativeSelect';
+import { aiModelLabel } from '../ai-model';
 
 const copy = {
   en: {
@@ -21,6 +22,7 @@ const copy = {
     invoice: 'Invoice received', noInvoice: 'No invoice', amountHint: 'Enter at least one amount. Leave actual blank if it isn’t known yet. Use a decimal point or comma, without thousands separators.',
     photo: 'Take a photo of the receipt', upload: 'Upload receipt image', reading: 'Reading receipt…',
     receiptHelp: 'The photo fills the form. Check the fields, choose the payer, then save.',
+    model: 'Model',
     receiptReady: 'Receipt read. Check the fields before saving.',
     receiptCurrency: 'This receipt is in {currency}. Enter the amount in {eventCurrency} yourself.',
     receiptDenied: 'Only an admin can read a receipt.',
@@ -66,6 +68,7 @@ const copy = {
     invoice: 'Fatura recebida', noInvoice: 'Sem fatura', amountHint: 'Indica pelo menos um valor. Deixa o valor real em branco se ainda não o souberes. Usa ponto ou vírgula decimal, sem separadores de milhares.',
     photo: 'Tirar foto da nota', upload: 'Enviar imagem da nota', reading: 'A ler a nota…',
     receiptHelp: 'A foto preenche o formulário. Confere os campos, escolhe o pagador e guarda.',
+    model: 'Modelo',
     receiptReady: 'Nota lida. Confere os campos antes de guardar.',
     receiptCurrency: 'Esta nota está em {currency}. Indica o valor em {eventCurrency}.',
     receiptDenied: 'Só um admin pode ler uma nota.',
@@ -582,7 +585,10 @@ export function CostsPanel({ production, walletAccounts = {} }: { production: Pr
           </div>
           {!production.wallets.length ? <p className={`mt-2 ${muted}`}>{text.noPayers}</p> : null}
           <div className="mt-4 rounded-2xl border border-white/10 bg-black/20 p-3">
-            <p className={muted}>{text.receiptHelp}</p>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <p className={muted}>{text.receiptHelp}</p>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-ozora-cream/50">{text.model} {aiModelLabel}</p>
+            </div>
             <div className="mt-3 flex flex-wrap gap-2">
               <button type="button" disabled={reading || saving || pending || !production.wallets.length} onClick={() => photoInput.current?.click()} className={`${secondary} inline-flex min-h-11 items-center gap-2 px-4`}>
                 <Camera size={16} aria-hidden="true" />{reading ? text.reading : text.photo}
@@ -643,12 +649,12 @@ export function CostsPanel({ production, walletAccounts = {} }: { production: Pr
             {addNotice && addNotice !== 'saved' ? (
               <p role="alert" className="mt-3 text-sm font-semibold text-ozora-coral">{text[addNotice]}</p>
             ) : null}
-            <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-white/10 pt-4">
+            <footer className="tn-form-actions tn-form-actions--dialog mt-4 flex flex-wrap items-center justify-end gap-2">
               <button type="button" disabled={saving} onClick={closeDialog} className={`${secondary} min-h-11 px-4`}>{text.close}</button>
               <button type="submit" disabled={pending || !production.wallets.length} className="min-h-11 rounded-full bg-ozora-yellow px-5 py-2.5 text-sm font-bold text-ozora-ink disabled:opacity-50">
                 {saving ? text.saving : text.save}
               </button>
-            </div>
+            </footer>
           </form>
         </dialog>
 

@@ -131,9 +131,11 @@ export function VenueEditor({ open, onClose, onSaved }: { open: boolean; onClose
           <input value={mapUrl} onChange={(event) => setMapUrl(event.target.value)} placeholder="https://maps.app.goo.gl/" className={`${adminFieldClass} mt-2`} />
         </label>
         {error ? <p className="text-sm font-semibold text-ozora-coral">{error}</p> : null}
-        <Button type="submit" disabled={pending || country.trim() === ''}>
-          {pending ? text('saving') : text('saveVenue')}
-        </Button>
+        <footer className="tn-form-actions tn-form-actions--dialog flex justify-end">
+          <Button type="submit" disabled={pending || country.trim() === ''}>
+            {pending ? text('saving') : text('saveVenue')}
+          </Button>
+        </footer>
       </form>
     </dialog>,
     document.body,

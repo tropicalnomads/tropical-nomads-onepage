@@ -112,7 +112,7 @@ export function DoorTakings({ production, base, notice, eventDate }: DoorTakings
   const feedback = notice === 'saved' || notice === 'invalid' || notice === 'conflict' ? t[notice] : undefined;
 
   return (
-    <section aria-labelledby={titleId} className="overflow-hidden rounded-[2rem] border border-white/10 bg-ozora-navy/55">
+    <section aria-labelledby={titleId} className="overflow-clip rounded-[2rem] border border-white/10 bg-ozora-navy/55">
       <header className="flex flex-wrap items-start justify-between gap-3 p-5 md:px-6">
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-ozora-yellow">{t.phase}</p>
@@ -160,9 +160,9 @@ export function DoorTakings({ production, base, notice, eventDate }: DoorTakings
             {t.amount} ({production.currency})
             <input name="actual" inputMode="decimal" required className={fieldClass} />
           </label>
-          <div className="sm:col-span-2 xl:col-span-4">
+          <footer className="tn-form-actions col-span-full flex justify-end">
             <SubmitButton label={t.add} className="bg-ozora-yellow text-sm text-ozora-navy hover:bg-ozora-yellow/90" />
-          </div>
+          </footer>
         </form>
       ) : (
         <p className="px-5 pb-5 text-sm text-ozora-cream/75 md:px-6">{t.noWallets}</p>

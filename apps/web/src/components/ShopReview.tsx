@@ -128,13 +128,6 @@ export function ShopReview({ imageSources }: { imageSources: ShopImageSources })
                   .filter((line) => line.trim() !== '')
                   .join('\n')}
               </p>
-              <div className="mt-5 flex items-center justify-between gap-3 border-t border-white/10 pt-4">
-                <p className="text-sm font-semibold uppercase tracking-[0.14em] text-ozora-cream/60">{shopText(language, 'total')}</p>
-                <p className="text-2xl font-bold text-ozora-yellow">{shopTotalLabel(cart.lines, products)}</p>
-              </div>
-              <Button type="button" disabled={!canBuy} className="mt-4 w-full" onClick={() => void buy()}>
-                {shopText(language, 'buy')}
-              </Button>
               {failure ? <p className="mt-3 text-sm text-ozora-coral">{orderFailure(failure, language)}</p> : null}
               <p className="mt-3 text-xs leading-relaxed text-ozora-cream/55">{shopText(language, 'note')}</p>
               <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -146,6 +139,14 @@ export function ShopReview({ imageSources }: { imageSources: ShopImageSources })
                 </Button>
               </div>
             </div>
+            <footer className="tn-form-actions flex flex-wrap items-center justify-between gap-3">
+              <p className="flex items-center gap-2 text-sm text-ozora-cream/70">
+                {shopText(language, 'total')} <strong className="text-lg text-ozora-yellow">{shopTotalLabel(cart.lines, products)}</strong>
+              </p>
+              <Button type="button" disabled={!canBuy} className="flex-1 sm:flex-none" onClick={() => void buy()}>
+                {shopText(language, 'buy')}
+              </Button>
+            </footer>
           </div>
         )}
       </div>

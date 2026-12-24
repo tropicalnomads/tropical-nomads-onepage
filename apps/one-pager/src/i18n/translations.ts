@@ -80,6 +80,7 @@ export interface TranslationDict {
   sets: string;
   mediaComingSoon: string;
   viewOnGoabase: string;
+  viewOnFacebook: string;
 
   // Language selector
   switchLanguageTo: (languageLabel: string) => string;
@@ -195,6 +196,7 @@ export const translations: Record<Language, TranslationDict> = {
     sets: 'Sets',
     mediaComingSoon: 'Photos and videos coming soon.',
     viewOnGoabase: 'View on goabase',
+    viewOnFacebook: 'View on Facebook',
 
     switchLanguageTo: (languageLabel) => `Switch language to ${languageLabel}`,
 
@@ -308,6 +310,7 @@ export const translations: Record<Language, TranslationDict> = {
     sets: 'Sets',
     mediaComingSoon: 'Fotos e vídeos em breve.',
     viewOnGoabase: 'Ver no goabase',
+    viewOnFacebook: 'Ver no Facebook',
 
     switchLanguageTo: (languageLabel) => `Mudar idioma para ${languageLabel}`,
 

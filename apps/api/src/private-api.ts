@@ -54,6 +54,7 @@ import {
   acceptDesignerInvite,
   addManualSocialPost,
   approveSocialArt,
+  changeSocialReviewFeedback,
   generateSocialForProduction,
   importOverviewHistory,
   inviteDesigner,
@@ -61,6 +62,7 @@ import {
   listSocialDesigners,
   listSocialExtras,
   listSocialPosts,
+  markSocialChannel,
   markSocialPosted,
   readSocialArt,
   readSocialPost,
@@ -70,6 +72,7 @@ import {
   saveSocialExtra,
   saveSocialPost,
   syncLineupSocial,
+  parseArtFormat,
   uploadSocialArt,
   afterProductionSocialSync,
 } from './social.ts';
@@ -894,7 +897,13 @@ async function runAction(action: string, input: unknown, sessionSub: string | un
     case 'upload-social-art': {
       const sub = requireSignedIn(sessionSub);
       if (!isRecord(input) || typeof input.base64 !== 'string') throw new Error('social was not saved');
-      return uploadSocialArt(await socialCaller(sub), text(input.postId, 'social'), new Uint8Array(Buffer.from(input.base64, 'base64')));
+      return uploadSocialArt(
+        await socialCaller(sub),
+        text(input.postId, 'social'),
+        new Uint8Array(Buffer.from(input.base64, 'base64')),
+        undefined,
+        parseArtFormat(input.format),
+      );
     }
     case 'read-social-art': {
       const sub = requireSignedIn(sessionSub);
@@ -905,12 +914,35 @@ async function runAction(action: string, input: unknown, sessionSub: string | un
     case 'approve-social-art': {
       const sub = requireSignedIn(sessionSub);
       if (!isRecord(input) || typeof input.version !== 'number') throw new Error('social was not saved');
-      return approveSocialArt(adminCaller(input.caller, sub), text(input.postId, 'social'), text(input.assetId, 'social'), input.version);
+      const reviewed = typeof input.storyAssetId === 'string' && typeof input.motionAssetId === 'string'
+        ? { storyId: input.storyAssetId, motionId: input.motionAssetId }
+        : undefined;
+      return approveSocialArt(adminCaller(input.caller, sub), text(input.postId, 'social'), text(input.assetId, 'social'), input.version, undefined, reviewed);
     }
     case 'request-social-changes': {
       const sub = requireSignedIn(sessionSub);
       if (!isRecord(input) || typeof input.version !== 'number') throw new Error('social was not saved');
-      return requestSocialChanges(adminCaller(input.caller, sub), text(input.postId, 'social'), text(input.note, 'social'), input.version);
+      return requestSocialChanges(await socialCaller(sub), text(input.postId, 'social'), text(input.note, 'social'), input.version);
+    }
+    case 'change-social-review-feedback': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input) || typeof input.version !== 'number') throw new Error('social was not saved');
+      const change = input.intent === 'edit' ? { type: 'edit' as const, text: text(input.note, 'social') }
+        : input.intent === 'delete' ? { type: 'delete' as const } : undefined;
+      if (!change) throw new Error('social was not saved');
+      return changeSocialReviewFeedback(await socialCaller(sub), text(input.postId, 'social'), input.version, text(input.feedbackId, 'social'), change);
+    }
+    case 'mark-social-channel': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input) || typeof input.version !== 'number') throw new Error('social was not saved');
+      return markSocialChannel(
+        adminCaller(input.caller, sub),
+        text(input.postId, 'social'),
+        input.version,
+        text(input.channel, 'social'),
+        text(input.status, 'social'),
+        typeof input.liveUrl === 'string' ? input.liveUrl : '',
+      );
     }
     case 'mark-social-posted': {
       const sub = requireSignedIn(sessionSub);

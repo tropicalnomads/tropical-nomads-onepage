@@ -85,7 +85,7 @@ export function ShopCart({ imageSources }: { imageSources: ShopImageSources }) {
                 );
               })}
             </div>
-            <aside className="rounded-3xl border border-white/10 bg-ozora-navy/55 p-5">
+            <aside className="tn-form-actions self-end">
               <div className="flex items-center justify-between gap-3">
                 <p className="text-sm font-semibold uppercase tracking-[0.14em] text-ozora-cream/60">{shopText(language, 'subtotal')}</p>
                 <p className="text-2xl font-bold text-ozora-yellow">{shopTotalLabel(cart.lines, products)}</p>

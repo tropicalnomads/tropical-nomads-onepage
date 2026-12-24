@@ -182,15 +182,28 @@ export function LightboxModal({ event, onClose }: LightboxModalProps): JSX.Eleme
           <p className="mt-6 text-sm text-ozora-cream/50">{t.mediaComingSoon}</p>
         ) : null}
 
-        <a
-          href={event.links.goabase}
-          target="_blank"
-          rel="noreferrer noopener"
-          className="mt-8 inline-flex items-center gap-2 rounded-lg border border-ozora-turquoise/70 bg-ozora-turquoise/10 px-4 py-2 text-sm font-medium text-ozora-cream transition hover:bg-ozora-turquoise/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ozora-turquoise"
-        >
-          {t.viewOnGoabase}
-          <ExternalLink size={16} aria-hidden="true" />
-        </a>
+        <div className="mt-8 flex flex-wrap gap-3">
+          {event.links.facebook ? (
+            <a
+              href={event.links.facebook}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="inline-flex items-center gap-2 rounded-lg border border-ozora-turquoise/70 bg-ozora-turquoise/10 px-4 py-2 text-sm font-medium text-ozora-cream transition hover:bg-ozora-turquoise/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ozora-turquoise"
+            >
+              {t.viewOnFacebook}
+              <ExternalLink size={16} aria-hidden="true" />
+            </a>
+          ) : null}
+          <a
+            href={event.links.goabase}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="inline-flex items-center gap-2 rounded-lg border border-ozora-turquoise/70 bg-ozora-turquoise/10 px-4 py-2 text-sm font-medium text-ozora-cream transition hover:bg-ozora-turquoise/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ozora-turquoise"
+          >
+            {t.viewOnGoabase}
+            <ExternalLink size={16} aria-hidden="true" />
+          </a>
+        </div>
       </div>
     </div>
   );

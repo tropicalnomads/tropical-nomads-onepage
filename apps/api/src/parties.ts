@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { decideAccess, euroTicketOffers, eventSlugFor, isPayableAmount, knownTimeZone, readTicketOffers, type Role, type SlugEvent, type Venue } from 'tropical-nomads-shared';
+import { decideAccess, euroTicketOffers, eventSlugFor, facebookEventHref, isPayableAmount, knownTimeZone, readTicketOffers, type Role, type SlugEvent, type Venue } from 'tropical-nomads-shared';
 import type { AccountFile } from './accounts.ts';
 import { guestListsOrEmpty, loadGuestLists, ordersOrEmpty, partyGuestListsAfterSave, type GuestListSaveInput } from './check-in.ts';
 import { usingDatabase } from './database.ts';
@@ -937,7 +937,16 @@ export async function commitPartyPromo(
   if (!current) {
     throw new Error('event was not saved');
   }
-  const nextLinks = { ...(typeof current.event.links === 'object' && current.event.links !== null ? current.event.links : {}), ...links };
+  const facebookRaw = typeof links.facebook === 'string' ? links.facebook.trim() : undefined;
+  const facebook = facebookRaw === undefined || facebookRaw === '' ? facebookRaw : facebookEventHref(facebookRaw);
+  if (facebookRaw && !facebook) {
+    throw new Error('event was not saved');
+  }
+  const nextLinks = {
+    ...(typeof current.event.links === 'object' && current.event.links !== null ? current.event.links : {}),
+    ...links,
+    ...(facebookRaw === undefined ? {} : { facebook: facebook ?? '' }),
+  };
   const saved: ManagedParty = {
     ...current,
     origin: current.origin === 'catalog' ? 'admin' : current.origin,

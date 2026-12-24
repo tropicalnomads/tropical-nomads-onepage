@@ -12,7 +12,7 @@ const copy = {
     publishTitle: 'Publish this event?',
     unpublishTitle: 'Unpublish this event?',
     publishBody:
-      '“{title}” will be public on www.tropical-nomads.com. Anyone can see the name, date, venue, flyer, lineup and tickets. Save any edits first if you still have unsaved changes.',
+      '“{title}” will be public on www.tropical-nomads.com. Anyone can see the name, date, venue, flyer, lineup and tickets. Facebook does not let apps create events, so create the Facebook event and save its URL on Details. Save any edits first if you still have unsaved changes.',
     unpublishBody:
       '“{title}” will leave www.tropical-nomads.com and stay in admin as a draft. It stays hidden until you publish it again.',
     cancel: 'Cancel',
@@ -28,7 +28,7 @@ const copy = {
     publishTitle: 'Publicar este evento?',
     unpublishTitle: 'Despublicar este evento?',
     publishBody:
-      '“{title}” ficará público em www.tropical-nomads.com. Qualquer pessoa poderá ver o nome, a data, o local, o cartaz, o lineup e os ingressos. Salve as alterações antes, se ainda houver edições por guardar.',
+      '“{title}” ficará público em www.tropical-nomads.com. Qualquer pessoa poderá ver o nome, a data, o local, o cartaz, o lineup e os ingressos. O Facebook não deixa as apps criar eventos, por isso cria o evento no Facebook e guarda o URL em Detalhes. Salve as alterações antes, se ainda houver edições por guardar.',
     unpublishBody:
       '“{title}” sai de www.tropical-nomads.com e fica no admin como rascunho. Continua oculto até voltares a publicar.',
     cancel: 'Cancelar',

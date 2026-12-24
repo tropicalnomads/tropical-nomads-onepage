@@ -50,6 +50,39 @@ function dueDates(scheduledOn: string, template: SocialTemplate): { artDueOn: st
   return { artDueOn: addDays(scheduledOn, -lead), reviewDueOn: addDays(scheduledOn, -1) };
 }
 
+function mediumFor(type: SocialPostType): SocialPost['medium'] {
+  switch (type) {
+    case 'aftermovie':
+      return 'motion';
+    case 'save_the_date':
+    case 'flyer':
+    case 'artist':
+    case 'extra':
+    case 'lineup':
+    case 'raffle':
+    case 'raffle_result':
+    case 'artist_call':
+    case 'days_3':
+    case 'timeline':
+    case 'tomorrow':
+    case 'today':
+    case 'thank_you':
+    case 'tbt':
+    case 'tickets':
+    case 'lot':
+    case 'experience':
+    case 'practical':
+    case 'countdown':
+    case 'setup_bts':
+    case 'custom':
+      return 'static';
+    default: {
+      const unexpected: never = type;
+      return unexpected;
+    }
+  }
+}
+
 function kindFor(type: SocialPostType): SocialPostKind {
   switch (type) {
     case 'tomorrow':
@@ -93,6 +126,7 @@ function makePost(
   extra: Partial<SocialPost> = {},
 ): SocialPost {
   const kind = extra.kind ?? kindFor(type);
+  const medium = extra.medium ?? mediumFor(type);
   const timezone = partyTimezone(input.event);
   const pages = defaultInstagramPages(input.event);
   const stamp = input.now ?? `${input.today}T00:00:00.000Z`;
@@ -107,6 +141,7 @@ function makePost(
     collabAccounts: [],
     type,
     kind,
+    medium,
     name,
     scheduledOn,
     hour: extra.hour ?? suggestPostHour(input.event, kind, type),
@@ -118,7 +153,7 @@ function makePost(
     artDueOn: dues.artDueOn,
     reviewDueOn: dues.reviewDueOn,
     imported: extra.imported === true,
-    channels: ['instagram'],
+    channels: ['instagram', 'facebook'],
     createdAt: stamp,
     updatedAt: stamp,
     ...(extra.artistId ? { artistId: extra.artistId } : {}),
@@ -174,6 +209,7 @@ export function generateSocialPlan(input: PlanInput): SocialPost[] {
   ordered.forEach((artist, index) => {
     posts.push(
       makePost(input, template, 'artist', artist.name, dates[index] ?? artistStart, {
+        id: postId(input.event.id, 'artist', `${artist.name}-${index + 1}`),
         artistName: artist.name,
         ...(artist.id ? { artistId: artist.id } : {}),
       }),
@@ -226,6 +262,7 @@ export function syncArtistPosts(
   missing.forEach((artist, index) => {
     next.push(
       makePost(input, template, 'artist', artist.name, dates[index] ?? addDays(start, 1), {
+        id: postId(input.event.id, 'artist', `${artist.name}-${next.length + 1}`),
         artistName: artist.name,
         ...(artist.id ? { artistId: artist.id } : {}),
       }),
@@ -256,7 +293,8 @@ export function cancelSocialPosts(posts: readonly SocialPost[]): SocialPost[] {
 }
 
 export function mergeRegeneratedPlan(existing: readonly SocialPost[], generated: readonly SocialPost[]): SocialPost[] {
-  const kept = existing.filter((post) => post.imported || post.status === 'posted' || post.status === 'approved' || post.status === 'skipped');
+  const kept = existing.filter((post) => post.imported || post.status === 'posted' || post.status === 'approved'
+    || post.status === 'skipped' || post.reviewNote || post.reviewFeedback?.length);
   const keptKeys = new Set(kept.map((post) => `${post.type}:${post.artistName ?? post.name}`));
   const previous = new Map(existing.map((post) => [post.id, post]));
   const fresh = generated.filter((post) => !keptKeys.has(`${post.type}:${post.artistName ?? post.name}`)).map((post) => {

@@ -3,7 +3,8 @@
 import { AlertCircle, ArrowRight, CalendarDays, ExternalLink, LoaderCircle, UserRound } from 'lucide-react';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { useFormStatus } from 'react-dom';
-import { isPostOverdue, type SocialPost, type SocialPostStatus, type SocialPostType } from 'tropical-nomads-shared';
+import { isPostOverdue, type SocialPost, type SocialPostKind, type SocialPostMedium, type SocialPostStatus, type SocialPostType } from 'tropical-nomads-shared';
+import { adminFieldClass } from '@web/components/admin/form';
 import { useLanguage } from '@web/i18n/provider';
 
 const states = {
@@ -29,7 +30,7 @@ const formats = {
 
 export const socialPanel = 'min-w-0 rounded-3xl border border-white/10 bg-ozora-navy/70 p-4 sm:p-6';
 export const socialHero = 'rounded-3xl border border-ozora-turquoise/25 bg-[radial-gradient(ellipse_at_top_right,var(--tw-gradient-stops))] bg-ozora-navy from-ozora-turquoise/20 to-transparent to-70% p-5 sm:p-8';
-export const socialField = 'min-h-11 w-full min-w-0 rounded-xl border border-white/15 bg-black/20 px-3 py-2 text-base text-ozora-cream placeholder:text-ozora-cream/50 focus:border-ozora-turquoise focus:outline-none sm:text-sm';
+export const socialField = adminFieldClass;
 export const socialFocus = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ozora-yellow';
 export const socialAction = `inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-center text-sm font-bold motion-safe:transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${socialFocus}`;
 const tones = {
@@ -57,6 +58,29 @@ export function postTypeLabel(type: SocialPostType, language: 'en' | 'pt') {
   return formats[type][language === 'pt' ? 1 : 0];
 }
 
+const kinds = {
+  feed: ['Post', 'Post'],
+  story: ['Story', 'Story'],
+  reel: ['Reels', 'Reels'],
+} satisfies Record<SocialPostKind, [string, string]>;
+
+const media = {
+  static: ['Static', 'Estático'],
+  motion: ['Motion', 'Motion'],
+} satisfies Record<SocialPostMedium, [string, string]>;
+
+export function postKindLabel(kind: SocialPostKind, language: 'en' | 'pt') {
+  return kinds[kind][language === 'pt' ? 1 : 0];
+}
+
+export function postMediumLabel(medium: SocialPostMedium, language: 'en' | 'pt') {
+  return media[medium][language === 'pt' ? 1 : 0];
+}
+
+export function postFormatLabel(post: Pick<SocialPost, 'kind' | 'medium'>, language: 'en' | 'pt') {
+  return `${postKindLabel(post.kind, language)} · ${postMediumLabel(post.medium, language)}`;
+}
+
 export function SocialStatus({ post, today }: { post: SocialPost; today: string }) {
   const { language } = useLanguage();
   return (
@@ -77,7 +101,7 @@ export function SocialPostCard({ post, today, event, compact, showDate }: { post
       <div className="min-w-0">
         <p className="break-words text-xs font-medium text-ozora-cream/65">
           {showDate ? <><time dateTime={post.scheduledOn}>{post.scheduledOn}</time> · </> : null}
-          {post.hour}{compact ? '' : ` · ${postTypeLabel(post.type, language)}`}
+          {post.hour} · {postFormatLabel(post, language)}{compact ? '' : ` · ${postTypeLabel(post.type, language)}`}
         </p>
         <p className={`mt-1 break-words font-bold text-ozora-cream group-hover:text-ozora-turquoise ${compact ? 'text-xs' : 'text-base'}`}>{post.name}</p>
         {event || (!compact && post.brand) ? <p className="mt-1 break-words text-xs text-ozora-cream/70">{[event, !compact && post.brand].filter(Boolean).join(' · ')}</p> : null}
@@ -101,7 +125,7 @@ export function SocialEmpty({ title, children }: { title: string; children?: Rea
   );
 }
 
-export function SocialExternalLink({ href, children }: { href: string; children: ReactNode }) {
+export function SocialExternalLink({ href, children, iconOnly = false }: { href: string; children: ReactNode; iconOnly?: boolean }) {
   const { language } = useLanguage();
   try {
     if (!['https:', 'http:'].includes(new URL(href).protocol)) return null;
@@ -109,8 +133,8 @@ export function SocialExternalLink({ href, children }: { href: string; children:
     return null;
   }
   return (
-    <a href={href} target="_blank" rel="noreferrer" className={`${socialAction} ${tones.secondary}`}>
-      {children}<ExternalLink size={14} className="shrink-0" aria-hidden="true" />
+    <a href={href} target="_blank" rel="noreferrer" className={`${socialAction} ${tones.secondary}`} title={iconOnly && typeof children === 'string' ? children : undefined}>
+      <span className={iconOnly ? 'sr-only' : undefined}>{children}</span><ExternalLink size={14} className="shrink-0" aria-hidden="true" />
       <span className="sr-only">{language === 'pt' ? ' (abre num novo separador)' : ' (opens in a new tab)'}</span>
     </a>
   );

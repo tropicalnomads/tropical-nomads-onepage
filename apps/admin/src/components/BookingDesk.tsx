@@ -360,7 +360,9 @@ export function PartyDesk({ party, version, notice, offers = [] }: { party?: Sce
         <label className={label}>{text.email}<input className={field} name="email" type="email" maxLength={254} defaultValue={party?.contact?.email} /></label>
         <label className={label}>{text.instagram}<input className={field} name="instagram" maxLength={200} defaultValue={party?.contact?.instagram} /></label>
         <label className={label}>{text.note}<textarea className={field} name="note" rows={3} maxLength={500} defaultValue={party?.contact?.note} /></label>
-        <button type="submit" className="w-fit rounded-full bg-ozora-yellow px-4 py-2 text-sm font-bold text-ozora-ink">{text.save}</button>
+        <footer className="tn-form-actions flex justify-end">
+          <button type="submit" className="min-h-11 rounded-full bg-ozora-yellow px-4 py-2 text-sm font-bold text-ozora-ink">{text.save}</button>
+        </footer>
       </form>
       {party?.contact?.email && mailHref(party.contact.email) ? <a href={mailHref(party.contact.email)} className="text-sm font-semibold text-ozora-turquoise hover:underline">{party.contact.email}</a> : null}
       {href ? <a href={href} className="text-sm font-semibold text-ozora-turquoise hover:underline">{text.instagram}</a> : null}

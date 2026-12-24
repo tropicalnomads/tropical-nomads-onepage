@@ -3,11 +3,12 @@
 import { AlertTriangle, ArrowDown, ArrowUp, CalendarDays, ChevronLeft, ChevronRight, List, Search, Settings2, SlidersHorizontal, X } from 'lucide-react';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { isPostOverdue, sameDayArtistWarnings, type SocialPost } from 'tropical-nomads-shared';
+import { SelectField } from '@web/components/ui/Select';
 import { useLanguage } from '@web/i18n/provider';
 import { socialFormAction } from '../social-actions';
 import { campaignFocus, compareSchedule, eventTitle, filterSocialPosts, sortSocialPosts, unassignedDesignerFilter, type EventTitles, type PostFilters, type PostSort } from '../social-board';
 import { CampaignMonth, CampaignPostLink } from './CampaignMonth';
-import { postStatusLabel, postTypeLabel, SocialEmpty, SocialPostCard, SocialStatus, SocialSubmit, socialAction, socialField, socialFocus, socialHero, socialPanel } from './SocialUI';
+import { postFormatLabel, postKindLabel, postMediumLabel, postStatusLabel, postTypeLabel, SocialEmpty, SocialPostCard, SocialStatus, SocialSubmit, socialAction, socialField, socialFocus, socialHero, socialPanel } from './SocialUI';
 
 const copy = {
   en: {
@@ -20,7 +21,7 @@ const copy = {
     month: 'Month', today: 'Today', previous: 'Previous month', next: 'Next month', posts: 'Posts', clear: 'Clear filters',
     monthHint: 'Try a different month or switch to List.', assigned: 'Posts assigned to you will appear here.',
     filters: 'Filters', all: 'All', unknown: 'Untitled event', unassigned: 'Unassigned', date: 'Date', event: 'Event', brand: 'Brand',
-    status: 'Status', designerFilter: 'Designer', type: 'Post type', overdueOnly: 'Overdue only',
+    status: 'Status', designerFilter: 'Designer', type: 'Post type', kind: 'Format', medium: 'Medium', overdueOnly: 'Overdue only',
     sort: 'Sort by', asc: 'Ascending', desc: 'Descending', post: 'Post', prevPage: 'Previous page', nextPage: 'Next page',
     close: 'Close tools', toolsHint: 'Update the historical calendar or collect artist links.',
     warnings: 'Same-day artist posts', warningHint: 'These artists are scheduled on multiple event calendars on the same day.',
@@ -38,7 +39,7 @@ const copy = {
     month: 'Mês', today: 'Hoje', previous: 'Mês anterior', next: 'Próximo mês', posts: 'Posts', clear: 'Limpar filtros',
     monthHint: 'Experimenta outro mês ou muda para a lista.', assigned: 'Os posts que te forem atribuídos aparecem aqui.',
     filters: 'Filtros', all: 'Todos', unknown: 'Evento sem título', unassigned: 'Sem designer', date: 'Data', event: 'Evento', brand: 'Marca',
-    status: 'Estado', designerFilter: 'Designer', type: 'Tipo de post', overdueOnly: 'Só em atraso',
+    status: 'Estado', designerFilter: 'Designer', type: 'Tipo de post', kind: 'Formato', medium: 'Meio', overdueOnly: 'Só em atraso',
     sort: 'Ordenar por', asc: 'Crescente', desc: 'Decrescente', post: 'Post', prevPage: 'Página anterior', nextPage: 'Página seguinte',
     close: 'Fechar ferramentas', toolsHint: 'Atualiza o calendário histórico ou recolhe links de artistas.',
     warnings: 'Posts de artistas no mesmo dia', warningHint: 'Estes artistas estão agendados no mesmo dia em vários calendários de eventos.',
@@ -52,8 +53,8 @@ const modes = [{ id: 'calendar', icon: CalendarDays }, { id: 'list', icon: List 
 const validMonth = /^(?!0000)\d{4}-(0[1-9]|1[0-2])$/;
 const pageSize = 30;
 const sortFields = ['date', 'event', 'status', 'designer'] as const;
-const filterFields = ['event', 'brand', 'status', 'designer', 'type'] as const;
-const campaignFilters = ['status', 'designer', 'type'] as const;
+const filterFields = ['event', 'brand', 'status', 'designer', 'type', 'kind', 'medium'] as const;
+const campaignFilters = ['status', 'designer', 'type', 'kind', 'medium'] as const;
 const campaignSorts = ['date', 'status', 'designer'] as const;
 
 export function SocialWorkspace({ posts, admin, eventTitles, campaignDate, canGenerate, actions }: {
@@ -84,7 +85,7 @@ export function SocialWorkspace({ posts, admin, eventTitles, campaignDate, canGe
   const dayFormat = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' });
   const weekdayFormat = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' });
   const collator = useMemo(() => new Intl.Collator(locale, { numeric: true, sensitivity: 'base' }), [locale]);
-  const labels = { date: text.date, event: text.event, brand: text.brand, status: text.status, designer: text.designerFilter, type: text.type };
+  const labels = { date: text.date, event: text.event, brand: text.brand, status: text.status, designer: text.designerFilter, type: text.type, kind: text.kind, medium: text.medium };
   const title = (id: string) => eventTitle(id, eventTitles, text.unknown);
   const options = useMemo(() => {
     function values<T extends string>(items: readonly T[], label: (value: T) => string) {
@@ -96,10 +97,12 @@ export function SocialWorkspace({ posts, admin, eventTitles, campaignDate, canGe
       status: values(posts.map((post) => post.status), (status) => postStatusLabel(status, language)),
       designer: values(posts.map((post) => post.designer || unassignedDesignerFilter), (name) => name === unassignedDesignerFilter ? text.unassigned : name),
       type: values(posts.map((post) => post.type), (type) => postTypeLabel(type, language)),
+      kind: values(posts.map((post) => post.kind), (kind) => postKindLabel(kind, language)),
+      medium: values(posts.map((post) => post.medium), (medium) => postMediumLabel(medium, language)),
     };
   }, [posts, collator, eventTitles, text, language]);
   const filtered = useMemo(() => filterSocialPosts(posts, filters, eventTitles, today, (post) =>
-    [postStatusLabel(post.status, language), postTypeLabel(post.type, language), eventTitle(post.partyId, eventTitles, text.unknown)],
+    [postStatusLabel(post.status, language), postTypeLabel(post.type, language), postFormatLabel(post, language), eventTitle(post.partyId, eventTitles, text.unknown)],
   ), [posts, filters, eventTitles, today, language, text]);
   const monthPosts = filtered.filter((post) => post.scheduledOn.startsWith(`${month}-`)).sort(compareSchedule);
   const visible = mode === 'calendar' ? monthPosts : filtered;
@@ -203,10 +206,12 @@ export function SocialWorkspace({ posts, admin, eventTitles, campaignDate, canGe
         <div className="grid gap-3 min-[400px]:grid-cols-2 md:grid-cols-3 2xl:grid-cols-5">
           {fields.map((field) => (
             <label key={field} className="space-y-1.5 text-sm font-semibold text-ozora-cream/85">{labels[field]}
-              <select aria-label={labels[field]} value={filters[field] ?? ''} onChange={(event) => updateFilters({ [field]: event.target.value })} className={`${socialField} [color-scheme:dark]`}>
-                <option value="">{text.all}</option>
-                {options[field].map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
-              </select>
+              <SelectField
+                ariaLabel={labels[field]}
+                value={filters[field] ?? ''}
+                onChange={(value) => updateFilters({ [field]: value })}
+                options={[{ value: '', label: text.all }, ...options[field]]}
+              />
             </label>
           ))}
         </div>
@@ -247,12 +252,15 @@ export function SocialWorkspace({ posts, admin, eventTitles, campaignDate, canGe
           ) : (
             <div className="flex items-end gap-2">
               <label className="space-y-1 text-xs font-bold text-ozora-cream/75">{text.sort}
-                <select aria-label={text.sort} value={sort} onChange={(event) => {
-                  const next = sorts.find((field) => field === event.target.value);
-                  if (next) { setSort(next); setListPage(0); }
-                }} className={`${socialField} [color-scheme:dark]`}>
-                  {sorts.map((field) => <option key={field} value={field}>{labels[field]}</option>)}
-                </select>
+                <SelectField
+                  ariaLabel={text.sort}
+                  value={sort}
+                  onChange={(value) => {
+                    const next = sorts.find((field) => field === value);
+                    if (next) { setSort(next); setListPage(0); }
+                  }}
+                  options={sorts.map((field) => ({ value: field, label: labels[field] }))}
+                />
               </label>
               <button type="button" aria-label={descending ? text.desc : text.asc} title={descending ? text.desc : text.asc} onClick={() => { setDescending(!descending); setListPage(0); }} className={`${socialAction} border-white/15 text-ozora-cream hover:bg-white/10`}>{descending ? <ArrowDown size={16} aria-hidden="true" /> : <ArrowUp size={16} aria-hidden="true" />}</button>
             </div>
@@ -334,7 +342,7 @@ export function SocialWorkspace({ posts, admin, eventTitles, campaignDate, canGe
                   {listPosts.map((post) => (
                     <tr key={post.id} className={`motion-safe:transition-colors hover:bg-white/5 focus-within:bg-white/5 [&>td]:break-words [&>td]:px-3 ${campaign ? '[&>td]:py-2' : 'align-top [&>td]:py-3'}`}>
                       <td className="tabular-nums"><time dateTime={post.scheduledOn}>{post.scheduledOn}</time><span className="block text-xs">{post.hour}</span></td>
-                      <td><a href={`/social/${post.id}`} className={`rounded font-bold text-ozora-cream hover:text-ozora-turquoise ${socialFocus}`}>{post.name}</a><span className="block text-xs">{postTypeLabel(post.type, language)}</span></td>
+                      <td><a href={`/social/${post.id}`} className={`rounded font-bold text-ozora-cream hover:text-ozora-turquoise ${socialFocus}`}>{post.name}</a><span className="block text-xs">{postFormatLabel(post, language)} · {postTypeLabel(post.type, language)}</span></td>
                       {!campaign ? <td>{title(post.partyId)}<span className="block text-xs">{post.brand}</span></td> : null}
                       <td><SocialStatus post={post} today={today} /></td>
                       <td>{post.designer || text.unassigned}</td>

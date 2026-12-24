@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react';
 import type { SocialPost } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
-import { postStatusLabel, SocialStatus, socialFocus, socialPanel } from './SocialUI';
+import { postFormatLabel, postStatusLabel, SocialStatus, socialFocus, socialPanel } from './SocialUI';
 
 function statusDot(post: SocialPost) {
   if (post.status === 'posted') return 'bg-ozora-turquoise';
@@ -56,10 +56,13 @@ export function CampaignMonth({ month, byDay, days, firstWeekday, today, eventDa
               <ul className="hidden space-y-0.5 p-1 pt-0 min-[1100px]:block">
                 {posts.slice(0, 2).map((post) => (
                   <li key={post.id}>
-                    <a href={`/social/${post.id}`} title={`${post.hour} · ${post.name} · ${postStatusLabel(post.status, language)}`}
+                    <a href={`/social/${post.id}`} title={`${post.hour} · ${postFormatLabel(post, language)} · ${post.name} · ${postStatusLabel(post.status, language)}`}
                       className={`flex items-baseline gap-1 rounded bg-white/5 px-1 py-1 text-[11px] font-semibold leading-snug text-ozora-cream hover:bg-white/15 ${socialFocus}`}>
                       <span className={`size-1.5 shrink-0 rounded-full ${statusDot(post)}`} aria-hidden="true" />
-                      <span className="truncate">{post.name}</span>
+                      <span className="min-w-0">
+                        <span className="block truncate">{post.name}</span>
+                        <span className="block truncate text-[10px] font-medium text-ozora-cream/65">{postFormatLabel(post, language)}</span>
+                      </span>
                     </a>
                   </li>
                 ))}
@@ -80,6 +83,7 @@ export function CampaignMonth({ month, byDay, days, firstWeekday, today, eventDa
 }
 
 export function CampaignPostLink({ post, today, showDate }: { post: SocialPost; today: string; showDate?: boolean }) {
+  const { language } = useLanguage();
   return (
     <a href={`/social/${post.id}`} className={`flex min-h-11 items-center gap-2 rounded px-2 py-2 hover:bg-white/10 ${socialFocus}`}>
       <span className="shrink-0 text-xs tabular-nums text-ozora-cream/70">
@@ -87,7 +91,7 @@ export function CampaignPostLink({ post, today, showDate }: { post: SocialPost; 
       </span>
       <span className="min-w-0 flex-1 break-words text-sm font-bold text-ozora-cream">
         {post.name}
-        {post.designer ? <span className="block text-xs font-normal text-ozora-cream/70">{post.designer}</span> : null}
+        <span className="block text-xs font-normal text-ozora-cream/70">{postFormatLabel(post, language)}{post.designer ? ` · ${post.designer}` : ''}</span>
       </span>
       <SocialStatus post={post} today={today} />
     </a>

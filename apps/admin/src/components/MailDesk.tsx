@@ -268,11 +268,13 @@ export function MailDesk({
             <span className="text-sm font-semibold text-ozora-cream/80">{text.body}</span>
             <textarea className={`${fieldClass} mt-2 min-h-48 py-3`} maxLength={8000} value={body} onChange={(event) => setBody(event.target.value)} />
           </label>
-          <button type="button" disabled={!ready || pending} onClick={() => setConfirm(true)}
-            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-ozora-yellow px-5 text-sm font-bold text-ozora-ink disabled:opacity-40">
-            <Send size={16} aria-hidden="true" />
-            {text.send}
-          </button>
+          <footer className="tn-form-actions flex justify-end">
+            <button type="button" disabled={!ready || pending} onClick={() => setConfirm(true)}
+              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-ozora-yellow px-5 text-sm font-bold text-ozora-ink disabled:opacity-40">
+              <Send size={16} aria-hidden="true" />
+              {text.send}
+            </button>
+          </footer>
         </section>
 
         <aside className="space-y-4">

@@ -130,16 +130,31 @@ export function EventDetails({ event, artistIds = [] }: { event: HomeEvent; arti
       <MediaSection title={homeText(language, 'videos')} icon={Video} links={event.videos} />
       <MediaSection title={homeText(language, 'sets')} icon={Music} links={event.sets} />
       {hasMedia ? null : <p className="mt-8 text-sm text-ozora-cream/50">{homeText(language, 'mediaComingSoon')}</p>}
-      {event.goabaseUrl ? (
-        <a
-          href={event.goabaseUrl}
-          target="_blank"
-          rel="noreferrer noopener"
-          className="mt-8 inline-flex items-center gap-2 rounded-xl border border-ozora-turquoise/70 bg-ozora-turquoise/10 px-4 py-2 text-sm font-medium text-ozora-cream transition hover:bg-ozora-turquoise/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ozora-turquoise"
-        >
-          {homeText(language, 'viewOnGoabase')}
-          <ExternalLink size={16} aria-hidden="true" />
-        </a>
+      {event.facebookUrl || event.goabaseUrl ? (
+        <div className="mt-8 flex flex-wrap gap-3">
+          {event.facebookUrl ? (
+            <a
+              href={event.facebookUrl}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="inline-flex items-center gap-2 rounded-xl border border-ozora-turquoise/70 bg-ozora-turquoise/10 px-4 py-2 text-sm font-medium text-ozora-cream transition hover:bg-ozora-turquoise/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ozora-turquoise"
+            >
+              {homeText(language, 'viewOnFacebook')}
+              <ExternalLink size={16} aria-hidden="true" />
+            </a>
+          ) : null}
+          {event.goabaseUrl ? (
+            <a
+              href={event.goabaseUrl}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="inline-flex items-center gap-2 rounded-xl border border-ozora-turquoise/70 bg-ozora-turquoise/10 px-4 py-2 text-sm font-medium text-ozora-cream transition hover:bg-ozora-turquoise/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ozora-turquoise"
+            >
+              {homeText(language, 'viewOnGoabase')}
+              <ExternalLink size={16} aria-hidden="true" />
+            </a>
+          ) : null}
+        </div>
       ) : null}
     </>
   );

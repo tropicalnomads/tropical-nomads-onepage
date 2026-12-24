@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import '@fontsource-variable/outfit';
 import { brandStyleText } from '@web/brand';
+import { stripExtensionAttributes } from '@web/browser/strip-extension-attributes';
 import { LanguageProvider } from '@web/i18n/provider';
 import { AdminShell } from '../src/components/AdminShell';
 import { readStaff } from '../src/staff';
@@ -13,6 +14,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: stripExtensionAttributes }} />
         <style>{brandStyleText()}</style>
       </head>
       <body className="font-sans" suppressHydrationWarning>

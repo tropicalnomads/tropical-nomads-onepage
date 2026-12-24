@@ -118,11 +118,12 @@ export function ShopProduct({ productId, image }: { productId: string; image?: s
                 onChange={setQuantity}
               />
             </div>
-
-            <Button type="button" onClick={add} disabled={stock < 1} className="mt-8">
+          </div>
+          <footer className="tn-form-actions col-span-full flex justify-end">
+            <Button type="button" onClick={add} disabled={stock < 1} className="w-full sm:w-auto">
               {shopText(language, 'add')}
             </Button>
-          </div>
+          </footer>
         </div>
       </div>
       {added ? (

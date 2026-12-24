@@ -1,0 +1,19 @@
+/* Keep the action bar inside its form so it stops when that form ends. */
+.tn-form-actions {
+  position: sticky;
+  inset-block-end: calc(env(safe-area-inset-bottom, 0px) + 0.75rem);
+  z-index: 20;
+  border: 1px solid rgb(255 255 255 / 0.15);
+  border-radius: 1rem;
+  background-color: var(--tn-color-brand-navy);
+  padding: 0.625rem 0.75rem;
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.35);
+}
+
+.tn-form-actions--dialog {
+  inset-block-end: 0.5rem;
+}
+
+form:has(> .tn-form-actions) :where(input, textarea, select, button):not(.tn-form-actions *) {
+  scroll-margin-block-end: calc(7rem + env(safe-area-inset-bottom, 0px));
+}

@@ -342,19 +342,19 @@ export function ShopCheckout({ presets, signedIn }: { presets: ShopAddressPreset
                 </label>
               ) : null}
 
-              <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                  <Button href={publicHref('/shop', language)} tone="ghost">
-                    {shopText(language, 'continue')}
-                  </Button>
-                  <Button href="/shop/cart" tone="back">
-                    {shopText(language, 'backCart')}
-                  </Button>
-                </div>
-                <Button type="button" disabled={!complete || submitting} onClick={() => void continueCheckout()}>
-                  {shopText(language, 'next')}
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Button href={publicHref('/shop', language)} tone="ghost">
+                  {shopText(language, 'continue')}
+                </Button>
+                <Button href="/shop/cart" tone="back">
+                  {shopText(language, 'backCart')}
                 </Button>
               </div>
+              <footer className="tn-form-actions mt-4 flex justify-end">
+                <Button type="button" className="w-full sm:w-auto" disabled={!complete || submitting} onClick={() => void continueCheckout()}>
+                  {shopText(language, 'next')}
+                </Button>
+              </footer>
             </form>
           </div>
         )}

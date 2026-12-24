@@ -4,12 +4,16 @@ import { fileURLToPath } from 'node:url';
 import type { NextConfig } from 'next';
 import { adminImageRewrites } from './src/image-rewrites.ts';
 
-const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const envFile = process.env.NODE_ENV === 'production' ? '.env.production' : '.env';
-const envPath = join(repoRoot, envFile);
-if (existsSync(envPath)) {
+const envPath = [
+  join(process.cwd(), envFile),
+  join(process.cwd(), '../..', envFile),
+  join(dirname(fileURLToPath(import.meta.url)), '../..', envFile),
+].find((candidate) => existsSync(candidate));
+if (envPath) {
   process.loadEnvFile(envPath);
 }
+const repoRoot = existsSync(join(process.cwd(), 'pnpm-workspace.yaml')) ? process.cwd() : join(process.cwd(), '../..');
 
 const nextConfig: NextConfig = {
   env: {

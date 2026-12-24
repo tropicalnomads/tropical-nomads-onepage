@@ -143,9 +143,6 @@ export function TicketCheckout({
           <h2 className="mt-8 text-lg font-bold text-ozora-cream">{eventText(language, 'paymentTitle')}</h2>
           <p className="mt-2 text-sm leading-relaxed text-ozora-cream/70">{eventText(language, 'inAppNote')}</p>
           <p className="mt-4 text-sm font-bold text-ozora-cream">{euroAmount(total, language)}</p>
-          <Button type="submit" disabled={pending} className="mt-4 w-full">
-            {`${eventText(language, 'pay')} · ${euroAmount(total, language)}`}
-          </Button>
           {result ? (
             <p role="status" className="mt-3 text-sm text-ozora-yellow">
               {paymentNotice(language, result.notice)}
@@ -166,6 +163,11 @@ export function TicketCheckout({
               {accountText(language, 'signIn')}
             </TextLink>
           ) : null}
+          <footer className="tn-form-actions mt-4">
+            <Button type="submit" disabled={pending} className="w-full">
+              {`${eventText(language, 'pay')} · ${euroAmount(total, language)}`}
+            </Button>
+          </footer>
         </form>
       </div>
     </section>

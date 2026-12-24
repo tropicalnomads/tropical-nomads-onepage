@@ -82,11 +82,13 @@ export interface PartyLinks {
   instagram?: readonly string[];
   instagramPost?: string;
   residentAdvisor?: string;
+  facebook?: string;
   listings?: readonly PartyListing[];
   listingStatus?: {
     goabase?: ListingStatus;
     residentAdvisor?: ListingStatus;
     eventbrite?: ListingStatus;
+    facebook?: ListingStatus;
   };
 }
 
@@ -239,12 +241,13 @@ function parseLinks(value: unknown, errors: string[]): PartyLinks | undefined {
     errors.push('links is required');
     return undefined;
   }
-  rejectUnknown(value, ['goabase', 'eventbrite', 'tickets', 'instagram', 'instagramPost', 'residentAdvisor', 'listings', 'listingStatus'], errors);
+  rejectUnknown(value, ['goabase', 'eventbrite', 'tickets', 'instagram', 'instagramPost', 'residentAdvisor', 'facebook', 'listings', 'listingStatus'], errors);
   const goabase = requireString(value, 'goabase', errors);
   const eventbrite = optionalString(value, 'eventbrite', errors);
   const tickets = optionalString(value, 'tickets', errors);
   const instagramPost = optionalString(value, 'instagramPost', errors);
   const residentAdvisor = optionalString(value, 'residentAdvisor', errors);
+  const facebook = optionalString(value, 'facebook', errors);
   let instagram: string[] | undefined;
   if ('instagram' in value && value.instagram !== undefined) {
     instagram = stringList(value.instagram, 'instagram', errors);
@@ -254,7 +257,7 @@ function parseLinks(value: unknown, errors: string[]): PartyLinks | undefined {
   if (!goabase) {
     return undefined;
   }
-  return { goabase, eventbrite, tickets, instagram, instagramPost, residentAdvisor, listings, listingStatus };
+  return { goabase, eventbrite, tickets, instagram, instagramPost, residentAdvisor, facebook, listings, listingStatus };
 }
 
 function parseListings(value: unknown, errors: string[]): PartyListing[] | undefined {
@@ -295,9 +298,9 @@ function parseListingStatus(value: unknown, errors: string[]): PartyLinks['listi
     errors.push('listingStatus is not valid');
     return undefined;
   }
-  rejectUnknown(value, ['goabase', 'residentAdvisor', 'eventbrite'], errors);
+  rejectUnknown(value, ['goabase', 'residentAdvisor', 'eventbrite', 'facebook'], errors);
   const listingStatus: NonNullable<PartyLinks['listingStatus']> = {};
-  for (const key of ['goabase', 'residentAdvisor', 'eventbrite'] as const) {
+  for (const key of ['goabase', 'residentAdvisor', 'eventbrite', 'facebook'] as const) {
     if (!(key in value) || value[key] === undefined) {
       continue;
     }

@@ -329,30 +329,29 @@ export function AdminShopForm({ values }: { values: ShopProductValues }) {
               </button>
             </div>
           </section>
-
-          <div className="flex flex-wrap items-center gap-4 rounded-[2rem] border border-white/10 bg-black/15 p-4">
-            <Button type="submit" disabled={pending} className="min-w-40">
-              {pending ? shopText(language, 'savingProduct') : shopText(language, 'saveProduct')}
-            </Button>
-            {creating ? null : (
-              <Button
-                type="button"
-                tone="secondary"
-                onClick={() => {
-                  setDeleteResult(null);
-                  setDeleteOpen(true);
-                }}
-                icon={<Trash2 size={17} aria-hidden="true" />}
-              >
-                {shopText(language, 'deleteProduct')}
-              </Button>
-            )}
-            {result?.notice === 'saved' ? <p className="text-sm font-semibold text-emerald-300">{shopText(language, 'productSaved')}</p> : null}
-            {result?.notice === 'invalid' || result?.notice === 'denied' ? (
-              <p className="text-sm font-semibold text-ozora-coral">{shopText(language, 'productInvalid')}</p>
-            ) : null}
-          </div>
         </div>
+        <footer className="tn-form-actions col-span-full flex flex-wrap items-center gap-2">
+          <Button type="submit" disabled={pending} className="min-w-0 sm:min-w-40">
+            {pending ? shopText(language, 'savingProduct') : shopText(language, 'saveProduct')}
+          </Button>
+          {creating ? null : (
+            <Button
+              type="button"
+              tone="secondary"
+              onClick={() => {
+                setDeleteResult(null);
+                setDeleteOpen(true);
+              }}
+              icon={<Trash2 size={17} aria-hidden="true" />}
+            >
+              {shopText(language, 'deleteProduct')}
+            </Button>
+          )}
+          {result?.notice === 'saved' ? <p className="text-sm font-semibold text-emerald-300">{shopText(language, 'productSaved')}</p> : null}
+          {result?.notice === 'invalid' || result?.notice === 'denied' ? (
+            <p className="text-sm font-semibold text-ozora-coral">{shopText(language, 'productInvalid')}</p>
+          ) : null}
+        </footer>
       </form>
 
       <dialog
@@ -361,7 +360,7 @@ export function AdminShopForm({ values }: { values: ShopProductValues }) {
           event.preventDefault();
           setReview(undefined);
         }}
-        className="m-auto w-[min(92vw,46rem)] rounded-[2rem] border border-white/15 bg-ozora-navy p-0 text-ozora-cream shadow-[0_30px_120px_rgba(0,0,0,0.7)] backdrop:bg-black/80"
+        className="m-auto max-h-[calc(100dvh-2rem)] w-[min(92vw,46rem)] overflow-y-auto rounded-[2rem] border border-white/15 bg-ozora-navy p-0 text-ozora-cream shadow-[0_30px_120px_rgba(0,0,0,0.7)] backdrop:bg-black/80"
       >
         {review ? (
           <div className="p-5 md:p-7">
@@ -399,14 +398,14 @@ export function AdminShopForm({ values }: { values: ShopProductValues }) {
               </div>
             </div>
 
-            <div className="mt-7 flex flex-wrap justify-end gap-3">
+            <footer className="tn-form-actions tn-form-actions--dialog mt-7 flex flex-wrap justify-end gap-3">
               <Button type="button" tone="ghost" onClick={() => setReview(undefined)}>
                 {shopText(language, 'editChanges')}
               </Button>
               <Button type="button" onClick={commitSave} disabled={pending}>
                 {pending ? shopText(language, 'savingProduct') : shopText(language, 'saveChanges')}
               </Button>
-            </div>
+            </footer>
           </div>
         ) : null}
       </dialog>

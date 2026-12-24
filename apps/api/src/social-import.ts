@@ -127,6 +127,7 @@ export function parseOverviewInstagram(csv: string, productions: readonly Produc
       collabAccounts: [],
       type,
       kind,
+      medium: type === 'aftermovie' ? 'motion' : 'static',
       name,
       ...(type === 'artist' ? { artistName: name } : {}),
       scheduledOn: date,
@@ -141,7 +142,7 @@ export function parseOverviewInstagram(csv: string, productions: readonly Produc
       imported: true,
       ...(traffic ? { traffic } : {}),
       ...(Number.isFinite(likes) && likes > 0 ? { likes } : {}),
-      channels: ['instagram'],
+      channels: ['instagram', 'facebook'],
       createdAt: `${date}T00:00:00.000Z`,
       updatedAt: `${date}T00:00:00.000Z`,
     });

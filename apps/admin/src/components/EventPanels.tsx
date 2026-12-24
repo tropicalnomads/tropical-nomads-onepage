@@ -113,10 +113,10 @@ function lineupDropIndex(x: number, y: number, stageId: string, slots: readonly 
 function LineupFormActions({ submit }: { submit: string }) {
   const { language } = useLanguage();
   return (
-    <div className="col-span-full flex flex-wrap items-center justify-end gap-2 border-t border-white/10 pt-3">
+    <footer className="tn-form-actions col-span-full flex flex-wrap items-center justify-end gap-2">
       <button type="reset" className={`${lineupControl} min-h-9 border-transparent`}>{lineupCopy[language].cancel}</button>
       <button type="submit" className={`${buttonClass} min-h-9`}>{submit}</button>
-    </div>
+    </footer>
   );
 }
 

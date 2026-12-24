@@ -201,7 +201,7 @@ const detailsText = {
     invalidSchedule: 'Check the start and end times. The end must be after the start, using a local time that exists in this time zone.',
     saveHelp: 'Save a draft. Publish when the event is ready for www.tropical-nomads.com.', liveHelp: 'Saved changes update the public event page.',
     publishTitle: 'Publish this event?',
-    publishBody: 'This event will be public on www.tropical-nomads.com. Anyone can see the name, date, venue, flyer, lineup and tickets.',
+    publishBody: 'This event will be public on www.tropical-nomads.com. Anyone can see the name, date, venue, flyer, lineup and tickets. Facebook does not let apps create events, so create the Facebook event and save its URL on Details.',
     publishConfirm: 'Publish event',
     unpublishTitle: 'Unpublish this event?',
     unpublishBody: 'This event will leave www.tropical-nomads.com and stay in admin as a draft. It stays hidden until you publish it again.',
@@ -220,7 +220,7 @@ const detailsText = {
     invalidSchedule: 'Verifica os horários. O fim deve ser depois do início e ambas as horas devem existir neste fuso horário.',
     saveHelp: 'Guarda um rascunho. Publica quando o evento estiver pronto para www.tropical-nomads.com.', liveHelp: 'As alterações guardadas atualizam a página pública do evento.',
     publishTitle: 'Publicar este evento?',
-    publishBody: 'Este evento ficará público em www.tropical-nomads.com. Qualquer pessoa poderá ver o nome, a data, o local, o cartaz, o lineup e os ingressos.',
+    publishBody: 'Este evento ficará público em www.tropical-nomads.com. Qualquer pessoa poderá ver o nome, a data, o local, o cartaz, o lineup e os ingressos. O Facebook não deixa as apps criar eventos, por isso cria o evento no Facebook e guarda o URL em Detalhes.',
     publishConfirm: 'Publicar evento',
     unpublishTitle: 'Despublicar este evento?',
     unpublishBody: 'Este evento sai de www.tropical-nomads.com e fica no admin como rascunho. Continua oculto até voltares a publicar.',
@@ -1073,7 +1073,7 @@ export function AdminEventForm({
         {values.external ? <p className="mt-6 text-sm font-semibold text-ozora-coral">{text('externalNote')}</p> : null}
 
         {!values.external && embed === 'offers' ? (
-          <div className="sticky bottom-4 z-20 mt-6 rounded-[1.75rem] border border-white/15 bg-ozora-navy/95 p-3.5 shadow-[0_24px_70px_rgba(0,0,0,0.5)] backdrop-blur md:flex md:items-center md:justify-between md:gap-5 md:p-4">
+          <footer className="tn-form-actions mt-6 md:flex md:items-center md:justify-between md:gap-5">
             <div className="mb-3 min-w-0 md:mb-0">
               <div className="flex items-center gap-2">
                 <p className="font-display text-base font-bold text-ozora-cream">{ticketCopy.title}</p>
@@ -1106,11 +1106,9 @@ export function AdminEventForm({
                 </>
               )}
             </div>
-          </div>
+          </footer>
         ) : !values.external && shown !== 'dashboard' && shown !== 'participants' ? (
-          <div className={shown === 'details'
-            ? 'sticky bottom-4 z-20 mt-6 flex flex-wrap items-center gap-3 rounded-[1.75rem] border border-white/15 bg-ozora-navy/95 p-4 shadow-xl backdrop-blur'
-            : 'mt-8 flex flex-wrap items-center gap-4 rounded-[2rem] border border-white/10 bg-black/15 p-4'}>
+          <footer className="tn-form-actions mt-6 flex flex-wrap items-center gap-3">
             {shown === 'details' ? (
               <div className="mr-auto min-w-0">
                 <p className="font-display font-bold text-ozora-cream">{detail.title}</p>
@@ -1119,26 +1117,26 @@ export function AdminEventForm({
             ) : null}
             {alreadyPublished(phase) ? (
               <>
-                <Button type="submit" name="intent" value="save" disabled={pending} className="min-w-40">
+                  <Button type="submit" name="intent" value="save" disabled={pending} className="min-w-0 sm:min-w-40">
                   {pending ? text('saving') : text('saveChanges')}
                 </Button>
-                <Button type="button" tone="ghost" disabled={pending} className="min-w-40" onClick={() => setUnpublishOpen(true)}>
+                  <Button type="button" tone="ghost" disabled={pending} className="min-w-0 sm:min-w-40" onClick={() => setUnpublishOpen(true)}>
                   {text('unpublish')}
                 </Button>
               </>
             ) : (
               <>
-                <Button type="submit" name="intent" value="save" tone="ghost" disabled={pending} className="min-w-40">
+                  <Button type="submit" name="intent" value="save" tone="ghost" disabled={pending} className="min-w-0 sm:min-w-40">
                   {pending ? text('saving') : text('save')}
                 </Button>
-                <Button type="button" disabled={pending} className="min-w-40" onClick={() => setPublishOpen(true)}>
+                  <Button type="button" disabled={pending} className="min-w-0 sm:min-w-40" onClick={() => setPublishOpen(true)}>
                   {text('publish')}
                 </Button>
               </>
             )}
             {result?.notice === 'saved' ? <p role="status" className="basis-full text-sm font-semibold text-emerald-300">{text('saved')}</p> : null}
             {result?.notice === 'invalid' || result?.notice === 'denied' ? <p role="alert" className="basis-full text-sm font-semibold text-ozora-coral">{shown === 'details' && detailsError ? detail[detailsError] : text('invalid')}</p> : null}
-          </div>
+          </footer>
         ) : null}
       </form>
       {publishOpen || unpublishOpen ? (

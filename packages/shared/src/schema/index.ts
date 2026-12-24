@@ -60,14 +60,14 @@ export const schemas = {
   production: productionFields,
   bookingsDesk: bookingsDeskFields,
   socialPost: [
-    'id', 'version', 'partyId', 'productionId', 'brand', 'accounts', 'collabAccounts', 'type', 'kind', 'name',
+    'id', 'version', 'partyId', 'productionId', 'brand', 'accounts', 'collabAccounts', 'type', 'kind', 'medium', 'name',
     'artistId', 'artistName', 'extraId', 'scheduledOn', 'hour', 'timezone', 'caption', 'captionAlt', 'track',
-    'status', 'designer', 'designerUserId', 'designerOverride', 'artDueOn', 'reviewDueOn', 'reviewNote', 'imported', 'traffic', 'likes', 'liveUrl',
-    'raffleWinner', 'tbtPhotoFolder', 'channels', 'approvedAssetId', 'uploaded', 'approved', 'posted', 'createdAt', 'updatedAt',
+    'status', 'designer', 'designerUserId', 'designerOverride', 'artDueOn', 'reviewDueOn', 'reviewNote', 'reviewFeedback', 'imported', 'traffic', 'likes', 'liveUrl',
+    'raffleWinner', 'tbtPhotoFolder', 'channels', 'channelPosts', 'approvedAssetId', 'approvedStoryAssetId', 'approvedMotionAssetId', 'prePublishStatus', 'uploaded', 'approved', 'posted', 'createdAt', 'updatedAt',
   ],
   socialInvite: ['id', 'email', 'userId', 'partyIds', 'token', 'revoked', 'createdAt'],
   socialAssignment: ['id', 'userId', 'partyId', 'revoked'],
-  socialAsset: ['id', 'postId', 'version', 'contentType', 'key', 'uploadedBy', 'uploadedAt'],
+  socialAsset: ['id', 'postId', 'version', 'format', 'contentType', 'key', 'uploadedBy', 'uploadedAt'],
   socialExtra: ['id', 'partyId', 'kind', 'name', 'note'],
 } as const;
 

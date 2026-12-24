@@ -37,7 +37,7 @@ interface AuthFrameProps {
 export function AuthFrame({ eyebrow, showLogo = true, wide = false, title, subtitle, children, footer }: AuthFrameProps) {
   const { language } = useLanguage();
   return (
-    <main className="relative isolate overflow-hidden">
+    <main className="relative isolate overflow-clip">
       <section className="relative px-5 py-10 md:px-8 md:py-16">
         <div
           aria-hidden="true"
@@ -48,7 +48,7 @@ export function AuthFrame({ eyebrow, showLogo = true, wide = false, title, subti
           className="pointer-events-none absolute bottom-0 right-[8%] h-64 w-64 rounded-full bg-ozora-pink/10 blur-3xl"
         />
 
-        <div className={`relative mx-auto overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-b from-white/[0.08] via-black/25 to-black/40 shadow-2xl backdrop-blur-xl ${wide ? 'max-w-3xl' : 'max-w-xl'}`}>
+        <div className={`relative mx-auto overflow-clip rounded-3xl border border-white/10 bg-gradient-to-b from-white/[0.08] via-black/25 to-black/40 shadow-2xl backdrop-blur-xl ${wide ? 'max-w-3xl' : 'max-w-xl'}`}>
           <div className="h-px bg-gradient-to-r from-transparent via-ozora-yellow/70 to-transparent" />
           <div className="p-6 sm:p-8 md:p-10">
             {showLogo ? (
@@ -261,14 +261,16 @@ export function AuthSubmitButton({ pending, children }: { pending: boolean; chil
   const { language } = useLanguage();
 
   return (
-    <Button type="submit" disabled={pending} className="group w-full">
-      <span>{pending ? accountText(language, 'working') : children}</span>
-      <ArrowRight
-        size={17}
-        aria-hidden="true"
-        className={`transition-transform ${pending ? 'animate-pulse' : 'group-hover:translate-x-0.5'}`}
-      />
-    </Button>
+    <footer className="tn-form-actions">
+      <Button type="submit" disabled={pending} className="group w-full">
+        <span>{pending ? accountText(language, 'working') : children}</span>
+        <ArrowRight
+          size={17}
+          aria-hidden="true"
+          className={`transition-transform ${pending ? 'animate-pulse' : 'group-hover:translate-x-0.5'}`}
+        />
+      </Button>
+    </footer>
   );
 }
 

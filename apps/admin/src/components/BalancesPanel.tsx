@@ -161,10 +161,14 @@ export function BalancesPanel({ production, walletAccounts = {} }: { production:
               </label>
               <label className="min-w-0">{text.date}<input name="at" type="date" className={field} /></label>
               <label className="min-w-0 sm:col-span-2">{text.note}<input name="description" className={field} /></label>
-              <button type="submit" className="justify-self-start rounded-full bg-ozora-yellow px-4 py-2 font-bold text-ozora-ink disabled:opacity-60">{pending ? text.saving : text.save}</button>
             </fieldset>
           )}
           {notice ? <p role={notice === 'saved' ? 'status' : 'alert'} className={`mt-3 text-sm ${notice === 'saved' ? 'text-ozora-turquoise' : 'text-ozora-yellow'}`}>{text[notice]}</p> : null}
+          {wallets.length >= 2 ? (
+            <footer className="tn-form-actions mt-4 flex justify-end">
+              <button type="submit" disabled={pending} className="min-h-11 rounded-full bg-ozora-yellow px-4 py-2 font-bold text-ozora-ink disabled:opacity-60">{pending ? text.saving : text.save}</button>
+            </footer>
+          ) : null}
         </form>
       </div>
 

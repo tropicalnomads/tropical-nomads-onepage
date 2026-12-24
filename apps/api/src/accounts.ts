@@ -147,7 +147,7 @@ export async function loadProfile(sub: string, root?: string): Promise<Profile |
 }
 
 export function activeDesigner(profile: Profile | undefined): SocialDesigner | undefined {
-  if (profile?.status !== 'active' || profile.role !== 'designer') return undefined;
+  if (profile?.status !== 'active' || (profile.role !== 'designer' && profile.role !== 'admin')) return undefined;
   const name = profile.displayName?.trim() || `${profile.givenName} ${profile.familyName}`.trim() || profile.username;
   return { id: profile.sub, name };
 }

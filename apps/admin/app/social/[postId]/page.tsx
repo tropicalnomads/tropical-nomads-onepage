@@ -17,12 +17,12 @@ export default async function SocialPostPage({ params }: { params: Promise<{ pos
   const { postId } = await params;
   return (
     <Suspense fallback={<SocialLoading brief />}>
-      <SocialBrief postId={postId} admin={staff.role === 'admin'} />
+      <SocialBrief postId={postId} admin={staff.role === 'admin'} viewerId={staff.actorId} />
     </Suspense>
   );
 }
 
-async function SocialBrief({ postId, admin }: { postId: string; admin: boolean }) {
+async function SocialBrief({ postId, admin, viewerId }: { postId: string; admin: boolean; viewerId: string }) {
   const [{ post, assets }, artists, events, designers] = await Promise.all([
     loadSocialPost(postId), loadArtistProfiles(), admin ? loadAdminEventList() : [], admin ? loadSocialDesigners() : [],
   ]);
@@ -33,6 +33,7 @@ async function SocialBrief({ postId, admin }: { postId: string; admin: boolean }
       post={post}
       assets={assets}
       admin={admin}
+      viewerId={viewerId}
       designers={designers}
       {...(event ? { event: { id: event.id, title: event.event.title } } : {})}
       {...(artist ? { artistId: artist.id } : {})}

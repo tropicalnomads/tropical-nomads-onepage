@@ -1,7 +1,7 @@
 'use client';
 
-import { Globe2, Instagram, Link2, Plus } from 'lucide-react';
-import { defaultInstagramPages, missingListingTodos } from 'tropical-nomads-shared';
+import { Facebook, Globe2, Instagram, Link2, Plus } from 'lucide-react';
+import { defaultInstagramPages, facebookEventCreateUrl, missingListingTodos } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
 import { savePartyPromoAction } from '../social-actions';
 import { SocialExternalLink, SocialSubmit, socialField, socialPanel } from './SocialUI';
@@ -11,6 +11,8 @@ const copy = {
     title: 'Instagram and listings', save: 'Save promotion links', instagram: 'Instagram pages', other: 'Other platform',
     missing: 'Missing listing', notNeeded: 'Not needed', listings: 'Listing platforms', open: 'Open link', url: 'Listing URL',
     subtitle: 'Keep the event’s promotion destinations in one place.',
+    facebookHelp: 'Facebook does not let apps create events. Create the event on Facebook, then paste the event URL here.',
+    createFacebook: 'Create Facebook event',
     instagramHint: 'Enter one page URL per line.', instagramEmpty: 'No Instagram pages added yet.',
     page: 'Instagram page', links: 'Instagram page links', name: 'Platform name', draft: 'Draft', listed: 'Listed', noUrl: 'No link yet',
   },
@@ -18,12 +20,15 @@ const copy = {
     title: 'Instagram e listagens', save: 'Guardar links de promoção', instagram: 'Páginas de Instagram', other: 'Outra plataforma',
     missing: 'Listagem em falta', notNeeded: 'Não é necessário', listings: 'Plataformas de divulgação', open: 'Abrir link', url: 'URL da listagem',
     subtitle: 'Reúne num só lugar os canais de divulgação deste evento.',
+    facebookHelp: 'O Facebook não deixa as apps criar eventos. Cria o evento no Facebook e cola aqui o URL.',
+    createFacebook: 'Criar evento no Facebook',
     instagramHint: 'Introduz um URL por linha.', instagramEmpty: 'Ainda não foram adicionadas páginas de Instagram.',
     page: 'Página de Instagram', links: 'Links das páginas de Instagram', name: 'Nome da plataforma', draft: 'Rascunho', listed: 'Publicado', noUrl: 'Ainda sem link',
   },
 } as const;
 
 const platformFields = [
+  { title: 'Facebook', field: 'facebook', checkbox: 'facebookNotNeeded' },
   { title: 'Goabase', field: 'goabase', checkbox: 'goabaseNotNeeded' },
   { title: 'Resident Advisor', field: 'residentAdvisor', checkbox: 'raNotNeeded' },
   { title: 'Eventbrite', field: 'eventbrite', checkbox: 'eventbriteNotNeeded' },
@@ -41,7 +46,7 @@ export function EventPromoLinks({
   title: string;
   city?: string;
   country?: string;
-  links?: { goabase?: string; eventbrite?: string; residentAdvisor?: string; instagram?: string | readonly string[]; listings?: { name: string; url?: string }[]; listingStatus?: Record<string, string> };
+  links?: { goabase?: string; eventbrite?: string; residentAdvisor?: string; facebook?: string; instagram?: string | readonly string[]; listings?: { name: string; url?: string }[]; listingStatus?: Record<string, string> };
 }) {
   const { language } = useLanguage();
   const text = copy[language];
@@ -50,6 +55,7 @@ export function EventPromoLinks({
     goabase: links?.goabase,
     residentAdvisor: links?.residentAdvisor,
     eventbrite: links?.eventbrite,
+    facebook: links?.facebook,
     listingStatus: links?.listingStatus,
   });
   const instagram = !links?.instagram ? defaults.map((page) => page.url) : typeof links.instagram === 'string' ? [links.instagram] : links.instagram;
@@ -92,9 +98,10 @@ export function EventPromoLinks({
             const missing = todos.includes(platform);
             return (
               <section key={field} className={promoCard}>
-                <h4 className="font-bold text-ozora-cream">{platform}</h4>
+                <h4 className="flex items-center gap-2 font-bold text-ozora-cream">{field === 'facebook' ? <Facebook size={16} className="text-ozora-turquoise" aria-hidden="true" /> : null}{platform}</h4>
                 <p className={`inline-flex rounded-lg px-2 py-1 text-xs font-bold ${missing ? 'bg-ozora-coral/15 text-ozora-coral' : status === 'not_needed' || status === 'draft' ? 'bg-white/10 text-ozora-cream/75' : 'bg-ozora-turquoise/15 text-ozora-turquoise'}`}>{missing ? text.missing : status === 'not_needed' ? text.notNeeded : status === 'draft' ? text.draft : text.listed}</p>
-                {url ? <SocialExternalLink href={url}>{text.open}<span className="sr-only">: {platform}</span></SocialExternalLink> : null}
+                {field === 'facebook' ? <p className="text-xs leading-5 text-ozora-cream/70">{text.facebookHelp}</p> : null}
+                {url ? <SocialExternalLink href={url}>{text.open}<span className="sr-only">: {platform}</span></SocialExternalLink> : field === 'facebook' ? <SocialExternalLink href={facebookEventCreateUrl}>{text.createFacebook}</SocialExternalLink> : null}
                 <label className="block space-y-1.5 text-sm text-ozora-cream">
                   <span>{text.url}<span className="sr-only">: {platform}</span></span>
                   <input name={field} inputMode="url" defaultValue={url ?? ''} placeholder="https://" className={socialField} />
@@ -119,7 +126,7 @@ export function EventPromoLinks({
           </section>
         </div>
       </section>
-      <footer className="border-t border-white/10 pt-4"><SocialSubmit tone="primary" className="w-full sm:w-auto">{text.save}</SocialSubmit></footer>
+      <footer className="tn-form-actions flex justify-end"><SocialSubmit tone="primary" className="w-full sm:w-auto">{text.save}</SocialSubmit></footer>
     </form>
   );
 }

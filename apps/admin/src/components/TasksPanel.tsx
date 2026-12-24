@@ -116,7 +116,7 @@ export function TasksPanel({ production, returnTo, notice }: { production: Produ
                   <OperationFields production={production} section="tasks" intent="set-task" returnTo={returnTo} />
                   <input type="hidden" name="taskId" value={task.id} />
                   <TaskFields task={task} wallets={production.wallets} />
-                  <OperationSubmit>{t.save}</OperationSubmit>
+                  <footer className="tn-form-actions col-span-full flex justify-end"><OperationSubmit>{t.save}</OperationSubmit></footer>
                 </form>
               </details>
               {task.status === 'to_pay' && task.lineId === undefined && owner !== undefined ? (
@@ -132,7 +132,7 @@ export function TasksPanel({ production, returnTo, notice }: { production: Produ
                       </NativeSelect>
                     </label>
                     <label className={labelClass}>{t.amount} ({production.currency})<input name="actual" inputMode="decimal" required className={field} /></label>
-                    <OperationSubmit>{t.pay}</OperationSubmit>
+                    <footer className="tn-form-actions col-span-full flex justify-end"><OperationSubmit>{t.pay}</OperationSubmit></footer>
                   </form>
                 </details>
               ) : null}
@@ -146,7 +146,7 @@ export function TasksPanel({ production, returnTo, notice }: { production: Produ
           <form action={productionFormAction} className="mt-3 grid gap-3 sm:grid-cols-2">
             <OperationFields production={production} section="tasks" intent="add-task" returnTo={returnTo} />
             <TaskFields wallets={production.wallets} />
-            <OperationSubmit>{t.add}</OperationSubmit>
+            <footer className="tn-form-actions col-span-full flex justify-end"><OperationSubmit>{t.add}</OperationSubmit></footer>
           </form>
         ) : <p className={`mt-2 ${muted}`}>{t.noWallets}</p>}
       </section>

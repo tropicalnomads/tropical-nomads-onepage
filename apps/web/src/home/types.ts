@@ -42,6 +42,7 @@ export interface HomeEvent {
   timetableUrl?: string;
   instagramPost?: string;
   goabaseUrl?: string;
+  facebookUrl?: string;
   partnerIds: string[];
   external?: boolean;
   photos: HomeMediaLink[];

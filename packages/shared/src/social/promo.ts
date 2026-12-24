@@ -1,8 +1,38 @@
 export const instagramPages = {
   psyGroove: { handle: '@psy.groove', url: 'https://www.instagram.com/psy.groove/' },
   tropicalNomads: { handle: '@tropicalnomads.events', url: 'https://www.instagram.com/tropicalnomads.events/' },
+  tropicalNomadsBookings: { handle: '@tropicalnomadsbookings', url: 'https://www.instagram.com/tropicalnomadsbookings/' },
   shankara: { handle: '@shankarafestivalbr', url: 'https://www.instagram.com/shankarafestivalbr/' },
 } as const;
+
+export const socialPostingAccounts = [
+  instagramPages.tropicalNomads,
+  instagramPages.tropicalNomadsBookings,
+  instagramPages.psyGroove,
+] as const;
+
+const postingAccountAliases: Record<string, (typeof socialPostingAccounts)[number]['handle']> = {
+  'tropicalnomads.events': instagramPages.tropicalNomads.handle,
+  'tropical nomads': instagramPages.tropicalNomads.handle,
+  tropicalnomads: instagramPages.tropicalNomads.handle,
+  tropicalnomadsbookings: instagramPages.tropicalNomadsBookings.handle,
+  'tropical nomads bookings': instagramPages.tropicalNomadsBookings.handle,
+  'psy.groove': instagramPages.psyGroove.handle,
+  'psy groove': instagramPages.psyGroove.handle,
+  psygroove: instagramPages.psyGroove.handle,
+};
+
+export function socialAccountHandle(value: string): string {
+  const trimmed = value.trim();
+  if (trimmed === '') {
+    return '';
+  }
+  const key = fold(trimmed)
+    .replace(/^@/, '')
+    .replace(/^https?:\/\/(www\.)?instagram\.com\//, '')
+    .replace(/\/+$/, '');
+  return postingAccountAliases[key] ?? trimmed;
+}
 
 export interface PromoPlace {
   title?: string;
@@ -40,14 +70,44 @@ export function socialTemplateFor(place: PromoPlace & { type?: string }): 'club'
   return 'club';
 }
 
+export const facebookEventCreateUrl = 'https://www.facebook.com/events/create/';
+
+export function facebookEventHref(value: string): string | undefined {
+  const trimmed = value.trim();
+  if (trimmed === '') {
+    return undefined;
+  }
+  try {
+    const url = new URL(trimmed);
+    if (url.protocol !== 'https:') {
+      return undefined;
+    }
+    const host = url.hostname.replace(/^www\./, '');
+    if (host === 'fb.me') {
+      return url.toString();
+    }
+    if (host !== 'facebook.com' && host !== 'm.facebook.com') {
+      return undefined;
+    }
+    if (!/^\/events\/\d+/.test(url.pathname)) {
+      return undefined;
+    }
+    return `https://www.facebook.com${url.pathname.replace(/\/$/, '')}`;
+  } catch {
+    return undefined;
+  }
+}
+
 export interface ListingLinks {
   goabase?: string;
   residentAdvisor?: string;
   eventbrite?: string;
+  facebook?: string;
   listingStatus?: {
     goabase?: string;
     residentAdvisor?: string;
     eventbrite?: string;
+    facebook?: string;
   };
 }
 
@@ -62,6 +122,7 @@ export function missingListingTodos(links: ListingLinks): string[] {
     }
     todos.push(label);
   };
+  check('Facebook', links.facebook, links.listingStatus?.facebook);
   check('Goabase', links.goabase, links.listingStatus?.goabase);
   check('Resident Advisor', links.residentAdvisor, links.listingStatus?.residentAdvisor);
   check('Eventbrite', links.eventbrite, links.listingStatus?.eventbrite);

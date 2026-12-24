@@ -112,9 +112,9 @@ export function PaymentSection({
           <AddressField name="region" label={paymentText(language, 'region')} autoComplete="address-level1" />
           <AddressField name="postalCode" label={paymentText(language, 'postalCode')} autoComplete="postal-code" />
           <AddressField name="country" label={paymentText(language, 'country')} autoComplete="country-name" />
-          <Button type="submit">
-            {paymentText(language, 'saveBilling')}
-          </Button>
+          <footer className="tn-form-actions flex justify-end">
+            <Button type="submit">{paymentText(language, 'saveBilling')}</Button>
+          </footer>
         </form>
       ) : null}
       {billing ? (
@@ -139,9 +139,9 @@ export function PaymentSection({
           <AddressField name="last4" label={paymentText(language, 'last4')} autoComplete="off" maxLength={4} />
           <AddressField name="expiryMonth" label={paymentText(language, 'expiryMonth')} autoComplete="off" maxLength={2} />
           <AddressField name="expiryYear" label={paymentText(language, 'expiryYear')} autoComplete="off" maxLength={4} />
-          <Button type="submit">
-            {paymentText(language, 'saveMethod')}
-          </Button>
+          <footer className="tn-form-actions flex justify-end">
+            <Button type="submit">{paymentText(language, 'saveMethod')}</Button>
+          </footer>
         </form>
       ) : null}
       <Notice notice={notice} />

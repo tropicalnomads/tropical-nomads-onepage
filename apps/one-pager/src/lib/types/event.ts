@@ -114,6 +114,7 @@ export interface EventLinks {
   tickets?: string;
   instagram?: string[];
   instagramPost?: string;
+  facebook?: string;
 }
 
 export interface EventSource {

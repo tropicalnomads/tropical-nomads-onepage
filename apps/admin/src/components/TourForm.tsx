@@ -64,10 +64,10 @@ export function TourForm({ tour, artists, presetArtistId, version }: {
       </fieldset>
       <label className="block text-sm font-semibold">{t.availability}<NativeSelect className={input} name="availability" defaultValue={tour?.availability ?? 'open'}><option value="open">{t.open}</option><option value="closed">{t.closed}</option></NativeSelect></label>
       <label className="block text-sm font-semibold">{t.notes}<textarea className={input} name="note" rows={3} maxLength={500} placeholder={t.hint} defaultValue={tour?.note} /></label>
-      <div className="flex flex-wrap items-center gap-4 border-t border-white/10 pt-4">
+      <footer className="tn-form-actions flex flex-wrap items-center justify-end gap-4">
         <Submit label={tour ? t.save : t.create} pendingLabel={t.saving} />
         {!tour && <a className="text-sm text-ozora-cream/70 hover:underline" href="/bookings/tours">{t.cancel}</a>}
-      </div>
+      </footer>
     </form>
   );
 }

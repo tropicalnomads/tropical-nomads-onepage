@@ -39,6 +39,7 @@ export interface HomeCopy {
   sets: string;
   mediaComingSoon: string;
   viewOnGoabase: string;
+  viewOnFacebook: string;
   partnersTitle: string;
   partnersSubtitle: string;
   noPartnersTitle: string;
@@ -91,6 +92,7 @@ export const homeCopy: Record<Locale, HomeCopy> = {
     sets: 'Sets',
     mediaComingSoon: 'Photos and videos coming soon.',
     viewOnGoabase: 'View on goabase',
+    viewOnFacebook: 'View on Facebook',
     partnersTitle: 'Partners',
     partnersSubtitle: 'The crews we join forces with across Europe.',
     noPartnersTitle: 'No partners yet',
@@ -141,6 +143,7 @@ export const homeCopy: Record<Locale, HomeCopy> = {
     sets: 'Sets',
     mediaComingSoon: 'Fotos e vídeos em breve.',
     viewOnGoabase: 'Ver no goabase',
+    viewOnFacebook: 'Ver no Facebook',
     partnersTitle: 'Parceiros',
     partnersSubtitle: 'As crews com quem unimos forças pela Europa.',
     noPartnersTitle: 'Ainda sem parceiros',

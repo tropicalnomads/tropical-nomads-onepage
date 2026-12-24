@@ -11,7 +11,7 @@ const today = '2026-03-10';
 function post(overrides: Partial<SocialPost> = {}): SocialPost {
   return {
     id: 'artist', version: 1, partyId: alpha, brand: 'Nomads', accounts: [], collabAccounts: [],
-    type: 'artist', kind: 'feed', name: 'Artist spotlight', artistName: 'Kobot (BR)',
+    type: 'artist', kind: 'feed', medium: 'static', name: 'Artist spotlight', artistName: 'Kobot (BR)',
     scheduledOn: '2026-03-12', hour: '09:00', timezone: 'Europe/Lisbon', caption: '',
     status: 'planned', designer: 'Nóis', artDueOn: '2026-03-09', reviewDueOn: '2026-03-11',
     imported: false, channels: ['instagram'], createdAt: '', updatedAt: '', ...overrides,
@@ -49,6 +49,7 @@ describe('social board', () => {
     assert.deepEqual(filterSocialPosts(posts, filters, titles, today), [match]);
     assert.deepEqual(filterSocialPosts(posts, { designer: unassignedDesignerFilter }, titles, today).map(({ id }) => id), ['unassigned']);
     assert.deepEqual(filterSocialPosts(posts, { status: 'art_uploaded', overdue: true }, titles, today), []);
+    assert.deepEqual(filterSocialPosts([match, post({ id: 'story', kind: 'story', medium: 'motion' })], { kind: 'story', medium: 'motion' }, titles, today).map(({ id }) => id), ['story']);
     assert.deepEqual(filterSocialPosts([match], { query: 'planeado' }, titles, today, () => ['Planeado']), [match]);
   });
 
