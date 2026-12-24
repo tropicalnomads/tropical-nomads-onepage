@@ -6,13 +6,14 @@ import { useLanguage } from '@web/i18n/provider';
 import { CalendarDropDay, CalendarMovePost } from './SocialCalendarMove';
 import { SocialPostCard } from './SocialUI';
 
-export function SocialCalendarWeek({ days, byDay, today, eventDate, eventLabel, renderTemplate }: {
+export function SocialCalendarWeek({ days, byDay, today, eventDate, eventLabel, renderTemplate, admin }: {
   days: readonly string[];
   byDay: ReadonlyMap<string, SocialPost[]>;
   today: string;
   eventDate?: string | undefined;
   eventLabel?: ((id: string) => string) | undefined;
   renderTemplate: (day: string) => ReactNode;
+  admin?: boolean;
 }) {
   const { language } = useLanguage();
   const pt = language === 'pt';
@@ -38,7 +39,7 @@ export function SocialCalendarWeek({ days, byDay, today, eventDate, eventLabel, 
               <ul className="space-y-2">
                 {posts.map((post) => {
                   const event = eventLabel?.(post.partyId);
-                  return <li key={post.id}><CalendarMovePost post={post}><SocialPostCard post={post} today={today} stacked {...(event ? { event } : {})} /></CalendarMovePost></li>;
+                  return <li key={post.id}><CalendarMovePost post={post}><SocialPostCard post={post} today={today} stacked admin={admin === true} {...(event ? { event } : {})} /></CalendarMovePost></li>;
                 })}
               </ul>
             ) : null}

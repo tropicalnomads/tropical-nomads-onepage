@@ -54,7 +54,7 @@ describe('social templates', () => {
     assert.equal(plan.some((post) => post.type === 'tbt'), false);
     assert.equal(plan.every((post) => parseSocialPost(post).ok), true);
     assert.equal(plan.every((post) => post.channels.includes('instagram') && post.channels.includes('facebook')), true);
-    assert.equal(plan.filter((post) => post.type === 'flyer').every((post) => post.kind === 'reel' && post.medium === 'static'), true);
+    assert.equal(plan.filter((post) => post.type === 'flyer').every((post) => post.kind === 'reel' && post.medium === 'motion'), true);
     assert.equal(plan.filter((post) => post.type === 'aftermovie').every((post) => post.medium === 'motion'), true);
     const legacy = parseSocialPost({ ...plan[0], medium: undefined });
     assert.equal(legacy.ok, true);

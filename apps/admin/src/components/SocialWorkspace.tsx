@@ -11,7 +11,8 @@ import { CampaignMonth } from './CampaignMonth';
 import { NewSocialPost, type NewSocialEvent } from './NewSocialPost';
 import { CalendarDropDay, CalendarMovePost, SocialCalendarMove } from './SocialCalendarMove';
 import { SocialCalendarWeek } from './SocialCalendarWeek';
-import { PostFormat, postFormatLabel, PostKindIcon, postKindLabel, postMediumLabel, postStatusLabel, PostCategoryIcon, postTypeLabel, SocialEmpty, SocialPostCard, SocialPostLink, SocialStatus, SocialSubmit, socialAction, socialField, socialFocus, socialHero, socialPanel } from './SocialUI';
+import { PostFormat, postFormatLabel, PostKindIcon, postKindLabel, postStatusLabel, PostCategoryIcon, postTypeLabel, SocialEmpty, SocialPostCard, SocialPostLink, SocialStatus, SocialSubmit, socialAction, socialField, socialFocus, socialHero, socialPanel } from './SocialUI';
+import { SocialPostMenu } from './SocialPostMenu';
 
 const copy = {
   en: {
@@ -28,8 +29,8 @@ const copy = {
     newPost: 'New post', addTbt: 'Add TBT', general: 'General',
     noPeriod: 'No posts in this period.', periodHint: 'Choose another month or week, or widen the date range.',
     monthHint: 'Try a different month or switch to List.', assigned: 'Posts assigned to you will appear here.',
-    filters: 'Filters', all: 'All', unknown: 'Untitled event', unassigned: 'Unassigned', date: 'Date', event: 'Event', brand: 'Brand',
-    status: 'Status', designerFilter: 'Designer', type: 'Post type', kind: 'Format', medium: 'Medium', overdueOnly: 'Overdue only',
+    filters: 'Filters', all: 'All', unknown: 'Untitled event', unassigned: 'Unassigned', date: 'Date', event: 'Event',
+    status: 'Status', designerFilter: 'Designer', type: 'Post type', kind: 'Format', overdueOnly: 'Overdue only',
     sort: 'Sort by', asc: 'Ascending', desc: 'Descending', post: 'Post', prevPage: 'Previous page', nextPage: 'Next page',
     close: 'Close tools', toolsHint: 'Update the historical calendar or collect artist links.',
     warnings: 'Same-day artist posts', warningHint: 'These artists are scheduled on multiple event calendars on the same day.',
@@ -51,8 +52,8 @@ const copy = {
     newPost: 'Novo post', addTbt: 'Adicionar TBT', general: 'Geral',
     noPeriod: 'Não há posts neste período.', periodHint: 'Escolhe outro mês ou semana, ou alarga o intervalo.',
     monthHint: 'Experimenta outro mês ou muda para a lista.', assigned: 'Os posts que te forem atribuídos aparecem aqui.',
-    filters: 'Filtros', all: 'Todos', unknown: 'Evento sem título', unassigned: 'Sem designer', date: 'Data', event: 'Evento', brand: 'Marca',
-    status: 'Estado', designerFilter: 'Designer', type: 'Tipo de post', kind: 'Formato', medium: 'Meio', overdueOnly: 'Só em atraso',
+    filters: 'Filtros', all: 'Todos', unknown: 'Evento sem título', unassigned: 'Sem designer', date: 'Data', event: 'Evento',
+    status: 'Estado', designerFilter: 'Designer', type: 'Tipo de post', kind: 'Formato', overdueOnly: 'Só em atraso',
     sort: 'Ordenar por', asc: 'Crescente', desc: 'Decrescente', post: 'Post', prevPage: 'Página anterior', nextPage: 'Página seguinte',
     close: 'Fechar ferramentas', toolsHint: 'Atualiza o calendário histórico ou recolhe links de artistas.',
     warnings: 'Posts de artistas no mesmo dia', warningHint: 'Estes artistas estão agendados no mesmo dia em vários calendários de eventos.',
@@ -66,8 +67,8 @@ const modes = [{ id: 'calendar', icon: CalendarDays }, { id: 'list', icon: List 
 const validMonth = /^(?!0000)\d{4}-(0[1-9]|1[0-2])$/;
 const pageSize = 20;
 const sortFields = ['date', 'event', 'status', 'designer'] as const;
-const filterFields = ['event', 'brand', 'status', 'designer', 'type', 'kind', 'medium'] as const;
-const campaignFilters = ['status', 'designer', 'type', 'kind', 'medium'] as const;
+const filterFields = ['event', 'status', 'designer', 'type', 'kind'] as const;
+const campaignFilters = ['status', 'designer', 'type', 'kind'] as const;
 const campaignSorts = ['date', 'status', 'designer'] as const;
 
 export function SocialWorkspace({ posts, admin, eventTitles, eventDates, campaignDate, createEvents = [], canGenerate, actions }: {
@@ -119,7 +120,7 @@ export function SocialWorkspace({ posts, admin, eventTitles, eventDates, campaig
   const listDayFormat = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
   const weekdayFormat = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' });
   const collator = useMemo(() => new Intl.Collator(locale, { numeric: true, sensitivity: 'base' }), [locale]);
-  const labels = { date: text.date, event: text.event, brand: text.brand, status: text.status, designer: text.designerFilter, type: text.type, kind: text.kind, medium: text.medium };
+  const labels = { date: text.date, event: text.event, status: text.status, designer: text.designerFilter, type: text.type, kind: text.kind };
   const title = (id: string) => id === generalSocialPartyId ? text.general : eventTitle(id, eventTitles, text.unknown);
   const options = useMemo(() => {
     const scoped = crossYearWeek
@@ -135,12 +136,10 @@ export function SocialWorkspace({ posts, admin, eventTitles, eventDates, campaig
         group: upcoming ? text.upcomingEvents : text.pastEvents,
         description: eventDateFormat.format(new Date(`${date}T00:00:00Z`)),
       })),
-      brand: values(scoped.map((post) => post.brand).filter(Boolean), (brand) => brand),
       status: values(scoped.map(displayPostStatus), (status) => postStatusLabel(status, language)),
       designer: values(scoped.map((post) => post.designer || unassignedDesignerFilter), (name) => name === unassignedDesignerFilter ? text.unassigned : name),
       type: values(scoped.map((post) => post.type), (type) => postTypeLabel(type, language)).map((option) => ({ ...option, icon: <PostCategoryIcon type={option.value} /> })),
       kind: values(scoped.map((post) => post.kind), (kind) => postKindLabel(kind, language)).map((option) => ({ ...option, icon: <PostKindIcon kind={option.value} /> })),
-      medium: values(scoped.map((post) => post.medium), (medium) => postMediumLabel(medium, language)),
     };
   }, [posts, filterYear, crossYearWeek, calendarWeek.start, calendarWeek.end, collator, eventDates, eventTitles, text, language, locale, today]);
   const filters = useMemo(() => {
@@ -431,11 +430,11 @@ export function SocialWorkspace({ posts, admin, eventTitles, eventDates, campaig
           if (isWeek ? !weekDays.includes(day) : !day.startsWith(`${month}-`)) chooseCalendarDay(day);
         }}>
         {isWeek ? (
-          <SocialCalendarWeek days={weekDays} byDay={byDay} today={today} eventDate={campaignDate?.slice(0, 10)}
+          <SocialCalendarWeek days={weekDays} byDay={byDay} today={today} eventDate={campaignDate?.slice(0, 10)} admin={admin}
             eventLabel={campaign ? undefined : title} renderTemplate={(day) => templates.has(day) ? tbtButton(day) : null} />
         ) : campaignDate !== undefined && mode === 'calendar' ? (
           <>
-            <CampaignMonth month={month} byDay={byDay} days={days} firstWeekday={firstWeekday} today={today} eventDate={campaignDate.slice(0, 10)} dayFormat={dayFormat} weekdayFormat={weekdayFormat} />
+            <CampaignMonth month={month} byDay={byDay} days={days} firstWeekday={firstWeekday} today={today} eventDate={campaignDate.slice(0, 10)} dayFormat={dayFormat} weekdayFormat={weekdayFormat} admin={admin} />
             {visible.length === 0 ? (
               <div className="flex flex-wrap items-center gap-2 text-sm text-ozora-cream/75">
                 <p>{!posts.length ? campaignHint : hasFilters && !filtered.length ? text.empty : text.noMonth}</p>
@@ -465,7 +464,7 @@ export function SocialWorkspace({ posts, admin, eventTitles, eventDates, campaig
                     <time dateTime={day}>{dayFormat.format(new Date(`${day}T00:00:00Z`))}</time>
                     {day === today ? <span className="rounded-md bg-ozora-yellow/15 px-2 py-1 text-ozora-yellow">{text.today}</span> : null}
                   </h3>
-                  {byDay.has(day) ? <ul className="grid gap-2">{byDay.get(day)?.map((post) => <li key={post.id} className="min-w-0"><CalendarMovePost post={post}><SocialPostCard post={post} today={today} event={title(post.partyId)} /></CalendarMovePost></li>)}</ul> : null}
+                  {byDay.has(day) ? <ul className="grid gap-2">{byDay.get(day)?.map((post) => <li key={post.id} className="min-w-0"><CalendarMovePost post={post}><SocialPostCard post={post} today={today} event={title(post.partyId)} admin={admin} /></CalendarMovePost></li>)}</ul> : null}
                   {templates.has(day) ? tbtButton(day) : null}
                 </CalendarDropDay>
               ))}
@@ -481,7 +480,7 @@ export function SocialWorkspace({ posts, admin, eventTitles, eventDates, campaig
                     <time dateTime={day} aria-label={dayFormat.format(new Date(`${day}T00:00:00Z`))} aria-current={day === today ? 'date' : undefined} className={`mb-1 inline-grid size-6 place-items-center rounded-lg text-xs font-bold ${day === today ? 'bg-ozora-yellow text-ozora-ink' : 'text-ozora-cream/70'}`}>{index + 1}</time>
                     {items.length > 0 ? (
                       <ul className={items.length === 1 && !templates.has(day) ? 'grid flex-1' : 'space-y-1.5'}>
-                        {items.map((post) => <li key={post.id} className="min-w-0"><CalendarMovePost post={post} compact><SocialPostCard post={post} today={today} event={title(post.partyId)} compact /></CalendarMovePost></li>)}
+                        {items.map((post) => <li key={post.id} className="min-w-0"><CalendarMovePost post={post} compact><SocialPostCard post={post} today={today} event={title(post.partyId)} compact admin={admin} /></CalendarMovePost></li>)}
                       </ul>
                     ) : null}
                     {templates.has(day) ? <div className={items.length ? 'mt-1.5' : undefined}>{tbtButton(day)}</div> : null}
@@ -492,7 +491,7 @@ export function SocialWorkspace({ posts, admin, eventTitles, eventDates, campaig
           </>
         ) : (
           <>
-            <SocialAgenda posts={listPosts} grouped={sort === 'date'} campaign={campaign} today={today} dayFormat={listDayFormat} eventLabel={title} />
+            <SocialAgenda posts={listPosts} grouped={sort === 'date'} campaign={campaign} today={today} dayFormat={listDayFormat} eventLabel={title} admin={admin} />
             {lastPage > 0 ? (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-ozora-navy/70 p-2 text-sm text-ozora-cream">
                 <span className="px-2 tabular-nums" role="status">{page * pageSize + 1}–{Math.min((page + 1) * pageSize, visible.length)} / {visible.length}</span>
@@ -510,13 +509,14 @@ export function SocialWorkspace({ posts, admin, eventTitles, eventDates, campaig
   );
 }
 
-function SocialAgenda({ posts, grouped, campaign, today, dayFormat, eventLabel }: {
+function SocialAgenda({ posts, grouped, campaign, today, dayFormat, eventLabel, admin }: {
   posts: readonly SocialPost[];
   grouped: boolean;
   campaign: boolean;
   today: string;
   dayFormat: Intl.DateTimeFormat;
   eventLabel: (id: string) => string;
+  admin: boolean;
 }) {
   const { language } = useLanguage();
   const text = copy[language];
@@ -532,6 +532,7 @@ function SocialAgenda({ posts, grouped, campaign, today, dayFormat, eventLabel }
           <ul className="divide-y divide-white/10">
             {items.map((post) => (
               <li key={post.id}>
+                <SocialPostMenu post={post} admin={admin}>
                 <SocialPostLink postId={post.id} className={`grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-1 rounded-xl px-3 py-2.5 hover:bg-white/5 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center ${socialFocus}`}>
                   <span className="min-w-[3ch] pt-0.5 text-xs tabular-nums text-ozora-cream/70">
                     {!day ? <time className="block" dateTime={post.scheduledOn}>{post.scheduledOn}</time> : null}{post.hour}
@@ -546,6 +547,7 @@ function SocialAgenda({ posts, grouped, campaign, today, dayFormat, eventLabel }
                   </span>
                   <div className="col-start-2 sm:col-start-auto"><SocialStatus post={post} today={today} /></div>
                 </SocialPostLink>
+                </SocialPostMenu>
               </li>
             ))}
           </ul>

@@ -6,6 +6,7 @@ import { useLanguage } from '@web/i18n/provider';
 import { displayPostStatus } from '../social-board';
 import { CalendarDropDay, CalendarMovePost } from './SocialCalendarMove';
 import { PostFormat, postFormatLabel, postStatusLabel, SocialPostLink, SocialStatus, socialFocus, socialPanel } from './SocialUI';
+import { SocialPostMenu } from './SocialPostMenu';
 
 function statusDot(post: SocialPost) {
   const status = displayPostStatus(post);
@@ -16,7 +17,7 @@ function statusDot(post: SocialPost) {
   return 'bg-ozora-cream/55';
 }
 
-export function CampaignMonth({ month, byDay, days, firstWeekday, today, eventDate, dayFormat, weekdayFormat }: {
+export function CampaignMonth({ month, byDay, days, firstWeekday, today, eventDate, dayFormat, weekdayFormat, admin }: {
   month: string;
   byDay: ReadonlyMap<string, SocialPost[]>;
   days: number;
@@ -25,6 +26,7 @@ export function CampaignMonth({ month, byDay, days, firstWeekday, today, eventDa
   eventDate: string;
   dayFormat: Intl.DateTimeFormat;
   weekdayFormat: Intl.DateTimeFormat;
+  admin?: boolean;
 }) {
   const { language } = useLanguage();
   const pt = language === 'pt';
@@ -61,6 +63,7 @@ export function CampaignMonth({ month, byDay, days, firstWeekday, today, eventDa
                 {posts.slice(0, 2).map((post) => (
                   <li key={post.id}>
                     <CalendarMovePost post={post} compact>
+                    <SocialPostMenu post={post} admin={admin === true}>
                     <SocialPostLink postId={post.id} draggable={false} title={`${post.hour} · ${postFormatLabel(post, language)} · ${post.name} · ${postStatusLabel(displayPostStatus(post), language)}`}
                       className={`flex items-baseline gap-1 rounded bg-white/5 px-1 py-1 text-[11px] font-semibold leading-snug text-ozora-cream hover:bg-white/15 ${socialFocus}`}>
                       <span className={`size-1.5 shrink-0 rounded-full ${statusDot(post)}`} aria-hidden="true" />
@@ -69,6 +72,7 @@ export function CampaignMonth({ month, byDay, days, firstWeekday, today, eventDa
                         <span className="flex text-[10px] font-medium text-ozora-cream/65"><PostFormat post={post} /></span>
                       </span>
                     </SocialPostLink>
+                    </SocialPostMenu>
                     </CalendarMovePost>
                   </li>
                 ))}
@@ -81,7 +85,7 @@ export function CampaignMonth({ month, byDay, days, firstWeekday, today, eventDa
       <section id="campaign-day-posts" aria-labelledby="campaign-day-heading" className={`${socialPanel} !p-3`}>
         <h3 id="campaign-day-heading" ref={agendaHeading} tabIndex={-1} className="scroll-mt-24 font-display font-bold text-ozora-cream first-letter:uppercase">{formatDay(selected)}{selected === eventDate ? ` · ${pt ? 'Dia do evento' : 'Event day'}` : ''}</h3>
         {selectedPosts.length ? <ul className="mt-1 divide-y divide-white/10">
-          {selectedPosts.map((post) => <li key={post.id}><CalendarMovePost post={post}><CampaignPostLink post={post} today={today} /></CalendarMovePost></li>)}
+          {selectedPosts.map((post) => <li key={post.id}><CalendarMovePost post={post}><SocialPostMenu post={post} admin={admin === true}><CampaignPostLink post={post} today={today} /></SocialPostMenu></CalendarMovePost></li>)}
         </ul> : <p className="mt-2 text-sm text-ozora-cream/65">{pt ? 'Sem posts neste dia.' : 'No posts on this day.'}</p>}
       </section>
     </>

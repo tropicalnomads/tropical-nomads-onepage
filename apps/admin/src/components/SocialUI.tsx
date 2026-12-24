@@ -4,14 +4,15 @@ import { AlertCircle, ArrowRight, CalendarCheck, CalendarClock, CalendarDays, Cl
 import Link from 'next/link';
 import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from 'react';
 import { useFormStatus } from 'react-dom';
-import { isPostOverdue, socialPostKinds, socialPostTypes, type SocialPost, type SocialPostKind, type SocialPostMedium, type SocialPostType } from 'tropical-nomads-shared';
+import { isPostOverdue, socialPostKinds, socialPostTypes, type SocialPost, type SocialPostKind, type SocialPostType } from 'tropical-nomads-shared';
 import { adminFieldClass } from '@web/components/admin/form';
 import { useLanguage } from '@web/i18n/provider';
 import { displayPostStatus } from '../social-board';
+import { SocialPostMenu } from './SocialPostMenu';
 
 const states = {
   planned: ['Planned', 'Planeado', 'bg-white/10 text-ozora-cream'],
-  briefed: ['Brief ready', 'Brief pronto', 'bg-ozora-turquoise/15 text-ozora-turquoise'],
+  briefed: ['Ready', 'Pronto', 'bg-ozora-turquoise/15 text-ozora-turquoise'],
   art_uploaded: ['Art uploaded', 'Arte enviada', 'bg-ozora-yellow/15 text-ozora-yellow'],
   changes_requested: ['Changes requested', 'Alterações pedidas', 'bg-ozora-coral/15 text-ozora-coral'],
   approved: ['Approved', 'Aprovado', 'bg-ozora-turquoise/20 text-ozora-turquoise'],
@@ -75,21 +76,12 @@ const kinds = {
   reel: ['Reels', 'Reels', Clapperboard],
 } satisfies Record<SocialPostKind, [string, string, LucideIcon]>;
 
-const media = {
-  static: ['Static', 'Estático'],
-  motion: ['Motion', 'Motion'],
-} satisfies Record<SocialPostMedium, [string, string]>;
-
 export function postKindLabel(kind: SocialPostKind, language: 'en' | 'pt') {
   return kinds[kind][language === 'pt' ? 1 : 0];
 }
 
-export function postMediumLabel(medium: SocialPostMedium, language: 'en' | 'pt') {
-  return media[medium][language === 'pt' ? 1 : 0];
-}
-
-export function postFormatLabel(post: Pick<SocialPost, 'kind' | 'medium'>, language: 'en' | 'pt') {
-  return `${postKindLabel(post.kind, language)} · ${postMediumLabel(post.medium, language)}`;
+export function postFormatLabel(post: Pick<SocialPost, 'kind'>, language: 'en' | 'pt') {
+  return postKindLabel(post.kind, language);
 }
 
 export function PostKindIcon({ kind }: { kind: SocialPostKind }) {
@@ -110,7 +102,7 @@ export function postTypeOptions(language: 'en' | 'pt') {
   return socialPostTypes.map((value) => ({ value, label: postTypeLabel(value, language), icon: <PostCategoryIcon type={value} /> }));
 }
 
-export function PostFormat({ post }: { post: Pick<SocialPost, 'kind' | 'medium'> }) {
+export function PostFormat({ post }: { post: Pick<SocialPost, 'kind'> }) {
   const { language } = useLanguage();
   return <span className="inline-flex min-w-0 items-center gap-1"><PostKindIcon kind={post.kind} /><span className="truncate">{postFormatLabel(post, language)}</span></span>;
 }
@@ -132,10 +124,11 @@ export function SocialPostLink({ postId, ...props }: Omit<ComponentProps<typeof 
   return <Link {...props} href={`/social/${encodeURIComponent(postId)}`} prefetch={false} scroll={false} />;
 }
 
-export function SocialPostCard({ post, today, event, compact, stacked, showDate }: { post: SocialPost; today: string; event?: string; compact?: boolean; stacked?: boolean; showDate?: boolean }) {
+export function SocialPostCard({ post, today, event, compact, stacked, showDate, admin }: { post: SocialPost; today: string; event?: string; compact?: boolean; stacked?: boolean; showDate?: boolean; admin?: boolean }) {
   const { language } = useLanguage();
   const designer = language === 'pt' ? 'Sem designer' : 'Unassigned';
   return (
+    <SocialPostMenu post={post} admin={admin === true}>
     <SocialPostLink postId={post.id} draggable={false} title={compact ? post.name : undefined} className={`group block w-full min-w-0 border border-white/10 bg-ozora-navy motion-safe:transition-colors hover:border-ozora-turquoise/60 hover:bg-ozora-turquoise/10 ${socialFocus} ${compact ? 'h-full rounded-xl p-2' : 'rounded-2xl p-3 sm:px-4'} ${!stacked && !compact ? 'sm:flex sm:items-center sm:justify-between sm:gap-4' : ''}`}>
       <div className={`min-w-0 ${compact ? 'flex flex-col gap-0.5' : ''}`}>
         <p className="flex flex-wrap items-center gap-x-1 gap-y-0.5 break-words text-xs font-medium text-ozora-cream/65">
@@ -144,7 +137,7 @@ export function SocialPostCard({ post, today, event, compact, stacked, showDate 
           {!compact ? <span className="inline-flex items-center gap-1">· <PostCategoryIcon type={post.type} />{postTypeLabel(post.type, language)}</span> : null}
         </p>
         <p className={`break-words font-bold text-ozora-cream group-hover:text-ozora-turquoise ${compact ? 'order-first line-clamp-2 text-xs leading-snug' : 'mt-1 text-base'}`}>{post.name}</p>
-        {event || (!compact && post.brand) ? <p className={`${compact ? 'truncate' : 'mt-1 break-words'} text-xs text-ozora-cream/70`}>{[event, !compact && post.brand].filter(Boolean).join(' · ')}</p> : null}
+        {event ? <p className={`${compact ? 'truncate' : 'mt-1 break-words'} text-xs text-ozora-cream/70`}>{event}</p> : null}
       </div>
       <div className={`flex min-w-0 flex-wrap items-center ${compact ? 'mt-1.5 gap-x-2 gap-y-1' : 'mt-2 gap-2'} ${!stacked && !compact ? 'sm:mt-0 sm:justify-end' : ''}`}>
         <SocialStatus post={post} today={today} />
@@ -152,6 +145,7 @@ export function SocialPostCard({ post, today, event, compact, stacked, showDate 
         {!compact && !stacked ? <ArrowRight size={16} className="ml-auto shrink-0 text-ozora-turquoise motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5 sm:ml-0" aria-hidden="true" /> : null}
       </div>
     </SocialPostLink>
+    </SocialPostMenu>
   );
 }
 
@@ -186,7 +180,7 @@ export function SocialLoading({ brief = false }: { brief?: boolean }) {
     <div role="status" className={`mx-auto w-full space-y-4 px-4 py-6 sm:px-7 ${brief ? 'max-w-6xl' : 'max-w-7xl'}`}>
       <div className={`${socialHero} flex items-center gap-3 text-sm font-semibold text-ozora-cream`}>
         <LoaderCircle size={19} className="text-ozora-turquoise motion-safe:animate-spin" aria-hidden="true" />
-        {brief ? (language === 'pt' ? 'A carregar o brief…' : 'Loading post brief…') : (language === 'pt' ? 'A carregar campanhas…' : 'Loading campaigns…')}
+        {brief ? (language === 'pt' ? 'A carregar o post…' : 'Loading post…') : (language === 'pt' ? 'A carregar campanhas…' : 'Loading campaigns…')}
       </div>
       <div aria-hidden="true" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {[1, 2, 3].map((item) => <div key={item} className={`${socialPanel} h-28 motion-safe:animate-pulse`} />)}

@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import {
   decideAccess,
@@ -17,6 +17,8 @@ import {
   liveUrlFromChannelPosts,
   parseSocialPost,
   socialArtFormats,
+  socialMediumForKind,
+  socialPostKinds,
   socialChannelPostsSettled,
   socialChannelPostStatuses,
   socialChannels,
@@ -526,6 +528,15 @@ async function syncSocialTasks(caller: SocialCaller, production: Production, pos
   }
 }
 
+async function resolveSocialParty(caller: SocialCaller, partyId: string, root?: string): Promise<{ partyId: string; productionId?: string }> {
+  if (partyId === generalSocialPartyId) return { partyId };
+  const production = (await listProductions(caller, root)).find((item) => item.id === partyId || item.partyId === partyId);
+  if (production) return { partyId: production.partyId ?? production.id, productionId: production.id };
+  const party = (await loadAdminParties(root)).find((item) => item.id === partyId || item.event.id === partyId);
+  if (party) return { partyId: party.id };
+  throw new Error(rejected);
+}
+
 async function selectedDesigner(input: unknown, root?: string): Promise<SocialDesigner | undefined> {
   if (typeof input !== 'string') throw new Error(rejected);
   const id = input.trim();
@@ -543,6 +554,24 @@ export async function saveSocialPost(
 ): Promise<SocialPost> {
   if (isRecord(patch) && ('reviewFeedback' in patch || 'reviewNote' in patch)) throw new Error(denied);
   return saveSocialPostPatch(caller, expectedVersion, patch, root);
+}
+
+export async function deleteSocialPost(caller: SocialCaller, id: string, version: number, root?: string): Promise<void> {
+  assertAdmin(caller);
+  const posts = await readPosts(root);
+  const post = posts.find((item) => item.id === id);
+  if (!post) throw new Error(rejected);
+  if (post.version !== version) throw new Error(changed);
+  const assets = await readAssets(root);
+  const removed = assets.filter((asset) => asset.postId === id);
+  const directory = rootOf(root);
+  for (const asset of removed) {
+    const local = assetPath(directory, asset.key);
+    if (existsSync(local)) unlinkSync(local);
+  }
+  await writeAssets(root, assets.filter((asset) => asset.postId !== id));
+  if (usingDatabase(root)) await deleteStoredSocialPosts([id]);
+  else await writePosts(root, posts.filter((item) => item.id !== id));
 }
 
 export async function moveSocialPost(caller: SocialCaller, id: string, version: number, scheduledOn: string, root?: string): Promise<SocialPost> {
@@ -595,14 +624,20 @@ async function saveSocialPostPatch(
   const designerLabel = typeof patch.designer === 'string' ? patch.designer.trim() : undefined;
   const nextDesigner = designer?.name
     ?? (assigning && !designer ? (designerLabel ?? '') : (designerLabel ?? current.designer));
+  const kind = socialPostKinds.find((value) => value === patch.kind);
+  const party = caller.role === 'admin' && typeof patch.partyId === 'string' && patch.partyId.trim() !== '' && patch.partyId.trim() !== current.partyId
+    ? await resolveSocialParty(caller, patch.partyId.trim(), root)
+    : undefined;
   const next = parseSocialPost({
     ...current,
     ...patch,
+    ...(kind ? { kind, medium: socialMediumForKind(kind) } : {}),
     designerUserId: assigning ? designer?.id : current.designerUserId,
     designer: nextDesigner,
     designerOverride: current.designerOverride || designerChanged || (designerLabel !== undefined && designerLabel !== current.designer),
     id: current.id,
-    partyId: current.partyId,
+    partyId: party?.partyId ?? current.partyId,
+    ...(party ? (party.productionId ? { productionId: party.productionId } : { productionId: undefined }) : {}),
     version: current.version + 1,
     updatedAt: new Date().toISOString(),
     status: patch.status === 'posted' && caller.role !== 'admin' ? current.status : (patch.status ?? current.status),
@@ -658,7 +693,6 @@ function manualSocialPost(input: Record<string, unknown>, designer?: SocialDesig
     accounts: ['@tropicalnomads.events'],
     collabAccounts: [],
     kind: 'feed',
-    medium: 'static',
     hour: '18:00',
     timezone: 'Europe/Dublin',
     caption: '',
@@ -670,6 +704,7 @@ function manualSocialPost(input: Record<string, unknown>, designer?: SocialDesig
     artDueOn: input.scheduledOn,
     reviewDueOn: input.scheduledOn,
     ...input,
+    medium: socialMediumForKind(socialPostKinds.find((value) => value === input.kind) ?? 'feed'),
     designer: designer?.name ?? '',
     designerUserId: designer?.id,
     designerOverride: Boolean(designer),

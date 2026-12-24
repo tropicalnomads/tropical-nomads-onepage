@@ -17,6 +17,7 @@ import {
   listSocialPosts,
   markSocialChannel,
   markSocialPosted,
+  deleteSocialPost,
   moveSocialPost,
   readSocialPost,
   requestSocialChanges,
@@ -402,8 +403,8 @@ describe('social store', () => {
     const adminAssigned = await saveSocialPost(admin, assigned.version, { id: post.id, designerUserId: admin.actorId }, directory);
     assert.equal(adminAssigned.designer, 'Júlio');
     assert.equal(adminAssigned.designerUserId, admin.actorId);
-    const formatted = await saveSocialPost(admin, adminAssigned.version, { id: post.id, kind: 'story', medium: 'motion' }, directory);
-    assert.equal(formatted.kind, 'story');
+    const formatted = await saveSocialPost(admin, adminAssigned.version, { id: post.id, kind: 'reel' }, directory);
+    assert.equal(formatted.kind, 'reel');
     assert.equal(formatted.medium, 'motion');
     await assert.rejects(() => saveSocialPost(designer, formatted.version, { id: post.id, kind: 'reel' }, directory), /not allowed/);
     const edited = await saveSocialPost(admin, formatted.version, {
@@ -420,7 +421,16 @@ describe('social store', () => {
     assert.equal(edited.brand, '@psy.groove');
     assert.deepEqual(edited.accounts, ['@psy.groove']);
     assert.deepEqual(edited.collabAccounts, ['@tropicalnomads.events']);
-    await assert.rejects(() => saveSocialPost(admin, edited.version, { id: post.id, name: '' }, directory), /not saved/);
+    const moved = await saveSocialPost(admin, edited.version, { id: post.id, partyId: 'geral' }, directory);
+    assert.equal(moved.partyId, 'geral');
+    assert.equal(moved.productionId, undefined);
+    await assert.rejects(() => saveSocialPost(designer, moved.version, { id: post.id, partyId: post.partyId }, directory), /not allowed/);
+    await assert.rejects(() => saveSocialPost(admin, moved.version, { id: post.id, name: '' }, directory), /not saved/);
+    await assert.rejects(() => deleteSocialPost(designer, moved.id, moved.version, directory), /not allowed/);
+    await assert.rejects(() => deleteSocialPost(admin, moved.id, moved.version - 1, directory), /was changed/);
+    await deleteSocialPost(admin, moved.id, moved.version, directory);
+    await assert.rejects(() => readSocialPost(admin, moved.id, directory), /not saved/);
+    assert.equal((await listSocialPosts(admin, directory)).some((item) => item.id === moved.id), false);
   });
 
   it('accepts a register token and imports history once', async () => {

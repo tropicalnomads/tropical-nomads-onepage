@@ -12,17 +12,18 @@ import { PostBriefFields } from './PostBriefFields';
 import { PostBriefTabs, briefTabPath } from './PostBriefTabs';
 import { PostReview } from './PostReview';
 import { ReviewFeedback } from './ReviewFeedback';
+import { DeleteSocialPostButton } from './DeleteSocialPost';
 import { PostFormat, SocialExternalLink, SocialStatus, SocialSubmit, socialAction, socialField, socialFocus, socialHero } from './SocialUI';
 
 const copy = {
   en: {
-    brief: 'Post brief', caption: 'Caption', copy: 'Copy caption', download: 'Download', upload: 'Upload',
+    brief: 'Post', caption: 'Description', copy: 'Copy description', download: 'Download', upload: 'Upload',
     posted: 'Mark as posted', skip: 'Skip', restore: 'Restore this version',
     live: 'Live link', press: 'Press kit', missing: 'Press kit missing or private',
     channelPosted: 'Posted', channelSkipped: 'Skipped', channelPending: 'Waiting', channelUndo: 'Undo',
     markScheduled: 'Mark as scheduled', undoScheduled: 'Undo scheduled',
     channelScheduled: 'Scheduled', legacyScheduled: 'Previously marked Scheduled without a channel.',
-    save: 'Save brief', versions: 'Art versions',
+    save: 'Save post', versions: 'Art versions',
     unassigned: 'Unassigned',
     studio: 'Design studio', openPress: 'Open press kit', artwork: 'Artwork',
     postArt: 'Post size', storyArt: 'Story size', motionArt: 'Motion',
@@ -30,29 +31,29 @@ const copy = {
     storyHint: 'JPG, PNG, or WebP. Story size, 9:16.',
     motionHint: 'Optional MP4 for a motion post or story.',
     noArt: 'No artwork uploaded yet.', approvedArt: 'Approved version', review: 'Review', publish: 'Publish',
-    captionPlaceholder: 'Write the caption that will go with this post…', artworkHint: 'Upload the post and story sizes. Motion is optional.',
+    captionPlaceholder: 'Write the description that will go with this post…', artworkHint: 'Upload the post and story sizes. Motion is optional.',
     publishHint: 'Copy the post content, download the artwork, and log where it went live.',
-    readyCaption: 'Final caption', missingArt: 'This size is not uploaded yet.',
+    readyCaption: 'Final description', missingArt: 'This size is not uploaded yet.',
     postingDetails: 'Posting details', postingAccount: 'Posting account', collabAccounts: 'Collab accounts', tags: 'Tags',
     copyAccount: 'Copy account', copyCollabs: 'Copy collabs', copyTags: 'Copy tags',
-    noCollabs: 'No collab accounts.', noTags: 'No tags in the caption.', track: 'Suggested track',
-    none: 'None set', noCaption: 'No caption saved yet.', copyDetailError: 'Couldn’t copy automatically. Copy the selected text manually.',
+    noCollabs: 'No collab accounts.', noTags: 'No tags in the description.', track: 'Suggested track',
+    none: 'None set', noCaption: 'No description saved yet.', copyDetailError: 'Couldn’t copy automatically. Copy the selected text manually.',
     publishArt: 'Artwork downloads', channelHint: 'Record scheduling done elsewhere. Only Posted and Skipped count toward completion.',
     channelProgress: (done: number, total: number) => `${done} of ${total} done`,
-    openPost: 'Open live post', copied: 'Copied', copyError: 'Couldn’t copy the caption. You can select and copy it manually.',
-    captionAlt: 'Second-language caption', channels: 'Publication channels',
+    openPost: 'Open live post', copied: 'Copied', copyError: 'Couldn’t copy the description. You can select and copy it manually.',
+    captionAlt: 'Second-language description', channels: 'Publication channels',
     newKit: 'New press-kit URL', kitHint: 'Replace a private or outdated link with a shareable HTTPS URL.',
     saveKit: 'Save press-kit link', kitSaved: 'Press-kit link saved.', invalidKit: 'Enter a valid HTTPS URL.',
-    kitFailed: 'Couldn’t save the press-kit link. Try again.', noArtist: 'No artist profile is linked to this brief.',
+    kitFailed: 'Couldn’t save the press-kit link. Try again.', noArtist: 'No artist profile is linked to this post.',
   },
   pt: {
-    brief: 'Brief do post', caption: 'Legenda', copy: 'Copiar legenda', download: 'Descarregar', upload: 'Enviar',
+    brief: 'Post', caption: 'Descrição', copy: 'Copiar descrição', download: 'Descarregar', upload: 'Enviar',
     posted: 'Marcar como publicado', skip: 'Saltar', restore: 'Restaurar esta versão',
     live: 'Link publicado', press: 'Press kit', missing: 'Press kit em falta ou privado',
     channelPosted: 'Publicado', channelSkipped: 'Saltado', channelPending: 'Em espera', channelUndo: 'Desfazer',
     markScheduled: 'Marcar como agendado', undoScheduled: 'Desfazer agendamento',
     channelScheduled: 'Agendado', legacyScheduled: 'Anteriormente marcado como agendado sem indicar o canal.',
-    save: 'Guardar brief', versions: 'Versões da arte',
+    save: 'Guardar post', versions: 'Versões da arte',
     unassigned: 'Sem designer',
     studio: 'Estúdio de design', openPress: 'Abrir press kit', artwork: 'Arte',
     postArt: 'Tamanho post', storyArt: 'Tamanho story', motionArt: 'Motion',
@@ -60,20 +61,20 @@ const copy = {
     storyHint: 'JPG, PNG ou WebP. Tamanho de story, 9:16.',
     motionHint: 'MP4 opcional para um post ou story em movimento.',
     noArt: 'Ainda não foi enviada nenhuma arte.', approvedArt: 'Versão aprovada', review: 'Revisão', publish: 'Publicação',
-    captionPlaceholder: 'Escreve a legenda que vai acompanhar este post…', artworkHint: 'Envia os tamanhos de post e story. O motion é opcional.',
+    captionPlaceholder: 'Escreve a descrição que vai acompanhar este post…', artworkHint: 'Envia os tamanhos de post e story. O motion é opcional.',
     publishHint: 'Copia o conteúdo, descarrega a arte e regista onde o post foi publicado.',
-    readyCaption: 'Legenda final', missingArt: 'Este tamanho ainda não foi enviado.',
+    readyCaption: 'Descrição final', missingArt: 'Este tamanho ainda não foi enviado.',
     postingDetails: 'Detalhes da publicação', postingAccount: 'Conta de publicação', collabAccounts: 'Contas em colaboração', tags: 'Tags',
     copyAccount: 'Copiar conta', copyCollabs: 'Copiar colaborações', copyTags: 'Copiar tags',
-    noCollabs: 'Sem contas em colaboração.', noTags: 'A legenda não tem tags.', track: 'Faixa sugerida',
-    none: 'Não definida', noCaption: 'Ainda não há uma legenda guardada.', copyDetailError: 'Não foi possível copiar automaticamente. Copia o texto selecionado manualmente.',
+    noCollabs: 'Sem contas em colaboração.', noTags: 'A descrição não tem tags.', track: 'Faixa sugerida',
+    none: 'Não definida', noCaption: 'Ainda não há uma descrição guardada.', copyDetailError: 'Não foi possível copiar automaticamente. Copia o texto selecionado manualmente.',
     publishArt: 'Descarregar arte', channelHint: 'Regista agendamentos feitos noutras plataformas. Apenas os canais publicados ou saltados contam como concluídos.',
     channelProgress: (done: number, total: number) => `${done} de ${total} concluídos`,
-    openPost: 'Abrir post publicado', copied: 'Copiado', copyError: 'Não foi possível copiar a legenda. Podes selecioná-la e copiá-la manualmente.',
-    captionAlt: 'Legenda noutro idioma', channels: 'Canais de publicação',
+    openPost: 'Abrir post publicado', copied: 'Copiado', copyError: 'Não foi possível copiar a descrição. Podes selecioná-la e copiá-la manualmente.',
+    captionAlt: 'Descrição noutro idioma', channels: 'Canais de publicação',
     newKit: 'Novo URL do press kit', kitHint: 'Substitui um link privado ou desatualizado por um URL HTTPS partilhável.',
     saveKit: 'Guardar link do press kit', kitSaved: 'Link do press kit guardado.', invalidKit: 'Introduz um URL HTTPS válido.',
-    kitFailed: 'Não foi possível guardar o link. Tenta novamente.', noArtist: 'Nenhum perfil de artista está associado a este brief.',
+    kitFailed: 'Não foi possível guardar o link. Tenta novamente.', noArtist: 'Nenhum perfil de artista está associado a este post.',
   },
 } as const;
 
@@ -98,6 +99,8 @@ export function PostBrief({
   viewerId,
   designers,
   event,
+  parties,
+  intercepted,
   artistId,
   pressKit,
   bio,
@@ -109,6 +112,8 @@ export function PostBrief({
   viewerId: string;
   designers: SocialDesigner[];
   event?: { id: string; title: string };
+  parties?: readonly { id: string; title: string; date: string }[];
+  intercepted?: boolean;
   artistId?: string;
   pressKit?: string;
   bio?: string;
@@ -164,7 +169,8 @@ export function PostBrief({
           <span className="flex items-center gap-2"><CalendarDays size={16} className="shrink-0 text-ozora-turquoise" aria-hidden="true" />{post.scheduledOn} · {post.hour} · {post.timezone}</span>
           <span className="inline-flex rounded-lg bg-white/10 px-2 py-1 text-xs font-bold text-ozora-cream"><PostFormat post={post} /></span>
           <span className="flex min-w-0 items-center gap-2 break-all"><UserRound size={16} className="shrink-0 text-ozora-turquoise" aria-hidden="true" />{post.designer || text.unassigned}</span>
-          {admin && event ? <a href={`/admin/events/${encodeURIComponent(event.id)}?part=social`} className={`inline-flex min-h-11 items-center gap-1 rounded-lg px-2 font-semibold text-ozora-turquoise hover:bg-white/5 ${socialFocus}`}>{event.title}<ArrowUpRight size={14} className="shrink-0" aria-hidden="true" /></a> : null}
+          {event ? (admin ? <a href={`/admin/events/${encodeURIComponent(event.id)}?part=social`} className={`inline-flex min-h-11 items-center gap-1 rounded-lg px-2 font-semibold text-ozora-turquoise hover:bg-white/5 ${socialFocus}`}>{event.title}<ArrowUpRight size={14} className="shrink-0" aria-hidden="true" /></a> : <span>{event.title}</span>) : <span>{language === 'pt' ? 'Geral · sem festa' : 'General · no party'}</span>}
+          {admin ? <DeleteSocialPostButton post={post} afterDelete={intercepted ? 'back' : 'social'} /> : null}
         </div>
       </header>
       {!admin ? <ReviewFeedback post={post} /> : null}
@@ -176,7 +182,7 @@ export function PostBrief({
               if (details) details.open = true;
             }}>
               <PostActionFields post={post} returnTo={briefTabPath(post.id, 'caption')} />
-              <PostBriefFields post={post} designers={designers} admin={admin}>
+              <PostBriefFields post={post} designers={designers} admin={admin} parties={parties ?? []} today={today}>
                 <section className="space-y-2" aria-label={text.caption}>
                   <BriefSectionHeading title={text.caption} actions={
                     <button type="button" disabled={!caption.trim()} onClick={() => void copyCaption()} className={utilityButton}>

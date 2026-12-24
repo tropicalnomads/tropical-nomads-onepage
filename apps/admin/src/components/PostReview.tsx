@@ -12,32 +12,32 @@ import { SocialSubmit, socialAction, socialField, socialFocus } from './SocialUI
 
 const copy = {
   en: {
-    title: 'Review artwork', intro: 'Check the artwork and saved caption before publishing.',
+    title: 'Review artwork', intro: 'Check the artwork and saved description before publishing.',
     post: 'Feed post', story: 'Story', motion: 'Motion', optional: 'Optional',
     waiting: 'Waiting for artwork', ready: 'Ready to review', approved: 'Artwork approved',
     posted: 'Published · review locked', changesRequested: 'Changes requested', approvedVersion: 'Approved',
     missing: 'Not uploaded yet', missingRequired: 'Both the feed post and story are needed to approve.',
     open: 'Open original', download: 'Download', artwork: 'Go to Artwork', publish: 'Go to Publish',
-    caption: 'Saved caption', captionAlt: 'Second-language caption', noCaption: 'No caption saved yet.',
+    caption: 'Saved description', captionAlt: 'Second-language description', noCaption: 'No description saved yet.',
     feedback: 'Feedback for the designer',
     feedbackHint: 'Say what needs to change and which format it applies to.',
     unsent: 'Send or clear your draft feedback before approving.',
     send: 'Request changes', approve: 'Approve artwork', invalid: 'Enter feedback before requesting changes.',
-    failed: 'The review couldn’t be saved. If the brief changed in another tab, reload and review the latest version.',
+    failed: 'The review couldn’t be saved. If the post changed in another tab, reload and review the latest version.',
   },
   pt: {
-    title: 'Rever arte', intro: 'Verifica a arte e a legenda guardada antes de publicar.',
+    title: 'Rever arte', intro: 'Verifica a arte e a descrição guardada antes de publicar.',
     post: 'Post do feed', story: 'Story', motion: 'Motion', optional: 'Opcional',
     waiting: 'A aguardar arte', ready: 'Pronto para revisão', approved: 'Arte aprovada',
     posted: 'Publicado · revisão bloqueada', changesRequested: 'Alterações pedidas', approvedVersion: 'Aprovado',
     missing: 'Ainda não enviado', missingRequired: 'O post do feed e a story são necessários para aprovar.',
     open: 'Abrir original', download: 'Descarregar', artwork: 'Ir para Arte', publish: 'Ir para Publicação',
-    caption: 'Legenda guardada', captionAlt: 'Legenda noutro idioma', noCaption: 'Ainda não há uma legenda guardada.',
+    caption: 'Descrição guardada', captionAlt: 'Descrição noutro idioma', noCaption: 'Ainda não há uma descrição guardada.',
     feedback: 'Feedback para o designer',
     feedbackHint: 'Indica o que precisa de mudar e em que formato.',
     unsent: 'Envia ou limpa o feedback antes de aprovar.',
     send: 'Pedir alterações', approve: 'Aprovar arte', invalid: 'Escreve o feedback antes de pedir alterações.',
-    failed: 'Não foi possível guardar a revisão. Se o brief mudou noutro separador, recarrega e revê a versão mais recente.',
+    failed: 'Não foi possível guardar a revisão. Se o post mudou noutro separador, recarrega e revê a versão mais recente.',
   },
 } as const;
 

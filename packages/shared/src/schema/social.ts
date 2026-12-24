@@ -40,6 +40,21 @@ export type SocialPostKind = (typeof socialPostKinds)[number];
 export const socialPostMedia = ['static', 'motion'] as const;
 export type SocialPostMedium = (typeof socialPostMedia)[number];
 
+export function socialMediumForKind(kind: SocialPostKind): SocialPostMedium {
+  switch (kind) {
+    case 'reel':
+      return 'motion';
+    case 'feed':
+    case 'carousel':
+    case 'story':
+      return 'static';
+    default: {
+      const unexpected: never = kind;
+      return unexpected;
+    }
+  }
+}
+
 export const socialTemplates = ['club', 'festival'] as const;
 export type SocialTemplate = (typeof socialTemplates)[number];
 

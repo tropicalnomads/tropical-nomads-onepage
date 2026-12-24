@@ -63,6 +63,7 @@ import {
   listSocialExtras,
   listSocialPosts,
   markSocialChannel,
+  deleteSocialPost,
   moveSocialPost,
   markSocialPosted,
   readSocialArt,
@@ -884,6 +885,12 @@ async function runAction(action: string, input: unknown, sessionSub: string | un
       const sub = requireSignedIn(sessionSub);
       if (!isRecord(input) || typeof input.version !== 'number') throw new Error('social was not saved');
       return moveSocialPost(await socialCaller(sub), text(input.id, 'social'), input.version, text(input.scheduledOn, 'social'));
+    }
+    case 'delete-social-post': {
+      const sub = requireSignedIn(sessionSub);
+      if (!isRecord(input) || typeof input.version !== 'number') throw new Error('social was not saved');
+      await deleteSocialPost(await socialCaller(sub), text(input.id, 'social'), input.version);
+      return { ok: true };
     }
     case 'add-social-post': {
       const sub = requireSignedIn(sessionSub);

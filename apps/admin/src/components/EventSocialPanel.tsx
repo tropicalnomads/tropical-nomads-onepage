@@ -1,12 +1,12 @@
 'use client';
 
 import { ChevronDown, CirclePlus, Settings2, UserPlus } from 'lucide-react';
-import { socialPostMedia, type Production, type SocialDesigner, type SocialExtra, type SocialExtraKind, type SocialInvite, type SocialPost } from 'tropical-nomads-shared';
+import { type Production, type SocialDesigner, type SocialExtra, type SocialExtraKind, type SocialInvite, type SocialPost } from 'tropical-nomads-shared';
 import { SelectField } from '@web/components/ui/Select';
 import { useLanguage } from '@web/i18n/provider';
 import { socialFormAction } from '../social-actions';
 import { DesignerSelect } from './DesignerSelect';
-import { postKindOptions, postMediumLabel, SocialSubmit, socialAction, socialField, socialPanel } from './SocialUI';
+import { postKindOptions, SocialSubmit, socialAction, socialField, socialPanel } from './SocialUI';
 import { SocialWorkspace } from './SocialWorkspace';
 
 const copy = {
@@ -15,7 +15,7 @@ const copy = {
     settings: 'Campaign settings',
     noExtras: 'No campaign extras yet.', noInvites: 'No designer invitations yet.', revoke: 'Revoke', revoked: 'Revoked',
     name: 'Post name', date: 'Scheduled date', extraName: 'Extra name', kind: 'Extra type',
-    format: 'Format', medium: 'Medium',
+    format: 'Format',
     defaultDesigner: 'Default designer',
     defaultHint: "Used for generated posts. Choose FLN, Júlio, Shivaion, Vinius, or Blazin'g. Names without an account stay disabled. Invite designers separately to give them event access.", saveDefault: 'Save default',
   },
@@ -24,7 +24,7 @@ const copy = {
     settings: 'Definições da campanha',
     noExtras: 'Ainda não há extras para a campanha.', noInvites: 'Ainda não há convites para designers.', revoke: 'Revogar', revoked: 'Revogado',
     name: 'Nome do post', date: 'Data agendada', extraName: 'Nome do extra', kind: 'Tipo de extra',
-    format: 'Formato', medium: 'Meio',
+    format: 'Formato',
     defaultDesigner: 'Designer por defeito',
     defaultHint: "Usado nos posts gerados. Escolhe FLN, Júlio, Shivaion, Vinius ou Blazin'g. Nomes sem conta ficam desativados. Convida os designers separadamente para lhes dar acesso ao evento.", saveDefault: 'Guardar padrão',
   },
@@ -76,7 +76,7 @@ export function EventSocialPanel({
             ) : null}
             <details className="group/add">
               <summary className={disclosure}><CirclePlus size={16} aria-hidden="true" />{text.addPost}<ChevronDown size={14} aria-hidden="true" className="group-open/add:rotate-180" /></summary>
-              <form action={socialFormAction} className={`${socialPanel} mt-2 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]`}>
+              <form action={socialFormAction} className={`${socialPanel} mt-2 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]`}>
                 <input type="hidden" name="intent" value="add-post" />
                 <input type="hidden" name="partyId" value={partyId} />
                 <input type="hidden" name="returnTo" value={returnTo} />
@@ -84,9 +84,6 @@ export function EventSocialPanel({
                 <label className={label}>{text.date}<input type="date" name="scheduledOn" required className={`${socialField} [color-scheme:dark]`} /></label>
                 <label className={label}>{text.format}
                   <SelectField name="kind" defaultValue="feed" ariaLabel={text.format} options={postKindOptions(language)} />
-                </label>
-                <label className={label}>{text.medium}
-                  <SelectField name="medium" defaultValue="static" ariaLabel={text.medium} options={socialPostMedia.map((medium) => ({ value: medium, label: postMediumLabel(medium, language) }))} />
                 </label>
                 <SocialSubmit tone="primary">{text.addPost}</SocialSubmit>
               </form>

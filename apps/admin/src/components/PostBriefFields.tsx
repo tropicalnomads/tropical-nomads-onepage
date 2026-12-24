@@ -2,37 +2,39 @@
 
 import { ChevronDown, Settings2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { socialAccountHandle, socialPostMedia, socialPostTypes, socialPostingAccounts, type SocialDesigner, type SocialPost } from 'tropical-nomads-shared';
+import { generalSocialPartyId, socialAccountHandle, socialPostTypes, socialPostingAccounts, type SocialDesigner, type SocialPost } from 'tropical-nomads-shared';
 import { SelectField } from '@web/components/ui/Select';
 import { useLanguage } from '@web/i18n/provider';
 import { DesignerSelect } from './DesignerSelect';
 import { MultiSelectField } from './MultiSelectField';
-import { postKindOptions, postMediumLabel, postTypeOptions, socialField, socialFocus } from './SocialUI';
+import { postKindOptions, postTypeOptions, socialField, socialFocus } from './SocialUI';
 
 const copy = {
   en: {
-    title: 'Post title', date: 'Publish date', hour: 'Time', designer: 'Designer',
+    title: 'Post title', date: 'Publish date', hour: 'Time', designer: 'Designer', party: 'Party', general: 'General · no party',
+    upcoming: 'Upcoming', past: 'Past', search: 'Search parties',
     settings: 'Post settings', settingsHint: 'Format, deadlines, and accounts',
-    format: 'Format', medium: 'Medium', type: 'Category', timezone: 'Timezone',
-    artDue: 'Artwork due', reviewDue: 'Review due', designerLabel: 'Custom designer label',
-    accounts: 'Posting account', collab: 'Collab accounts', brand: 'Brand',
+    format: 'Format', type: 'Category', timezone: 'Timezone',
+    artDue: 'Artwork due', reviewDue: 'Review due',
+    accounts: 'Posting account', collab: 'Collab accounts',
     chooseAccount: 'Choose an account',
     chooseCollab: 'Choose collab accounts',
     tropicalNomads: 'Tropical Nomads', bookings: 'Tropical Nomads Bookings', psyGroove: 'Psy Groove',
     winner: 'Raffle winner', tbt: 'TBT photo folder',
-    extras: 'Caption extras', captionAlt: 'Second-language caption', track: 'Suggested track',
+    extras: 'Description extras', captionAlt: 'Second-language description', track: 'Suggested track',
   },
   pt: {
-    title: 'Título do post', date: 'Data de publicação', hour: 'Hora', designer: 'Designer',
+    title: 'Título do post', date: 'Data de publicação', hour: 'Hora', designer: 'Designer', party: 'Festa', general: 'Geral · sem festa',
+    upcoming: 'Próximas', past: 'Passadas', search: 'Procurar festas',
     settings: 'Definições do post', settingsHint: 'Formato, prazos e contas',
-    format: 'Formato', medium: 'Meio', type: 'Categoria', timezone: 'Fuso horário',
-    artDue: 'Prazo da arte', reviewDue: 'Prazo da revisão', designerLabel: 'Etiqueta personalizada do designer',
-    accounts: 'Conta de publicação', collab: 'Contas em colaboração', brand: 'Marca',
+    format: 'Formato', type: 'Categoria', timezone: 'Fuso horário',
+    artDue: 'Prazo da arte', reviewDue: 'Prazo da revisão',
+    accounts: 'Conta de publicação', collab: 'Contas em colaboração',
     chooseAccount: 'Escolhe uma conta',
     chooseCollab: 'Escolhe as contas em colaboração',
     tropicalNomads: 'Tropical Nomads', bookings: 'Tropical Nomads Bookings', psyGroove: 'Psy Groove',
     winner: 'Vencedor do sorteio', tbt: 'Pasta de fotos TBT',
-    extras: 'Opções da legenda', captionAlt: 'Legenda noutro idioma', track: 'Faixa sugerida',
+    extras: 'Opções da descrição', captionAlt: 'Descrição noutro idioma', track: 'Faixa sugerida',
   },
 } as const;
 
@@ -40,13 +42,17 @@ const fieldLabel = 'block min-w-0 space-y-1.5 text-sm font-semibold text-ozora-c
 const dateField = `${socialField} [color-scheme:dark]`;
 const timezones = ['Europe/Dublin', 'Europe/London', 'Europe/Amsterdam', 'Europe/Berlin', 'Europe/Athens', 'America/Sao_Paulo'] as const;
 
-export function PostBriefFields({ post, designers, admin, children }: {
-  post: SocialPost; designers: readonly SocialDesigner[]; admin: boolean; children: ReactNode;
+export function PostBriefFields({ post, designers, admin, parties = [], today, children }: {
+  post: SocialPost; designers: readonly SocialDesigner[]; admin: boolean;
+  parties?: readonly { id: string; title: string; date: string }[]; today?: string; children: ReactNode;
 }) {
   const { language } = useLanguage();
   const text = copy[language];
   const [type, setType] = useState(post.type);
-  const designerAssigned = designers.some((designer) => designer.id === post.designerUserId);
+  const day = today ?? new Date().toISOString().slice(0, 10);
+  const partyOptions = [...parties].sort((a, b) => Number(b.date >= day) - Number(a.date >= day) ||
+    (a.date >= day ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date)) || a.title.localeCompare(b.title));
+  const knownParty = post.partyId === generalSocialPartyId || partyOptions.some((party) => party.id === post.partyId);
   const currentAccount = post.accounts[0] ?? '';
   const selectedAccount = socialAccountHandle(currentAccount);
   const knownAccount = socialPostingAccounts.some((account) => account.handle === selectedAccount);
@@ -62,6 +68,17 @@ export function PostBriefFields({ post, designers, admin, children }: {
       {admin ? (
         <div className="space-y-3 rounded-xl border border-white/10 bg-white/5 p-3 sm:p-4">
           <label className={fieldLabel}>{text.title}<input name="name" required defaultValue={post.name} className={socialField} /></label>
+          <label className={fieldLabel}>{text.party}
+            <SelectField name="partyId" defaultValue={knownParty ? post.partyId : generalSocialPartyId} ariaLabel={text.party} searchable searchPlaceholder={text.search}
+              options={[
+                { value: generalSocialPartyId, label: text.general },
+                ...(!knownParty ? [{ value: post.partyId, label: post.partyId }] : []),
+                ...partyOptions.map((party) => ({
+                  value: party.id, label: party.title, description: party.date,
+                  group: party.date >= day ? text.upcoming : text.past,
+                })),
+              ]} />
+          </label>
           <div className="grid gap-3 sm:grid-cols-[minmax(0,1.15fr)_minmax(0,0.75fr)_minmax(0,1fr)]">
             <label className={fieldLabel}>{text.date}<input type="date" name="scheduledOn" required defaultValue={post.scheduledOn} className={dateField} /></label>
             <label className={fieldLabel}>{text.hour}<input name="hour" required defaultValue={post.hour} className={socialField} /></label>
@@ -75,19 +92,16 @@ export function PostBriefFields({ post, designers, admin, children }: {
         <label className={fieldLabel}>{text.track}<input name="track" defaultValue={post.track ?? ''} className={socialField} /></label>
       </BriefDisclosure>
       {admin ? (
-        <BriefDisclosure title={text.settings} hint={text.settingsHint} showIcon>
-          <div className="grid gap-3 sm:grid-cols-3">
+        <BriefDisclosure title={text.settings} hint={text.settingsHint} showIcon open>
+          <div className="grid gap-3 sm:grid-cols-2">
             <label className={fieldLabel}>{text.format}
               <SelectField name="kind" defaultValue={post.kind} ariaLabel={text.format} options={postKindOptions(language)} />
-            </label>
-            <label className={fieldLabel}>{text.medium}
-              <SelectField name="medium" defaultValue={post.medium} ariaLabel={text.medium} options={socialPostMedia.map((value) => ({ value, label: postMediumLabel(value, language) }))} />
             </label>
             <label className={fieldLabel}>{text.type}
               <SelectField name="type" value={type} onChange={(value) => setType(socialPostTypes.find((option) => option === value) ?? post.type)} ariaLabel={text.type} options={postTypeOptions(language)} />
             </label>
-            {type === 'raffle_result' || type === 'raffle' || post.raffleWinner ? <label className={`${fieldLabel} sm:col-span-3`}>{text.winner}<input name="raffleWinner" defaultValue={post.raffleWinner ?? ''} className={socialField} /></label> : null}
-            {type === 'tbt' || post.tbtPhotoFolder ? <label className={`${fieldLabel} sm:col-span-3`}>{text.tbt}<input name="tbtPhotoFolder" defaultValue={post.tbtPhotoFolder ?? ''} className={socialField} /></label> : null}
+            {type === 'raffle_result' || type === 'raffle' || post.raffleWinner ? <label className={`${fieldLabel} sm:col-span-2`}>{text.winner}<input name="raffleWinner" defaultValue={post.raffleWinner ?? ''} className={socialField} /></label> : null}
+            {type === 'tbt' || post.tbtPhotoFolder ? <label className={`${fieldLabel} sm:col-span-2`}>{text.tbt}<input name="tbtPhotoFolder" defaultValue={post.tbtPhotoFolder ?? ''} className={socialField} /></label> : null}
           </div>
           <div className="grid gap-3 border-t border-white/10 pt-3 sm:grid-cols-3">
             <label className={fieldLabel}>{text.timezone}
@@ -97,8 +111,6 @@ export function PostBriefFields({ post, designers, admin, children }: {
             <label className={fieldLabel}>{text.reviewDue}<input type="date" name="reviewDueOn" required defaultValue={post.reviewDueOn} className={dateField} /></label>
           </div>
           <div className="grid gap-3 border-t border-white/10 pt-3 sm:grid-cols-2">
-            <label className={fieldLabel}>{text.brand}<input name="brand" required defaultValue={post.brand} className={socialField} /></label>
-            {!designerAssigned ? <label className={fieldLabel}>{text.designerLabel}<input name="designer" defaultValue={post.designer} className={socialField} /></label> : null}
             <label className={fieldLabel}>{text.accounts}
               <SelectField
                 name="accounts"
@@ -138,9 +150,9 @@ export function PostBriefFields({ post, designers, admin, children }: {
   );
 }
 
-function BriefDisclosure({ title, hint, showIcon, children }: { title: string; hint?: string; showIcon?: boolean; children: ReactNode }) {
+function BriefDisclosure({ title, hint, showIcon, open, children }: { title: string; hint?: string; showIcon?: boolean; open?: boolean; children: ReactNode }) {
   return (
-    <details className="group rounded-xl border border-white/10 bg-white/5">
+    <details open={open} className="group rounded-xl border border-white/10 bg-white/5">
       <summary className={`flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl px-3 py-2 text-sm text-ozora-cream hover:bg-white/5 [&::-webkit-details-marker]:hidden ${socialFocus}`}>
         {showIcon ? <Settings2 size={16} className="shrink-0 text-ozora-turquoise" aria-hidden="true" /> : null}
         <span className="min-w-0 flex-1">

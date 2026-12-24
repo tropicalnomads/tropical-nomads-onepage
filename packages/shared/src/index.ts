@@ -73,6 +73,7 @@ export {
   socialChannelPostStatuses,
   socialChannels,
   socialExtraKinds,
+  socialMediumForKind,
   socialPostKinds,
   socialPostMedia,
   socialPostStatuses,

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { facebookEventHref, generalSocialPartyId, httpsProfileUrl, socialArtFormats, socialReviewFeedbackLimit, type SocialArtFormat, type SocialDesigner, type SocialExtra, type SocialInvite, type SocialPost } from 'tropical-nomads-shared';
+import { facebookEventHref, generalSocialPartyId, httpsProfileUrl, socialArtFormats, socialMediumForKind, socialPostKinds, socialReviewFeedbackLimit, type SocialArtFormat, type SocialDesigner, type SocialExtra, type SocialInvite, type SocialPost } from 'tropical-nomads-shared';
 import { apiOrigin } from '@web/api-origin';
 import { callPrivate } from '@web/remote-store';
 import { saveArtistPressKit } from 'tropical-nomads-api/artists';
@@ -32,6 +32,10 @@ function field(formData: FormData, name: string): string {
 
 function isArtFormat(value: string): value is SocialArtFormat {
   return (socialArtFormats as readonly string[]).includes(value);
+}
+
+function isPostKind(value: string): value is (typeof socialPostKinds)[number] {
+  return (socialPostKinds as readonly string[]).includes(value);
 }
 
 export async function loadSocialPosts(partyIds?: readonly string[], productionId?: string): Promise<SocialPost[]> {
@@ -79,13 +83,15 @@ export async function loadDesignerInvites(partyId: string): Promise<SocialInvite
 async function addSocialPost(caller: Awaited<ReturnType<typeof staffCaller>>, formData: FormData) {
   if (caller.role !== 'admin') throw new Error('social is not allowed');
   const type = field(formData, 'template') === 'tbt' ? 'tbt' : 'custom';
+  const kindValue = field(formData, 'kind');
+  const kind = isPostKind(kindValue) ? kindValue : 'feed';
   const post = {
     partyId: type === 'tbt' ? generalSocialPartyId : field(formData, 'partyId') || generalSocialPartyId,
     name: field(formData, 'name'),
     scheduledOn: field(formData, 'scheduledOn'),
     type,
-    kind: field(formData, 'kind') || 'feed',
-    medium: field(formData, 'medium') || 'static',
+    kind,
+    medium: socialMediumForKind(kind),
   };
   return apiOrigin() ? callPrivate<SocialPost>('add-social-post', { caller, post })
     : (await loadSocialApi()).addManualSocialPost(caller, post);
@@ -143,11 +149,12 @@ export async function socialFormAction(formData: FormData): Promise<void> {
       break;
     }
     case 'save-post': {
-      if (caller.role !== 'admin' && ['name', 'type', 'artistName', 'scheduledOn', 'hour', 'timezone', 'artDueOn', 'reviewDueOn', 'designer', 'designerUserId', 'kind', 'medium', 'brand', 'accounts', 'collabAccounts', 'channels', 'channelPosts', 'liveUrl', 'raffleWinner', 'tbtPhotoFolder', 'status'].some((key) => formData.has(key))) {
+      if (caller.role !== 'admin' && ['name', 'type', 'artistName', 'partyId', 'scheduledOn', 'hour', 'timezone', 'artDueOn', 'reviewDueOn', 'designer', 'designerUserId', 'kind', 'accounts', 'collabAccounts', 'channels', 'channelPosts', 'liveUrl', 'raffleWinner', 'tbtPhotoFolder', 'status'].some((key) => formData.has(key))) {
         throw new Error('social is not allowed');
       }
       const version = Number(field(formData, 'version'));
       const list = (name: string) => field(formData, name).split(/[,\r\n]+/).map((item) => item.trim()).filter((item) => item !== '');
+      const kindValue = field(formData, 'kind');
       const post = {
         id: field(formData, 'id'),
         caption: field(formData, 'caption'),
@@ -155,6 +162,7 @@ export async function socialFormAction(formData: FormData): Promise<void> {
         track: field(formData, 'track'),
         ...(caller.role === 'admin' ? {
           ...(formData.has('name') ? { name: field(formData, 'name') } : {}),
+          ...(formData.has('partyId') ? { partyId: field(formData, 'partyId') } : {}),
           ...(formData.has('type') ? { type: field(formData, 'type') } : {}),
           ...(formData.has('artistName') ? { artistName: field(formData, 'artistName') } : {}),
           ...(formData.has('scheduledOn') ? { scheduledOn: field(formData, 'scheduledOn') } : {}),
@@ -164,9 +172,7 @@ export async function socialFormAction(formData: FormData): Promise<void> {
           ...(formData.has('reviewDueOn') ? { reviewDueOn: field(formData, 'reviewDueOn') } : {}),
           ...(formData.has('designerUserId') ? { designerUserId: field(formData, 'designerUserId') } : {}),
           ...(formData.has('designer') ? { designer: field(formData, 'designer') } : {}),
-          ...(formData.has('kind') ? { kind: field(formData, 'kind') } : {}),
-          ...(formData.has('medium') ? { medium: field(formData, 'medium') } : {}),
-          ...(formData.has('brand') ? { brand: field(formData, 'brand') } : {}),
+          ...(isPostKind(kindValue) ? { kind: kindValue, medium: socialMediumForKind(kindValue) } : {}),
           ...(formData.has('accounts') ? { accounts: list('accounts') } : {}),
           ...(formData.has('collabAccounts') ? { collabAccounts: list('collabAccounts') } : {}),
           ...(formData.has('raffleWinner') ? { raffleWinner: field(formData, 'raffleWinner') } : {}),
@@ -276,6 +282,19 @@ export async function socialFormAction(formData: FormData): Promise<void> {
   const briefPath = `/social/${encodeURIComponent(field(formData, 'id'))}`;
   if ([briefPath, `${briefPath}?tab=artwork`, `${briefPath}?tab=publish`].includes(returnTo)) return;
   redirect(returnTo);
+}
+
+export async function deleteSocialPostAction(id: string, version: number): Promise<boolean> {
+  const caller = await readStaff();
+  if (typeof caller === 'string' || caller.role !== 'admin') return false;
+  try {
+    if (apiOrigin()) await callPrivate('delete-social-post', { id, version });
+    else await (await loadSocialApi()).deleteSocialPost(caller, id, version);
+  } catch {
+    return false;
+  }
+  refresh();
+  return true;
 }
 
 export async function moveSocialPostDate(id: string, version: number, scheduledOn: string): Promise<boolean> {

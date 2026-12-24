@@ -13,14 +13,14 @@ const copy = {
     edited: 'Edited', legacy: 'Earlier feedback · author not recorded', edit: 'Edit', delete: 'Delete',
     save: 'Save edit', cancel: 'Cancel', label: 'Edit feedback',
     confirm: 'Delete this feedback? This won’t change the review status.',
-    invalid: 'Enter feedback before saving.', failed: 'Couldn’t save the change. Reload the brief and try again.',
+    invalid: 'Enter feedback before saving.', failed: 'Couldn’t save the change. Reload the post and try again.',
   },
   pt: {
     title: 'Feedback da revisão', empty: 'Ainda não há feedback.', reviewer: 'Revisor', you: 'Tu',
     edited: 'Editado', legacy: 'Feedback anterior · autor não registado', edit: 'Editar', delete: 'Eliminar',
     save: 'Guardar edição', cancel: 'Cancelar', label: 'Editar feedback',
     confirm: 'Eliminar este feedback? O estado da revisão não será alterado.',
-    invalid: 'Escreve o feedback antes de guardar.', failed: 'Não foi possível guardar a alteração. Recarrega o brief e tenta novamente.',
+    invalid: 'Escreve o feedback antes de guardar.', failed: 'Não foi possível guardar a alteração. Recarrega o post e tenta novamente.',
   },
 } as const;
 

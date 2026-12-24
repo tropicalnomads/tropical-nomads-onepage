@@ -1,5 +1,5 @@
 import { artistIdFromName } from '../events/artist-profile.ts';
-import { hasScheduledSocialChannels, type SocialDesigner, type SocialExtra, type SocialPost, type SocialPostKind, type SocialPostType, type SocialTemplate } from '../schema/social.ts';
+import { hasScheduledSocialChannels, socialMediumForKind, type SocialDesigner, type SocialExtra, type SocialPost, type SocialPostKind, type SocialPostType, type SocialTemplate } from '../schema/social.ts';
 import { partyTimezone, suggestPostHour, type HourPlace } from './hours.ts';
 import { defaultInstagramPages, socialTemplateFor, type PromoPlace } from './promo.ts';
 
@@ -51,36 +51,7 @@ function dueDates(scheduledOn: string, template: SocialTemplate): { artDueOn: st
 }
 
 function mediumFor(type: SocialPostType): SocialPost['medium'] {
-  switch (type) {
-    case 'aftermovie':
-      return 'motion';
-    case 'save_the_date':
-    case 'flyer':
-    case 'artist':
-    case 'extra':
-    case 'lineup':
-    case 'raffle':
-    case 'raffle_result':
-    case 'artist_call':
-    case 'days_3':
-    case 'timeline':
-    case 'tomorrow':
-    case 'today':
-    case 'thank_you':
-    case 'tbt':
-    case 'tickets':
-    case 'lot':
-    case 'experience':
-    case 'practical':
-    case 'countdown':
-    case 'setup_bts':
-    case 'custom':
-      return 'static';
-    default: {
-      const unexpected: never = type;
-      return unexpected;
-    }
-  }
+  return socialMediumForKind(kindFor(type));
 }
 
 function kindFor(type: SocialPostType): SocialPostKind {

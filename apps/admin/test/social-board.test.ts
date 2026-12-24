@@ -84,15 +84,15 @@ describe('social board', () => {
     const match = post();
     const posts = [
       match, post({ id: 'posted', status: 'posted' }), post({ id: 'other-event', partyId: beta }),
-      post({ id: 'other-brand', brand: 'Other' }), post({ id: 'other-designer', designer: 'FLN' }),
+      post({ id: 'other-designer', designer: 'FLN' }),
       post({ id: 'other-type', type: 'flyer' }), post({ id: 'due-today', artDueOn: today }),
       post({ id: 'unassigned', designer: '' }), post({ id: 'review', status: 'art_uploaded' }),
     ];
-    const filters = { event: alpha, brand: 'Nomads', designer: 'Nóis', status: 'planned', type: 'artist', overdue: true, query: ' equinox ' };
+    const filters = { event: alpha, designer: 'Nóis', status: 'planned', type: 'artist', overdue: true, query: ' equinox ' };
     assert.deepEqual(filterSocialPosts(posts, filters, titles, today), [match]);
     assert.deepEqual(filterSocialPosts(posts, { designer: unassignedDesignerFilter }, titles, today).map(({ id }) => id), ['unassigned']);
     assert.deepEqual(filterSocialPosts(posts, { status: 'art_uploaded', overdue: true }, titles, today), []);
-    assert.deepEqual(filterSocialPosts([match, post({ id: 'story', kind: 'story', medium: 'motion' })], { kind: 'story', medium: 'motion' }, titles, today).map(({ id }) => id), ['story']);
+    assert.deepEqual(filterSocialPosts([match, post({ id: 'story', kind: 'story' })], { kind: 'story' }, titles, today).map(({ id }) => id), ['story']);
     assert.deepEqual(filterSocialPosts([match, post({ id: 'carousel', kind: 'carousel' })], { kind: 'carousel' }, titles, today).map(({ id }) => id), ['carousel']);
     assert.deepEqual(filterSocialPosts([match], { query: 'planeado' }, titles, today, () => ['Planeado']), [match]);
   });

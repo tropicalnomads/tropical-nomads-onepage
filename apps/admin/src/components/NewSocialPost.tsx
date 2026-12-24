@@ -1,25 +1,25 @@
 'use client';
 
-import { CalendarDays, ChevronDown, Globe2, Plus, SlidersHorizontal, X } from 'lucide-react';
+import { CalendarDays, Globe2, Plus, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useActionState, useEffect, useRef } from 'react';
-import { generalSocialPartyId, socialPostMedia } from 'tropical-nomads-shared';
+import { generalSocialPartyId } from 'tropical-nomads-shared';
 import { SelectField } from '@web/components/ui/Select';
 import { useLanguage } from '@web/i18n/provider';
 import { createSocialDraftAction } from '../social-actions';
-import { postKindOptions, postMediumLabel, SocialSubmit, socialAction, socialFocus } from './SocialUI';
+import { postKindOptions, SocialSubmit, socialAction, socialFocus } from './SocialUI';
 
 const copy = {
   en: {
     heading: 'New post', tbt: 'New Throwback Thursday', tbtTitle: 'Throwback Thursday', create: 'Create draft', close: 'Cancel',
     name: 'Post title', titlePlaceholder: 'e.g. Festival lineup announcement', date: 'Publish date', event: 'Event', general: 'General · no event',
-    format: 'Format', medium: 'Medium', settings: 'Format options', hint: 'Start a draft. You can add the caption and artwork next.',
+    format: 'Format', hint: 'Start a draft. You can add the description and artwork next.',
     upcoming: 'Upcoming', past: 'Past', search: 'Search events', failed: 'Couldn’t create the draft. Try again.',
   },
   pt: {
     heading: 'Novo post', tbt: 'Novo Throwback Thursday', tbtTitle: 'Throwback Thursday', create: 'Criar rascunho', close: 'Cancelar',
     name: 'Título do post', titlePlaceholder: 'Ex.: Anúncio do lineup do festival', date: 'Data de publicação', event: 'Evento', general: 'Geral · sem evento',
-    format: 'Formato', medium: 'Meio', settings: 'Opções de formato', hint: 'Cria um rascunho. Podes adicionar a legenda e a arte a seguir.',
+    format: 'Formato', hint: 'Cria um rascunho. Podes adicionar a descrição e a arte a seguir.',
     upcoming: 'Próximos', past: 'Passados', search: 'Procurar eventos', failed: 'Não foi possível criar o rascunho. Tenta novamente.',
   },
 } as const;
@@ -111,20 +111,9 @@ export function NewSocialPost({ date, tbt, events, today, eventId, onClose }: {
               </label>
             </div>
           ) : null}
-          <details open className="group rounded-xl border border-white/10">
-            <summary className={`flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl px-3 text-sm font-semibold text-ozora-cream/80 hover:bg-white/5 [&::-webkit-details-marker]:hidden ${socialFocus}`}>
-              <SlidersHorizontal size={15} aria-hidden="true" />{text.settings}
-              <ChevronDown size={16} className="ml-auto shrink-0 group-open:rotate-180" aria-hidden="true" />
-            </summary>
-            <div className="grid grid-cols-2 gap-3 border-t border-white/10 p-3">
-              <label className={label}>{text.format}
-                <SelectField name="kind" defaultValue="feed" ariaLabel={text.format} options={postKindOptions(language)} />
-              </label>
-              <label className={label}>{text.medium}
-                <SelectField name="medium" defaultValue="static" ariaLabel={text.medium} options={socialPostMedia.map((medium) => ({ value: medium, label: postMediumLabel(medium, language) }))} />
-              </label>
-            </div>
-          </details>
+          <label className={label}>{text.format}
+            <SelectField name="kind" defaultValue="feed" ariaLabel={text.format} options={postKindOptions(language)} />
+          </label>
           {failed ? <p role="alert" className="text-sm text-ozora-coral">{text.failed}</p> : null}
         </div>
         <div className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t border-white/10 bg-ozora-navy px-4 py-3 sm:px-6">
