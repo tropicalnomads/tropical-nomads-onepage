@@ -13,6 +13,8 @@ import {
   type BillingAddress,
   type PaymentMethod,
   type Profile,
+  matchSocialDesignerKey,
+  socialDesignerName,
   type SocialDesigner,
   type VerifiedSignIn,
 } from 'tropical-nomads-shared';
@@ -148,8 +150,9 @@ export async function loadProfile(sub: string, root?: string): Promise<Profile |
 
 export function activeDesigner(profile: Profile | undefined): SocialDesigner | undefined {
   if (profile?.status !== 'active' || (profile.role !== 'designer' && profile.role !== 'admin')) return undefined;
-  const name = profile.displayName?.trim() || `${profile.givenName} ${profile.familyName}`.trim() || profile.username;
-  return { id: profile.sub, name };
+  const key = matchSocialDesignerKey(profile);
+  if (!key) return undefined;
+  return { id: profile.sub, name: socialDesignerName(key) };
 }
 
 export async function loadActiveDesigner(id: string | undefined, root?: string): Promise<SocialDesigner | undefined> {

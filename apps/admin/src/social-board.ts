@@ -1,5 +1,5 @@
 import {
-  artistIdFromName, canonicalPressKitName, foldPressKitName, isPostOverdue,
+  artistIdFromName, canonicalPressKitName, foldPressKitName, hasScheduledSocialChannels, isPostOverdue,
   type SocialPost,
 } from 'tropical-nomads-shared';
 
@@ -7,6 +7,11 @@ export type EventTitles = Readonly<Record<string, string>>;
 export type PostFilters = Partial<Record<'query' | 'event' | 'brand' | 'status' | 'designer' | 'type' | 'kind' | 'medium', string>> & { overdue?: boolean };
 export type PostSort = 'date' | 'event' | 'status' | 'designer';
 export const unassignedDesignerFilter = 'unassigned:';
+
+export function displayPostStatus(post: SocialPost): SocialPost['status'] | 'scheduled' {
+  if (post.status === 'posted' || post.status === 'skipped') return post.status;
+  return post.publicationScheduled || hasScheduledSocialChannels(post.channelPosts) ? 'scheduled' : post.status;
+}
 
 export function eventTitle(id: string, titles: EventTitles, unknown: string): string {
   const known = Object.hasOwn(titles, id) ? titles[id]?.trim() : undefined;
@@ -27,13 +32,13 @@ export function filterSocialPosts(
   return posts.filter((post) =>
     (!filters.event || post.partyId === filters.event) &&
     (!filters.brand || post.brand === filters.brand) &&
-    (!filters.status || post.status === filters.status) &&
+    (!filters.status || displayPostStatus(post) === filters.status) &&
     (!filters.designer || post.designer === (filters.designer === unassignedDesignerFilter ? '' : filters.designer)) &&
     (!filters.type || post.type === filters.type) &&
     (!filters.kind || post.kind === filters.kind) &&
     (!filters.medium || post.medium === filters.medium) &&
     (!filters.overdue || isPostOverdue(post, today)) &&
-    (!needle || [post.name, post.artistName ?? '', post.partyId, eventTitle(post.partyId, titles, ''), post.brand, post.status, post.type, post.kind, post.medium, post.designer, ...labels(post)]
+    (!needle || [post.name, post.artistName ?? '', post.partyId, eventTitle(post.partyId, titles, ''), post.brand, displayPostStatus(post), post.type, post.kind, post.medium, post.designer, ...labels(post)]
       .some((value) => folded(value).includes(needle))),
   );
 }
@@ -52,14 +57,14 @@ export function campaignFocus(posts: readonly SocialPost[], today: string, event
 export function sortSocialPosts(
   posts: readonly SocialPost[], sort: PostSort, descending: boolean, titles: EventTitles,
   compare: (a: string, b: string) => number = (a, b) => a.localeCompare(b),
-  statusLabel: (status: SocialPost['status']) => string = (status) => status,
+  statusLabel: (status: ReturnType<typeof displayPostStatus>) => string = (status) => status,
   unknownEvent = '',
 ): SocialPost[] {
   function primary(a: SocialPost, b: SocialPost): number {
     switch (sort) {
       case 'date': return compareSchedule(a, b);
       case 'event': return compare(eventTitle(a.partyId, titles, unknownEvent), eventTitle(b.partyId, titles, unknownEvent));
-      case 'status': return compare(statusLabel(a.status), statusLabel(b.status));
+      case 'status': return compare(statusLabel(displayPostStatus(a)), statusLabel(displayPostStatus(b)));
       case 'designer': return compare(a.designer, b.designer);
       default: {
         const unexpected: never = sort;

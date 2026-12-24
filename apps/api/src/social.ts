@@ -31,6 +31,9 @@ import {
   type SocialAssignment,
   type SocialChannel,
   type SocialChannelPostStatus,
+  matchSocialDesignerKey,
+  pendingSocialDesignerId,
+  socialDesignerRoster,
   type SocialDesigner,
   type SocialExtra,
   type SocialInvite,
@@ -245,9 +248,13 @@ function displayPost(post: SocialPost): SocialPost {
 
 export async function listSocialDesigners(caller: SocialCaller, root?: string): Promise<SocialDesigner[]> {
   assertAdmin(caller);
-  return (await loadAccounts(root)).profiles
-    .flatMap((profile) => activeDesigner(profile) ?? [])
-    .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+  const profiles = (await loadAccounts(root)).profiles;
+  return socialDesignerRoster.map((person) => {
+    const matches = profiles.filter((profile) => activeDesigner(profile) && matchSocialDesignerKey(profile) === person.key);
+    const preferred = matches.find((profile) => profile.username.trim().toLowerCase() === person.usernames[0]) ?? matches[0];
+    const designer = preferred ? activeDesigner(preferred) : undefined;
+    return designer ?? { id: pendingSocialDesignerId(person.key), name: person.name, disabled: true };
+  });
 }
 
 export async function listSocialPosts(caller: SocialCaller, root?: string, partyIds?: readonly string[], productionId?: string): Promise<SocialPost[]> {
@@ -563,6 +570,9 @@ async function saveSocialPostPatch(
   }
   if ('designerOverride' in patch) throw new Error(rejected);
   if ('designer' in patch && caller.role !== 'admin') throw new Error(denied);
+  if ('publicationScheduled' in patch && (
+    typeof patch.publicationScheduled !== 'boolean' || current.status === 'posted' || current.status === 'skipped'
+  )) throw new Error(rejected);
   const assigning = 'designerUserId' in patch;
   const designer = assigning ? await selectedDesigner(patch.designerUserId, root) : undefined;
   const designerChanged = assigning && current.designerUserId !== designer?.id;
@@ -922,6 +932,9 @@ export async function markSocialChannel(
   }
   const { post } = await readSocialPost(caller, postId, root);
   const channelPosts = { ...post.channelPosts };
+  if (status === 'scheduled' && (post.status === 'posted' || post.status === 'skipped' || channelPosts[channel])) {
+    throw new Error(rejected);
+  }
   if (status === 'pending') {
     if (!channelPosts[channel]) throw new Error(rejected);
     delete channelPosts[channel];
@@ -937,7 +950,8 @@ export async function markSocialChannel(
     {
       id: postId,
       channelPosts,
-      channels: socialChannels.filter((item) => channelPosts[item]?.status === 'posted' || item === 'instagram' || item === 'facebook'),
+      channels: socialChannels.filter((item) => channelPosts[item]?.status === 'posted' || channelPosts[item]?.status === 'scheduled' || item === 'instagram' || item === 'facebook'),
+      ...(status === 'scheduled' && post.publicationScheduled ? { publicationScheduled: false } : {}),
       liveUrl: legacyUrl ?? (settled ? liveUrlFromChannelPosts(channelPosts) : undefined),
       ...(settled ? {
         status: 'posted',

@@ -3,12 +3,15 @@
 import { useRef, useState } from 'react';
 import type { SocialPost } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
+import { displayPostStatus } from '../social-board';
 import { postFormatLabel, postStatusLabel, SocialStatus, socialFocus, socialPanel } from './SocialUI';
 
 function statusDot(post: SocialPost) {
-  if (post.status === 'posted') return 'bg-ozora-turquoise';
-  if (post.status === 'approved') return 'bg-ozora-yellow';
-  if (post.status === 'changes_requested') return 'bg-ozora-coral';
+  const status = displayPostStatus(post);
+  if (status === 'scheduled') return 'bg-ozora-turquoise/65';
+  if (status === 'posted') return 'bg-ozora-turquoise';
+  if (status === 'approved') return 'bg-ozora-yellow';
+  if (status === 'changes_requested') return 'bg-ozora-coral';
   return 'bg-ozora-cream/55';
 }
 
@@ -56,7 +59,7 @@ export function CampaignMonth({ month, byDay, days, firstWeekday, today, eventDa
               <ul className="hidden space-y-0.5 p-1 pt-0 min-[1100px]:block">
                 {posts.slice(0, 2).map((post) => (
                   <li key={post.id}>
-                    <a href={`/social/${post.id}`} title={`${post.hour} · ${postFormatLabel(post, language)} · ${post.name} · ${postStatusLabel(post.status, language)}`}
+                    <a href={`/social/${post.id}`} title={`${post.hour} · ${postFormatLabel(post, language)} · ${post.name} · ${postStatusLabel(displayPostStatus(post), language)}`}
                       className={`flex items-baseline gap-1 rounded bg-white/5 px-1 py-1 text-[11px] font-semibold leading-snug text-ozora-cream hover:bg-white/15 ${socialFocus}`}>
                       <span className={`size-1.5 shrink-0 rounded-full ${statusDot(post)}`} aria-hidden="true" />
                       <span className="min-w-0">

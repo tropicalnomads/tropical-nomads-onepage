@@ -6,6 +6,7 @@ import { socialAccountHandle, socialPostKinds, socialPostMedia, socialPostTypes,
 import { SelectField } from '@web/components/ui/Select';
 import { useLanguage } from '@web/i18n/provider';
 import { DesignerSelect } from './DesignerSelect';
+import { MultiSelectField } from './MultiSelectField';
 import { postKindLabel, postMediumLabel, postTypeLabel, socialField, socialFocus } from './SocialUI';
 
 const copy = {
@@ -16,7 +17,7 @@ const copy = {
     artDue: 'Artwork due', reviewDue: 'Review due', designerLabel: 'Custom designer label',
     accounts: 'Posting account', collab: 'Collab accounts', brand: 'Brand',
     chooseAccount: 'Choose an account',
-    handles: 'Separate handles with commas.',
+    chooseCollab: 'Choose collab accounts',
     tropicalNomads: 'Tropical Nomads', bookings: 'Tropical Nomads Bookings', psyGroove: 'Psy Groove',
     winner: 'Raffle winner', tbt: 'TBT photo folder',
     extras: 'Caption extras', captionAlt: 'Second-language caption', track: 'Suggested track',
@@ -28,7 +29,7 @@ const copy = {
     artDue: 'Prazo da arte', reviewDue: 'Prazo da revisão', designerLabel: 'Etiqueta personalizada do designer',
     accounts: 'Conta de publicação', collab: 'Contas em colaboração', brand: 'Marca',
     chooseAccount: 'Escolhe uma conta',
-    handles: 'Separa os nomes de utilizador com vírgulas.',
+    chooseCollab: 'Escolhe as contas em colaboração',
     tropicalNomads: 'Tropical Nomads', bookings: 'Tropical Nomads Bookings', psyGroove: 'Psy Groove',
     winner: 'Vencedor do sorteio', tbt: 'Pasta de fotos TBT',
     extras: 'Opções da legenda', captionAlt: 'Legenda noutro idioma', track: 'Faixa sugerida',
@@ -49,6 +50,8 @@ export function PostBriefFields({ post, designers, admin, children }: {
   const currentAccount = post.accounts[0] ?? '';
   const selectedAccount = socialAccountHandle(currentAccount);
   const knownAccount = socialPostingAccounts.some((account) => account.handle === selectedAccount);
+  const selectedCollabs = post.collabAccounts.map((account) => socialAccountHandle(account)).filter((account) => account !== '');
+  const extraCollabs = selectedCollabs.filter((account) => !socialPostingAccounts.some((option) => option.handle === account));
   const accountLabels = {
     [socialPostingAccounts[0].handle]: text.tropicalNomads,
     [socialPostingAccounts[1].handle]: text.bookings,
@@ -112,7 +115,22 @@ export function PostBriefFields({ post, designers, admin, children }: {
                 ]}
               />
             </label>
-            <label className={fieldLabel}>{text.collab}<input name="collabAccounts" defaultValue={post.collabAccounts.join(', ')} className={socialField} /><span className="block text-xs font-normal text-ozora-cream/70">{text.handles}</span></label>
+            <label className={fieldLabel}>{text.collab}
+              <MultiSelectField
+                name="collabAccounts"
+                defaultValue={selectedCollabs}
+                ariaLabel={text.collab}
+                placeholder={text.chooseCollab}
+                options={[
+                  ...socialPostingAccounts.map((account) => ({
+                    value: account.handle,
+                    label: accountLabels[account.handle] ?? account.handle,
+                    description: account.handle,
+                  })),
+                  ...extraCollabs.map((account) => ({ value: account, label: account })),
+                ]}
+              />
+            </label>
           </div>
         </BriefDisclosure>
       ) : null}

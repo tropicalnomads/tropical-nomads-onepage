@@ -16,6 +16,7 @@ const postingAccountAliases: Record<string, (typeof socialPostingAccounts)[numbe
   'tropical nomads': instagramPages.tropicalNomads.handle,
   tropicalnomads: instagramPages.tropicalNomads.handle,
   tropicalnomadsbookings: instagramPages.tropicalNomadsBookings.handle,
+  'tropicalnomads.bookings': instagramPages.tropicalNomadsBookings.handle,
   'tropical nomads bookings': instagramPages.tropicalNomadsBookings.handle,
   'psy.groove': instagramPages.psyGroove.handle,
   'psy groove': instagramPages.psyGroove.handle,

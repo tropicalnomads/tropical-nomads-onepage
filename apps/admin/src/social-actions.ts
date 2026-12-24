@@ -191,17 +191,27 @@ export async function socialFormAction(formData: FormData): Promise<void> {
       else await api?.uploadSocialArt(caller, field(formData, 'id'), new Uint8Array(Buffer.from(bytes, 'base64')), undefined, format);
       break;
     }
+    case 'clear-legacy-scheduled': {
+      if (caller.role !== 'admin') throw new Error('social is not allowed');
+      const version = Number(field(formData, 'version'));
+      const post = { id: field(formData, 'id'), publicationScheduled: false };
+      if (apiOrigin()) await callPrivate('save-social-post', { version, post });
+      else await api?.saveSocialPost(caller, version, post);
+      break;
+    }
     case 'channel-posted':
+    case 'channel-scheduled':
     case 'channel-skipped':
     case 'channel-undo': {
       if (caller.role !== 'admin') throw new Error('social is not allowed');
       const version = Number(field(formData, 'version'));
       const postId = field(formData, 'id');
       const channel = field(formData, 'channel');
-      const status = intent === 'channel-undo' ? 'pending' : intent === 'channel-posted' ? 'posted' : 'skipped';
+      const status = intent.slice('channel-'.length);
       const liveUrl = field(formData, 'liveUrl');
-      if (apiOrigin()) await callPrivate('mark-social-channel', { caller, postId, version, channel, status, liveUrl });
-      else await api?.markSocialChannel(caller, postId, version, channel, status, liveUrl);
+      const nextStatus = status === 'undo' ? 'pending' : status;
+      if (apiOrigin()) await callPrivate('mark-social-channel', { caller, postId, version, channel, status: nextStatus, liveUrl });
+      else await api?.markSocialChannel(caller, postId, version, channel, nextStatus, liveUrl);
       break;
     }
     case 'restore': {

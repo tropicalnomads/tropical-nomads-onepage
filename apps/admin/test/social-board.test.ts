@@ -66,6 +66,16 @@ describe('social board', () => {
     assert.deepEqual(ids(sortSocialPosts(source, 'designer', false, titles)), ['early', 'prior', 'late']);
     assert.deepEqual(ids(source), ['late', 'early', 'prior']);
   });
+
+  it('filters scheduled posts separately from drafts and completed posts', () => {
+    const scheduled = post({ channelPosts: { instagram: { status: 'scheduled' } } });
+    const published = post({ id: 'published', status: 'posted', channelPosts: { instagram: { status: 'posted' } } });
+    const posts = [scheduled, published, post({ id: 'draft' })];
+    assert.deepEqual(filterSocialPosts(posts, { status: 'scheduled' }, titles, today), [scheduled]);
+    assert.deepEqual(filterSocialPosts(posts, { status: 'posted' }, titles, today), [published]);
+    assert.deepEqual(filterSocialPosts(posts, { status: 'scheduled', overdue: true }, titles, today), []);
+    assert.deepEqual(filterSocialPosts(posts, { status: 'scheduled', overdue: true }, titles, '2026-03-13'), [scheduled]);
+  });
 });
 
 describe('brief artist lookup', () => {

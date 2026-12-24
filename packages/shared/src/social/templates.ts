@@ -1,5 +1,5 @@
 import { artistIdFromName } from '../events/artist-profile.ts';
-import type { SocialDesigner, SocialExtra, SocialPost, SocialPostKind, SocialPostType, SocialTemplate } from '../schema/social.ts';
+import { hasScheduledSocialChannels, type SocialDesigner, type SocialExtra, type SocialPost, type SocialPostKind, type SocialPostType, type SocialTemplate } from '../schema/social.ts';
 import { partyTimezone, suggestPostHour, type HourPlace } from './hours.ts';
 import { defaultInstagramPages, socialTemplateFor, type PromoPlace } from './promo.ts';
 
@@ -294,7 +294,7 @@ export function cancelSocialPosts(posts: readonly SocialPost[]): SocialPost[] {
 
 export function mergeRegeneratedPlan(existing: readonly SocialPost[], generated: readonly SocialPost[]): SocialPost[] {
   const kept = existing.filter((post) => post.imported || post.status === 'posted' || post.status === 'approved'
-    || post.status === 'skipped' || post.reviewNote || post.reviewFeedback?.length);
+    || post.status === 'skipped' || post.publicationScheduled || hasScheduledSocialChannels(post.channelPosts) || post.reviewNote || post.reviewFeedback?.length);
   const keptKeys = new Set(kept.map((post) => `${post.type}:${post.artistName ?? post.name}`));
   const previous = new Map(existing.map((post) => [post.id, post]));
   const fresh = generated.filter((post) => !keptKeys.has(`${post.type}:${post.artistName ?? post.name}`)).map((post) => {
@@ -335,6 +335,7 @@ export function isPostOverdue(post: SocialPost, today: string): boolean {
   if (post.status === 'posted' || post.status === 'skipped') {
     return false;
   }
+  if (post.publicationScheduled || hasScheduledSocialChannels(post.channelPosts)) return post.scheduledOn < today;
   if (post.status === 'planned' || post.status === 'briefed' || post.status === 'changes_requested') {
     return post.artDueOn < today;
   }

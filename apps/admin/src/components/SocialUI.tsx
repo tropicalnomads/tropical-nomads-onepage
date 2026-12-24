@@ -3,9 +3,10 @@
 import { AlertCircle, ArrowRight, CalendarDays, ExternalLink, LoaderCircle, UserRound } from 'lucide-react';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { useFormStatus } from 'react-dom';
-import { isPostOverdue, type SocialPost, type SocialPostKind, type SocialPostMedium, type SocialPostStatus, type SocialPostType } from 'tropical-nomads-shared';
+import { isPostOverdue, type SocialPost, type SocialPostKind, type SocialPostMedium, type SocialPostType } from 'tropical-nomads-shared';
 import { adminFieldClass } from '@web/components/admin/form';
 import { useLanguage } from '@web/i18n/provider';
+import { displayPostStatus } from '../social-board';
 
 const states = {
   planned: ['Planned', 'Planeado', 'bg-white/10 text-ozora-cream'],
@@ -13,9 +14,10 @@ const states = {
   art_uploaded: ['Art uploaded', 'Arte enviada', 'bg-ozora-yellow/15 text-ozora-yellow'],
   changes_requested: ['Changes requested', 'Alterações pedidas', 'bg-ozora-coral/15 text-ozora-coral'],
   approved: ['Approved', 'Aprovado', 'bg-ozora-turquoise/20 text-ozora-turquoise'],
+  scheduled: ['Scheduled', 'Agendado', 'bg-ozora-turquoise/15 text-ozora-turquoise'],
   posted: ['Posted', 'Publicado', 'bg-white/10 text-ozora-cream'],
   skipped: ['Skipped', 'Ignorado', 'bg-white/5 text-ozora-cream/75'],
-} satisfies Record<SocialPostStatus, [string, string, string]>;
+} satisfies Record<ReturnType<typeof displayPostStatus>, [string, string, string]>;
 
 const formats = {
   save_the_date: ['Save the date', 'Reserva a data'], flyer: ['Flyer', 'Flyer'], artist: ['Artist', 'Artista'],
@@ -50,7 +52,7 @@ export function SocialSubmit({ tone = 'secondary', children, ...props }: ButtonH
   );
 }
 
-export function postStatusLabel(status: SocialPostStatus, language: 'en' | 'pt') {
+export function postStatusLabel(status: ReturnType<typeof displayPostStatus>, language: 'en' | 'pt') {
   return states[status][language === 'pt' ? 1 : 0];
 }
 
@@ -83,10 +85,11 @@ export function postFormatLabel(post: Pick<SocialPost, 'kind' | 'medium'>, langu
 
 export function SocialStatus({ post, today }: { post: SocialPost; today: string }) {
   const { language } = useLanguage();
+  const status = displayPostStatus(post);
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      <span className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-bold leading-tight ${states[post.status][2]}`}>
-        <span className="size-1.5 shrink-0 rounded-full bg-current" aria-hidden="true" />{postStatusLabel(post.status, language)}
+      <span className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-bold leading-tight ${states[status][2]}`}>
+        <span className="size-1.5 shrink-0 rounded-full bg-current" aria-hidden="true" />{postStatusLabel(status, language)}
       </span>
       {isPostOverdue(post, today) ? <span className="inline-flex items-center gap-1 rounded-lg bg-ozora-coral/15 px-2 py-1 text-[11px] font-bold leading-tight text-ozora-coral"><AlertCircle className="shrink-0" size={12} aria-hidden="true" />{language === 'pt' ? 'Atrasado' : 'Overdue'}</span> : null}
     </div>

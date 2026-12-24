@@ -40,7 +40,7 @@ function root(): string {
           sub: 'admin-1',
           email: 'admin@example.com',
           emailVerified: true,
-          username: 'admin',
+          username: 'juliolpiva',
           givenName: 'Ada',
           familyName: 'Admin',
           providers: [{ provider: 'cognito', subject: 'admin-1' }],
@@ -53,7 +53,7 @@ function root(): string {
           sub: 'designer-1',
           email: 'designer@example.com',
           emailVerified: true,
-          username: 'designer',
+          username: 'shivaionmusic',
           givenName: 'Dee',
           familyName: 'Signer',
           providers: [{ provider: 'cognito', subject: 'designer-1' }],
@@ -107,8 +107,26 @@ describe('social store', () => {
     assert.equal(approved.approvedStoryAssetId, story.id);
     await assert.rejects(() => markSocialChannel(designer, post.id, approved.version, 'instagram', 'posted', 'https://instagram.com/p/x', directory), /not allowed/);
     await assert.rejects(() => markSocialPosted(admin, post.id, approved.version, 'https://instagram.com/p/x', directory), /not saved/);
-    let current = approved;
+    const postingTask = async () => (await readProduction(admin, dublin.id, directory)).tasks.find((task) => task.title === `Post: ${post.name}`);
+    await assert.rejects(() => markSocialChannel(designer, post.id, approved.version, 'instagram', 'scheduled', '', directory), /not allowed/);
+    let current = await markSocialChannel(admin, post.id, approved.version, 'instagram', 'scheduled', '', directory);
+    assert.deepEqual((await readSocialPost(admin, post.id, directory)).post.channelPosts, { instagram: { status: 'scheduled' } });
+    assert.equal(current.status, 'approved');
+    assert.equal(current.liveUrl, undefined);
+    assert.equal((await postingTask())?.status, 'open');
+    await assert.rejects(() => markSocialChannel(admin, post.id, approved.version, 'instagram', 'pending', '', directory), /changed/);
+    current = await markSocialChannel(admin, post.id, current.version, 'youtube', 'scheduled', '', directory);
+    current = await markSocialChannel(admin, post.id, current.version, 'youtube', 'pending', '', directory);
+    assert.deepEqual(current.channelPosts, { instagram: { status: 'scheduled' } });
+    await assert.rejects(() => markSocialChannel(admin, post.id, current.version, 'instagram', 'posted', '', directory), /not saved/);
+    current = await markSocialChannel(admin, post.id, current.version, 'tiktok', 'scheduled', '', directory);
     for (const channel of ['instagram', 'facebook', 'whatsapp', 'youtube', 'tiktok'] as const) {
+      if (channel === 'tiktok') {
+        assert.equal(current.channelPosts?.tiktok?.status, 'scheduled');
+        assert.equal(current.status, 'approved');
+        assert.equal((await postingTask())?.status, 'open');
+        await assert.rejects(() => markSocialPosted(admin, post.id, current.version, '', directory), /not saved/);
+      }
       current = await markSocialChannel(
         admin,
         post.id,
@@ -121,6 +139,9 @@ describe('social store', () => {
       if (channel !== 'tiktok') {
         assert.notEqual(current.status, 'posted');
       }
+      if (channel === 'instagram') {
+        await assert.rejects(() => markSocialChannel(admin, post.id, current.version, channel, 'scheduled', '', directory), /not saved/);
+      }
     }
     assert.equal(current.status, 'posted');
     assert.equal(current.liveUrl, 'https://instagram.com/p/x');
@@ -128,8 +149,8 @@ describe('social store', () => {
     assert.equal(current.channelPosts?.tiktok?.status, 'skipped');
     await assert.rejects(() => requestSocialChanges(admin, post.id, 'Update the date', current.version, directory), /not saved/);
     await assert.rejects(() => approveSocialArt(admin, post.id, asset.id, current.version, directory), /not saved/);
-    const postingTask = async () => (await readProduction(admin, dublin.id, directory)).tasks.find((task) => task.title === `Post: ${post.name}`);
     assert.equal((await postingTask())?.status, 'done');
+    await assert.rejects(() => markSocialChannel(admin, post.id, current.version, 'instagram', 'scheduled', '', directory), /not saved/);
     await assert.rejects(() => markSocialChannel(designer, post.id, current.version, 'tiktok', 'pending', '', directory), /not allowed/);
     await assert.rejects(() => markSocialChannel(admin, post.id, approved.version, 'tiktok', 'pending', '', directory), /changed/);
 
@@ -242,7 +263,13 @@ describe('social store', () => {
 
   it('uses an active designer account as the event default, or leaves new posts unassigned', async () => {
     const directory = root();
-    assert.deepEqual(await listSocialDesigners(admin, directory), [{ id: admin.actorId, name: 'Ada Admin' }]);
+    assert.deepEqual(await listSocialDesigners(admin, directory), [
+      { id: 'pending:fln', name: 'FLN', disabled: true },
+      { id: admin.actorId, name: 'Júlio' },
+      { id: 'pending:shivaion', name: 'Shivaion', disabled: true },
+      { id: 'pending:vinius', name: 'Vinius', disabled: true },
+      { id: 'pending:blazing', name: "Blazin'g", disabled: true },
+    ]);
     await assert.rejects(() => listSocialDesigners(designer, directory), /not allowed/);
     const production = await commitCreateProduction(admin, { title: 'Dublin', dateStart: '2027-03-12', city: 'Dublin', venueName: 'Soundhouse', currency: 'EUR', brand: 'tropical-groove' }, directory);
     const baseline = await generateSocialForProduction(admin, production.id, '2027-02-01', false, directory);
@@ -255,7 +282,13 @@ describe('social store', () => {
     }
     await inviteDesigner(admin, { userId: designer.actorId, partyIds: ['another-party'] }, directory);
     const roster = await listSocialDesigners(admin, directory);
-    assert.deepEqual(roster, [{ id: admin.actorId, name: 'Ada Admin' }, { id: designer.actorId, name: 'Dee Signer' }]);
+    assert.deepEqual(roster, [
+      { id: 'pending:fln', name: 'FLN', disabled: true },
+      { id: admin.actorId, name: 'Júlio' },
+      { id: designer.actorId, name: 'Shivaion' },
+      { id: 'pending:vinius', name: 'Vinius', disabled: true },
+      { id: 'pending:blazing', name: "Blazin'g", disabled: true },
+    ]);
     await commitProductionCommand(admin, production.id, current.version, { type: 'set-social-default-designer', designer: ' designer-1 ' }, directory);
     assert.deepEqual(await listSocialPosts(admin, directory), baseline);
     const leftoverPath = join(directory, 'social-posts.json');
@@ -266,7 +299,7 @@ describe('social store', () => {
     writeFileSync(leftoverPath, `${JSON.stringify(leftoverFile, null, 2)}\n`);
     assert.equal((await readSocialPost(admin, 'social-tbt-leftover', directory)).post.designer, '');
     const regenerated = await generateSocialForProduction(admin, production.id, '2027-02-01', false, directory);
-    assert.ok(regenerated.every((post) => post.designer === 'Dee Signer' && post.designerUserId === designer.actorId));
+    assert.ok(regenerated.every((post) => post.designer === 'Shivaion' && post.designerUserId === designer.actorId));
     assert.equal(regenerated.some((post) => post.type === 'tbt'), false);
     assert.deepEqual(await listSocialPosts(designer, directory), []);
     const schedule = (posts: typeof regenerated) => posts.map(({ id, scheduledOn, hour }) => [id, scheduledOn, hour]);
@@ -303,17 +336,24 @@ describe('social store', () => {
     await assert.rejects(() => saveSocialPost(designer, labelled.version, { id: post.id, designerUserId: designer.actorId }, directory), /not allowed/);
     await assert.rejects(() => saveSocialPost(designer, labelled.version, { id: post.id, name: 'Nope' }, directory), /not allowed/);
     const assigned = await saveSocialPost(admin, labelled.version, { id: post.id, designerUserId: designer.actorId }, directory);
-    assert.equal(assigned.designer, 'Dee Signer');
+    assert.equal(assigned.designer, 'Shivaion');
     assert.equal(assigned.designerUserId, designer.actorId);
     assert.equal(assigned.designerOverride, true);
     await updateAccounts((accounts) => ({
       ...accounts,
       profiles: accounts.profiles.map((profile) => profile.sub === designer.actorId ? { ...profile, status: 'disabled' } : profile),
     }), directory);
-    assert.deepEqual(await listSocialDesigners(admin, directory), [{ id: admin.actorId, name: 'Ada Admin' }]);
+    assert.deepEqual(await listSocialDesigners(admin, directory), [
+      { id: 'pending:fln', name: 'FLN', disabled: true },
+      { id: admin.actorId, name: 'Júlio' },
+      { id: 'pending:shivaion', name: 'Shivaion', disabled: true },
+      { id: 'pending:vinius', name: 'Vinius', disabled: true },
+      { id: 'pending:blazing', name: "Blazin'g", disabled: true },
+    ]);
     await assert.rejects(() => saveSocialPost(admin, assigned.version, { id: post.id, designerUserId: designer.actorId }, directory), /not saved/);
+    await assert.rejects(() => saveSocialPost(admin, assigned.version, { id: post.id, designerUserId: 'pending:fln' }, directory), /not saved/);
     const adminAssigned = await saveSocialPost(admin, assigned.version, { id: post.id, designerUserId: admin.actorId }, directory);
-    assert.equal(adminAssigned.designer, 'Ada Admin');
+    assert.equal(adminAssigned.designer, 'Júlio');
     assert.equal(adminAssigned.designerUserId, admin.actorId);
     const formatted = await saveSocialPost(admin, adminAssigned.version, { id: post.id, kind: 'story', medium: 'motion' }, directory);
     assert.equal(formatted.kind, 'story');

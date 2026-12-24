@@ -62,7 +62,7 @@ export const schemas = {
   socialPost: [
     'id', 'version', 'partyId', 'productionId', 'brand', 'accounts', 'collabAccounts', 'type', 'kind', 'medium', 'name',
     'artistId', 'artistName', 'extraId', 'scheduledOn', 'hour', 'timezone', 'caption', 'captionAlt', 'track',
-    'status', 'designer', 'designerUserId', 'designerOverride', 'artDueOn', 'reviewDueOn', 'reviewNote', 'reviewFeedback', 'imported', 'traffic', 'likes', 'liveUrl',
+    'status', 'publicationScheduled', 'designer', 'designerUserId', 'designerOverride', 'artDueOn', 'reviewDueOn', 'reviewNote', 'reviewFeedback', 'imported', 'traffic', 'likes', 'liveUrl',
     'raffleWinner', 'tbtPhotoFolder', 'channels', 'channelPosts', 'approvedAssetId', 'approvedStoryAssetId', 'approvedMotionAssetId', 'prePublishStatus', 'uploaded', 'approved', 'posted', 'createdAt', 'updatedAt',
   ],
   socialInvite: ['id', 'email', 'userId', 'partyIds', 'token', 'revoked', 'createdAt'],

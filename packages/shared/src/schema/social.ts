@@ -45,7 +45,7 @@ export type SocialExtraKind = (typeof socialExtraKinds)[number];
 export const socialChannels = ['instagram', 'facebook', 'whatsapp', 'youtube', 'tiktok'] as const;
 export type SocialChannel = (typeof socialChannels)[number];
 export const requiredSocialChannels = ['instagram', 'facebook'] as const satisfies readonly SocialChannel[];
-export const socialChannelPostStatuses = ['posted', 'skipped'] as const;
+export const socialChannelPostStatuses = ['scheduled', 'posted', 'skipped'] as const;
 export type SocialChannelPostStatus = (typeof socialChannelPostStatuses)[number];
 
 export interface SocialChannelPost {
@@ -63,6 +63,10 @@ export function socialChannelPostsSettled(channelPosts: Partial<Record<SocialCha
     const status = channelPosts?.[channel]?.status;
     return status === 'posted' || status === 'skipped';
   });
+}
+
+export function hasScheduledSocialChannels(channelPosts: Partial<Record<SocialChannel, SocialChannelPost>> | undefined): boolean {
+  return socialChannels.some((channel) => channelPosts?.[channel]?.status === 'scheduled');
 }
 
 export function liveUrlFromChannelPosts(channelPosts: Partial<Record<SocialChannel, SocialChannelPost>> | undefined): string | undefined {
@@ -123,6 +127,7 @@ export interface SocialPost {
   captionAlt?: string;
   track?: string;
   status: SocialPostStatus;
+  publicationScheduled?: boolean;
   designer: string;
   designerUserId?: string;
   designerOverride?: boolean;
@@ -152,6 +157,7 @@ export interface SocialPost {
 export interface SocialDesigner {
   id: string;
   name: string;
+  disabled?: boolean;
 }
 
 export interface SocialInvite {
@@ -194,7 +200,7 @@ export const socialPostFields = [
   'id', 'version', 'partyId', 'productionId', 'brand', 'accounts', 'collabAccounts', 'type', 'kind', 'medium', 'name',
   'artistId', 'artistName', 'extraId', 'scheduledOn', 'hour', 'timezone', 'caption', 'captionAlt', 'track',
   'status', 'designer', 'designerUserId', 'designerOverride', 'artDueOn', 'reviewDueOn', 'reviewNote', 'reviewFeedback', 'imported', 'traffic', 'likes', 'liveUrl',
-  'raffleWinner', 'tbtPhotoFolder', 'channels', 'channelPosts', 'approvedAssetId', 'approvedStoryAssetId', 'approvedMotionAssetId', 'prePublishStatus', 'uploaded', 'approved', 'posted', 'createdAt', 'updatedAt',
+  'raffleWinner', 'tbtPhotoFolder', 'channels', 'channelPosts', 'approvedAssetId', 'approvedStoryAssetId', 'approvedMotionAssetId', 'prePublishStatus', 'publicationScheduled', 'uploaded', 'approved', 'posted', 'createdAt', 'updatedAt',
 ] as const;
 
 function parseReviewFeedback(value: unknown, errors: string[]): SocialReviewFeedback[] | undefined {
@@ -367,6 +373,8 @@ export function parseSocialPost(input: unknown, refs: SchemaRefs = {}): ParseRes
   if (productionId) post.productionId = productionId;
   if (designerUserId) post.designerUserId = designerUserId;
   if (read.value.designerOverride === true) post.designerOverride = true;
+  if (read.value.publicationScheduled === true) post.publicationScheduled = true;
+  else if (read.value.publicationScheduled !== undefined && read.value.publicationScheduled !== false) errors.push('publicationScheduled is not valid');
   if (artistId) post.artistId = artistId;
   if (artistName) post.artistName = artistName;
   if (extraId) post.extraId = extraId;

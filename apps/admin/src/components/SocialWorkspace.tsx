@@ -6,7 +6,7 @@ import { isPostOverdue, sameDayArtistWarnings, type SocialPost } from 'tropical-
 import { SelectField } from '@web/components/ui/Select';
 import { useLanguage } from '@web/i18n/provider';
 import { socialFormAction } from '../social-actions';
-import { campaignFocus, compareSchedule, eventTitle, filterSocialPosts, sortSocialPosts, unassignedDesignerFilter, type EventTitles, type PostFilters, type PostSort } from '../social-board';
+import { campaignFocus, compareSchedule, displayPostStatus, eventTitle, filterSocialPosts, sortSocialPosts, unassignedDesignerFilter, type EventTitles, type PostFilters, type PostSort } from '../social-board';
 import { CampaignMonth, CampaignPostLink } from './CampaignMonth';
 import { postFormatLabel, postKindLabel, postMediumLabel, postStatusLabel, postTypeLabel, SocialEmpty, SocialPostCard, SocialStatus, SocialSubmit, socialAction, socialField, socialFocus, socialHero, socialPanel } from './SocialUI';
 
@@ -94,7 +94,7 @@ export function SocialWorkspace({ posts, admin, eventTitles, campaignDate, canGe
     return {
       event: values(posts.map((post) => post.partyId), (id) => eventTitle(id, eventTitles, text.unknown)),
       brand: values(posts.map((post) => post.brand).filter(Boolean), (brand) => brand),
-      status: values(posts.map((post) => post.status), (status) => postStatusLabel(status, language)),
+      status: values(posts.map(displayPostStatus), (status) => postStatusLabel(status, language)),
       designer: values(posts.map((post) => post.designer || unassignedDesignerFilter), (name) => name === unassignedDesignerFilter ? text.unassigned : name),
       type: values(posts.map((post) => post.type), (type) => postTypeLabel(type, language)),
       kind: values(posts.map((post) => post.kind), (kind) => postKindLabel(kind, language)),
@@ -102,7 +102,7 @@ export function SocialWorkspace({ posts, admin, eventTitles, campaignDate, canGe
     };
   }, [posts, collator, eventTitles, text, language]);
   const filtered = useMemo(() => filterSocialPosts(posts, filters, eventTitles, today, (post) =>
-    [postStatusLabel(post.status, language), postTypeLabel(post.type, language), postFormatLabel(post, language), eventTitle(post.partyId, eventTitles, text.unknown)],
+    [postStatusLabel(displayPostStatus(post), language), postTypeLabel(post.type, language), postFormatLabel(post, language), eventTitle(post.partyId, eventTitles, text.unknown)],
   ), [posts, filters, eventTitles, today, language, text]);
   const monthPosts = filtered.filter((post) => post.scheduledOn.startsWith(`${month}-`)).sort(compareSchedule);
   const visible = mode === 'calendar' ? monthPosts : filtered;
@@ -171,7 +171,7 @@ export function SocialWorkspace({ posts, admin, eventTitles, campaignDate, canGe
             <h2 className="font-display text-xl font-bold text-ozora-cream">{text.campaign}</h2>
             <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold tabular-nums text-ozora-cream/75">
               <span>{posts.length} {text.posts.toLowerCase()}</span>
-              <span className="text-ozora-turquoise">{posts.filter((post) => post.status === 'approved').length} {text.ready.toLowerCase()}</span>
+              <span className="text-ozora-turquoise">{posts.filter((post) => displayPostStatus(post) === 'approved').length} {text.ready.toLowerCase()}</span>
               <span className="text-ozora-coral">{posts.filter((post) => isPostOverdue(post, today)).length} {text.overdue.toLowerCase()}</span>
             </p>
           </div>

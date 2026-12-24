@@ -66,6 +66,7 @@ export {
   socialArtFormats,
   socialAssetTypes,
   socialChannelPostsSettled,
+  hasScheduledSocialChannels,
   socialChannelPostStatuses,
   socialChannels,
   socialExtraKinds,
@@ -98,6 +99,8 @@ export type {
 export { captionLanguage, partyTimezone, suggestPostHour } from './social/hours.ts';
 export { buildCaption, isLegacyGeneratedCaption, suggestedTrack } from './social/captions.ts';
 export { defaultInstagramPages, facebookEventCreateUrl, facebookEventHref, instagramPages, missingListingTodos, socialAccountHandle, socialPostingAccounts, socialTemplateFor } from './social/promo.ts';
+export { matchSocialDesignerKey, pendingSocialDesignerId, socialDesignerName, socialDesignerRoster } from './social/designers.ts';
+export type { SocialDesignerIdentity, SocialDesignerKey } from './social/designers.ts';
 export {
   cancelSocialPosts,
   generateCampaignShell,

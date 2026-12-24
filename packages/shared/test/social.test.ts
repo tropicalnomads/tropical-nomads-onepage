@@ -5,6 +5,7 @@ import {
   decideAccess,
   defaultInstagramPages,
   socialAccountHandle,
+  matchSocialDesignerKey,
   facebookEventHref,
   generateCampaignShell,
   generateSocialPlan,
@@ -132,7 +133,11 @@ describe('social templates', () => {
     assert.equal(socialAccountHandle('Psy Groove'), '@psy.groove');
     assert.equal(socialAccountHandle('Tropical Nomads'), '@tropicalnomads.events');
     assert.equal(socialAccountHandle('https://www.instagram.com/tropicalnomadsbookings/'), '@tropicalnomadsbookings');
+    assert.equal(socialAccountHandle('tropicalnomads.bookings'), '@tropicalnomadsbookings');
     assert.equal(socialAccountHandle('Universe + TN / Caio'), 'Universe + TN / Caio');
+    assert.equal(matchSocialDesignerKey({ username: 'juliolpiva', givenName: 'Júlio', familyName: 'Locatelli Piva' }), 'julio');
+    assert.equal(matchSocialDesignerKey({ username: 'shivaionmusic', displayName: 'SHIVAION MUSIC', givenName: 'SHIVAION', familyName: 'MUSIC' }), 'shivaion');
+    assert.equal(matchSocialDesignerKey({ username: 'dev-ai', displayName: 'Dev AI', givenName: 'Dev', familyName: 'AI' }), undefined);
     assert.deepEqual(missingListingTodos({ goabase: 'https://www.goabase.net/party/x' }), ['Facebook', 'Resident Advisor', 'Eventbrite']);
     assert.deepEqual(missingListingTodos({ listingStatus: { facebook: 'not_needed', goabase: 'not_needed', residentAdvisor: 'not_needed', eventbrite: 'not_needed' } }), []);
     assert.equal(facebookEventHref('https://www.facebook.com/events/123456789'), 'https://www.facebook.com/events/123456789');

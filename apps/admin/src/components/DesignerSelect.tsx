@@ -29,11 +29,15 @@ export function DesignerSelect({ label, name, designers, selectedId, retainedLab
         ariaLabel={label}
         options={[
           { value: '', label: kept || (pt ? 'Sem designer' : 'Unassigned') },
-          ...designers.map((designer) => ({ value: designer.id, label: designer.name })),
+          ...designers.map((designer) => ({
+            value: designer.id,
+            label: designer.name,
+            disabled: designer.disabled === true,
+            ...(designer.disabled ? { description: pt ? 'Sem conta' : 'No account' } : {}),
+          })),
         ]}
       />
       {kept && showRetainedHint ? <span id={hint} className="block text-xs font-normal text-ozora-cream/70">{pt ? `Etiqueta atual: ${kept}` : `Current label: ${kept}`}</span> : null}
-      {!designers.length ? <span className="block text-xs font-normal text-ozora-cream/70">{pt ? 'Ainda não há contas de admin ou designer ativas.' : 'No active admin or designer accounts yet.'}</span> : null}
     </div>
   );
 }

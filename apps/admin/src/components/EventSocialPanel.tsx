@@ -17,7 +17,7 @@ const copy = {
     name: 'Post name', date: 'Scheduled date', extraName: 'Extra name', kind: 'Extra type',
     format: 'Format', medium: 'Medium',
     defaultDesigner: 'Default designer',
-    defaultHint: 'Used for generated posts. Admins and designers can be assigned. Invite designers separately to give them event access.', saveDefault: 'Save default',
+    defaultHint: "Used for generated posts. Choose FLN, Júlio, Shivaion, Vinius, or Blazin'g. Names without an account stay disabled. Invite designers separately to give them event access.", saveDefault: 'Save default',
   },
   pt: {
     generate: 'Gerar plano', shell: 'Gerar estrutura', sync: 'Sincronizar lineup', extras: 'Extras', addExtra: 'Adicionar extra', invite: 'Convidar designer', email: 'E-mail do designer', addPost: 'Adicionar post',
@@ -26,7 +26,7 @@ const copy = {
     name: 'Nome do post', date: 'Data agendada', extraName: 'Nome do extra', kind: 'Tipo de extra',
     format: 'Formato', medium: 'Meio',
     defaultDesigner: 'Designer por defeito',
-    defaultHint: 'Usado nos posts gerados. Admins e designers podem ser atribuídos. Convida os designers separadamente para lhes dar acesso ao evento.', saveDefault: 'Guardar padrão',
+    defaultHint: "Usado nos posts gerados. Escolhe FLN, Júlio, Shivaion, Vinius ou Blazin'g. Nomes sem conta ficam desativados. Convida os designers separadamente para lhes dar acesso ao evento.", saveDefault: 'Guardar padrão',
   },
 } as const;
 
