@@ -9,7 +9,7 @@ import './globals.css';
 
 export const dynamic = 'force-dynamic';
 
-export default async function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children, postBrief }: { children: ReactNode; postBrief: ReactNode }) {
   const staff = await readStaff();
   return (
     <html lang="en" suppressHydrationWarning>
@@ -20,6 +20,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <body className="font-sans" suppressHydrationWarning>
         <LanguageProvider initialLanguage="en">
           <AdminShell role={typeof staff === 'string' ? staff : staff.role}>{children}</AdminShell>
+          {postBrief}
         </LanguageProvider>
       </body>
     </html>

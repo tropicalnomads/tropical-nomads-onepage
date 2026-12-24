@@ -23,6 +23,7 @@ function isoDate(value: string): string | undefined {
 
 function kindOf(tipo: string): SocialPostKind {
   const value = fold(tipo);
+  if (/\b(carrossel|carousel|carrousel)\b/.test(value)) return 'carousel';
   if (value.includes('story')) return 'story';
   if (value.includes('reel') || value.includes('humanizado')) return 'reel';
   return 'feed';

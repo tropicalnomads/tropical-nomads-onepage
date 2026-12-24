@@ -17,6 +17,7 @@ import {
   listSocialPosts,
   markSocialChannel,
   markSocialPosted,
+  moveSocialPost,
   readSocialPost,
   requestSocialChanges,
   saveSocialPost,
@@ -71,6 +72,35 @@ function root(): string {
 }
 
 describe('social store', () => {
+  it('moves an open post without changing time, deadlines, or channel tracking', async () => {
+    const directory = root();
+    const post = await addManualSocialPost(admin, { partyId: 'geral', name: 'Move me', scheduledOn: '2027-01-07', hour: '09:30' }, directory);
+    const scheduled = await markSocialChannel(admin, post.id, post.version, 'instagram', 'scheduled', '', directory);
+    await assert.rejects(() => moveSocialPost(designer, post.id, scheduled.version, '2027-02-13', directory), /not allowed/);
+    await assert.rejects(() => moveSocialPost(admin, post.id, scheduled.version, '2027-02-29', directory), /not saved/);
+    await assert.rejects(() => moveSocialPost(admin, post.id, post.version, '2027-02-13', directory), /changed/);
+    const moved = await moveSocialPost(admin, post.id, scheduled.version, '2027-02-13', directory);
+    assert.equal((await readSocialPost(admin, post.id, directory)).post.scheduledOn, '2027-02-13');
+    assert.equal(moved.hour, post.hour);
+    assert.equal(moved.timezone, post.timezone);
+    assert.equal(moved.artDueOn, post.artDueOn);
+    assert.equal(moved.reviewDueOn, post.reviewDueOn);
+    assert.deepEqual(moved.channelPosts, scheduled.channelPosts);
+    const live = await markSocialChannel(admin, post.id, moved.version, 'instagram', 'posted', 'https://instagram.com/p/example', directory);
+    await assert.rejects(() => moveSocialPost(admin, post.id, live.version, '2027-02-14', directory), /not saved/);
+  });
+
+  it('creates, saves and reads carousel posts and recognizes carousel imports', async () => {
+    const directory = root();
+    const post = await addManualSocialPost(admin, { partyId: 'geral', name: 'Festival highlights', scheduledOn: '2027-01-07', kind: 'carousel' }, directory);
+    assert.equal(post.kind, 'carousel');
+    const feed = await saveSocialPost(admin, post.version, { id: post.id, kind: 'feed' }, directory);
+    await saveSocialPost(admin, feed.version, { id: post.id, kind: 'carousel' }, directory);
+    assert.equal((await readSocialPost(admin, post.id, directory)).post.kind, 'carousel');
+    const imported = parseOverviewInstagram('1,07/01/2027,,Carrossel,,,,,Geral,Festival highlights', []);
+    assert.equal(imported[0]?.kind, 'carousel');
+  });
+
   it('creates a weekly TBT draft only on submit, without a party campaign or duplicate', async () => {
     const directory = root();
     const input = { partyId: 'geral', type: 'tbt', name: 'Throwback Thursday', scheduledOn: '2027-01-07' };

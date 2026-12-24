@@ -76,6 +76,27 @@ export async function loadDesignerInvites(partyId: string): Promise<SocialInvite
   return (await loadSocialApi()).listDesignerInvites(caller, partyId);
 }
 
+async function addSocialPost(caller: Awaited<ReturnType<typeof staffCaller>>, formData: FormData) {
+  if (caller.role !== 'admin') throw new Error('social is not allowed');
+  const type = field(formData, 'template') === 'tbt' ? 'tbt' : 'custom';
+  const post = {
+    partyId: type === 'tbt' ? generalSocialPartyId : field(formData, 'partyId') || generalSocialPartyId,
+    name: field(formData, 'name'),
+    scheduledOn: field(formData, 'scheduledOn'),
+    type,
+    kind: field(formData, 'kind') || 'feed',
+    medium: field(formData, 'medium') || 'static',
+  };
+  return apiOrigin() ? callPrivate<SocialPost>('add-social-post', { caller, post })
+    : (await loadSocialApi()).addManualSocialPost(caller, post);
+}
+
+export async function createSocialDraftAction(formData: FormData): Promise<string> {
+  const saved = await addSocialPost(await staffCaller(), formData);
+  refresh();
+  return saved.id;
+}
+
 export async function socialFormAction(formData: FormData): Promise<void> {
   const caller = await staffCaller();
   const intent = field(formData, 'intent');
@@ -157,22 +178,7 @@ export async function socialFormAction(formData: FormData): Promise<void> {
       break;
     }
     case 'add-post': {
-      if (caller.role !== 'admin') throw new Error('social is not allowed');
-      const type = field(formData, 'template') === 'tbt' ? 'tbt' : 'custom';
-      const post = {
-        partyId: type === 'tbt' ? generalSocialPartyId : field(formData, 'partyId') || generalSocialPartyId,
-        name: field(formData, 'name'),
-        scheduledOn: field(formData, 'scheduledOn'),
-        type,
-        kind: field(formData, 'kind') || 'feed',
-        medium: field(formData, 'medium') || 'static',
-      };
-      const saved = apiOrigin() ? await callPrivate<SocialPost>('add-social-post', { caller, post })
-        : await api?.addManualSocialPost(caller, post);
-      if (saved && field(formData, 'openBrief') === '1') {
-        refresh();
-        redirect(`/social/${encodeURIComponent(saved.id)}`);
-      }
+      await addSocialPost(caller, formData);
       break;
     }
     case 'save-extra': {
@@ -266,7 +272,23 @@ export async function socialFormAction(formData: FormData): Promise<void> {
       throw new Error('social was not saved');
   }
   refresh();
+  // Keep the current brief and its background page mounted after a save.
+  const briefPath = `/social/${encodeURIComponent(field(formData, 'id'))}`;
+  if ([briefPath, `${briefPath}?tab=artwork`, `${briefPath}?tab=publish`].includes(returnTo)) return;
   redirect(returnTo);
+}
+
+export async function moveSocialPostDate(id: string, version: number, scheduledOn: string): Promise<boolean> {
+  const caller = await readStaff();
+  if (typeof caller === 'string' || caller.role !== 'admin') return false;
+  try {
+    if (apiOrigin()) await callPrivate('move-social-post', { id, version, scheduledOn });
+    else await (await loadSocialApi()).moveSocialPost(caller, id, version, scheduledOn);
+  } catch {
+    return false;
+  }
+  refresh();
+  return true;
 }
 
 export async function reviewSocialArtAction(

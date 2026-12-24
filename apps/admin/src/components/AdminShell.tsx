@@ -4,7 +4,7 @@ import {
   ArrowLeft, CalendarDays, CalendarRange, ChevronDown, ChevronRight, ClipboardList, LayoutDashboard,
   LogOut, Mail, Menu, Palette, QrCode, ShoppingBag, UsersRound, Wallet,
 } from 'lucide-react';
-import { usePathname } from 'next/navigation';
+import { useSelectedLayoutSegments } from 'next/navigation';
 import type { ReactNode } from 'react';
 import type { Locale } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
@@ -117,7 +117,8 @@ export function AdminSignOut({ compact = false }: { compact?: boolean } = {}) {
 }
 
 export function AdminShell({ role, children }: { role: StaffRole | 'denied' | 'signed-out'; children: ReactNode }) {
-  const pathname = usePathname();
+  // An intercepted modal changes the URL, but the shell still surrounds the original page.
+  const pathname = `/${useSelectedLayoutSegments().join('/')}`;
   const { language } = useLanguage();
   const text = copy[language];
   const location = adminLocation(pathname);

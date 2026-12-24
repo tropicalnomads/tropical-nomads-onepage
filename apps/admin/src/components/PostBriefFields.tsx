@@ -2,12 +2,12 @@
 
 import { ChevronDown, Settings2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { socialAccountHandle, socialPostKinds, socialPostMedia, socialPostTypes, socialPostingAccounts, type SocialDesigner, type SocialPost } from 'tropical-nomads-shared';
+import { socialAccountHandle, socialPostMedia, socialPostTypes, socialPostingAccounts, type SocialDesigner, type SocialPost } from 'tropical-nomads-shared';
 import { SelectField } from '@web/components/ui/Select';
 import { useLanguage } from '@web/i18n/provider';
 import { DesignerSelect } from './DesignerSelect';
 import { MultiSelectField } from './MultiSelectField';
-import { postKindLabel, postMediumLabel, postTypeLabel, socialField, socialFocus } from './SocialUI';
+import { postKindOptions, postMediumLabel, postTypeOptions, socialField, socialFocus } from './SocialUI';
 
 const copy = {
   en: {
@@ -78,13 +78,13 @@ export function PostBriefFields({ post, designers, admin, children }: {
         <BriefDisclosure title={text.settings} hint={text.settingsHint} showIcon>
           <div className="grid gap-3 sm:grid-cols-3">
             <label className={fieldLabel}>{text.format}
-              <SelectField name="kind" defaultValue={post.kind} ariaLabel={text.format} options={socialPostKinds.map((value) => ({ value, label: postKindLabel(value, language) }))} />
+              <SelectField name="kind" defaultValue={post.kind} ariaLabel={text.format} options={postKindOptions(language)} />
             </label>
             <label className={fieldLabel}>{text.medium}
               <SelectField name="medium" defaultValue={post.medium} ariaLabel={text.medium} options={socialPostMedia.map((value) => ({ value, label: postMediumLabel(value, language) }))} />
             </label>
             <label className={fieldLabel}>{text.type}
-              <SelectField name="type" value={type} onChange={(value) => setType(socialPostTypes.find((option) => option === value) ?? post.type)} ariaLabel={text.type} options={socialPostTypes.map((value) => ({ value, label: postTypeLabel(value, language) }))} />
+              <SelectField name="type" value={type} onChange={(value) => setType(socialPostTypes.find((option) => option === value) ?? post.type)} ariaLabel={text.type} options={postTypeOptions(language)} />
             </label>
             {type === 'raffle_result' || type === 'raffle' || post.raffleWinner ? <label className={`${fieldLabel} sm:col-span-3`}>{text.winner}<input name="raffleWinner" defaultValue={post.raffleWinner ?? ''} className={socialField} /></label> : null}
             {type === 'tbt' || post.tbtPhotoFolder ? <label className={`${fieldLabel} sm:col-span-3`}>{text.tbt}<input name="tbtPhotoFolder" defaultValue={post.tbtPhotoFolder ?? ''} className={socialField} /></label> : null}

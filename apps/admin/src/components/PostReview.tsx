@@ -1,13 +1,12 @@
 'use client';
 
 import { ArrowRight, Check, ChevronDown, ExternalLink, FileImage, MessageSquare, ShieldCheck } from 'lucide-react';
-import Link from 'next/link';
 import { useActionState, useId, useState } from 'react';
 import { socialReviewFeedbackLimit, type SocialPost } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
 import { reviewSocialArtAction } from '../social-actions';
 import { ArtDownload, artHref, latestArt, publishArt, type BriefAsset } from './PostArt';
-import { briefTabPath } from './PostBriefTabs';
+import { PostBriefTabLink } from './PostBriefTabs';
 import { ReviewFeedback } from './ReviewFeedback';
 import { SocialSubmit, socialAction, socialField, socialFocus } from './SocialUI';
 
@@ -101,7 +100,7 @@ export function PostReview({ post, assets, viewerId }: { post: SocialPost; asset
       {!canApprove && !posted ? (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ozora-yellow/20 bg-ozora-yellow/5 px-3 py-2">
           <p className="text-sm text-ozora-cream/85">{text.missingRequired}</p>
-          <Link href={briefTabPath(post.id, 'artwork')} scroll={false} className={secondary}>{text.artwork}<ArrowRight size={15} aria-hidden="true" /></Link>
+          <PostBriefTabLink postId={post.id} tab="artwork" className={secondary}>{text.artwork}<ArrowRight size={15} aria-hidden="true" /></PostBriefTabLink>
         </div>
       ) : null}
 
@@ -160,7 +159,7 @@ function ReviewDecision({ post, assets, approved, text }: {
       {notice !== 'idle' ? <p role="alert" className="text-sm text-ozora-coral">{notice === 'invalid' ? text.invalid : text.failed}</p> : null}
       <footer className="tn-form-actions grid gap-2 sm:flex sm:justify-end">
         <SocialSubmit name="intent" value="changes" disabled={!hasDraft}>{text.send}</SocialSubmit>
-        {approved ? <Link href={briefTabPath(post.id, 'publish')} scroll={false} className={secondary}>{text.publish}<ArrowRight size={15} aria-hidden="true" /></Link>
+        {approved ? <PostBriefTabLink postId={post.id} tab="publish" className={secondary}>{text.publish}<ArrowRight size={15} aria-hidden="true" /></PostBriefTabLink>
           : <SocialSubmit name="intent" value="approve" tone="primary" formNoValidate disabled={!assets.feed || !assets.story || hasDraft}><Check size={16} aria-hidden="true" />{text.approve}</SocialSubmit>}
       </footer>
     </form>

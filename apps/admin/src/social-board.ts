@@ -13,6 +13,17 @@ export interface SocialWeek {
   end: string;
 }
 
+export function offsetSocialDay(day: string, offset: number): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + offset);
+  return date.toISOString().slice(0, 10);
+}
+
+export function socialWeekDays(day: string): string[] {
+  const weekday = (new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7;
+  return Array.from({ length: 7 }, (_, index) => offsetSocialDay(day, index - weekday));
+}
+
 export function socialMonthWeeks(month: string, days: number, firstWeekday: number): SocialWeek[] {
   const date = (day: number) => `${month}-${String(day).padStart(2, '0')}`;
   const weeks: SocialWeek[] = [];
@@ -38,14 +49,17 @@ export function groupSocialDays(posts: readonly SocialPost[]): Map<string, Socia
 }
 
 export function weeklyTbtPlaceholders(posts: readonly SocialPost[], month: string, days: number, firstWeekday: number, today: string): Set<string> {
+  const thursdays: string[] = [];
+  for (let day = 1 + (3 - firstWeekday + 7) % 7; day <= days; day += 7) {
+    thursdays.push(`${month}-${String(day).padStart(2, '0')}`);
+  }
+  return tbtPlaceholdersForThursdays(posts, thursdays, today);
+}
+
+export function tbtPlaceholdersForThursdays(posts: readonly SocialPost[], thursdays: readonly string[], today: string): Set<string> {
   const occupied = new Set(posts.filter((post) => post.partyId === generalSocialPartyId && post.type === 'tbt').map((post) => post.scheduledOn));
   const ids = new Set(posts.map((post) => post.id));
-  const placeholders = new Set<string>();
-  for (let day = 1 + (3 - firstWeekday + 7) % 7; day <= days; day += 7) {
-    const date = `${month}-${String(day).padStart(2, '0')}`;
-    if (date > today && !occupied.has(date) && !ids.has(weeklySocialTbtId(date))) placeholders.add(date);
-  }
-  return placeholders;
+  return new Set(thursdays.filter((date) => date > today && !occupied.has(date) && !ids.has(weeklySocialTbtId(date))));
 }
 
 export function socialEventChoices(posts: readonly SocialPost[], dates: EventTitles, year: string, today: string) {

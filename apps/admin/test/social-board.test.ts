@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { SocialPost } from 'tropical-nomads-shared';
-import { campaignFocus, compareSchedule, eventTitle, filterSocialPeriod, filterSocialPosts, groupSocialDays, matchBriefArtist, socialEventChoices, socialMonthWeeks, sortSocialPosts, unassignedDesignerFilter, weeklyTbtPlaceholders } from '../src/social-board.ts';
+import { campaignFocus, compareSchedule, eventTitle, filterSocialPeriod, filterSocialPosts, groupSocialDays, matchBriefArtist, offsetSocialDay, socialEventChoices, socialMonthWeeks, socialWeekDays, sortSocialPosts, tbtPlaceholdersForThursdays, unassignedDesignerFilter, weeklyTbtPlaceholders } from '../src/social-board.ts';
 
 const alpha = 'party-cfe34a6ce78174eb57';
 const beta = '13-03-st-patrick';
@@ -19,6 +19,15 @@ function post(overrides: Partial<SocialPost> = {}): SocialPost {
 }
 
 describe('social board', () => {
+  it('keeps seven Monday-to-Sunday dates in the calendar week across months and years', () => {
+    const days = socialWeekDays('2027-01-02');
+    assert.deepEqual(days, ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03']);
+    assert.deepEqual(socialWeekDays(offsetSocialDay('2027-01-02', 7)).slice(0, 1), ['2027-01-04']);
+    const posts = [post({ scheduledOn: '2026-12-30' }), post({ scheduledOn: '2027-01-03' }), post({ scheduledOn: '2027-01-04' })];
+    assert.deepEqual(filterSocialPeriod(posts, '', { start: days[0]!, end: days[6]! }), posts.slice(0, 2));
+    assert.deepEqual([...tbtPlaceholdersForThursdays([], days.slice(3, 4), '2026-12-24')], ['2026-12-31']);
+  });
+
   it('only offers unclaimed Thursdays, regardless of posts from another party', () => {
     const records = [
       post({ partyId: 'geral', type: 'tbt', scheduledOn: '2027-01-07' }),
@@ -84,6 +93,7 @@ describe('social board', () => {
     assert.deepEqual(filterSocialPosts(posts, { designer: unassignedDesignerFilter }, titles, today).map(({ id }) => id), ['unassigned']);
     assert.deepEqual(filterSocialPosts(posts, { status: 'art_uploaded', overdue: true }, titles, today), []);
     assert.deepEqual(filterSocialPosts([match, post({ id: 'story', kind: 'story', medium: 'motion' })], { kind: 'story', medium: 'motion' }, titles, today).map(({ id }) => id), ['story']);
+    assert.deepEqual(filterSocialPosts([match, post({ id: 'carousel', kind: 'carousel' })], { kind: 'carousel' }, titles, today).map(({ id }) => id), ['carousel']);
     assert.deepEqual(filterSocialPosts([match], { query: 'planeado' }, titles, today, () => ['Planeado']), [match]);
   });
 

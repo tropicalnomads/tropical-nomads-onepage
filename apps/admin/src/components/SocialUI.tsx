@@ -1,9 +1,10 @@
 'use client';
 
-import { AlertCircle, ArrowRight, CalendarDays, ExternalLink, LoaderCircle, UserRound } from 'lucide-react';
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { AlertCircle, ArrowRight, CalendarCheck, CalendarClock, CalendarDays, Clapperboard, Clock3, ExternalLink, Film, Gift, Heart, History, Image, Images, Info, ListMusic, LoaderCircle, Megaphone, Mic, Plus, Smartphone, Sparkles, Tags, Ticket, Timer, Trophy, UserPlus, UserRound, Wrench, type LucideIcon } from 'lucide-react';
+import Link from 'next/link';
+import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from 'react';
 import { useFormStatus } from 'react-dom';
-import { isPostOverdue, type SocialPost, type SocialPostKind, type SocialPostMedium, type SocialPostType } from 'tropical-nomads-shared';
+import { isPostOverdue, socialPostKinds, socialPostTypes, type SocialPost, type SocialPostKind, type SocialPostMedium, type SocialPostType } from 'tropical-nomads-shared';
 import { adminFieldClass } from '@web/components/admin/form';
 import { useLanguage } from '@web/i18n/provider';
 import { displayPostStatus } from '../social-board';
@@ -19,7 +20,7 @@ const states = {
   skipped: ['Skipped', 'Ignorado', 'bg-white/5 text-ozora-cream/75'],
 } satisfies Record<ReturnType<typeof displayPostStatus>, [string, string, string]>;
 
-const formats = {
+const categories = {
   save_the_date: ['Save the date', 'Reserva a data'], flyer: ['Flyer', 'Flyer'], artist: ['Artist', 'Artista'],
   extra: ['Extra', 'Extra'], lineup: ['Lineup', 'Lineup'], raffle: ['Raffle', 'Sorteio'],
   raffle_result: ['Raffle result', 'Resultado do sorteio'], artist_call: ['Artist call', 'Convocatória para artistas'],
@@ -29,6 +30,13 @@ const formats = {
   practical: ['Practical info', 'Informações úteis'], countdown: ['Countdown', 'Contagem decrescente'],
   setup_bts: ['Behind the scenes', 'Bastidores'], custom: ['Custom', 'Personalizado'],
 } satisfies Record<SocialPostType, [string, string]>;
+
+const categoryIcons = {
+  save_the_date: CalendarCheck, flyer: Megaphone, artist: Mic, extra: Plus, lineup: ListMusic,
+  raffle: Gift, raffle_result: Trophy, artist_call: UserPlus, days_3: Timer, timeline: Clock3,
+  tomorrow: CalendarClock, today: CalendarDays, thank_you: Heart, aftermovie: Film, tbt: History,
+  tickets: Ticket, lot: Tags, experience: Sparkles, practical: Info, countdown: Timer, setup_bts: Wrench, custom: Image,
+} satisfies Record<SocialPostType, LucideIcon>;
 
 export const socialPanel = 'min-w-0 rounded-3xl border border-white/10 bg-ozora-navy/70 p-4 sm:p-6';
 export const socialHero = 'rounded-3xl border border-ozora-turquoise/25 bg-[radial-gradient(ellipse_at_top_right,var(--tw-gradient-stops))] bg-ozora-navy from-ozora-turquoise/20 to-transparent to-70% p-5 sm:p-8';
@@ -57,14 +65,15 @@ export function postStatusLabel(status: ReturnType<typeof displayPostStatus>, la
 }
 
 export function postTypeLabel(type: SocialPostType, language: 'en' | 'pt') {
-  return formats[type][language === 'pt' ? 1 : 0];
+  return categories[type][language === 'pt' ? 1 : 0];
 }
 
 const kinds = {
-  feed: ['Post', 'Post'],
-  story: ['Story', 'Story'],
-  reel: ['Reels', 'Reels'],
-} satisfies Record<SocialPostKind, [string, string]>;
+  feed: ['Post', 'Post', Image],
+  carousel: ['Carousel', 'Carrossel', Images],
+  story: ['Story', 'Story', Smartphone],
+  reel: ['Reels', 'Reels', Clapperboard],
+} satisfies Record<SocialPostKind, [string, string, LucideIcon]>;
 
 const media = {
   static: ['Static', 'Estático'],
@@ -83,6 +92,29 @@ export function postFormatLabel(post: Pick<SocialPost, 'kind' | 'medium'>, langu
   return `${postKindLabel(post.kind, language)} · ${postMediumLabel(post.medium, language)}`;
 }
 
+export function PostKindIcon({ kind }: { kind: SocialPostKind }) {
+  const Icon = kinds[kind][2];
+  return <Icon size={13} className="shrink-0 text-ozora-turquoise/80" aria-hidden="true" />;
+}
+
+export function PostCategoryIcon({ type }: { type: SocialPostType }) {
+  const Icon = categoryIcons[type];
+  return <Icon size={13} className="shrink-0 text-ozora-turquoise/80" aria-hidden="true" />;
+}
+
+export function postKindOptions(language: 'en' | 'pt') {
+  return socialPostKinds.map((value) => ({ value, label: postKindLabel(value, language), icon: <PostKindIcon kind={value} /> }));
+}
+
+export function postTypeOptions(language: 'en' | 'pt') {
+  return socialPostTypes.map((value) => ({ value, label: postTypeLabel(value, language), icon: <PostCategoryIcon type={value} /> }));
+}
+
+export function PostFormat({ post }: { post: Pick<SocialPost, 'kind' | 'medium'> }) {
+  const { language } = useLanguage();
+  return <span className="inline-flex min-w-0 items-center gap-1"><PostKindIcon kind={post.kind} /><span className="truncate">{postFormatLabel(post, language)}</span></span>;
+}
+
 export function SocialStatus({ post, today }: { post: SocialPost; today: string }) {
   const { language } = useLanguage();
   const status = displayPostStatus(post);
@@ -96,25 +128,30 @@ export function SocialStatus({ post, today }: { post: SocialPost; today: string 
   );
 }
 
-export function SocialPostCard({ post, today, event, compact, showDate }: { post: SocialPost; today: string; event?: string; compact?: boolean; showDate?: boolean }) {
+export function SocialPostLink({ postId, ...props }: Omit<ComponentProps<typeof Link>, 'href' | 'prefetch' | 'scroll'> & { postId: string }) {
+  return <Link {...props} href={`/social/${encodeURIComponent(postId)}`} prefetch={false} scroll={false} />;
+}
+
+export function SocialPostCard({ post, today, event, compact, stacked, showDate }: { post: SocialPost; today: string; event?: string; compact?: boolean; stacked?: boolean; showDate?: boolean }) {
   const { language } = useLanguage();
   const designer = language === 'pt' ? 'Sem designer' : 'Unassigned';
   return (
-    <a href={`/social/${post.id}`} className={`group block min-w-0 rounded-2xl border border-white/10 bg-ozora-navy motion-safe:transition-colors hover:border-ozora-turquoise/60 hover:bg-ozora-turquoise/10 ${socialFocus} ${compact ? 'px-2 py-2' : 'px-3 py-3 sm:flex sm:items-center sm:justify-between sm:gap-4 sm:px-4'}`}>
-      <div className="min-w-0">
-        <p className="break-words text-xs font-medium text-ozora-cream/65">
+    <SocialPostLink postId={post.id} draggable={false} title={compact ? post.name : undefined} className={`group block w-full min-w-0 border border-white/10 bg-ozora-navy motion-safe:transition-colors hover:border-ozora-turquoise/60 hover:bg-ozora-turquoise/10 ${socialFocus} ${compact ? 'h-full rounded-xl p-2' : 'rounded-2xl p-3 sm:px-4'} ${!stacked && !compact ? 'sm:flex sm:items-center sm:justify-between sm:gap-4' : ''}`}>
+      <div className={`min-w-0 ${compact ? 'flex flex-col gap-0.5' : ''}`}>
+        <p className="flex flex-wrap items-center gap-x-1 gap-y-0.5 break-words text-xs font-medium text-ozora-cream/65">
           {showDate ? <><time dateTime={post.scheduledOn}>{post.scheduledOn}</time> · </> : null}
-          {post.hour} · {postFormatLabel(post, language)}{compact ? '' : ` · ${postTypeLabel(post.type, language)}`}
+          <span>{post.hour} ·</span><PostFormat post={post} />
+          {!compact ? <span className="inline-flex items-center gap-1">· <PostCategoryIcon type={post.type} />{postTypeLabel(post.type, language)}</span> : null}
         </p>
-        <p className={`mt-1 break-words font-bold text-ozora-cream group-hover:text-ozora-turquoise ${compact ? 'text-xs' : 'text-base'}`}>{post.name}</p>
-        {event || (!compact && post.brand) ? <p className="mt-1 break-words text-xs text-ozora-cream/70">{[event, !compact && post.brand].filter(Boolean).join(' · ')}</p> : null}
+        <p className={`break-words font-bold text-ozora-cream group-hover:text-ozora-turquoise ${compact ? 'order-first line-clamp-2 text-xs leading-snug' : 'mt-1 text-base'}`}>{post.name}</p>
+        {event || (!compact && post.brand) ? <p className={`${compact ? 'truncate' : 'mt-1 break-words'} text-xs text-ozora-cream/70`}>{[event, !compact && post.brand].filter(Boolean).join(' · ')}</p> : null}
       </div>
-      <div className={`mt-2 flex min-w-0 flex-wrap items-center gap-2 ${compact ? '' : 'sm:mt-0 sm:justify-end'}`}>
+      <div className={`flex min-w-0 flex-wrap items-center ${compact ? 'mt-1.5 gap-x-2 gap-y-1' : 'mt-2 gap-2'} ${!stacked && !compact ? 'sm:mt-0 sm:justify-end' : ''}`}>
         <SocialStatus post={post} today={today} />
         <span className="flex min-w-0 items-center gap-1.5 break-words text-xs text-ozora-cream/75"><UserRound size={13} className="shrink-0" aria-hidden="true" /><span className="min-w-0">{post.designer || designer}</span></span>
-        {!compact ? <ArrowRight size={16} className="ml-auto shrink-0 text-ozora-turquoise motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5 sm:ml-0" aria-hidden="true" /> : null}
+        {!compact && !stacked ? <ArrowRight size={16} className="ml-auto shrink-0 text-ozora-turquoise motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5 sm:ml-0" aria-hidden="true" /> : null}
       </div>
-    </a>
+    </SocialPostLink>
   );
 }
 

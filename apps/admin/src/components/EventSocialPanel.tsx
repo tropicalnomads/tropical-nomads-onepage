@@ -1,12 +1,12 @@
 'use client';
 
 import { ChevronDown, CirclePlus, Settings2, UserPlus } from 'lucide-react';
-import { socialPostKinds, socialPostMedia, type Production, type SocialDesigner, type SocialExtra, type SocialExtraKind, type SocialInvite, type SocialPost } from 'tropical-nomads-shared';
+import { socialPostMedia, type Production, type SocialDesigner, type SocialExtra, type SocialExtraKind, type SocialInvite, type SocialPost } from 'tropical-nomads-shared';
 import { SelectField } from '@web/components/ui/Select';
 import { useLanguage } from '@web/i18n/provider';
 import { socialFormAction } from '../social-actions';
 import { DesignerSelect } from './DesignerSelect';
-import { postKindLabel, postMediumLabel, SocialSubmit, socialAction, socialField, socialPanel } from './SocialUI';
+import { postKindOptions, postMediumLabel, SocialSubmit, socialAction, socialField, socialPanel } from './SocialUI';
 import { SocialWorkspace } from './SocialWorkspace';
 
 const copy = {
@@ -83,7 +83,7 @@ export function EventSocialPanel({
                 <label className={label}>{text.name}<input name="name" required className={socialField} /></label>
                 <label className={label}>{text.date}<input type="date" name="scheduledOn" required className={`${socialField} [color-scheme:dark]`} /></label>
                 <label className={label}>{text.format}
-                  <SelectField name="kind" defaultValue="feed" ariaLabel={text.format} options={socialPostKinds.map((kind) => ({ value: kind, label: postKindLabel(kind, language) }))} />
+                  <SelectField name="kind" defaultValue="feed" ariaLabel={text.format} options={postKindOptions(language)} />
                 </label>
                 <label className={label}>{text.medium}
                   <SelectField name="medium" defaultValue="static" ariaLabel={text.medium} options={socialPostMedia.map((medium) => ({ value: medium, label: postMediumLabel(medium, language) }))} />

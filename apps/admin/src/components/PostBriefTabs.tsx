@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import Link from 'next/link';
+import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { socialFocus } from './SocialUI';
 
@@ -12,6 +13,24 @@ export function briefTabPath(postId: string, tab: BriefTab) {
   return tab === 'caption' ? path : `${path}?tab=${tab}`;
 }
 
+function replaceBriefTab(tab: BriefTab) {
+  const url = new URL(window.location.href);
+  if (tab === 'caption') url.searchParams.delete('tab');
+  else url.searchParams.set('tab', tab);
+  window.history.replaceState(null, '', url);
+}
+
+export function PostBriefTabLink({ postId, tab, className, children }: { postId: string; tab: BriefTab; className: string; children: ReactNode }) {
+  return (
+    <Link href={briefTabPath(postId, tab)} prefetch={false} className={className} onNavigate={(event) => {
+      event.preventDefault();
+      replaceBriefTab(tab);
+    }}>
+      {children}
+    </Link>
+  );
+}
+
 export function PostBriefTabs({ label, labels, panels }: {
   label: string;
   labels: Record<BriefTab, string>;
@@ -21,20 +40,11 @@ export function PostBriefTabs({ label, labels, panels }: {
   const searchParams = useSearchParams();
   const buttons = useRef<Partial<Record<BriefTab, HTMLButtonElement | null>>>({});
   const tabs = tabIds.filter((tab) => panels[tab] != null);
-  const urlTab = tabs.find((tab) => tab === searchParams.get('tab')) ?? tabs[0] ?? 'caption';
-  const [active, setActive] = useState<BriefTab>(urlTab);
-
-  useEffect(() => {
-    setActive(urlTab);
-  }, [urlTab]);
+  const active = tabs.find((tab) => tab === searchParams.get('tab')) ?? tabs[0] ?? 'caption';
 
   function select(tab: BriefTab) {
     if (tab === active) return;
-    setActive(tab);
-    const url = new URL(window.location.href);
-    if (tab === 'caption') url.searchParams.delete('tab');
-    else url.searchParams.set('tab', tab);
-    window.history.replaceState(null, '', url);
+    replaceBriefTab(tab);
   }
 
   function onTabKey(event: KeyboardEvent<HTMLButtonElement>, index: number) {

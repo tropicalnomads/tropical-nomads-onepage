@@ -4,7 +4,8 @@ import { useRef, useState } from 'react';
 import type { SocialPost } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
 import { displayPostStatus } from '../social-board';
-import { postFormatLabel, postStatusLabel, SocialStatus, socialFocus, socialPanel } from './SocialUI';
+import { CalendarDropDay, CalendarMovePost } from './SocialCalendarMove';
+import { PostFormat, postFormatLabel, postStatusLabel, SocialPostLink, SocialStatus, socialFocus, socialPanel } from './SocialUI';
 
 function statusDot(post: SocialPost) {
   const status = displayPostStatus(post);
@@ -48,7 +49,7 @@ export function CampaignMonth({ month, byDay, days, firstWeekday, today, eventDa
           const posts = byDay.get(day) ?? [];
           const isEventDay = day === eventDate;
           return (
-            <div key={day} className={`min-w-0 rounded-lg border min-[1100px]:min-h-24 ${day === selected ? 'border-ozora-turquoise/60 bg-ozora-turquoise/10' : 'border-white/10 bg-ozora-navy/55'}`}>
+            <CalendarDropDay key={day} day={day} onMoved={() => setPicked(day)} className={`min-w-0 rounded-lg border min-[1100px]:min-h-24 ${day === selected ? 'border-ozora-turquoise/60 bg-ozora-turquoise/10' : 'border-white/10 bg-ozora-navy/55'}`}>
               <button type="button" onClick={() => setPicked(day)} aria-pressed={day === selected} aria-current={day === today ? 'date' : undefined}
                 aria-controls="campaign-day-posts" aria-label={`${formatDay(day)}${isEventDay ? ` · ${pt ? 'Dia do evento' : 'Event day'}` : ''} · ${posts.length} ${posts.length === 1 ? 'post' : 'posts'}`}
                 className={`flex min-h-11 w-full min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-0.5 text-xs font-bold hover:bg-white/10 min-[1100px]:min-h-8 min-[1100px]:flex-row min-[1100px]:justify-between min-[1100px]:px-2 ${socialFocus}`}>
@@ -59,26 +60,28 @@ export function CampaignMonth({ month, byDay, days, firstWeekday, today, eventDa
               <ul className="hidden space-y-0.5 p-1 pt-0 min-[1100px]:block">
                 {posts.slice(0, 2).map((post) => (
                   <li key={post.id}>
-                    <a href={`/social/${post.id}`} title={`${post.hour} · ${postFormatLabel(post, language)} · ${post.name} · ${postStatusLabel(displayPostStatus(post), language)}`}
+                    <CalendarMovePost post={post} compact>
+                    <SocialPostLink postId={post.id} draggable={false} title={`${post.hour} · ${postFormatLabel(post, language)} · ${post.name} · ${postStatusLabel(displayPostStatus(post), language)}`}
                       className={`flex items-baseline gap-1 rounded bg-white/5 px-1 py-1 text-[11px] font-semibold leading-snug text-ozora-cream hover:bg-white/15 ${socialFocus}`}>
                       <span className={`size-1.5 shrink-0 rounded-full ${statusDot(post)}`} aria-hidden="true" />
                       <span className="min-w-0">
                         <span className="block truncate">{post.name}</span>
-                        <span className="block truncate text-[10px] font-medium text-ozora-cream/65">{postFormatLabel(post, language)}</span>
+                        <span className="flex text-[10px] font-medium text-ozora-cream/65"><PostFormat post={post} /></span>
                       </span>
-                    </a>
+                    </SocialPostLink>
+                    </CalendarMovePost>
                   </li>
                 ))}
                 {posts.length > 2 ? <li><button type="button" onClick={() => { setPicked(day); agendaHeading.current?.focus(); }} aria-controls="campaign-day-posts" className={`rounded px-1 text-[11px] text-ozora-turquoise hover:underline ${socialFocus}`}>+{posts.length - 2} {pt ? 'mais' : 'more'}</button></li> : null}
               </ul>
-            </div>
+            </CalendarDropDay>
           );
         })}
       </div>
       <section id="campaign-day-posts" aria-labelledby="campaign-day-heading" className={`${socialPanel} !p-3`}>
         <h3 id="campaign-day-heading" ref={agendaHeading} tabIndex={-1} className="scroll-mt-24 font-display font-bold text-ozora-cream first-letter:uppercase">{formatDay(selected)}{selected === eventDate ? ` · ${pt ? 'Dia do evento' : 'Event day'}` : ''}</h3>
         {selectedPosts.length ? <ul className="mt-1 divide-y divide-white/10">
-          {selectedPosts.map((post) => <li key={post.id}><CampaignPostLink post={post} today={today} /></li>)}
+          {selectedPosts.map((post) => <li key={post.id}><CalendarMovePost post={post}><CampaignPostLink post={post} today={today} /></CalendarMovePost></li>)}
         </ul> : <p className="mt-2 text-sm text-ozora-cream/65">{pt ? 'Sem posts neste dia.' : 'No posts on this day.'}</p>}
       </section>
     </>
@@ -86,17 +89,16 @@ export function CampaignMonth({ month, byDay, days, firstWeekday, today, eventDa
 }
 
 export function CampaignPostLink({ post, today, showDate }: { post: SocialPost; today: string; showDate?: boolean }) {
-  const { language } = useLanguage();
   return (
-    <a href={`/social/${post.id}`} className={`flex min-h-11 items-center gap-2 rounded px-2 py-2 hover:bg-white/10 ${socialFocus}`}>
+    <SocialPostLink postId={post.id} draggable={false} className={`flex min-h-11 items-center gap-2 rounded px-2 py-2 hover:bg-white/10 ${socialFocus}`}>
       <span className="shrink-0 text-xs tabular-nums text-ozora-cream/70">
         {showDate ? <time className="block" dateTime={post.scheduledOn}>{post.scheduledOn}</time> : null}{post.hour}
       </span>
       <span className="min-w-0 flex-1 break-words text-sm font-bold text-ozora-cream">
         {post.name}
-        <span className="block text-xs font-normal text-ozora-cream/70">{postFormatLabel(post, language)}{post.designer ? ` · ${post.designer}` : ''}</span>
+        <span className="flex flex-wrap items-center gap-1 text-xs font-normal text-ozora-cream/70"><PostFormat post={post} />{post.designer ? ` · ${post.designer}` : ''}</span>
       </span>
       <SocialStatus post={post} today={today} />
-    </a>
+    </SocialPostLink>
   );
 }

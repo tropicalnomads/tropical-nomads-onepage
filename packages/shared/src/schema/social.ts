@@ -34,7 +34,7 @@ export const socialPostTypes = [
 ] as const;
 export type SocialPostType = (typeof socialPostTypes)[number];
 
-export const socialPostKinds = ['feed', 'story', 'reel'] as const;
+export const socialPostKinds = ['feed', 'carousel', 'story', 'reel'] as const;
 export type SocialPostKind = (typeof socialPostKinds)[number];
 
 export const socialPostMedia = ['static', 'motion'] as const;
@@ -162,6 +162,11 @@ export interface SocialDesigner {
   id: string;
   name: string;
   disabled?: boolean;
+}
+
+export function canMoveSocialPost(post: Pick<SocialPost, 'status' | 'channelPosts' | 'liveUrl'>): boolean {
+  return post.status !== 'posted' && post.status !== 'skipped' && !post.liveUrl &&
+    !socialChannels.some((channel) => post.channelPosts?.[channel]?.status === 'posted');
 }
 
 export interface SocialInvite {

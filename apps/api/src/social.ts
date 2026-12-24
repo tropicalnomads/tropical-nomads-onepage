@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { dirname, join } from 'node:path';
 import {
   decideAccess,
+  canMoveSocialPost,
   generateCampaignShell,
   generalSocialPartyId,
   weeklySocialTbtId,
@@ -542,6 +543,19 @@ export async function saveSocialPost(
 ): Promise<SocialPost> {
   if (isRecord(patch) && ('reviewFeedback' in patch || 'reviewNote' in patch)) throw new Error(denied);
   return saveSocialPostPatch(caller, expectedVersion, patch, root);
+}
+
+export async function moveSocialPost(caller: SocialCaller, id: string, version: number, scheduledOn: string, root?: string): Promise<SocialPost> {
+  assertAdmin(caller);
+  const date = new Date(`${scheduledOn}T00:00:00Z`);
+  if (!/^(?!0000)\d{4}-\d{2}-\d{2}$/.test(scheduledOn) || !Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== scheduledOn) {
+    throw new Error(rejected);
+  }
+  const { post } = await readSocialPost(caller, id, root);
+  if (post.version !== version) throw new Error(changed);
+  if (!canMoveSocialPost(post)) throw new Error(rejected);
+  if (post.scheduledOn === scheduledOn) return post;
+  return saveSocialPostPatch(caller, version, { id, scheduledOn }, root);
 }
 
 async function saveSocialPostPatch(

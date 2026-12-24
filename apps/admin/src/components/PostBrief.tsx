@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft, ArrowUpRight, CalendarDays, Check, ChevronDown, Copy, FileImage, Images, ListChecks, UserRound } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, Check, ChevronDown, Copy, FileImage, Images, ListChecks, UserRound } from 'lucide-react';
 import { useActionState, useRef, useState, type ReactNode } from 'react';
 import { liveUrlFromChannelPosts, socialAccountHandle, socialChannels, type SocialArtFormat, type SocialChannel, type SocialChannelPostStatus, type SocialDesigner, type SocialPost } from 'tropical-nomads-shared';
 import { fieldClass } from '@web/components/ui/field';
@@ -12,7 +12,7 @@ import { PostBriefFields } from './PostBriefFields';
 import { PostBriefTabs, briefTabPath } from './PostBriefTabs';
 import { PostReview } from './PostReview';
 import { ReviewFeedback } from './ReviewFeedback';
-import { postFormatLabel, SocialExternalLink, SocialStatus, SocialSubmit, socialAction, socialField, socialFocus, socialHero } from './SocialUI';
+import { PostFormat, SocialExternalLink, SocialStatus, SocialSubmit, socialAction, socialField, socialFocus, socialHero } from './SocialUI';
 
 const copy = {
   en: {
@@ -23,7 +23,7 @@ const copy = {
     markScheduled: 'Mark as scheduled', undoScheduled: 'Undo scheduled',
     channelScheduled: 'Scheduled', legacyScheduled: 'Previously marked Scheduled without a channel.',
     save: 'Save brief', versions: 'Art versions',
-    back: 'Social Media', unassigned: 'Unassigned',
+    unassigned: 'Unassigned',
     studio: 'Design studio', openPress: 'Open press kit', artwork: 'Artwork',
     postArt: 'Post size', storyArt: 'Story size', motionArt: 'Motion',
     postHint: 'JPG, PNG, or WebP. Feed size, 4:5 or 1:1.',
@@ -53,7 +53,7 @@ const copy = {
     markScheduled: 'Marcar como agendado', undoScheduled: 'Desfazer agendamento',
     channelScheduled: 'Agendado', legacyScheduled: 'Anteriormente marcado como agendado sem indicar o canal.',
     save: 'Guardar brief', versions: 'Versões da arte',
-    back: 'Redes sociais', unassigned: 'Sem designer',
+    unassigned: 'Sem designer',
     studio: 'Estúdio de design', openPress: 'Abrir press kit', artwork: 'Arte',
     postArt: 'Tamanho post', storyArt: 'Tamanho story', motionArt: 'Motion',
     postHint: 'JPG, PNG ou WebP. Tamanho de feed, 4:5 ou 1:1.',
@@ -154,7 +154,6 @@ export function PostBrief({
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4 sm:px-7 sm:py-6">
-      <a href="/social" className={`inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-ozora-turquoise hover:bg-white/5 ${socialFocus}`}><ArrowLeft size={16} aria-hidden="true" />{text.back}</a>
       <header className={`${socialHero} !p-4 sm:!p-6`}>
         <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-ozora-turquoise">{text.studio} / {text.brief}</p>
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -163,7 +162,7 @@ export function PostBrief({
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-white/10 pt-3 text-sm text-ozora-cream/80">
           <span className="flex items-center gap-2"><CalendarDays size={16} className="shrink-0 text-ozora-turquoise" aria-hidden="true" />{post.scheduledOn} · {post.hour} · {post.timezone}</span>
-          <span className="rounded-lg bg-white/10 px-2 py-1 text-xs font-bold text-ozora-cream">{postFormatLabel(post, language)}</span>
+          <span className="inline-flex rounded-lg bg-white/10 px-2 py-1 text-xs font-bold text-ozora-cream"><PostFormat post={post} /></span>
           <span className="flex min-w-0 items-center gap-2 break-all"><UserRound size={16} className="shrink-0 text-ozora-turquoise" aria-hidden="true" />{post.designer || text.unassigned}</span>
           {admin && event ? <a href={`/admin/events/${encodeURIComponent(event.id)}?part=social`} className={`inline-flex min-h-11 items-center gap-1 rounded-lg px-2 font-semibold text-ozora-turquoise hover:bg-white/5 ${socialFocus}`}>{event.title}<ArrowUpRight size={14} className="shrink-0" aria-hidden="true" /></a> : null}
         </div>
