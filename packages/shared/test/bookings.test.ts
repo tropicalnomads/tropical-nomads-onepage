@@ -13,11 +13,14 @@ import {
   sceneFromCatalog,
   sceneFromGoabase,
   contactsFromGoabaseJsonLd,
+  contactsFromGoabaseList,
   contactsFromGoabaseParty,
   contactsFromText,
   fillEmptyContact,
   instagramProfileUrl,
+  missingImportedContact,
   organizerWebsite,
+  organizerWebsiteUrl,
   pageContainsContact,
   suggestForTour,
   tourWindow,
@@ -329,6 +332,42 @@ describe('scene parties', () => {
     assert.equal(kept?.email, 'typed@example.com');
     assert.equal(contactsFromText('instagram.com/p/abc123').instagram, undefined);
     assert.deepEqual(pageContainsContact('Find us at https://www.instagram.com/forest.example/', { instagram: 'https://www.instagram.com/forest.example/' }), { instagram: 'https://www.instagram.com/forest.example/' });
+  });
+
+  it('only treats organizer links as organizer websites', () => {
+    const website = 'https://cosmicfactory.ch/';
+    assert.deepEqual(contactsFromGoabaseList({
+      urlOrganizer: 'cosmicfactory.ch\nhttps://instagram.com/cosmicfactory',
+      nameOrganizer: 'Cosmic Factory',
+    }), { instagram: 'https://www.instagram.com/cosmicfactory/', website });
+    assert.equal(contactsFromGoabaseList({ urlOrganiser: 'cosmicfactory.ch' }).website, website);
+    assert.equal(contactsFromGoabaseParty({ party: { textOrganizer: 'Visit https://cosmicfactory.ch/' } }).website, website);
+    assert.equal(contactsFromGoabaseParty({ party: { textLineUp: 'https://artist.example', textLocation: 'https://venue.example' } }).website, undefined);
+    assert.equal(contactsFromGoabaseJsonLd({ organizer: { url: website } }).website, website);
+    assert.equal(contactsFromGoabaseJsonLd({ organizer: { sameAs: ['https://facebook.com/cosmic', website] } }).website, website);
+    assert.equal(contactsFromGoabaseJsonLd({ sameAs: ['https://goabase.net/party/1'], description: 'Tickets: https://tickets.example' }).website, undefined);
+    for (const invalid of ['javascript:alert(1)', 'https://user@example.com/', 'https://goabase.net./party/1', 'https://instagram.com/cosmicfactory', 'https://localhost/', 'cosmicfactory.ch another.example']) {
+      assert.equal(organizerWebsiteUrl(invalid), undefined, invalid);
+    }
+  });
+
+  it('accepts a website-only contact and records website-only import changes without overwriting saved sites', () => {
+    const imported = sceneFromGoabase({
+      id: 700, nameParty: 'Cosmic', nameTown: 'Bern', nameCountry: 'Switzerland', isoCountry: 'CH',
+      dateStart: '2027-01-01', urlPartyHtml: 'https://www.goabase.net/party/cosmic/700',
+    });
+    assert.ok(imported);
+    const parsed = parseStoredSceneParty({ ...imported, contact: { website: 'cosmicfactory.ch' } });
+    assert.ok(parsed.ok);
+    assert.deepEqual(parsed.value.contact, { website: 'https://cosmicfactory.ch/' });
+    assert.equal(parseStoredSceneParty({ ...imported, contact: { website: 'javascript:example' } }).ok, false);
+    assert.equal(parsed.value.sourceUrl, imported.sourceUrl);
+    assert.equal(mergeImported([imported], [parsed.value]).updated, 1);
+    const typed = { ...imported, contact: { website: 'https://typed.example/' } };
+    const merged = mergeImported([typed], [parsed.value]);
+    assert.equal(merged.updated, 0);
+    assert.equal(merged.parties[0]?.contact?.website, typed.contact.website);
+    assert.equal(missingImportedContact({ email: 'book@example.com', instagram: 'https://www.instagram.com/cosmicfactory/' }), true);
   });
 
   it('accepts a worldwide friend party and still refuses a secret', () => {

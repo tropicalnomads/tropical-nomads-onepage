@@ -20,7 +20,7 @@ import {
   mergeFound,
   instagramProfileUrl,
   missingImportedContact,
-  organizerWebsite,
+  organizerWebsiteUrl,
   sceneFromCatalog,
   sceneFromGoabase,
   tourAvailabilities,
@@ -84,6 +84,7 @@ export interface ContactInput {
   contactName?: string;
   email?: string;
   instagram?: string;
+  website?: string;
   note?: string;
 }
 
@@ -110,6 +111,7 @@ export interface ContactFillCounts {
   desk: BookingsDesk;
   filledEmail: number;
   filledInstagram: number;
+  filledWebsite: number;
   processed: number;
   remaining: number;
   lastId: string;
@@ -272,7 +274,12 @@ function contactFrom(input: ContactInput): SceneContact | undefined {
   const name = text(input.contactName);
   const email = text(input.email);
   const instagram = text(input.instagram);
+  const rawWebsite = text(input.website);
+  const website = organizerWebsiteUrl(rawWebsite);
   const note = text(input.note);
+  if (rawWebsite && !website) {
+    throw new Error(rejected);
+  }
   if (name) {
     contact.name = name;
   }
@@ -282,10 +289,13 @@ function contactFrom(input: ContactInput): SceneContact | undefined {
   if (instagram) {
     contact.instagram = instagram;
   }
+  if (website) {
+    contact.website = website;
+  }
   if (note) {
     contact.note = note;
   }
-  return contact.name || contact.email || contact.instagram || contact.note ? contact : undefined;
+  return contact.name || contact.email || contact.instagram || contact.website || contact.note ? contact : undefined;
 }
 
 function lineupNames(event: PublishedEvent): string[] {
@@ -433,24 +443,17 @@ export async function saveOursNote(caller: BookingsCaller, version: number, inpu
 }
 
 export async function saveImportedContact(caller: BookingsCaller, version: number, id: string, input: ContactInput, root?: string): Promise<BookingsDesk> {
-  const contact = contactFrom(input);
   return updateDesk(caller, version, (desk) => {
     const existing = desk.parties.find((party) => party.id === id && party.relationship === 'imported');
     if (!existing) {
       throw new Error(rejected);
     }
-    const parsed = parseStoredSceneParty({ ...existing, ...(contact ? { contact } : {}) });
+    const contact = contactFrom({ ...input, website: input.website ?? existing.contact?.website });
+    const parsed = parseStoredSceneParty({ ...existing, contact });
     if (!parsed.ok) {
       throw new Error(rejected);
     }
-    const next = contact ? parsed.value : { ...parsed.value };
-    if (!contact) {
-      delete next.contact;
-    }
-    if (!parseStoredSceneParty(next).ok) {
-      throw new Error(rejected);
-    }
-    return { ...desk, parties: desk.parties.map((party) => (party.id === id ? next : party)) };
+    return { ...desk, parties: desk.parties.map((party) => (party.id === id ? parsed.value : party)) };
   }, root);
 }
 
@@ -671,6 +674,7 @@ export async function fillImportedContacts(
   const enriched = await enrichImportedParties(pending, fetchPage, fetchHtml);
   let filledEmail = 0;
   let filledInstagram = 0;
+  let filledWebsite = 0;
   const desk = await updateDesk(caller, version, (deskNow) => {
     const byId = new Map(enriched.map((party) => [party.id, party]));
     const parties = deskNow.parties.map((party) => {
@@ -685,7 +689,10 @@ export async function fillImportedContacts(
       if (!kept?.instagram && next.contact?.instagram) {
         filledInstagram += 1;
       }
-      const contact = fillEmptyContact(kept, { email: next.contact?.email, instagram: next.contact?.instagram }, next.contact?.name ?? party.organizer);
+      if (!kept?.website && next.contact?.website) {
+        filledWebsite += 1;
+      }
+      const contact = fillEmptyContact(kept, next.contact ?? {}, party.organizer);
       return contact ? { ...party, contact } : party;
     });
     const complete = new Set(parties.filter((party) => party.contact?.email && party.contact.instagram).map((party) => party.id));
@@ -699,6 +706,7 @@ export async function fillImportedContacts(
     desk,
     filledEmail,
     filledInstagram,
+    filledWebsite,
     processed: pending.length,
     remaining: desk.parties.filter((party) => party.relationship === 'imported' && missingImportedContact(cleanImportedContact(party.contact))).length,
     lastId: pending.at(-1)?.id ?? afterId,
@@ -807,9 +815,8 @@ async function readPublishedContact(
     found = mergeFound(found, await readJsonContact(`https://www.goabase.net/api/party/json/${party.goabaseId}`, fetchPage, contactsFromGoabaseParty));
     found = mergeFound(found, await readJsonContact(`https://www.goabase.net/api/party/jsonld/${party.goabaseId}`, fetchPage, contactsFromGoabaseJsonLd));
   }
-  const website = found.website ?? organizerWebsite(party.sourceUrl ?? '');
-  const kept = cleanImportedContact(party.contact);
-  if (website && missingImportedContact({ email: found.email ?? kept?.email, instagram: found.instagram ?? kept?.instagram })) {
+  const website = found.website;
+  if (website && !found.email && !party.contact?.email) {
     try {
       const site = contactsFromHtml(await fetchHtml(website));
       found = mergeFound(found, { email: site.email });
@@ -836,14 +843,17 @@ function cleanImportedContact(contact: SceneContact | undefined): SceneContact |
   if (!contact) {
     return undefined;
   }
-  const instagram = contact.instagram ? instagramProfileUrl(contact.instagram) : undefined;
+  const instagram = contact.instagram
+    ? instagramProfileUrl(contact.instagram) ?? instagramProfileUrl(`@${contact.instagram}`)
+    : undefined;
   const next: SceneContact = {
     ...(contact.name ? { name: contact.name } : {}),
     ...(contact.email ? { email: contact.email } : {}),
     ...(instagram ? { instagram } : {}),
+    ...(contact.website ? { website: contact.website } : {}),
     ...(contact.note ? { note: contact.note } : {}),
   };
-  return next.name || next.email || next.instagram || next.note ? next : undefined;
+  return next.name || next.email || next.instagram || next.website || next.note ? next : undefined;
 }
 
 async function fetchPublicHtml(url: string): Promise<string> {

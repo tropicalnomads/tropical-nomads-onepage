@@ -6,7 +6,7 @@ import { PartyDesk } from '../../../../src/components/BookingDesk';
 
 export const dynamic = 'force-dynamic';
 
-export default async function PartyPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ notice?: string }> }) {
+export default async function PartyPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ notice?: string; edit?: string }> }) {
   await requireBookingsAdmin();
   const [scene, profiles] = await Promise.all([loadBookingsScene(), loadArtistProfiles()]);
   if (!scene) {
@@ -31,5 +31,5 @@ export default async function PartyPage({ params, searchParams }: { params: Prom
       ...(pitch ? { status: pitch.status } : {}),
     };
   });
-  return <PartyDesk party={party} version={scene.desk.version} notice={query.notice} offers={offers} />;
+  return <PartyDesk party={party} version={scene.desk.version} notice={query.notice} editing={query.edit === '1'} offers={offers} />;
 }

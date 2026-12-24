@@ -1,10 +1,10 @@
 import { fail, finish, isRecord, ok, rejectSensitive, rejectUnknown, type ParseResult } from './result.ts';
 import { parseEnum } from './values.ts';
 import {
-  contactsFromGoabaseList,
   contactsFromGoabaseParty,
   fillEmptyContact,
   instagramProfileUrl,
+  organizerWebsiteUrl,
 } from './bookings-contacts.ts';
 
 export const bookingsDeskFields = ['version', 'parties', 'notes', 'tours', 'pitches', 'contactLeads'] as const;
@@ -364,6 +364,7 @@ export interface SceneContact {
   name?: string;
   email?: string;
   instagram?: string;
+  website?: string;
   note?: string;
 }
 
@@ -920,7 +921,7 @@ export function sceneFromGoabase(input: unknown): StoredSceneParty | undefined {
   if (sourceUrl.startsWith('https://')) {
     party.sourceUrl = sourceUrl.slice(0, 300);
   }
-  const found = fillEmptyContact(undefined, { ...contactsFromGoabaseList(input), ...contactsFromGoabaseParty(input) }, organizer ? organizer.slice(0, 120) : undefined);
+  const found = fillEmptyContact(undefined, contactsFromGoabaseParty(input), organizer ? organizer.slice(0, 120) : undefined);
   if (found) {
     party.contact = found;
   }
@@ -1034,6 +1035,7 @@ function changedImport(previous: StoredSceneParty, next: StoredSceneParty): bool
     previous.sourceUrl !== next.sourceUrl ||
     previous.contact?.email !== next.contact?.email ||
     previous.contact?.instagram !== next.contact?.instagram ||
+    previous.contact?.website !== next.contact?.website ||
     previous.contact?.name !== next.contact?.name
   );
 }
@@ -1051,24 +1053,7 @@ function partnerContact(name: string | undefined, instagram: string | undefined)
 }
 
 function mergeContact(kept: SceneContact | undefined, incoming: SceneContact | undefined): SceneContact | undefined {
-  const contact: SceneContact = {};
-  const name = kept?.name || incoming?.name;
-  const email = kept?.email || incoming?.email;
-  const instagram = kept?.instagram || incoming?.instagram;
-  const note = kept?.note || incoming?.note;
-  if (name) {
-    contact.name = name;
-  }
-  if (email) {
-    contact.email = email;
-  }
-  if (instagram) {
-    contact.instagram = instagram;
-  }
-  if (note) {
-    contact.note = note;
-  }
-  return contact.name || contact.email || contact.instagram || contact.note ? contact : undefined;
+  return fillEmptyContact(kept, incoming ?? {});
 }
 
 function parseContactLead(input: unknown): ParseResult<ContactLead> {
@@ -1221,19 +1206,24 @@ function parseContact(value: unknown, errors: string[]): SceneContact | undefine
     errors.push('contact must be an object');
     return null;
   }
-  rejectUnknown(value, ['name', 'email', 'instagram', 'note'], errors);
+  rejectUnknown(value, ['name', 'email', 'instagram', 'website', 'note'], errors);
   const name = cleanOptional(value, 'name', errors, 120);
   const email = cleanOptional(value, 'email', errors, 254);
   const instagram = cleanOptional(value, 'instagram', errors, 200);
+  const rawWebsite = cleanOptional(value, 'website', errors, 300);
+  const website = rawWebsite ? organizerWebsiteUrl(rawWebsite) : undefined;
   const note = cleanOptional(value, 'note', errors, 500);
   if (email && (!email.includes('@') || email.includes(' '))) {
     errors.push('email is required');
   }
-  if (!name && !email && !instagram && !note) {
+  if (rawWebsite && !website) {
+    errors.push('website must be an organizer website URL');
+  }
+  if (!name && !email && !instagram && !website && !note) {
     errors.push('contact is required');
     return null;
   }
-  return { ...(name ? { name } : {}), ...(email ? { email } : {}), ...(instagram ? { instagram } : {}), ...(note ? { note } : {}) };
+  return { ...(name ? { name } : {}), ...(email ? { email } : {}), ...(instagram ? { instagram } : {}), ...(website ? { website } : {}), ...(note ? { note } : {}) };
 }
 
 function parseList<T>(value: unknown, field: string, parse: (input: unknown) => ParseResult<T>, errors: string[]): T[] | undefined {

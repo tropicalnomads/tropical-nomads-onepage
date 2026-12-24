@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useFormStatus } from 'react-dom';
 import {
   artistOfferDraft,
@@ -28,6 +28,7 @@ import type { RosterGig } from '../bookings-gigs';
 import { artistCommitments, dateConflict } from '../bookings-logistics';
 import { groupByMonth, offerMailHref } from '../bookings-offer';
 import { deliveredMailIndex, deliveredPartyMailIndex, partyEmail, partyMailState, partyMailedAt, type MailSendRef, type PartyMailState } from '../bookings-outreach';
+import { importedPartyLinks, importedPartyPath } from '../bookings-party-details';
 import { ArtistAvatar } from './ArtistAvatar';
 import { CopyOfferButton } from './CopyOfferButton';
 import { DeleteTourButton } from './DeleteTourButton';
@@ -111,6 +112,15 @@ const copy = {
     editFriend: 'Friend party',
     ourParty: 'Our party',
     importedParty: 'Imported party',
+    editContact: 'Edit contact details',
+    edit: 'Edit',
+    cancel: 'Cancel',
+    contactDetails: 'Contact details',
+    website: 'Website',
+    visitWebsite: 'Visit website',
+    openInstagram: 'Open Instagram',
+    openGoabase: 'Open Goabase listing',
+    notOnFile: 'Not on file',
     page: 'Party page',
     lineup: 'Lineup',
     conflict: 'This changed while you were editing. Look again and retry.',
@@ -190,6 +200,15 @@ const copy = {
     editFriend: 'Festa de amigo',
     ourParty: 'Festa nossa',
     importedParty: 'Festa importada',
+    editContact: 'Editar dados de contato',
+    edit: 'Editar',
+    cancel: 'Cancelar',
+    contactDetails: 'Dados de contato',
+    website: 'Site',
+    visitWebsite: 'Visitar site',
+    openInstagram: 'Abrir Instagram',
+    openGoabase: 'Abrir no Goabase',
+    notOnFile: 'Não cadastrado',
     page: 'Página da festa',
     lineup: 'Lineup',
     conflict: 'Isso mudou enquanto você editava. Confira e tente de novo.',
@@ -314,59 +333,40 @@ export function TourDesk({
   );
 }
 
-export function PartyDesk({ party, version, notice, offers = [] }: { party?: SceneParty; version: number; notice?: string; offers?: readonly PartyOffer[] }) {
+const partyAction = 'inline-flex min-h-11 items-center justify-center rounded-full border border-white/15 px-4 py-2 text-sm font-semibold text-ozora-turquoise hover:bg-white/10';
+
+export function PartyDesk({ party, version, notice, editing = false, offers = [] }: { party?: SceneParty; version: number; notice?: string; editing?: boolean; offers?: readonly PartyOffer[] }) {
   const { language } = useLanguage();
   const text = copy[language];
   const relationship = party?.relationship ?? 'friend';
   const heading = relationship === 'ours' ? text.ourParty : relationship === 'imported' ? text.importedParty : party ? text.editFriend : text.addFriend;
-  const intent = relationship === 'ours' ? 'save-note' : relationship === 'imported' ? 'save-imported-contact' : 'save-friend';
-  const href = instagramHref(party?.contact?.instagram);
+  const imported = party?.relationship === 'imported' ? party : undefined;
+  const details = editing ? undefined : imported;
+  const links = details ? importedPartyLinks(details) : undefined;
+  const instagram = imported ? undefined : instagramHref(party?.contact?.instagram);
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 py-6 md:px-8">
+    <main className={`mx-auto flex w-full flex-col gap-5 px-4 py-6 md:px-8 ${details ? 'max-w-3xl' : 'max-w-xl'}`}>
       <a href="/bookings/parties" className="text-sm font-semibold text-ozora-turquoise hover:underline">{text.parties}</a>
       <Notice notice={notice} text={text} />
-      <header className="rounded-3xl border border-white/10 bg-ozora-navy/60 p-5">
+      <header className="rounded-3xl border border-white/10 bg-ozora-navy/60 p-5 sm:p-6">
         {party && <p className="mb-1 text-xs font-bold uppercase text-ozora-yellow">{heading}</p>}
         <h1 className="font-display text-3xl font-bold text-ozora-cream">{party?.title ?? heading}</h1>
         {party && <p className="mt-2 text-sm text-ozora-cream/75">{party.city}, {party.country} · {shortRange(party.startsOn, party.endsOn, language)}{party.organizer ? ` · ${party.organizer}` : ''}</p>}
         {party && party.lineupNames.length > 0 ? <p className="mt-3 text-sm text-ozora-cream"><span className="font-semibold text-ozora-turquoise">{text.lineup}: </span>{party.lineupNames.join(' · ')}</p> : null}
-      </header>
-      {party?.sourceUrl?.startsWith('https://') ? <a href={party.sourceUrl} className="text-sm font-semibold text-ozora-turquoise hover:underline">{text.page}</a> : null}
-      <form action={bookingsFormAction} className="grid gap-3">
-        <input type="hidden" name="intent" value={intent} />
-        <input type="hidden" name="version" value={version} />
-        <input type="hidden" name="returnTo" value={party ? `/bookings/parties/${party.id}` : '/bookings/parties/new'} />
-        {party?.catalogPartyId ? <input type="hidden" name="catalogPartyId" value={party.catalogPartyId} /> : null}
-        {party && relationship !== 'friend' ? <input type="hidden" name="id" value={party.id} /> : null}
-        {relationship === 'friend' ? (
-          <>
-            {party ? <input type="hidden" name="id" value={party.id} /> : null}
-            <label className={label}>{text.title}<input className={field} name="title" required maxLength={160} defaultValue={party?.title} /></label>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className={label}>{text.from}<input className={field} type="date" name="startsOn" required defaultValue={party?.startsOn} /></label>
-              <label className={label}>{text.to}<input className={field} type="date" name="endsOn" required defaultValue={party?.endsOn} /></label>
-            </div>
-            <label className={label}>{text.city}<input className={field} name="city" required maxLength={80} defaultValue={party?.city} /></label>
-            <label className={label}>{text.country}
-              <NativeSelect className={field} name="isoCountry" defaultValue={party?.isoCountry ?? 'DE'}>
-                {worldCountries.map(([iso, name]) => <option key={iso} value={iso}>{name}</option>)}
-              </NativeSelect>
-            </label>
-            <label className={label}>{text.organizer}<input className={field} name="organizer" maxLength={120} defaultValue={party?.organizer} /></label>
-            <label className={label}>{text.sourceUrl}<input className={field} name="sourceUrl" type="url" maxLength={300} defaultValue={party?.sourceUrl} /></label>
-          </>
+        {details ? (
+          <div className="mt-4 flex flex-wrap gap-2">
+            <a href={importedPartyPath(details.id, true)} className="inline-flex min-h-11 items-center rounded-full bg-ozora-yellow px-4 py-2 text-sm font-bold text-ozora-ink">{text.edit}</a>
+            {links?.listing ? <PartyExternalLink href={links.listing}>{text.openGoabase}</PartyExternalLink> : null}
+          </div>
         ) : null}
-        <label className={label}>{text.contactName}<input className={field} name="contactName" maxLength={120} defaultValue={party?.contact?.name} /></label>
-        <label className={label}>{text.email}<input className={field} name="email" type="email" maxLength={254} defaultValue={party?.contact?.email} /></label>
-        <label className={label}>{text.instagram}<input className={field} name="instagram" maxLength={200} defaultValue={party?.contact?.instagram} /></label>
-        <label className={label}>{text.note}<textarea className={field} name="note" rows={3} maxLength={500} defaultValue={party?.contact?.note} /></label>
-        <footer className="tn-form-actions flex justify-end">
-          <button type="submit" className="min-h-11 rounded-full bg-ozora-yellow px-4 py-2 text-sm font-bold text-ozora-ink">{text.save}</button>
-        </footer>
-      </form>
-      {party?.contact?.email && mailHref(party.contact.email) ? <a href={mailHref(party.contact.email)} className="text-sm font-semibold text-ozora-turquoise hover:underline">{party.contact.email}</a> : null}
-      {href ? <a href={href} className="text-sm font-semibold text-ozora-turquoise hover:underline">{text.instagram}</a> : null}
-      {party && offers.length > 0 ? (
+      </header>
+      {!imported && party?.sourceUrl?.startsWith('https://') ? <a href={party.sourceUrl} className="text-sm font-semibold text-ozora-turquoise hover:underline">{text.page}</a> : null}
+      {details && links
+        ? <ImportedPartyContact party={details} links={links} text={text} />
+        : <PartyForm party={party} version={version} text={text} />}
+      {!imported && party?.contact?.email && mailHref(party.contact.email) ? <a href={mailHref(party.contact.email)} className="text-sm font-semibold text-ozora-turquoise hover:underline">{party.contact.email}</a> : null}
+      {instagram ? <a href={instagram} className="text-sm font-semibold text-ozora-turquoise hover:underline">{text.instagram}</a> : null}
+      {party && (!imported || details) && offers.length > 0 ? (
         <section className="rounded-2xl border border-white/10 bg-ozora-navy/60 p-4">
           <h2 className="font-bold">{text.overlappingTours}</h2>
           <ul className="mt-3 space-y-3">
@@ -384,6 +384,94 @@ export function PartyDesk({ party, version, notice, offers = [] }: { party?: Sce
         </section>
       ) : null}
     </main>
+  );
+}
+
+function PartyForm({ party, version, text }: { party?: SceneParty; version: number; text: Text }) {
+  const relationship = party?.relationship ?? 'friend';
+  const imported = party?.relationship === 'imported' ? party : undefined;
+  const intent = relationship === 'ours' ? 'save-note' : relationship === 'imported' ? 'save-imported-contact' : 'save-friend';
+  const returnTo = imported ? importedPartyPath(imported.id, true) : party ? `/bookings/parties/${party.id}` : '/bookings/parties/new';
+  return (
+    <form action={bookingsFormAction} className={`grid gap-3${imported ? ' rounded-3xl border border-white/10 bg-ozora-navy/60 p-5' : ''}`}>
+      {imported ? <h2 className="font-display text-xl font-bold">{text.editContact}</h2> : null}
+      <input type="hidden" name="intent" value={intent} />
+      <input type="hidden" name="version" value={version} />
+      <input type="hidden" name="returnTo" value={returnTo} />
+      {party?.catalogPartyId ? <input type="hidden" name="catalogPartyId" value={party.catalogPartyId} /> : null}
+      {party ? <input type="hidden" name="id" value={party.id} /> : null}
+      {relationship === 'friend' ? (
+        <>
+          <label className={label}>{text.title}<input className={field} name="title" required maxLength={160} defaultValue={party?.title} /></label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className={label}>{text.from}<input className={field} type="date" name="startsOn" required defaultValue={party?.startsOn} /></label>
+            <label className={label}>{text.to}<input className={field} type="date" name="endsOn" required defaultValue={party?.endsOn} /></label>
+          </div>
+          <label className={label}>{text.city}<input className={field} name="city" required maxLength={80} defaultValue={party?.city} /></label>
+          <label className={label}>{text.country}
+            <NativeSelect className={field} name="isoCountry" defaultValue={party?.isoCountry ?? 'DE'}>
+              {worldCountries.map(([iso, name]) => <option key={iso} value={iso}>{name}</option>)}
+            </NativeSelect>
+          </label>
+          <label className={label}>{text.organizer}<input className={field} name="organizer" maxLength={120} defaultValue={party?.organizer} /></label>
+          <label className={label}>{text.sourceUrl}<input className={field} name="sourceUrl" type="url" maxLength={300} defaultValue={party?.sourceUrl} /></label>
+        </>
+      ) : null}
+      <label className={label}>{text.contactName}<input className={field} name="contactName" maxLength={120} defaultValue={party?.contact?.name} /></label>
+      <label className={label}>{text.email}<input className={field} name="email" type="email" maxLength={254} defaultValue={party?.contact?.email} /></label>
+      <label className={label}>{text.instagram}<input className={field} name="instagram" maxLength={200} defaultValue={party?.contact?.instagram} /></label>
+      {imported ? (
+        <label className={label}>
+          {text.website}
+          <input className={field} name="website" inputMode="url" autoCapitalize="none" spellCheck={false} placeholder="https://example.com" maxLength={300} defaultValue={imported.contact?.website} />
+        </label>
+      ) : null}
+      <label className={label}>{text.note}<textarea className={field} name="note" rows={3} maxLength={500} defaultValue={party?.contact?.note} /></label>
+      <footer className="tn-form-actions flex justify-end gap-2">
+        {imported ? <a href={importedPartyPath(imported.id)} className={partyAction}>{text.cancel}</a> : null}
+        <PartySaveButton label={text.save} />
+      </footer>
+    </form>
+  );
+}
+
+function PartySaveButton({ label }: { label: string }) {
+  const { pending } = useFormStatus();
+  return <button type="submit" disabled={pending} className="min-h-11 rounded-full bg-ozora-yellow px-4 py-2 text-sm font-bold text-ozora-ink disabled:opacity-60">{label}</button>;
+}
+
+function PartyExternalLink({ href, children }: { href: string; children: ReactNode }) {
+  return <a href={href} target="_blank" rel="noopener noreferrer" className={partyAction}>{children}</a>;
+}
+
+function ImportedPartyContact({ party, links, text }: { party: SceneParty; links: ReturnType<typeof importedPartyLinks>; text: Text }) {
+  return (
+    <section className="rounded-3xl border border-white/10 bg-ozora-navy/60 px-5 pt-5 sm:px-6">
+      <h2 className="font-display text-xl font-bold text-ozora-cream">{text.contactDetails}</h2>
+      <dl className="mt-2 divide-y divide-white/10">
+        <PartyDetailRow label={text.contactName} value={party.contact?.name} empty={text.notOnFile} />
+        <PartyDetailRow label={text.email} value={links.email?.address} empty={text.notOnFile}>
+          {links.email ? <a href={links.email.href} className={partyAction}>{text.writeEmail}</a> : null}
+        </PartyDetailRow>
+        <PartyDetailRow label={text.instagram} value={links.instagram?.replace('https://www.instagram.com/', '@').replace(/\/$/, '')} empty={text.notOnFile}>
+          {links.instagram ? <PartyExternalLink href={links.instagram}>{text.openInstagram}</PartyExternalLink> : null}
+        </PartyDetailRow>
+        <PartyDetailRow label={text.website} value={links.website} empty={text.notOnFile}>
+          {links.website ? <PartyExternalLink href={links.website}>{text.visitWebsite}</PartyExternalLink> : null}
+        </PartyDetailRow>
+        <PartyDetailRow label={text.note} value={party.contact?.note} empty={text.notOnFile} />
+      </dl>
+    </section>
+  );
+}
+
+function PartyDetailRow({ label, value, empty, children }: { label: string; value?: string; empty: string; children?: ReactNode }) {
+  return (
+    <div className="grid items-center gap-x-4 py-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+      <dt className="text-xs font-semibold text-ozora-cream/70">{label}</dt>
+      <dd className={`mt-1 min-w-0 whitespace-pre-wrap break-words text-sm sm:col-start-1 ${value ? 'text-ozora-cream' : 'text-ozora-cream/60'}`}>{value || empty}</dd>
+      {children ? <dd className="mt-2 sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:mt-0">{children}</dd> : null}
+    </div>
   );
 }
 

@@ -8,7 +8,7 @@ import { fillImportedContactsAction, huntImportedContactsAction } from '../booki
 const copy = {
   en: {
     fillTitle: 'Fill contacts',
-    fillBody: 'Read Goabase party pages and organizer websites. Empty email and Instagram fields are filled. Contacts you already typed stay.',
+    fillBody: 'Look for missing email, Instagram, and organizer websites on Goabase. Saved contact details stay as they are.',
     fill: 'Fill from Goabase',
     huntTitle: 'Search remaining contacts',
     huntBody: 'Look up parties still missing email or Instagram. Found contacts wait in the review list before they are saved.',
@@ -17,6 +17,8 @@ const copy = {
     filled: 'Filled',
     email: 'email',
     instagram: 'Instagram',
+    website: 'website',
+    fillRemaining: 'still missing contact details',
     remaining: 'still missing a contact',
     found: 'ready for review',
     huntOff: 'Web search needs the Grok key. Goabase fill still works.',
@@ -24,7 +26,7 @@ const copy = {
   },
   pt: {
     fillTitle: 'Preencher contatos',
-    fillBody: 'Ler as páginas do Goabase e os sites dos organizadores. E-mail e Instagram vazios são preenchidos. Contatos que você já digitou permanecem.',
+    fillBody: 'Busca no Goabase e-mails, perfis do Instagram e sites de organizadores que faltam. Os dados já salvos são mantidos.',
     fill: 'Preencher pelo Goabase',
     huntTitle: 'Buscar contatos que faltam',
     huntBody: 'Procurar festas ainda sem e-mail ou Instagram. Os contatos encontrados esperam na lista de revisão antes de serem salvos.',
@@ -33,6 +35,8 @@ const copy = {
     filled: 'Preenchidos',
     email: 'e-mail',
     instagram: 'Instagram',
+    website: 'site',
+    fillRemaining: 'ainda com dados de contato faltando',
     remaining: 'ainda sem contato',
     found: 'prontos para revisão',
     huntOff: 'A busca na web precisa da chave do Grok. O preenchimento pelo Goabase continua funcionando.',
@@ -55,6 +59,7 @@ export function ContactFillPanel({ version }: { version: number }) {
       let afterId = '';
       let filledEmail = 0;
       let filledInstagram = 0;
+      let filledWebsite = 0;
       let remaining = 0;
       for (let step = 0; step < 200; step += 1) {
         const result = await fillImportedContactsAction(current, afterId);
@@ -62,12 +67,13 @@ export function ContactFillPanel({ version }: { version: number }) {
         afterId = result.lastId;
         filledEmail += result.filledEmail;
         filledInstagram += result.filledInstagram;
+        filledWebsite += result.filledWebsite;
         remaining = result.remaining;
         if (result.processed === 0) {
           break;
         }
       }
-      setNotice(`${text.filled}: ${filledEmail} ${text.email}, ${filledInstagram} ${text.instagram}. ${remaining} ${text.remaining}.`);
+      setNotice(`${text.filled}: ${filledEmail} ${text.email}, ${filledInstagram} ${text.instagram}, ${filledWebsite} ${text.website}. ${remaining} ${text.fillRemaining}.`);
       router.refresh();
     } catch {
       setNotice(text.failed);

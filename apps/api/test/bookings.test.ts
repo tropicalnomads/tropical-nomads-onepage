@@ -142,7 +142,7 @@ describe('bookings desk', () => {
     const imported = await importGoabaseWindow(admin, 1, '2026-06-01', '2026-06-30', directory, async (url) => {
       if (url.includes('/json/501') || url.includes('/jsonld/501')) {
         return url.includes('jsonld')
-          ? { organizer: { email: 'forest-jsonld@example.com' } }
+          ? { organizer: { email: 'forest-jsonld@example.com', url: 'https://forest.example/' } }
           : { party: { urlOrganizer: 'https://www.instagram.com/forest.example', textMore: '' } };
       }
       assert.match(url, /offset=/);
@@ -155,7 +155,9 @@ describe('bookings desk', () => {
     assert.equal(imported.desk.parties[0]?.id, 'goabase-501');
     assert.equal(imported.desk.parties[0]?.contact?.email, 'forest-jsonld@example.com');
     assert.equal(imported.desk.parties[0]?.contact?.instagram, 'https://www.instagram.com/forest.example/');
+    assert.equal(imported.desk.parties[0]?.contact?.website, 'https://forest.example/');
     const withMail = await saveImportedContact(admin, imported.desk.version, 'goabase-501', { email: 'forest@example.com' }, directory);
+    assert.equal(withMail.parties[0]?.contact?.website, 'https://forest.example/');
     const again = await importGoabaseWindow(
       admin,
       withMail.version,
@@ -245,7 +247,7 @@ describe('bookings desk', () => {
     await assert.rejects(() => deleteTour(admin, pitchedRemoved.version, kept.id, directory), /bookings was changed/);
   });
 
-  it('fills empty imported contacts from Goabase and the organizer site, and keeps a typed email', async () => {
+  it('backfills websites for parties that already have both contact channels', async () => {
     const directory = root();
     const imported = await importGoabaseWindow(admin, 1, '2026-06-01', '2026-06-30', directory, async (url) => {
       if (url.includes('offset=')) {
@@ -259,7 +261,6 @@ describe('bookings desk', () => {
             nameCountry: 'Germany',
             isoCountry: 'DE',
             nameOrganizer: 'Forest',
-            urlOrganizer: 'https://forest.example/',
             urlPartyHtml: 'https://www.goabase.net/party/forest-night/701',
             nameStatus: 'Scheduled',
           }],
@@ -267,30 +268,63 @@ describe('bookings desk', () => {
       }
       return { partylist: [] };
     }, async () => '');
-    const typed = await saveImportedContact(admin, imported.desk.version, 'goabase-701', { email: 'typed@example.com' }, directory);
+    const typed = await saveImportedContact(admin, imported.desk.version, 'goabase-701', {
+      email: 'typed@example.com',
+      instagram: 'typed.example',
+    }, directory);
+    const requestedSites: string[] = [];
     const filled = await fillImportedContacts(
       admin,
       typed.version,
       directory,
       async (url) => {
         if (url.includes('/jsonld/701')) {
-          return { organizer: { email: 'goabase@example.com' }, sameAs: ['https://forest.example/'] };
+          return { organizer: { email: 'goabase@example.com' } };
         }
         if (url.includes('/json/701')) {
-          return { party: { urlOrganizer: 'https://forest.example/\nhttps://www.instagram.com/forest.example/', textMore: '' } };
+          return { party: { urlOrganizer: 'https://forest.example/\nhttps://www.instagram.com/forest.example/' } };
         }
         return {};
       },
       async (url) => {
-        assert.equal(url, 'https://forest.example/');
+        requestedSites.push(url);
         return 'Bookings: write goabase@example.com';
       },
     );
     assert.equal(filled.filledEmail, 0);
-    assert.equal(filled.filledInstagram, 1);
+    assert.equal(filled.filledInstagram, 0);
+    assert.equal(filled.filledWebsite, 1);
+    assert.equal(filled.remaining, 0);
+    assert.deepEqual(requestedSites, []);
     assert.equal(filled.lastId, 'goabase-701');
     assert.equal(filled.desk.parties[0]?.contact?.email, 'typed@example.com');
-    assert.equal(filled.desk.parties[0]?.contact?.instagram, 'https://www.instagram.com/forest.example/');
+    assert.equal(filled.desk.parties[0]?.contact?.instagram, 'https://www.instagram.com/typed.example/');
+    assert.equal(filled.desk.parties[0]?.contact?.website, 'https://forest.example/');
+    assert.equal(filled.desk.parties[0]?.sourceUrl, 'https://www.goabase.net/party/forest-night/701');
+    await assert.rejects(() => saveImportedContact(admin, filled.desk.version, 'goabase-701', { website: 'javascript:example' }, directory), /bookings was not saved/);
+    const edited = await saveImportedContact(admin, filled.desk.version, 'goabase-701', { website: 'cosmicfactory.ch' }, directory);
+    assert.deepEqual((await readBookingsScene(admin, directory)).parties.find((party) => party.id === 'goabase-701')?.contact, { website: 'https://cosmicfactory.ch/' });
+    const cleared = await saveImportedContact(admin, edited.version, 'goabase-701', { website: '' }, directory);
+    assert.equal(cleared.parties[0]?.contact, undefined);
+  });
+
+  it('still reads missing email and Instagram when filling a Goabase contact', async () => {
+    const directory = root();
+    const imported = await importGoabaseWindow(admin, 1, '2026-06-01', '2026-06-30', directory, async (url) => {
+      if (!url.includes('offset=')) return {};
+      return { partylist: [{
+        id: 702, nameParty: 'Forest night', dateStart: '2026-06-20', nameTown: 'Berlin',
+        nameCountry: 'Germany', isoCountry: 'DE',
+      }] };
+    });
+    const filled = await fillImportedContacts(admin, imported.desk.version, directory, async (url) => {
+      return url.includes('/json/702') ? { party: { urlOrganizer: 'forest.example\ninstagram.com/forest.example' } } : {};
+    }, async (url) => url === 'https://forest.example/' ? 'Bookings: email office@forest.example' : '');
+    assert.equal(filled.filledEmail, 1);
+    assert.equal(filled.filledInstagram, 1);
+    assert.deepEqual(filled.desk.parties[0]?.contact, {
+      email: 'office@forest.example', instagram: 'https://www.instagram.com/forest.example/', website: 'https://forest.example/',
+    });
   });
 
   it('keeps a guessed contact off the party until the lead is approved', async () => {
@@ -306,6 +340,7 @@ describe('bookings desk', () => {
             nameTown: 'Berlin',
             nameCountry: 'Germany',
             isoCountry: 'DE',
+            urlOrganizer: 'https://organizer.example/',
             urlPartyHtml: 'https://www.goabase.net/party/lead-night/801',
             nameStatus: 'Scheduled',
           }],
@@ -324,6 +359,7 @@ describe('bookings desk', () => {
     const approved = await approveContactLead(admin, saved.version, saved.contactLeads[0]?.id ?? '', directory);
     assert.equal(approved.parties[0]?.contact?.email, 'lead@example.com');
     assert.equal(approved.parties[0]?.contact?.instagram, 'https://www.instagram.com/lead.example/');
+    assert.equal(approved.parties[0]?.contact?.website, 'https://organizer.example/');
     assert.equal(approved.contactLeads.length, 0);
     const again = await saveContactLeads(admin, approved.version, [{
       partyId: 'goabase-801',

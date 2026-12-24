@@ -1119,10 +1119,12 @@ function contactLeadInput(value: unknown): ContactLeadInput {
 }
 
 function contactInput(value: Record<string, unknown>): ContactInput {
+  const website = optionalText(value, 'website');
   return {
     ...(optionalText(value, 'contactName') === undefined ? {} : { contactName: optionalText(value, 'contactName') }),
     ...(optionalText(value, 'email') === undefined ? {} : { email: optionalText(value, 'email') }),
     ...(optionalText(value, 'instagram') === undefined ? {} : { instagram: optionalText(value, 'instagram') }),
+    ...(website === undefined ? {} : { website }),
     ...(optionalText(value, 'note') === undefined ? {} : { note: optionalText(value, 'note') }),
   };
 }

@@ -191,7 +191,9 @@ export function MailDesk({
       cc,
       subject,
       body,
-      ...(offer ? { partyId: offer.partyId, tourId: offer.tourId, artistId: offer.artistId } : {}),
+      ...(offer
+        ? { partyId: offer.partyId, tourId: offer.tourId, artistId: offer.artistId }
+        : partyId && initialTo && to.includes(initialTo.toLowerCase()) ? { partyId } : {}),
     });
     setPending(false);
     setConfirm(false);
@@ -213,7 +215,7 @@ export function MailDesk({
         <h1 className="font-display text-4xl font-bold text-ozora-cream md:text-5xl">{text.title}</h1>
         <p className="mt-2 max-w-2xl text-sm text-ozora-cream/75">{offer ? text.offerHelp : text.intro}</p>
         {offer ? <p className="mt-3 text-sm font-semibold text-ozora-yellow">{text.offer}: {offer.artistName} · {offer.partyTitle}</p> : null}
-        {backHref ? <a href={backHref} className="mt-3 inline-block text-sm font-semibold text-ozora-turquoise hover:underline">{notice === text.sent ? text.sentBack : text.back}</a> : null}
+        {backHref ? <a href={backHref} className="mt-3 inline-block text-sm font-semibold text-ozora-turquoise hover:underline">{notice === text.sent && offer ? text.sentBack : text.back}</a> : null}
       </header>
 
       {tourChoices.length > 0 && partyId ? (

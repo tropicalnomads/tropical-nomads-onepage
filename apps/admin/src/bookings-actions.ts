@@ -27,6 +27,7 @@ import { apiOrigin } from '@web/api-origin';
 import { callPrivate } from '@web/remote-store';
 import { loadArtistProfiles } from '@web/artists/load';
 import { tourFormDate } from './bookings-format';
+import { importedPartyPath } from './bookings-party-details';
 import { huntPartyContact, partiesNeedingHunt } from './booking-contact-hunt';
 import { contactHuntConfigured, searchContactPages } from './contact-hunt-grok';
 
@@ -273,18 +274,20 @@ async function run(
       return withNotice(fallback, 'saved');
     }
     case 'save-imported-contact': {
+      const id = field(formData, 'id');
       const input = {
         ...(field(formData, 'contactName') ? { contactName: field(formData, 'contactName') } : {}),
         ...(field(formData, 'email') ? { email: field(formData, 'email') } : {}),
         ...(field(formData, 'instagram') ? { instagram: field(formData, 'instagram') } : {}),
+        ...(formData.has('website') ? { website: field(formData, 'website') } : {}),
         ...(field(formData, 'note') ? { note: field(formData, 'note') } : {}),
       };
       if (apiOrigin()) {
-        await callPrivate('save-imported-contact', { caller: current, version, id: field(formData, 'id'), note: input });
+        await callPrivate('save-imported-contact', { caller: current, version, id, note: input });
       } else {
-        await saveImportedContact(current, version, field(formData, 'id'), input);
+        await saveImportedContact(current, version, id, input);
       }
-      return withNotice(fallback, 'saved');
+      return withNotice(importedPartyPath(id), 'saved');
     }
     case 'save-tour': {
       const precision = one(field(formData, 'precision'), tourPrecisions);

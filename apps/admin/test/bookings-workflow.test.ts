@@ -9,6 +9,7 @@ import { groupByMonth, offerDrafts, overlappingTours } from '../src/bookings-off
 import { deliveredMailIndex, deliveredPartyMailIndex, partyMailState } from '../src/bookings-outreach.ts';
 import { huntPartyContact } from '../src/booking-contact-hunt.ts';
 import { partyMatchesContactFilter } from '../src/bookings-contact-filters.ts';
+import { importedPartyLinks, importedPartyPath } from '../src/bookings-party-details.ts';
 
 it('distinguishes the signed roster, known partners, touring guests and other event artists', () => {
   const roster = new Set(['after-june', 'signed']);
@@ -134,6 +135,26 @@ it('filters imported parties by missing email, missing Instagram, and review lea
   assert.equal(partyMatchesContactFilter({ ...imported, contact: { email: 'book@example.com' } }, 'missing-email', []), false);
   assert.equal(partyMatchesContactFilter(imported, 'review', leads), true);
   assert.equal(partyMatchesContactFilter(imported, 'has', []), false);
+});
+
+it('keeps imported-party details and edit URLs separate and opens a party-specific email draft', () => {
+  const party = {
+    id: 'goabase-701', goabaseId: '701', sourceUrl: 'https://www.goabase.net/party/forest-night/701',
+    contact: { website: 'cosmicfactory.ch', instagram: 'cosmicfactory', email: 'book@example.com' },
+  };
+  assert.equal(importedPartyPath(party.id), '/bookings/parties/goabase-701');
+  assert.equal(importedPartyPath(party.id, true), '/bookings/parties/goabase-701?edit=1');
+  assert.deepEqual(importedPartyLinks(party), {
+    listing: party.sourceUrl,
+    website: 'https://cosmicfactory.ch/',
+    instagram: 'https://www.instagram.com/cosmicfactory/',
+    email: { address: 'book@example.com', href: '/bookings/mail?compose=1&party=goabase-701' },
+  });
+  assert.deepEqual(importedPartyLinks({
+    ...party, sourceUrl: 'https://goabase.net.example/701',
+    contact: { website: 'javascript:example', instagram: 'https://instagram.com/p/abc123', email: 'book@example.com?cc=other@example.com' },
+  }), { listing: 'https://www.goabase.net/party/701', website: undefined, instagram: undefined, email: undefined });
+  assert.deepEqual(importedPartyLinks({ id: party.id }), { listing: undefined, website: undefined, instagram: undefined, email: undefined });
 });
 
 it('keeps a hunted contact only when the source page shows it', async () => {

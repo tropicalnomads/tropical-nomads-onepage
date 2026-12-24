@@ -72,12 +72,12 @@ export function instagramProfileUrl(value: string): string | undefined {
 
 export function publicHttpsUrl(value: string): string | undefined {
   const raw = value.trim();
-  if (raw === '') {
+  if (raw === '' || /[\s\\]/.test(raw)) {
     return undefined;
   }
-  const candidate = raw.startsWith('http://') || raw.startsWith('https://')
-    ? raw.replace(/^http:\/\//i, 'https://')
-    : /^(?:www\.)?[a-z0-9.-]+\.[a-z]{2,}(?:[/:].*)?$/i.test(raw)
+  const candidate = /^https?:\/\/[^/]/i.test(raw)
+    ? raw.replace(/^https?:\/\//i, 'https://')
+    : /^[a-z0-9.-]+\.[a-z]{2,}(?::\d+)?(?:[/?#].*)?$/i.test(raw)
       ? `https://${raw}`
       : '';
   if (candidate === '') {
@@ -85,13 +85,14 @@ export function publicHttpsUrl(value: string): string | undefined {
   }
   try {
     const url = new URL(candidate);
-    if (url.protocol !== 'https:') {
+    if (url.protocol !== 'https:' || url.username || url.password) {
       return undefined;
     }
     if (!isPublicHostname(url.hostname)) {
       return undefined;
     }
-    return url.toString().slice(0, 300);
+    const href = url.toString();
+    return href.length <= 300 ? href : undefined;
   } catch {
     return undefined;
   }
@@ -119,17 +120,24 @@ export function isPublicHostname(hostname: string): boolean {
   return host.includes('.');
 }
 
-export function organizerWebsite(value: string): string | undefined {
-  for (const item of splitLinks(value)) {
-    const url = publicHttpsUrl(item);
-    if (!url) {
-      continue;
-    }
-    const host = new URL(url).hostname.toLowerCase().replace(/^www\./, '');
+export function organizerWebsiteUrl(value: string): string | undefined {
+  const url = publicHttpsUrl(value);
+  if (url) {
+    const host = new URL(url).hostname.toLowerCase().replace(/\.$/, '').replace(/^www\./, '');
     if (blockedHosts.has(host) || host.endsWith('.goabase.net') || host.endsWith('.facebook.com') || host.endsWith('.instagram.com')) {
-      continue;
+      return undefined;
     }
     return url;
+  }
+  return undefined;
+}
+
+export function organizerWebsite(value: string): string | undefined {
+  for (const item of splitLinks(value)) {
+    const url = organizerWebsiteUrl(item);
+    if (url) {
+      return url;
+    }
   }
   return undefined;
 }
@@ -168,7 +176,9 @@ export function contactsFromGoabaseList(input: unknown): FoundContact {
   if (!isRecord(input)) {
     return {};
   }
-  return contactsFromText([text(input.urlOrganizer), text(input.nameOrganizer)].filter(Boolean).join('\n'));
+  const url = text(input.urlOrganizer) || text(input.urlOrganiser);
+  const website = organizerWebsite(url);
+  return { ...contactsFromHtml(`${url}\n${text(input.nameOrganizer)}`), ...(website ? { website } : {}) };
 }
 
 export function contactsFromGoabaseParty(input: unknown): FoundContact {
@@ -176,9 +186,12 @@ export function contactsFromGoabaseParty(input: unknown): FoundContact {
   if (!isRecord(party)) {
     return {};
   }
+  const organizer = text(party.textOrganizer);
+  const website = organizerWebsite(organizer);
   return mergeFound(
     contactsFromGoabaseList(party),
-    contactsFromText([text(party.textMore), text(party.textLineUp), text(party.textOrganizer), text(party.textLocation)].filter(Boolean).join('\n')),
+    contactsFromHtml([text(party.textMore), text(party.textLineUp), organizer, text(party.textLocation)].filter(Boolean).join('\n')),
+    website ? { website } : {},
   );
 }
 
@@ -192,16 +205,20 @@ export function contactsFromGoabaseJsonLd(input: unknown): FoundContact {
   if (email) {
     found.email = email;
   }
-  const sameAs = Array.isArray(input.sameAs) ? input.sameAs.filter((item): item is string => typeof item === 'string') : [];
-  const instagram = instagramFromText(sameAs.join('\n')) ?? instagramProfileUrl(text(organizer?.url));
+  const organizerLinks = [text(organizer?.url), ...linkValues(organizer?.sameAs)].join('\n');
+  const instagram = instagramFromText(linkValues(input.sameAs).join('\n')) ?? instagramFromText(organizerLinks);
   if (instagram) {
     found.instagram = instagram;
   }
-  const website = organizerWebsite(sameAs.join('\n'));
+  const website = organizerWebsite(organizerLinks);
   if (website) {
     found.website = website;
   }
-  return mergeFound(found, contactsFromText(text(input.description)));
+  return mergeFound(found, contactsFromHtml(text(input.description)));
+}
+
+function linkValues(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [text(value)];
 }
 
 export function goabasePartyRecord(input: unknown): unknown {
@@ -227,12 +244,13 @@ export function mergeFound(...parts: readonly FoundContact[]): FoundContact {
   return found;
 }
 
-export function fillEmptyContact(kept: SceneContact | undefined, incoming: FoundContact, name?: string): SceneContact | undefined {
+export function fillEmptyContact(kept: SceneContact | undefined, incoming: SceneContact, name?: string): SceneContact | undefined {
   const contact: SceneContact = {};
-  const nextName = kept?.name || name;
+  const nextName = kept?.name || incoming.name || name;
   const email = kept?.email || incoming.email;
   const instagram = kept?.instagram || incoming.instagram;
-  const note = kept?.note;
+  const website = kept?.website || incoming.website;
+  const note = kept?.note || incoming.note;
   if (nextName) {
     contact.name = nextName;
   }
@@ -242,14 +260,17 @@ export function fillEmptyContact(kept: SceneContact | undefined, incoming: Found
   if (instagram) {
     contact.instagram = instagram;
   }
+  if (website) {
+    contact.website = website;
+  }
   if (note) {
     contact.note = note;
   }
-  return contact.name || contact.email || contact.instagram || contact.note ? contact : undefined;
+  return contact.name || contact.email || contact.instagram || contact.website || contact.note ? contact : undefined;
 }
 
 export function missingImportedContact(contact: SceneContact | undefined): boolean {
-  return !contact?.email || !contact.instagram;
+  return !contact?.email || !contact.instagram || !contact.website;
 }
 
 export function pageContainsContact(page: string, contact: FoundContact): FoundContact {
