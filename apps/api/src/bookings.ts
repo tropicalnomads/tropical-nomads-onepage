@@ -15,7 +15,6 @@ import {
   contactsFromGoabaseJsonLd,
   contactsFromGoabaseParty,
   contactsFromHtml,
-  contactsFromText,
   fillEmptyContact,
   isPublicHostname,
   mergeFound,
