@@ -5,6 +5,9 @@ import { useMemo, useState, type KeyboardEvent } from 'react';
 import type { ArtistOfferDraft, Locale } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
 import { sendBookingMailAction } from '../bookings-actions';
+import { useMutationLock } from './AdminMutationForm';
+import { PendingLabel } from './AdminPending';
+import { AdminLink } from './AdminLink';
 
 const fromAddress = 'Tropical Nomads Bookings <bookings@tropical-nomads.com>';
 const mailbox = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i;
@@ -41,6 +44,7 @@ const copy = {
     confirm: 'Send now',
     sending: 'Sending…',
     sent: 'Message sent.',
+    offerStatusFailed: 'Message sent, but the booking status could not be updated.',
     recent: 'Recent sends',
     empty: 'No messages sent from this desk yet.',
     delivered: 'Delivered',
@@ -49,6 +53,7 @@ const copy = {
     denied: 'Only an admin can send this mail.',
     limit: 'This desk has reached its hourly send limit.',
     sandbox: 'Mail was not sent. SES may still be in sandbox, or the send was refused.',
+    unconfirmed: 'Could not confirm the send. Check recent sends before trying again.',
     remove: 'Remove',
     offer: 'Artist offer',
     offerHelp: 'This draft offers the artist to the party. Edit anything before you send.',
@@ -80,6 +85,7 @@ const copy = {
     confirm: 'Enviar agora',
     sending: 'Enviando…',
     sent: 'Mensagem enviada.',
+    offerStatusFailed: 'Mensagem enviada, mas não foi possível atualizar o status do booking.',
     recent: 'Envios recentes',
     empty: 'Nenhuma mensagem saiu desta mesa ainda.',
     delivered: 'Entregue',
@@ -88,6 +94,7 @@ const copy = {
     denied: 'Só um admin pode enviar este e-mail.',
     limit: 'Esta mesa atingiu o limite de envios por hora.',
     sandbox: 'O e-mail não foi enviado. O SES ainda pode estar em sandbox, ou o envio foi recusado.',
+    unconfirmed: 'Não foi possível confirmar o envio. Confira os envios recentes antes de tentar novamente.',
     remove: 'Remover',
     offer: 'Oferta de artista',
     offerHelp: 'Este rascunho oferece o artista à festa. Edite o que quiser antes de enviar.',
@@ -150,7 +157,8 @@ export function MailDesk({
   const [subject, setSubject] = useState(start?.subject ?? '');
   const [body, setBody] = useState(start?.body ?? '');
   const [confirm, setConfirm] = useState(false);
-  const [pending, setPending] = useState(false);
+  const { active, lock, run } = useMutationLock<'send'>();
+  const pending = active !== null;
   const [notice, setNotice] = useState('');
   const ready = to.length > 0 && subject.trim() !== '' && body.trim() !== '';
   const previewTo = useMemo(() => to.join(', '), [to]);
@@ -183,29 +191,35 @@ export function MailDesk({
     }
   }
 
-  async function send() {
-    setPending(true);
-    setNotice('');
-    const result = await sendBookingMailAction({
-      to,
-      cc,
-      subject,
-      body,
-      ...(offer
-        ? { partyId: offer.partyId, tourId: offer.tourId, artistId: offer.artistId }
-        : partyId && initialTo && to.includes(initialTo.toLowerCase()) ? { partyId } : {}),
+  function send() {
+    if (!ready) return;
+    return run('send', async () => {
+      setNotice('');
+      try {
+        const result = await sendBookingMailAction({
+          to,
+          cc,
+          subject,
+          body,
+          ...(offer
+            ? { partyId: offer.partyId, tourId: offer.tourId, artistId: offer.artistId }
+            : partyId && initialTo && to.includes(initialTo.toLowerCase()) ? { partyId } : {}),
+        });
+        if (!result.ok) {
+          setNotice(noticeFor(result.error, text));
+          return;
+        }
+        setNotice(result.offerStatusFailed ? text.offerStatusFailed : text.sent);
+        setTo([]);
+        setCc([]);
+        setSubject('');
+        setBody('');
+      } catch {
+        setNotice(text.unconfirmed);
+      } finally {
+        setConfirm(false);
+      }
     });
-    setPending(false);
-    setConfirm(false);
-    if (!result.ok) {
-      setNotice(noticeFor(result.error, text));
-      return;
-    }
-    setNotice(text.sent);
-    setTo([]);
-    setCc([]);
-    setSubject('');
-    setBody('');
   }
 
   return (
@@ -215,7 +229,7 @@ export function MailDesk({
         <h1 className="font-display text-4xl font-bold text-ozora-cream md:text-5xl">{text.title}</h1>
         <p className="mt-2 max-w-2xl text-sm text-ozora-cream/75">{offer ? text.offerHelp : text.intro}</p>
         {offer ? <p className="mt-3 text-sm font-semibold text-ozora-yellow">{text.offer}: {offer.artistName} · {offer.partyTitle}</p> : null}
-        {backHref ? <a href={backHref} className="mt-3 inline-block text-sm font-semibold text-ozora-turquoise hover:underline">{notice === text.sent && offer ? text.sentBack : text.back}</a> : null}
+        {backHref ? <AdminLink href={backHref} className="mt-3 inline-block text-sm font-semibold text-ozora-turquoise hover:underline">{(notice === text.sent || notice === text.offerStatusFailed) && offer ? text.sentBack : text.back}</AdminLink> : null}
       </header>
 
       {tourChoices.length > 0 && partyId ? (
@@ -224,14 +238,14 @@ export function MailDesk({
           <ul className="mt-3 flex flex-wrap gap-2">
             {tourChoices.map((choice) => (
               <li key={choice.id}>
-                <a href={`/bookings/mail?party=${encodeURIComponent(partyId)}&tour=${encodeURIComponent(choice.id)}`} className="inline-block rounded-full bg-white/10 px-3 py-2 text-sm font-bold hover:bg-white/15">{choice.artist}</a>
+                <AdminLink href={`/bookings/mail?party=${encodeURIComponent(partyId)}&tour=${encodeURIComponent(choice.id)}`} className="inline-block rounded-full bg-white/10 px-3 py-2 text-sm font-bold hover:bg-white/15">{choice.artist}</AdminLink>
               </li>
             ))}
           </ul>
         </section>
       ) : null}
 
-      {notice ? <p className="rounded-2xl border border-white/10 bg-ozora-navy/70 px-4 py-3 text-sm text-ozora-cream">{notice}</p> : null}
+      {notice ? <p role={notice === text.sent ? 'status' : 'alert'} className="rounded-2xl border border-white/10 bg-ozora-navy/70 px-4 py-3 text-sm text-ozora-cream">{notice}</p> : null}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(18rem,0.85fr)]">
         <section className="space-y-4 rounded-3xl border border-white/10 bg-ozora-navy/60 p-4 sm:p-6">
@@ -319,9 +333,9 @@ export function MailDesk({
             <p className="mt-4 text-sm text-ozora-cream">{previewTo}</p>
             <p className="text-sm font-semibold text-ozora-cream">{subject}</p>
             <div className="mt-6 flex flex-wrap justify-end gap-2">
-              <button type="button" onClick={() => setConfirm(false)} className="min-h-11 rounded-full border border-white/20 px-4 text-sm font-bold">{text.cancel}</button>
-              <button type="button" disabled={pending} onClick={() => void send()} className="min-h-11 rounded-full bg-ozora-yellow px-4 text-sm font-bold text-ozora-ink">
-                {pending ? text.sending : text.confirm}
+              <button type="button" disabled={pending} onClick={() => { if (!lock.current) setConfirm(false); }} className="min-h-11 rounded-full border border-white/20 px-4 text-sm font-bold disabled:opacity-60">{text.cancel}</button>
+              <button type="button" disabled={pending} onClick={() => void send()} className="min-h-11 rounded-full bg-ozora-yellow px-4 text-sm font-bold text-ozora-ink disabled:opacity-60">
+                <PendingLabel pending={pending} label={text.sending}>{text.confirm}</PendingLabel>
               </button>
             </div>
           </div>

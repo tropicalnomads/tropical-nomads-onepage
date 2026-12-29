@@ -1,11 +1,13 @@
 'use client';
 
-import { Download, FileImage, LoaderCircle, UploadCloud } from 'lucide-react';
-import { useEffect, useId, useRef, useState, useTransition } from 'react';
+import { Download, FileImage, UploadCloud } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { startTransition, useEffect, useId, useRef, useState, useTransition } from 'react';
 import type { SocialArtFormat, SocialPost } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
 import { uploadSocialArtworkAction } from '../social-actions';
 import { prepareSocialArtwork } from '../social-artwork';
+import { PendingLabel } from './AdminPending';
 import { socialAction, socialField } from './SocialUI';
 
 export interface BriefAsset {
@@ -20,7 +22,7 @@ const utilityButton = `${socialAction} border-white/15 bg-white/5 text-ozora-cre
 
 const uploadCopy = {
   en: {
-    preparing: 'Preparing preview…', uploading: 'Uploading artwork…', saved: 'Artwork saved to this draft.',
+    preparing: 'Preparing preview…', uploading: 'Uploading artwork…', refreshing: 'Refreshing…', saved: 'Artwork saved to this draft.',
     retry: 'Retry upload', invalid: 'Choose a JPEG, PNG, WebP, HEIC/HEIF, or PDF for this slot.',
     invalidMotion: 'Choose a valid MP4 video for Motion.',
     unreadable: 'This image could not be opened. Export it again as JPEG or PNG and reselect it.',
@@ -28,10 +30,10 @@ const uploadCopy = {
     'too-large': 'This file is too large. Export a smaller copy under 4 MB and try again.',
     denied: 'Upload access is unavailable. Sign in again or ask an admin to check your access.',
     changed: 'The draft changed during upload. Try again to save to the latest version.',
-    failed: 'Upload could not be confirmed. Retry, or select a smaller file if it is over 4 MB.',
+    failed: 'Upload could not be confirmed. Check the artwork versions before retrying.',
   },
   pt: {
-    preparing: 'A preparar a pré-visualização…', uploading: 'A enviar a arte…', saved: 'Arte guardada neste rascunho.',
+    preparing: 'A preparar a pré-visualização…', uploading: 'A enviar a arte…', refreshing: 'A atualizar…', saved: 'Arte guardada neste rascunho.',
     retry: 'Tentar novamente', invalid: 'Escolhe um JPEG, PNG, WebP, HEIC/HEIF ou PDF para este tamanho.',
     invalidMotion: 'Escolhe um vídeo MP4 válido para Motion.',
     unreadable: 'Não foi possível abrir esta imagem. Exporta-a novamente como JPEG ou PNG e seleciona-a.',
@@ -39,7 +41,7 @@ const uploadCopy = {
     'too-large': 'O ficheiro é demasiado grande. Exporta uma cópia com menos de 4 MB e tenta novamente.',
     denied: 'Não tens acesso ao envio. Volta a iniciar sessão ou pede a um administrador para verificar o acesso.',
     changed: 'O rascunho foi alterado durante o envio. Tenta novamente para guardar na versão mais recente.',
-    failed: 'Não foi possível confirmar o envio. Tenta novamente ou escolhe um ficheiro com menos de 4 MB.',
+    failed: 'Não foi possível confirmar o envio. Verifica as versões da arte antes de tentar novamente.',
   },
 } as const;
 
@@ -142,13 +144,17 @@ export function ArtUploadCard({
 }) {
   const { language } = useLanguage();
   const text = uploadCopy[language];
+  const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const id = useId();
   const [selected, setSelected] = useState<{ file: File; src: string }>();
   const [preparing, setPreparing] = useState(false);
-  const [uploading, startUpload] = useTransition();
+  const [uploading, setUploading] = useState(false);
+  const [refreshing, startRefresh] = useTransition();
   const [status, setStatus] = useState<keyof typeof uploadCopy.en>();
-  const busy = preparing || uploading;
+  const [previousAsset, setPreviousAsset] = useState<string>();
+  const busy = preparing || uploading || refreshing;
+  const locked = useRef(false);
   const error = status && status !== 'saved' ? (status === 'invalid' && format === 'motion' ? text.invalidMotion : text[status]) : undefined;
   const selectionVersion = useRef(0);
 
@@ -156,6 +162,8 @@ export function ArtUploadCard({
   useEffect(() => () => { selectionVersion.current += 1; }, []);
 
   async function selectFile(file: File) {
+    if (locked.current || refreshing) return;
+    locked.current = true;
     const version = ++selectionVersion.current;
     setStatus(undefined);
     setSelected(undefined);
@@ -168,27 +176,35 @@ export function ArtUploadCard({
     } catch {
       if (version === selectionVersion.current) setStatus('unreadable');
     } finally {
-      if (version === selectionVersion.current) setPreparing(false);
+      if (version === selectionVersion.current) {
+        locked.current = false;
+        setPreparing(false);
+      }
     }
   }
 
   return (
-    <form onSubmit={(event) => {
+    <form method="post" onSubmit={(event) => {
       event.preventDefault();
-      if (!selected || busy) return;
-      setStatus(undefined);
+      if (!selected || locked.current || refreshing || status === 'saved') return;
       const body = new FormData();
       body.set('art', selected.file);
-      startUpload(async () => {
+      locked.current = true;
+      setUploading(true);
+      startTransition(async () => {
+        let result: Awaited<ReturnType<typeof uploadSocialArtworkAction>>;
         try {
-          const result = await uploadSocialArtworkAction(post.id, format, body);
-          setStatus(result);
-          if (result === 'saved') {
-            setSelected(undefined);
-            if (inputRef.current) inputRef.current.value = '';
-          }
+          result = await uploadSocialArtworkAction(post.id, format, body);
         } catch {
-          setStatus('failed');
+          result = 'failed';
+        }
+        locked.current = false;
+        setUploading(false);
+        setStatus(result);
+        if (result === 'saved') {
+          setPreviousAsset(current?.id);
+          if (inputRef.current) inputRef.current.value = '';
+          startRefresh(() => router.refresh());
         }
       });
     }} className="min-w-0 rounded-2xl border border-dashed border-ozora-turquoise/35 bg-ozora-turquoise/5 p-3 sm:p-4">
@@ -203,7 +219,7 @@ export function ArtUploadCard({
           if (file) void selectFile(file);
           event.currentTarget.value = '';
         }} />
-      {selected ? (
+      {selected && (status !== 'saved' || current?.id === previousAsset) ? (
         <div className="mt-3">
           <p className="mb-2 text-sm text-ozora-cream [overflow-wrap:anywhere]">{selected.file.name}</p>
           <LocalArtPreview src={selected.src} contentType={selected.file.type} alt={selected.file.name} format={format} />
@@ -213,12 +229,12 @@ export function ArtUploadCard({
           <ArtPreview asset={current} alt={title} format={format} />
         </div>
       ) : null}
-      <button type="submit" disabled={!selected || busy} className={`${socialAction} mt-3 w-full border-transparent bg-ozora-turquoise text-ozora-ink hover:bg-ozora-cream sm:w-auto`}>
-        {busy ? <LoaderCircle size={16} className="shrink-0 motion-safe:animate-spin" aria-hidden="true" /> : <UploadCloud size={16} className="shrink-0" aria-hidden="true" />}
-        {uploading ? text.uploading : selected && error ? text.retry : uploadLabel}
+      <button type="submit" disabled={!selected || busy || status === 'saved'} className={`${socialAction} mt-3 w-full border-transparent bg-ozora-turquoise text-ozora-ink hover:bg-ozora-cream sm:w-auto`}>
+        <UploadCloud size={16} className="shrink-0" aria-hidden="true" />
+        <PendingLabel pending={busy} label={preparing ? text.preparing : refreshing ? text.refreshing : text.uploading}>{selected && error ? text.retry : uploadLabel}</PendingLabel>
       </button>
-      <p role="status" className="mt-2 text-sm text-ozora-turquoise empty:hidden">{preparing ? text.preparing : uploading ? text.uploading : status === 'saved' ? text.saved : ''}</p>
-      {error ? <p role="alert" className="mt-2 text-sm text-ozora-coral">{error}</p> : null}
+      <p role="status" className="mt-2 text-sm text-ozora-turquoise empty:sr-only">{status === 'saved' ? text.saved : ''}</p>
+      {error && !busy ? <p role="alert" className="mt-2 text-sm text-ozora-coral">{error}</p> : null}
     </form>
   );
 }

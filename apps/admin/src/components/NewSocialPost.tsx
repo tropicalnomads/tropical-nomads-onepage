@@ -2,7 +2,7 @@
 
 import { CalendarDays, Globe2, Plus, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useActionState, useEffect, useRef } from 'react';
+import { startTransition, useEffect, useRef, useState, type FormEvent } from 'react';
 import { generalSocialPartyId } from 'tropical-nomads-shared';
 import { SelectField } from '@web/components/ui/Select';
 import { useLanguage } from '@web/i18n/provider';
@@ -14,13 +14,15 @@ const copy = {
     heading: 'New post', tbt: 'New Throwback Thursday', tbtTitle: 'Throwback Thursday', create: 'Create draft', close: 'Cancel',
     name: 'Post title', titlePlaceholder: 'e.g. Festival lineup announcement', date: 'Publish date', event: 'Event', general: 'General · no event',
     format: 'Format', category: 'Category', hint: 'Start a draft. You can add the description and artwork next.',
-    upcoming: 'Upcoming', past: 'Past', search: 'Search events', failed: 'Couldn’t create the draft. Try again.',
+    upcoming: 'Upcoming', past: 'Past', search: 'Search events', creating: 'Creating…',
+    failed: 'Couldn’t confirm the draft was created. Check the calendar before trying again.',
   },
   pt: {
     heading: 'Novo post', tbt: 'Novo Throwback Thursday', tbtTitle: 'Throwback Thursday', create: 'Criar rascunho', close: 'Cancelar',
     name: 'Título do post', titlePlaceholder: 'Ex.: Anúncio do lineup do festival', date: 'Data de publicação', event: 'Evento', general: 'Geral · sem evento',
     format: 'Formato', category: 'Categoria', hint: 'Cria um rascunho. Podes adicionar a descrição e a arte a seguir.',
-    upcoming: 'Próximos', past: 'Passados', search: 'Procurar eventos', failed: 'Não foi possível criar o rascunho. Tenta novamente.',
+    upcoming: 'Próximos', past: 'Passados', search: 'Procurar eventos', creating: 'A criar…',
+    failed: 'Não foi possível confirmar a criação do rascunho. Verifica o calendário antes de tentar novamente.',
   },
 } as const;
 
@@ -38,6 +40,9 @@ export function NewSocialPost({ date, tbt, events, today, eventId, onClose }: {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const titleField = useRef<HTMLInputElement>(null);
+  const busy = useRef(false);
+  const [pending, setPending] = useState(false);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     const element = dialog.current;
     if (element && !element.open) element.showModal();
@@ -52,23 +57,37 @@ export function NewSocialPost({ date, tbt, events, today, eventId, onClose }: {
   const label = 'block min-w-0 space-y-1 text-sm font-semibold text-ozora-cream/85';
   const field = 'tn-select block h-11 min-w-0 w-full px-3 text-left text-sm placeholder:text-ozora-cream/45';
   function close() {
+    if (busy.current) return;
     dialog.current?.close();
     onClose();
   }
 
-  const [failed, submit] = useActionState(async (_failed: boolean, formData: FormData) => {
-    let id: string;
-    try {
-      id = await createSocialDraftAction(formData);
-    } catch {
-      return true;
-    }
-    if (dialog.current?.open) {
-      close();
-      router.push(`/social/${encodeURIComponent(id)}`, { scroll: false });
-    }
-    return false;
-  }, false);
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy.current) return;
+    const formData = new FormData(event.currentTarget);
+    busy.current = true;
+    setPending(true);
+    setFailed(false);
+    startTransition(async () => {
+      let id: string;
+      try {
+        id = await createSocialDraftAction(formData);
+      } catch {
+        busy.current = false;
+        setPending(false);
+        setFailed(true);
+        return;
+      }
+      busy.current = false;
+      setPending(false);
+      if (dialog.current?.open) {
+        close();
+        router.refresh();
+        router.push(`/social/${encodeURIComponent(id)}`, { scroll: false });
+      }
+    });
+  }
 
   return (
     <dialog ref={dialog} aria-labelledby="new-social-post-title" aria-describedby="new-social-post-hint"
@@ -82,10 +101,10 @@ export function NewSocialPost({ date, tbt, events, today, eventId, onClose }: {
           <h2 id="new-social-post-title" className="font-display text-xl font-bold leading-tight sm:text-2xl">{tbt ? text.tbt : text.heading}</h2>
           <p id="new-social-post-hint" className="mt-1 text-sm text-ozora-cream/70">{text.hint}</p>
         </div>
-        <button type="button" aria-label={text.close} onClick={close} className={`grid size-11 shrink-0 place-items-center rounded-xl text-ozora-cream/75 hover:bg-white/10 ${socialFocus}`}><X size={18} aria-hidden="true" /></button>
+        <button type="button" aria-label={text.close} disabled={pending} onClick={close} className={`grid size-11 shrink-0 place-items-center rounded-xl text-ozora-cream/75 hover:bg-white/10 disabled:opacity-60 ${socialFocus}`}><X size={18} aria-hidden="true" /></button>
       </div>
-      <form action={submit}>
-        <div className="space-y-4 px-4 py-4 sm:px-6 sm:py-5">
+      <form method="post" onSubmit={submit}>
+        <fieldset disabled={pending} className="min-w-0 space-y-4 px-4 py-4 sm:px-6 sm:py-5">
           {tbt ? (
             <div className="flex flex-wrap gap-x-4 gap-y-2 rounded-xl border border-ozora-turquoise/20 bg-ozora-turquoise/[0.07] px-3 py-2.5 text-xs font-semibold">
               <input type="hidden" name="template" value="tbt" />
@@ -120,10 +139,10 @@ export function NewSocialPost({ date, tbt, events, today, eventId, onClose }: {
             </label>
           </div>
           {failed ? <p role="alert" className="text-sm text-ozora-coral">{text.failed}</p> : null}
-        </div>
+        </fieldset>
         <div className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t border-white/10 bg-ozora-navy px-4 py-3 sm:px-6">
-          <button type="button" onClick={close} className={`${socialAction} border-transparent text-ozora-cream/80 hover:bg-white/10`}>{text.close}</button>
-          <SocialSubmit tone="primary">{text.create}</SocialSubmit>
+          <button type="button" disabled={pending} onClick={close} className={`${socialAction} border-transparent text-ozora-cream/80 hover:bg-white/10`}>{text.close}</button>
+          <SocialSubmit tone="primary" busy={pending} pendingLabel={text.creating}>{text.create}</SocialSubmit>
         </div>
       </form>
     </dialog>

@@ -1,14 +1,14 @@
 'use client';
 
 import { ArrowRight, Check, ChevronDown, ExternalLink, FileImage, MessageSquare, ShieldCheck } from 'lucide-react';
-import { useActionState, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import { socialReviewFeedbackLimit, type SocialPost } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
 import { reviewSocialArtAction } from '../social-actions';
 import { ArtDownload, artHref, latestArt, publishArt, type BriefAsset } from './PostArt';
 import { PostBriefTabLink } from './PostBriefTabs';
 import { ReviewFeedback } from './ReviewFeedback';
-import { SocialSubmit, socialAction, socialField, socialFocus } from './SocialUI';
+import { SocialForm, SocialFormNotice, SocialSubmit, socialAction, socialField, socialFocus } from './SocialUI';
 
 const copy = {
   en: {
@@ -23,6 +23,7 @@ const copy = {
     feedbackHint: 'Say what needs to change and which format it applies to.',
     unsent: 'Send or clear your draft feedback before approving.',
     send: 'Request changes', approve: 'Approve artwork', invalid: 'Enter feedback before requesting changes.',
+    sending: 'Sending…', approving: 'Approving…', saved: 'Review saved.',
     failed: 'The review couldn’t be saved. If the post changed in another tab, reload and review the latest version.',
   },
   pt: {
@@ -37,6 +38,7 @@ const copy = {
     feedbackHint: 'Indica o que precisa de mudar e em que formato.',
     unsent: 'Envia ou limpa o feedback antes de aprovar.',
     send: 'Pedir alterações', approve: 'Aprovar arte', invalid: 'Escreve o feedback antes de pedir alterações.',
+    sending: 'A enviar…', approving: 'A aprovar…', saved: 'Revisão guardada.',
     failed: 'Não foi possível guardar a revisão. Se o post mudou noutro separador, recarrega e revê a versão mais recente.',
   },
 } as const;
@@ -115,7 +117,7 @@ export function PostReview({ post, assets, viewerId }: { post: SocialPost; asset
       </details>
 
       <ReviewFeedback post={post} editorId={viewerId} />
-      {!posted ? <ReviewDecision key={post.version} post={post} assets={{ feed, story, motion }} approved={approved} text={text} /> : null}
+      {!posted ? <ReviewDecision key={post.id} post={post} assets={{ feed, story, motion }} approved={approved} text={text} /> : null}
     </div>
   );
 }
@@ -140,12 +142,12 @@ function ReviewDecision({ post, assets, approved, text }: {
   approved: boolean;
   text: typeof copy.en | typeof copy.pt;
 }) {
-  const [notice, action] = useActionState(reviewSocialArtAction, 'idle');
   const [note, setNote] = useState('');
   const noteHint = useId();
   const hasDraft = Boolean(note.trim());
   return (
-    <form action={action} className="space-y-3">
+    <SocialForm action={reviewSocialArtAction} revision={post.version} className="space-y-3"
+      onSaved={(data) => setNote((current) => current === data.get('note') ? '' : current)}>
       <input type="hidden" name="id" value={post.id} />
       <input type="hidden" name="version" value={post.version} />
       <input type="hidden" name="assetId" value={assets.feed?.id ?? ''} />
@@ -156,12 +158,12 @@ function ReviewDecision({ post, assets, approved, text }: {
         <textarea name="note" rows={3} required maxLength={socialReviewFeedbackLimit} value={note} onChange={(event) => setNote(event.target.value)} aria-describedby={noteHint} className={`${socialField} mt-2 resize-y`} />
       </label>
       <p id={noteHint} className="text-sm text-ozora-cream/70">{hasDraft && !approved && assets.feed && assets.story ? text.unsent : text.feedbackHint}</p>
-      {notice !== 'idle' ? <p role="alert" className="text-sm text-ozora-coral">{notice === 'invalid' ? text.invalid : text.failed}</p> : null}
+      <SocialFormNotice saved={text.saved} invalid={text.invalid} failed={text.failed} />
       <footer className="tn-form-actions grid gap-2 sm:flex sm:justify-end">
-        <SocialSubmit name="intent" value="changes" disabled={!hasDraft}>{text.send}</SocialSubmit>
+        <SocialSubmit name="intent" value="changes" pendingLabel={text.sending} disabled={!hasDraft}>{text.send}</SocialSubmit>
         {approved ? <PostBriefTabLink postId={post.id} tab="publish" className={secondary}>{text.publish}<ArrowRight size={15} aria-hidden="true" /></PostBriefTabLink>
-          : <SocialSubmit name="intent" value="approve" tone="primary" formNoValidate disabled={!assets.feed || !assets.story || hasDraft}><Check size={16} aria-hidden="true" />{text.approve}</SocialSubmit>}
+          : <SocialSubmit name="intent" value="approve" tone="primary" pendingLabel={text.approving} icon={<Check size={16} aria-hidden="true" />} formNoValidate disabled={!assets.feed || !assets.story || hasDraft}>{text.approve}</SocialSubmit>}
       </footer>
-    </form>
+    </SocialForm>
   );
 }

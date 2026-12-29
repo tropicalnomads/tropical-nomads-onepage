@@ -1,14 +1,19 @@
 'use client';
 
 import { ArrowDown, ArrowUp, CalendarClock, Flag, GripVertical, Music2, Pencil, Plus } from 'lucide-react';
-import { type ReactNode, useState, useTransition } from 'react';
+import { unstable_rethrow } from 'next/navigation';
+import { type ReactNode, useRef, useState, useTransition } from 'react';
 import type { Locale, Production } from 'tropical-nomads-shared';
 import { displayedCountryFlag } from '@web/artists/flag';
 import { CountryMark } from '@web/components/ui/CountryMark';
 import { useLanguage } from '@web/i18n/provider';
 import { artistBookingHref, artistProfileHref, lineupAct, lineupActParts, lineupGenres, type LineupArtist } from '../lineup-artists';
-import { productionFormAction } from '../production-actions';
+import { productionInlineAction } from '../production-actions';
+import { MutationSubmit, ProductionMutationForm, useAdminSubmission, useMutationNavigation } from './AdminMutationForm';
+import type { MutationFailure } from '../mutation-reply';
+import { PendingIcon } from './AdminPending';
 import { ArtistBookingPanel } from './ArtistBookingPanel';
+import { AdminLink } from './AdminLink';
 
 export { CostsPanel } from './CostsPanel';
 export { BalancesPanel } from './BalancesPanel';
@@ -60,7 +65,8 @@ const lineupCopy = {
     eventCloseHelp: 'Leave blank to use the event closing time', clearCloseHelp: 'Leave blank if the stage closing time is not yet known.',
     drag: 'Drag or use the up and down arrow keys to move', move: 'Move set', remove: 'Remove set', timeMissing: 'Time not set',
     invalid: 'Could not save this change. Check the stage, time and artist fields and try again.',
-    conflict: 'The lineup changed. Review the refreshed timeline before trying again.',
+    conflict: 'The lineup changed. Reload to review the latest timeline before trying again.',
+    failed: 'Could not confirm the change. Check the timeline before trying again.',
     directory: 'Artist directory', directoryHelp: 'Open an artist profile or manage this event’s contacts, contracts, fees and travel.',
     profile: 'Profile', booking: 'Booking',
   },
@@ -74,7 +80,8 @@ const lineupCopy = {
     eventCloseHelp: 'Deixa em branco para usar o encerramento do evento', clearCloseHelp: 'Deixa em branco se ainda não souberes a hora de encerramento.',
     drag: 'Arrasta ou usa as setas para cima e para baixo para mover', move: 'Mover set', remove: 'Remover set', timeMissing: 'Hora por definir',
     invalid: 'Não foi possível guardar. Confirma o palco, o horário e os artistas e tenta novamente.',
-    conflict: 'O lineup foi alterado. Revê os horários atualizados antes de tentares novamente.',
+    conflict: 'O lineup foi alterado. Recarrega a página para rever os horários antes de tentares novamente.',
+    failed: 'Não foi possível confirmar a alteração. Confere o horário antes de tentares novamente.',
     directory: 'Diretório de artistas', directoryHelp: 'Abre o perfil de um artista ou gere os contactos, contratos, cachês e viagens deste evento.',
     profile: 'Perfil', booking: 'Reserva',
   },
@@ -112,10 +119,11 @@ function lineupDropIndex(x: number, y: number, stageId: string, slots: readonly 
 
 function LineupFormActions({ submit }: { submit: string }) {
   const { language } = useLanguage();
+  const { pending } = useAdminSubmission();
   return (
     <footer className="tn-form-actions col-span-full flex flex-wrap items-center justify-end gap-2">
-      <button type="reset" className={`${lineupControl} min-h-9 border-transparent`}>{lineupCopy[language].cancel}</button>
-      <button type="submit" className={`${buttonClass} min-h-9`}>{submit}</button>
+      <button type="reset" disabled={pending} className={`${lineupControl} min-h-9 border-transparent`}>{lineupCopy[language].cancel}</button>
+      <MutationSubmit className={`${buttonClass} min-h-9`}>{submit}</MutationSubmit>
     </footer>
   );
 }
@@ -152,9 +160,17 @@ export function LineupPanel({ production, returnTo, artists, closingTime = '', p
   const language = useLanguage().language;
   const label = copy(language);
   const text = lineupCopy[language];
+  const navigate = useMutationNavigation();
   const [drag, setDrag] = useState<{ stageId: string; slotId: string; toIndex: number } | null>(null);
   const [pending, startTransition] = useTransition();
+  const reordering = useRef(false);
+  const [movingSlot, setMovingSlot] = useState<string>();
+  const [moveError, setMoveError] = useState<MutationFailure>();
   function dropArtist(stageId: string, slotId: string, toIndex: number) {
+    if (reordering.current || pending) return;
+    reordering.current = true;
+    setMovingSlot(slotId);
+    setMoveError(undefined);
     const data = new FormData();
     data.set('intent', 'reorder-slot');
     data.set('id', production.id);
@@ -165,7 +181,17 @@ export function LineupPanel({ production, returnTo, artists, closingTime = '', p
     data.set('slotId', slotId);
     data.set('toIndex', String(toIndex));
     startTransition(async () => {
-      await productionFormAction(data);
+      try {
+        const reply = await productionInlineAction(data);
+        if ('error' in reply) setMoveError(reply.error);
+        else if (!navigate(reply.path)) setMoveError('failed');
+      } catch (reason) {
+        unstable_rethrow(reason);
+        setMoveError('failed');
+      } finally {
+        reordering.current = false;
+        setMovingSlot(undefined);
+      }
     });
   }
   const artistChoices = [...new Map(artists.map((artist) => [artist.name, artist])).values()];
@@ -217,7 +243,9 @@ export function LineupPanel({ production, returnTo, artists, closingTime = '', p
           </nav>
         ) : null}
       </header>
-      {notice === 'invalid' || notice === 'conflict' ? (
+      {moveError ? (
+        <p role="alert" className="rounded-2xl border border-ozora-yellow/25 bg-ozora-yellow/10 px-4 py-3 text-sm text-ozora-yellow">{text[moveError]}</p>
+      ) : notice === 'invalid' || notice === 'conflict' ? (
         <p role="alert" className="rounded-2xl border border-ozora-yellow/25 bg-ozora-yellow/10 px-4 py-3 text-sm text-ozora-yellow">{text[notice]}</p>
       ) : null}
       {production.stages.length === 0 ? (
@@ -237,7 +265,7 @@ export function LineupPanel({ production, returnTo, artists, closingTime = '', p
             <h3 className="min-w-0 font-display text-lg font-bold text-ozora-cream [overflow-wrap:anywhere]">{stage.name}</h3>
           </div>
           <LineupEditor label={text.editStage} context={stage.name} compact>
-          <form action={productionFormAction} className="grid gap-4">
+          <ProductionMutationForm className="grid gap-4">
             <Hidden production={production} part="lineup" intent="rename-stage" returnTo={returnTo} />
             <input type="hidden" name="stageId" value={stage.id} />
             <label className="min-w-0 flex-1 text-xs font-semibold text-ozora-cream/75">
@@ -245,7 +273,7 @@ export function LineupPanel({ production, returnTo, artists, closingTime = '', p
               <input name="name" required defaultValue={stage.name} className={fieldClass} />
             </label>
             <LineupFormActions submit={label.save} />
-          </form>
+          </ProductionMutationForm>
           </LineupEditor>
           </div>
           {stage.slots.length ? null : <p className="px-4 py-5 text-sm text-ozora-cream/75 sm:px-5">{text.noSlots}</p>}
@@ -272,7 +300,7 @@ export function LineupPanel({ production, returnTo, artists, closingTime = '', p
                       style={{ touchAction: 'none' }}
                       aria-label={`${text.drag}: ${slot.artistName}`}
                       title={text.drag}
-                      disabled={pending || stage.slots.length < 2}
+                      disabled={pending || movingSlot !== undefined || stage.slots.length < 2}
                       onKeyDown={(event) => {
                         if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
                         event.preventDefault();
@@ -280,7 +308,7 @@ export function LineupPanel({ production, returnTo, artists, closingTime = '', p
                         if (toIndex >= 0 && toIndex < stage.slots.length) dropArtist(stage.id, slot.id, toIndex);
                       }}
                       onPointerDown={(event) => {
-                        if (event.button !== 0 || pending) return;
+                        if (event.button !== 0 || reordering.current || pending) return;
                         event.currentTarget.setPointerCapture(event.pointerId);
                         setDrag({ stageId: stage.id, slotId: slot.id, toIndex: index });
                       }}
@@ -300,7 +328,7 @@ export function LineupPanel({ production, returnTo, artists, closingTime = '', p
                       onPointerCancel={() => setDrag(null)}
                       onLostPointerCapture={() => setDrag(null)}
                     >
-                      <GripVertical size={16} aria-hidden="true" />
+                      <PendingIcon pending={movingSlot === slot.id}><GripVertical size={16} aria-hidden="true" /></PendingIcon>
                     </button>
                     <span className="min-w-0 break-words font-mono text-xs font-semibold tabular-nums text-ozora-yellow sm:text-sm">{slot.startsAt || text.timeMissing}</span>
                     <div className="col-start-2 min-w-0 sm:col-start-3">
@@ -313,10 +341,10 @@ export function LineupPanel({ production, returnTo, artists, closingTime = '', p
                           const known = act.profile;
                           const flag = displayedCountryFlag(known?.isoCountry, known?.flag) ?? known?.country;
                           return act.name ? (
-                            <a key={partIndex} href={artistProfileHref(act)} className="inline-flex min-w-0 items-center gap-1.5 hover:text-ozora-turquoise hover:underline">
+                            <AdminLink key={partIndex} href={artistProfileHref(act)} className="inline-flex min-w-0 items-center gap-1.5 hover:text-ozora-turquoise hover:underline">
                               <span className="[overflow-wrap:anywhere]">{act.name}</span>
                               {flag ? <CountryMark flag={flag} /> : null}
-                            </a>
+                            </AdminLink>
                           ) : <span key={partIndex}>—</span>;
                         })}
                       </div>
@@ -324,7 +352,7 @@ export function LineupPanel({ production, returnTo, artists, closingTime = '', p
                     </div>
                   </div>
                   <LineupEditor label={text.editSlot} context={slot.artistName || slot.startsAt} compact>
-                  <form action={productionFormAction} className="grid items-end gap-4 sm:grid-cols-[minmax(7rem,1fr)_minmax(0,2fr)]">
+                  <ProductionMutationForm className="grid items-end gap-4 sm:grid-cols-[minmax(7rem,1fr)_minmax(0,2fr)]">
                     <Hidden production={production} part="lineup" intent="save-slot" returnTo={returnTo} />
                     <input type="hidden" name="stageId" value={stage.id} />
                     <input type="hidden" name="slotId" value={slot.id} />
@@ -338,35 +366,35 @@ export function LineupPanel({ production, returnTo, artists, closingTime = '', p
                     </label>
                     <LineupArtistFields label={label.artist} value={slot.artistName} />
                     <LineupFormActions submit={label.save} />
-                  </form>
+                  </ProductionMutationForm>
                   <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
                     <span className="mr-auto text-xs font-semibold text-ozora-cream/70">{text.move}</span>
-                    <form action={productionFormAction}>
+                    <ProductionMutationForm>
                       <Hidden production={production} part="lineup" intent="move-slot" returnTo={returnTo} />
                       <input type="hidden" name="stageId" value={stage.id} />
                       <input type="hidden" name="slotId" value={slot.id} />
                       <input type="hidden" name="direction" value="up" />
-                      <button type="submit" disabled={index === 0} className={lineupControl} aria-label={`${label.up}: ${slot.artistName}`} title={label.up}>
+                      <MutationSubmit icon disabled={index === 0} className={lineupControl} aria-label={`${label.up}: ${slot.artistName}`} title={label.up}>
                         <ArrowUp size={16} aria-hidden="true" />
-                      </button>
-                    </form>
-                    <form action={productionFormAction}>
+                      </MutationSubmit>
+                    </ProductionMutationForm>
+                    <ProductionMutationForm>
                       <Hidden production={production} part="lineup" intent="move-slot" returnTo={returnTo} />
                       <input type="hidden" name="stageId" value={stage.id} />
                       <input type="hidden" name="slotId" value={slot.id} />
                       <input type="hidden" name="direction" value="down" />
-                      <button type="submit" disabled={index === stage.slots.length - 1} className={lineupControl} aria-label={`${label.down}: ${slot.artistName}`} title={label.down}>
+                      <MutationSubmit icon disabled={index === stage.slots.length - 1} className={lineupControl} aria-label={`${label.down}: ${slot.artistName}`} title={label.down}>
                         <ArrowDown size={16} aria-hidden="true" />
-                      </button>
-                    </form>
-                    <form action={productionFormAction}>
+                      </MutationSubmit>
+                    </ProductionMutationForm>
+                    <ProductionMutationForm>
                       <Hidden production={production} part="lineup" intent="remove-slot" returnTo={returnTo} />
                       <input type="hidden" name="stageId" value={stage.id} />
                       <input type="hidden" name="slotId" value={slot.id} />
-                      <button type="submit" className={lineupControl} aria-label={`${text.remove}: ${slot.artistName}`} title={text.remove}>
+                      <MutationSubmit className={lineupControl} aria-label={`${text.remove}: ${slot.artistName}`} title={text.remove}>
                         {text.remove}
-                      </button>
-                    </form>
+                      </MutationSubmit>
+                    </ProductionMutationForm>
                   </div>
                   </LineupEditor>
                 </li>
@@ -383,7 +411,7 @@ export function LineupPanel({ production, returnTo, artists, closingTime = '', p
               </div>
             </div>
             <LineupEditor label={text.editEnd} context={stage.name} compact>
-              <form action={productionFormAction} className="grid gap-4">
+              <ProductionMutationForm className="grid gap-4">
                 <Hidden production={production} part="lineup" intent="set-stage-end" returnTo={returnTo} />
                 <input type="hidden" name="stageId" value={stage.id} />
                 <label className="text-xs font-semibold text-ozora-cream/75">
@@ -392,12 +420,12 @@ export function LineupPanel({ production, returnTo, artists, closingTime = '', p
                   <span className="mt-1 block font-normal">{closingTime ? `${text.eventCloseHelp} (${closingTime}).` : text.clearCloseHelp}</span>
                 </label>
                 <LineupFormActions submit={label.save} />
-              </form>
+              </ProductionMutationForm>
             </LineupEditor>
           </div>
           <div className="rounded-b-[1.75rem] border-t border-white/10 bg-black/10 p-4 sm:px-5">
           <LineupEditor label={text.addSlot} add>
-          <form action={productionFormAction} className="grid items-end gap-4 sm:grid-cols-[minmax(7rem,1fr)_minmax(0,2fr)]">
+          <ProductionMutationForm className="grid items-end gap-4 sm:grid-cols-[minmax(7rem,1fr)_minmax(0,2fr)]">
             <Hidden production={production} part="lineup" intent="add-slot" returnTo={returnTo} />
             <input type="hidden" name="stageId" value={stage.id} />
             <label className="text-xs font-semibold text-ozora-cream/75">
@@ -406,7 +434,7 @@ export function LineupPanel({ production, returnTo, artists, closingTime = '', p
             </label>
             <LineupArtistFields label={label.artist} required />
             <LineupFormActions submit={text.addSlot} />
-          </form>
+          </ProductionMutationForm>
           </LineupEditor>
           </div>
         </section>
@@ -414,14 +442,14 @@ export function LineupPanel({ production, returnTo, artists, closingTime = '', p
       })}
       </div>
       <LineupEditor label={text.addStage} add>
-      <form action={productionFormAction} className="grid gap-4">
+      <ProductionMutationForm className="grid gap-4">
         <Hidden production={production} part="lineup" intent="add-stage" returnTo={returnTo} />
         <label className="min-w-0 flex-1 text-xs font-semibold text-ozora-cream/75">
           {text.stageName}
           <input name="name" required className={fieldClass} />
         </label>
         <LineupFormActions submit={text.addStage} />
-      </form>
+      </ProductionMutationForm>
       </LineupEditor>
       {directory.length ? (
         <section className="rounded-2xl border border-white/10 bg-ozora-navy/45 p-4 sm:p-5">
@@ -430,8 +458,8 @@ export function LineupPanel({ production, returnTo, artists, closingTime = '', p
           <ul className="mt-3 grid gap-2 sm:grid-cols-2">
             {directory.map((act) => (
               <li key={act.key} className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/15 p-2.5">
-                <a className="min-w-0 break-words text-sm font-bold text-ozora-cream hover:text-ozora-turquoise hover:underline" href={artistProfileHref(act)}>{act.name}<span className="sr-only"> — {text.profile}</span></a>
-                <a className={`${lineupControl} min-h-8 text-xs`} href={artistBookingHref(returnTo, act.key)} aria-label={`${text.booking}: ${act.name}`}>{text.booking}</a>
+                <AdminLink className="min-w-0 break-words text-sm font-bold text-ozora-cream hover:text-ozora-turquoise hover:underline" href={artistProfileHref(act)}>{act.name}<span className="sr-only"> — {text.profile}</span></AdminLink>
+                <AdminLink className={`${lineupControl} min-h-8 text-xs`} href={artistBookingHref(returnTo, act.key)} aria-label={`${text.booking}: ${act.name}`}>{text.booking}</AdminLink>
               </li>
             ))}
           </ul>

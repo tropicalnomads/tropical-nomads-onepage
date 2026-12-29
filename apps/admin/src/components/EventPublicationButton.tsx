@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { useFormStatus } from 'react-dom';
 import { setEventPublicationAction } from '@web/admin/actions';
 import { useLanguage } from '@web/i18n/provider';
+import { AdminMutationForm, MutationSubmit } from './AdminMutationForm';
 
 const copy = {
   en: {
@@ -57,6 +57,12 @@ export function EventPublicationButton({
   const cancelRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [error, setError] = useState(false);
+  const pendingRef = useRef(false);
+  const [pending, setPending] = useState(false);
+
+  function close() {
+    if (!pendingRef.current) setOpen(false);
+  }
 
   useEffect(() => {
     if (!open) {
@@ -65,7 +71,7 @@ export function EventPublicationButton({
     cancelRef.current?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setOpen(false);
+        close();
       }
     };
     const previousOverflow = document.body.style.overflow;
@@ -98,7 +104,7 @@ export function EventPublicationButton({
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
           onClick={(event) => {
             if (event.target === event.currentTarget) {
-              setOpen(false);
+              close();
             }
           }}
         >
@@ -106,9 +112,14 @@ export function EventPublicationButton({
             <h2 id={titleId} className="font-display text-2xl font-bold text-ozora-cream">{publishing ? text.publishTitle : text.unpublishTitle}</h2>
             <p id={descriptionId} className="mt-3 text-sm leading-6 text-ozora-cream/75">{(publishing ? text.publishBody : text.unpublishBody).replace('{title}', title)}</p>
             {error ? <p role="alert" className="mt-3 text-sm text-ozora-coral">{text.failed}</p> : null}
-            <form
+            <AdminMutationForm
               className="mt-6 flex flex-wrap justify-end gap-3"
+              onPendingChange={(value) => {
+                pendingRef.current = value;
+                setPending(value);
+              }}
               action={async () => {
+                setError(false);
                 const result = await setEventPublicationAction(eventId, publishing ? 'published' : 'draft');
                 if (result === 'failed') {
                   setError(true);
@@ -117,31 +128,19 @@ export function EventPublicationButton({
                 window.location.reload();
               }}
             >
-              <button ref={cancelRef} type="button" onClick={() => setOpen(false)} className="min-h-11 rounded-full border border-white/15 px-4 text-sm font-bold text-ozora-cream hover:bg-white/10">
+              <button ref={cancelRef} type="button" disabled={pending} onClick={close} className="min-h-11 rounded-full border border-white/15 px-4 text-sm font-bold text-ozora-cream hover:bg-white/10 disabled:opacity-60">
                 {text.cancel}
               </button>
-              <Confirm
-                label={publishing ? text.publishConfirm : text.unpublishConfirm}
+              <MutationSubmit
                 pendingLabel={publishing ? text.publishing : text.unpublishing}
-                publishing={publishing}
-              />
-            </form>
+                className={`min-h-11 rounded-full px-4 text-sm font-bold text-ozora-ink ${publishing ? 'bg-ozora-yellow' : 'bg-ozora-coral'}`}
+              >
+                {publishing ? text.publishConfirm : text.unpublishConfirm}
+              </MutationSubmit>
+            </AdminMutationForm>
           </div>
         </div>
       ) : null}
     </>
-  );
-}
-
-function Confirm({ label, pendingLabel, publishing }: { label: string; pendingLabel: string; publishing: boolean }) {
-  const { pending } = useFormStatus();
-  return (
-    <button
-      type="submit"
-      disabled={pending}
-      className={`min-h-11 rounded-full px-4 text-sm font-bold text-ozora-ink disabled:opacity-60 ${publishing ? 'bg-ozora-yellow' : 'bg-ozora-coral'}`}
-    >
-      {pending ? pendingLabel : label}
-    </button>
   );
 }

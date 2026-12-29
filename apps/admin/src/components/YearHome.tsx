@@ -9,7 +9,7 @@ import { useLanguage } from '@web/i18n/provider';
 import { showsInYear, startYear, type EventActivity, type YearCounts, type summarizeEventActivity } from '../year-board';
 import { upcomingSpotlight, type UpcomingEntry, type UpcomingTiming } from '../upcoming';
 import { beginEventAction } from '@web/admin/actions';
-import { productionFormAction } from '../production-actions';
+import { AdminMutationForm, MutationSubmit, ProductionMutationForm } from './AdminMutationForm';
 
 export interface YearPartyRow {
   id: string;
@@ -721,11 +721,11 @@ export function YearHome({
               );
             })}
           </nav>
-          <form action={beginEventAction}>
-            <button type="submit" className="inline-flex min-h-11 w-fit items-center gap-2 rounded-xl bg-ozora-yellow px-4 text-sm font-bold text-ozora-ink transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ozora-yellow">
-              <Plus size={17} aria-hidden="true" />{text.production}
-            </button>
-          </form>
+          <AdminMutationForm action={beginEventAction}>
+            <MutationSubmit leadingIcon={<Plus size={17} aria-hidden="true" />} className="inline-flex min-h-11 w-fit items-center gap-2 rounded-xl bg-ozora-yellow px-4 text-sm font-bold text-ozora-ink transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ozora-yellow">
+              {text.production}
+            </MutationSubmit>
+          </AdminMutationForm>
         </div>
         <div className="mt-3 grid rounded-2xl border border-white/10 bg-white/[0.03] sm:gap-3 sm:rounded-none sm:border-0 sm:bg-transparent md:mt-8 lg:grid-cols-[17rem_minmax(0,1fr)]">
           <div className={`grid grid-cols-[minmax(0,5fr)_minmax(0,4fr)] items-center gap-x-2 rounded-t-[inherit] px-3 py-2 [overflow-wrap:anywhere] sm:block sm:rounded-3xl sm:border sm:px-6 sm:py-6 ${resultFrame(yearResultCents)}`}>
@@ -774,11 +774,11 @@ export function YearHome({
           text={text}
         />
         <ShowSection title={text.loose} rows={offSite} kind="production" badgeFor={(row) => (row.cancelled ? text.cancelled : undefined)} locale={locale} language={language} text={text} />
-        <form action={productionFormAction} className="mt-10 border-t border-white/10 pt-5">
+        <ProductionMutationForm className="mt-10 border-t border-white/10 pt-5">
           <input type="hidden" name="intent" value="import" />
           <input type="hidden" name="year" value={String(year)} />
-          <button type="submit" className={ghost}>{text.sheet}</button>
-        </form>
+          <MutationSubmit className={ghost}>{text.sheet}</MutationSubmit>
+        </ProductionMutationForm>
       </div>
     </main>
   );

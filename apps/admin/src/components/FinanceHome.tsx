@@ -20,6 +20,7 @@ import {
   type FinanceView,
   type FinanceYear,
 } from '../finance-year';
+import { AdminLink } from './AdminLink';
 
 const labels = {
   en: {
@@ -158,9 +159,9 @@ export function FinanceHome({ years, report, city, view }: { years: readonly num
               {years.map((item) => {
                 const selected = item === report.year;
                 return (
-                  <a key={item} href={financeHref(item, report.scope, undefined, view)} aria-current={selected ? 'page' : undefined} className={selected ? chipOn : chipOff}>
+                  <AdminLink key={item} href={financeHref(item, report.scope, undefined, view)} aria-current={selected ? 'page' : undefined} className={selected ? chipOn : chipOff}>
                     {item}
-                  </a>
+                  </AdminLink>
                 );
               })}
               </nav>
@@ -182,10 +183,10 @@ export function FinanceHome({ years, report, city, view }: { years: readonly num
             const selected = view === item;
             const label = item === 'costs' ? text.byCategory : text[item];
             return (
-              <a key={item} href={financeHref(report.year, report.scope, item === 'parties' ? city : undefined, item)} aria-current={selected ? 'page' : undefined}
+              <AdminLink key={item} href={financeHref(report.year, report.scope, item === 'parties' ? city : undefined, item)} aria-current={selected ? 'page' : undefined}
                 className={`inline-flex min-h-11 items-center gap-2 rounded-t-lg border-b-2 px-3 text-sm font-semibold ${focus} ${selected ? 'border-ozora-yellow bg-ozora-yellow/10 text-ozora-yellow' : 'border-transparent text-ozora-cream/75 hover:bg-white/10'}`}>
                 <Icon size={16} aria-hidden="true" />{label}
-              </a>
+              </AdminLink>
             );
           })}
         </nav>
@@ -207,9 +208,9 @@ export function FinanceHome({ years, report, city, view }: { years: readonly num
 function ScopeLink({ year, scope, city, view, current, children }: { year: number; scope: FinanceScope; city: string | undefined; view: FinanceView; current: FinanceScope; children: ReactNode }) {
   const selected = scope === current;
   return (
-    <a href={financeHref(year, scope, city, view)} aria-current={selected ? 'page' : undefined} className={selected ? chipOn : chipOff}>
+    <AdminLink href={financeHref(year, scope, city, view)} aria-current={selected ? 'page' : undefined} className={selected ? chipOn : chipOff}>
       {children}
-    </a>
+    </AdminLink>
   );
 }
 
@@ -277,9 +278,9 @@ function FinanceOverview({ book, year, scope, text, language }: { book: FinanceB
           <Extreme label={text.worst} title={book.worst.title} cents={book.worst.resultCents} currency={book.currency} href={book.worst.href} />
         </> : null}
       </div>
-      <a href={financeHref(year, scope, undefined, 'parties')} className={`inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-semibold text-ozora-yellow ${focus}`}>
+      <AdminLink href={financeHref(year, scope, undefined, 'parties')} className={`inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-semibold text-ozora-yellow ${focus}`}>
         {text.parties}<ArrowRight size={16} aria-hidden="true" />
-      </a>
+      </AdminLink>
     </div>
   );
 }
@@ -300,7 +301,7 @@ function CityList({ book, year, scope, text }: { book: FinanceBook; year: number
           </dl>
         </>;
         return item.city ?
-          <a key={item.city} href={financeHref(year, scope, item.city, 'parties')} className={`${panel} block p-4 hover:bg-white/10 ${focus}`}>{content}</a> :
+          <AdminLink key={item.city} href={financeHref(year, scope, item.city, 'parties')} className={`${panel} block p-4 hover:bg-white/10 ${focus}`}>{content}</AdminLink> :
           <div key={item.city} className={`${panel} p-4`}>{content}</div>;
       })}
     </section>
@@ -313,10 +314,10 @@ function PartyList({ book, year, scope, city, text, language }: { book: FinanceB
     <section aria-labelledby={`finance-shows-${book.currency}`}>
       <h2 id={`finance-shows-${book.currency}`} className="text-lg font-bold text-ozora-cream">{text.parties} <span className="ml-1 text-sm font-medium text-ozora-cream/70">{text.filtered.replace('{shown}', String(visible.length)).replace('{total}', String(book.shows))}</span></h2>
       <nav className="my-3 flex flex-wrap gap-1" aria-label={text.cities}>
-        <a href={financeHref(year, scope, undefined, 'parties')} aria-current={!city ? 'page' : undefined} className={city ? chipOff : chipOn}>{text.allCities}</a>
+        <AdminLink href={financeHref(year, scope, undefined, 'parties')} aria-current={!city ? 'page' : undefined} className={city ? chipOff : chipOn}>{text.allCities}</AdminLink>
         {book.cities.filter((item) => item.city).map((item) => {
           const selected = city !== undefined && sameCity(item.city, city);
-          return <a key={item.city} href={financeHref(year, scope, item.city, 'parties')} aria-current={selected ? 'page' : undefined} className={selected ? chipOn : chipOff}>{item.city}</a>;
+          return <AdminLink key={item.city} href={financeHref(year, scope, item.city, 'parties')} aria-current={selected ? 'page' : undefined} className={selected ? chipOn : chipOff}>{item.city}</AdminLink>;
         })}
       </nav>
       {city ? <p className="mb-3 text-xs text-ozora-cream/75">{text.runningHint}</p> : null}
@@ -340,10 +341,10 @@ function PartyList({ book, year, scope, city, text, language }: { book: FinanceB
 
 function Extreme({ label, title, cents, currency, href }: { label: string; title: string; cents: number; currency: ProductionCurrency; href: string }) {
   return (
-    <a href={href} className={`${panel} flex items-center justify-between gap-3 p-4 text-ozora-cream hover:bg-white/10 ${focus}`}>
+    <AdminLink href={href} className={`${panel} flex items-center justify-between gap-3 p-4 text-ozora-cream hover:bg-white/10 ${focus}`}>
       <span className="min-w-0"><span className="block text-xs text-ozora-cream/75">{label}</span><span className="mt-1 block break-words text-sm font-semibold">{title}</span></span>
       <span className={`shrink-0 font-bold tabular-nums ${moneyClass(cents)}`}>{formatMoney(cents, currency)}</span>
-    </a>
+    </AdminLink>
   );
 }
 
@@ -351,7 +352,7 @@ function PartyRow({ party, text, language }: { party: FinanceParty; text: Copy; 
   const meta = [showDate(party.dateStart, language), party.city, party.heads > 0 ? `${groupDigits(party.heads)} ${text.tickets}` : ''].filter((part) => part !== '').join(' · ');
   return (
     <li id={`show-${party.id}`} className="scroll-mt-6">
-      <a href={party.href} className={`grid grid-cols-2 gap-3 px-4 py-3.5 transition hover:bg-white/10 md:items-center ${focus} ${partyColumns} ${party.held ? '' : 'bg-ozora-yellow/5'}`}>
+      <AdminLink href={party.href} className={`grid grid-cols-2 gap-3 px-4 py-3.5 transition hover:bg-white/10 md:items-center ${focus} ${partyColumns} ${party.held ? '' : 'bg-ozora-yellow/5'}`}>
         <span className="col-span-2 min-w-0 md:col-span-1">
           <span className="flex flex-wrap items-center gap-2">
             <span className="break-words font-semibold text-ozora-cream">{party.title}</span>
@@ -364,7 +365,7 @@ function PartyRow({ party, text, language }: { party: FinanceParty; text: Copy; 
         <Amount label={text.expenses} cents={party.expenseCents} currency={party.currency} colored={false} />
         <Amount label={text.result} cents={party.resultCents} currency={party.currency} colored />
         <Amount label={text.running} cents={party.runningCents} currency={party.currency} colored />
-      </a>
+      </AdminLink>
     </li>
   );
 }
@@ -465,10 +466,10 @@ function SpendRow({
       <ul className="mb-3 space-y-1 pl-1">
         {parties.map((party) => (
           <li key={party.id}>
-            <a href={party.href} className="flex items-baseline justify-between gap-3 rounded-lg px-2 py-1 text-sm text-ozora-cream/75 hover:bg-white/10 hover:text-ozora-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ozora-yellow">
+            <AdminLink href={party.href} className="flex items-baseline justify-between gap-3 rounded-lg px-2 py-1 text-sm text-ozora-cream/75 hover:bg-white/10 hover:text-ozora-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ozora-yellow">
               <span className="min-w-0 truncate">{party.title}</span>
               <span className="shrink-0 tabular-nums">{formatMoney(party.cents, currency)}</span>
-            </a>
+            </AdminLink>
           </li>
         ))}
       </ul>
@@ -572,9 +573,9 @@ function ResultChart({ parties, currency, language, text }: { parties: readonly 
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/15 p-3">
         <div className="min-w-0 flex-1 basis-40">
           <p className="text-xs text-ozora-cream/75">{showDate(active.dateStart, language)}{active.city ? ` · ${active.city}` : ''}{active.held ? '' : ` · ${text.upcoming}`}</p>
-          <a href={active.href} className={`inline-flex items-center gap-1.5 rounded text-sm font-semibold text-ozora-cream hover:text-ozora-yellow ${focus}`}>
+          <AdminLink href={active.href} className={`inline-flex items-center gap-1.5 rounded text-sm font-semibold text-ozora-cream hover:text-ozora-yellow ${focus}`}>
             {active.title}<ArrowRight size={14} className="shrink-0" aria-hidden="true" /><span className="sr-only"> — {text.details}</span>
-          </a>
+          </AdminLink>
         </div>
         <dl className="flex flex-wrap gap-x-4 text-xs text-ozora-cream/75" aria-live="polite">
           <div><dt>{text.result}</dt><dd className={`font-semibold tabular-nums ${moneyClass(active.resultCents)}`}>{formatMoney(active.resultCents, currency)}</dd></div>

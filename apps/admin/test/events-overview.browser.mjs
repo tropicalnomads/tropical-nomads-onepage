@@ -81,7 +81,7 @@ const copy = {
   },
 };
 
-function startFixtures(unexpected) {
+function startFixtures(unexpected, privateReads) {
   const snapshot = {
     accounts: { profiles: [] }, tickets: [], orders: [], invites: [], guestLists: [],
     checkIns: [{ partyId: 'sessions', result: 'accepted' }], traces: [], parties: [], eventIds: [], titles: [],
@@ -94,7 +94,7 @@ function startFixtures(unexpected) {
     function json(result) {
       res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(result));
     }
-    if (req.method === 'GET' && ['/catalog', '/venues', '/artists', '/ticket-sales'].includes(req.url)) {
+    if (req.method === 'GET' && ['/catalog', '/venues', '/artists', '/ticket-sales', '/events', '/events/upcoming', '/events/past', '/partners'].includes(req.url)) {
       return json({ events: [], artists: [], venues: [], sales: [] });
     }
     if (req.method !== 'POST' || req.url !== '/private') {
@@ -107,6 +107,7 @@ function startFixtures(unexpected) {
     const { action } = sessions.openPayload(JSON.parse(body).token) ?? {};
     const reply = (result) => json({ ok: true, result });
     if (!sub || !['admin', 'door', 'designer', 'user'].includes(sub)) return res.writeHead(403).end();
+    privateReads.push({ sub, action });
     if (action === 'session-profile') return reply({ sub, role: sub, status: 'active' });
     if (action === 'snapshot') return reply(snapshot);
     if (sub === 'admin') {
@@ -184,7 +185,8 @@ async function openContext(browser, { width, height, language, standalone, role 
 
 test('Authenticated production Events overview fits mobile WebKit and keeps its desktop layout', async (t) => {
   const unexpected = [];
-  const fixtures = await startFixtures(unexpected);
+  const privateReads = [];
+  const fixtures = await startFixtures(unexpected, privateReads);
   t.after(() => fixtures.close());
   const browser = await webkit.launch();
   t.after(() => browser.close());
@@ -301,14 +303,60 @@ test('Authenticated production Events overview fits mobile WebKit and keeps its 
     });
   }
 
+  const protectedUrl = new URL(`/events?year=${year}`, origin).href;
+  const protectedMarkers = [nextTitle, longTitle, unbrokenTitle, promotedTitle, 'Northlight Warehouse'];
+  const representations = [
+    { type: 'HTML', url: protectedUrl, headers: { Accept: 'text/html' }, contentType: /^text\/html\b/ },
+    // Next redirects RSC requests to their canonical cache-busting URL.
+    // The router-state hash is empty for a full RSC request (no state header).
+    { type: 'RSC', url: `${protectedUrl}&_rsc`, headers: { RSC: '1' }, contentType: /^text\/x-component\b/ },
+  ];
+
+  const admin = await openContext(browser, { width: 390, height: 844, language: 'en', standalone: false });
+  try {
+    for (const { type, url, headers, contentType } of representations) {
+      const before = privateReads.length;
+      const response = await admin.request.get(url, { headers, maxRedirects: 0 });
+      assert.equal(response.status(), 200, `${type} contains the authorized stream`);
+      assert.match(response.headers()['content-type'], contentType);
+      assert.match(response.headers()['cache-control'] ?? '', /\bprivate\b/i, `${type} is not publicly cacheable`);
+      assert.match(response.headers()['cache-control'] ?? '', /\bno-store\b/i, `${type} cannot be stored`);
+      const body = await response.text();
+      assert.ok(body.includes(nextTitle), `Positive control: ${type} contains the authorized event`);
+      assert.ok(privateReads.slice(before).some(({ sub, action }) => sub === 'admin' && action === 'admin-parties'));
+    }
+  } finally {
+    await admin.close();
+  }
+
   for (const [role, destination] of [[null, '/account/sign-in'], ['user', '/'], ['door', '/'], ['designer', '/social']]) {
     await t.test(`${role ?? 'signed out'} cannot view Events overview`, async () => {
       const context = await openContext(browser, { width: 390, height: 844, language: 'en', standalone: false, role });
       try {
-        const response = await context.request.get(new URL('/events', origin).href, { maxRedirects: 0 });
-        assert.equal(response.status(), 307);
-        assert.equal(new URL(response.headers().location, origin).pathname, destination);
-        assert.ok(!(await response.text()).includes(nextTitle), 'Redirect body does not contain event data');
+        for (const { type, url, headers, contentType } of representations) {
+          const before = privateReads.length;
+          const response = await context.request.get(url, { headers, maxRedirects: 0 });
+          assert.match(response.headers()['cache-control'] ?? '', /\bprivate\b/i, `${type} denial is not publicly cacheable`);
+          assert.match(response.headers()['cache-control'] ?? '', /\bno-store\b/i, `${type} denial cannot be stored`);
+          const body = await response.text();
+          for (const marker of protectedMarkers) {
+            assert.ok(!body.includes(marker), `Full ${type} denial payload excludes ${marker}`);
+          }
+          if (response.status() === 200 && role) {
+            assert.match(response.headers()['content-type'], contentType);
+            assert.ok(body.includes(`NEXT_REDIRECT;replace;${destination};307;`), `${type} redirects to ${destination}`);
+            if (type === 'HTML') assert.match(body, /<meta[^>]+http-equiv="refresh"/i);
+          } else {
+            assert.equal(response.status(), 307);
+            assert.equal(new URL(response.headers().location, origin).pathname, destination);
+          }
+          assert.deepEqual(privateReads.slice(before), role ? [{ sub: role, action: 'session-profile' }] : [],
+            `${type} rechecks the caller and never fetches protected event data`);
+        }
+        const page = await context.newPage();
+        await page.goto(protectedUrl);
+        await page.waitForURL(new URL(destination, origin).href);
+        assert.equal(await page.getByText(nextTitle, { exact: true }).count(), 0);
       } finally {
         await context.close();
       }

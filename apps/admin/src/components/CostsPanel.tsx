@@ -1,14 +1,16 @@
 'use client';
 
 import { Camera, ImageUp, Plus, ReceiptText, Search, X } from 'lucide-react';
-import { type FormEvent, type KeyboardEvent, type ReactNode, useEffect, useRef, useState, useTransition } from 'react';
+import { type FormEvent, type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { costCategories, type CostCategory, type Production } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
 import { expenseCategory, expenseLedger, expenseMatches, readExpense, readExpenseAmount, type ExpenseResult } from '../expense-input';
-import { productionFormAction, removeExpense, readReceiptAction, saveExpense, updateExpenseAmount, updateExpenseDetail } from '../production-actions';
+import { removeExpense, readReceiptAction, saveExpense, updateExpenseAmount, updateExpenseDetail } from '../production-actions';
 import type { ReceiptReadResult, ReceiptSuggestion } from '../receipt-read';
 import { NativeSelect } from '@web/components/ui/NativeSelect';
 import { aiModelLabel } from '../ai-model';
+import { MutationSubmit, ProductionMutationForm, useMutationLock } from './AdminMutationForm';
+import { PendingIcon, PendingLabel } from './AdminPending';
 
 const copy = {
   en: {
@@ -186,19 +188,21 @@ function MoneyPair({ forecast, actual }: { forecast: ReactNode; actual: ReactNod
 }
 
 function EditableAmount({
-  label, cents, display, tone = 'text-ozora-cream', hint, notice, onCommit,
+  label, cents, display, tone = 'text-ozora-cream', hint, notice, onCommit, savingLabel,
 }: {
   label: string;
   cents: number | undefined;
   display: string;
   tone?: string;
   hint: string;
+  savingLabel: string;
   notice: (result: ExpenseResult) => string;
   onCommit: (raw: string) => Promise<ExpenseResult>;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const [error, setError] = useState('');
+  const { active, lock, run } = useMutationLock<'save'>();
   const skip = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
   function open() {
@@ -207,6 +211,7 @@ function EditableAmount({
     setEditing(true);
   }
   async function commit(raw: string) {
+    if (lock.current) return;
     const parsed = readExpenseAmount(raw);
     if ('error' in parsed) {
       setError(notice(parsed.error));
@@ -217,42 +222,52 @@ function EditableAmount({
       setEditing(false);
       return;
     }
-    const result = await onCommit(raw);
-    if (result === 'saved') setEditing(false);
-    else setError(notice(result));
+    await run('save', async () => {
+      setError('');
+      const result = await onCommit(raw);
+      if (result === 'saved') setEditing(false);
+      else setError(notice(result));
+    });
   }
   return (
     <div className="min-w-0">
       <dt className="text-xs text-ozora-cream/65">{label}</dt>
       {editing ? (
         <dd className="mt-0.5">
-          <input
-            ref={inputRef}
-            autoFocus
-            inputMode="decimal"
-            aria-label={label}
-            aria-invalid={error !== ''}
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape') {
-                skip.current = true;
-                setEditing(false);
-              }
-              if (event.key === 'Enter') {
-                event.preventDefault();
+          <div className="relative">
+            <input
+              ref={inputRef}
+              autoFocus
+              inputMode="decimal"
+              aria-label={label}
+              aria-invalid={error !== ''}
+              readOnly={active !== null}
+              value={draft}
+              onChange={(event) => { setDraft(event.target.value); setError(''); }}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape' && !lock.current) {
+                  skip.current = true;
+                  setEditing(false);
+                }
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  void commit(draft);
+                }
+              }}
+              onBlur={() => {
+                if (skip.current) {
+                  skip.current = false;
+                  return;
+                }
+                if (error) return;
                 void commit(draft);
-              }
-            }}
-            onBlur={() => {
-              if (skip.current) {
-                skip.current = false;
-                return;
-              }
-              void commit(draft);
-            }}
-            className={`${input} mt-0 px-2 py-1 text-right`}
-          />
+              }}
+              className={`${input} mt-0 py-1 pl-2 pr-7 text-right`}
+            />
+            <span className="pointer-events-none absolute inset-y-0 right-1 flex items-center">
+              <PendingIcon pending={active !== null} label={savingLabel}><span className="block size-4" /></PendingIcon>
+            </span>
+          </div>
           {error ? <p role="alert" className="mt-1 text-xs font-semibold text-ozora-coral">{error}</p> : null}
         </dd>
       ) : (
@@ -267,12 +282,13 @@ function EditableAmount({
 }
 
 function EditableValue({
-  label, value, display, hint, notice, kind = 'text', options = [], className, quiet = false, onCommit,
+  label, value, display, hint, notice, kind = 'text', options = [], className, quiet = false, onCommit, savingLabel,
 }: {
   label: string;
   value: string;
   display: ReactNode;
   hint: string;
+  savingLabel: string;
   notice: (result: ExpenseResult) => string;
   kind?: 'text' | 'date' | 'select';
   options?: readonly { value: string; label: string }[];
@@ -283,15 +299,20 @@ function EditableValue({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
   const [error, setError] = useState('');
+  const { active, lock, run } = useMutationLock<'save'>();
   const skip = useRef(false);
   async function commit(raw: string) {
+    if (lock.current) return;
     if (raw.trim() === value) {
       setEditing(false);
       return;
     }
-    const result = await onCommit(raw);
-    if (result === 'saved') setEditing(false);
-    else setError(notice(result));
+    await run('save', async () => {
+      setError('');
+      const result = await onCommit(raw);
+      if (result === 'saved') setEditing(false);
+      else setError(notice(result));
+    });
   }
   if (!editing) {
     return (
@@ -302,33 +323,37 @@ function EditableValue({
   }
   const keys = {
     onKeyDown: (event: KeyboardEvent<HTMLInputElement | HTMLSelectElement>) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !lock.current) {
         skip.current = true;
         setEditing(false);
       }
-      if (event.key === 'Enter' && kind !== 'select') {
+      if (event.key === 'Enter' && (kind !== 'select' || error !== '')) {
         event.preventDefault();
         void commit(draft);
       }
     },
     onBlur: () => {
+      if (lock.current) return;
       if (skip.current || kind === 'select') {
         skip.current = false;
-        if (kind === 'select') setEditing(false);
+        if (kind === 'select' && !error) setEditing(false);
         return;
       }
-      void commit(draft);
+      if (!error) void commit(draft);
     },
   };
   return (
     <span className="inline-grid min-w-0">
-      {kind === 'select' ? (
-        <NativeSelect autoFocus aria-label={label} value={draft} onChange={(event) => { setDraft(event.target.value); void commit(event.target.value); }} {...keys} className={`${input} mt-0 px-2 py-1`}>
-          {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-        </NativeSelect>
-      ) : (
-        <input autoFocus aria-label={label} aria-invalid={error !== ''} type={kind === 'date' ? 'date' : 'text'} value={draft} onChange={(event) => setDraft(event.target.value)} {...keys} className={`${input} mt-0 px-2 py-1 ${kind === 'date' ? 'appearance-none' : ''}`} />
-      )}
+      <span className="flex min-w-0 items-center gap-1">
+        {kind === 'select' ? (
+          <NativeSelect autoFocus aria-label={label} aria-invalid={error !== ''} value={draft} disabled={active !== null} onChange={(event) => { setDraft(event.target.value); void commit(event.target.value); }} {...keys} className={`${input} mt-0 px-2 py-1`}>
+            {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+          </NativeSelect>
+        ) : (
+          <input autoFocus aria-label={label} aria-invalid={error !== ''} readOnly={active !== null} type={kind === 'date' ? 'date' : 'text'} value={draft} onChange={(event) => { setDraft(event.target.value); setError(''); }} {...keys} className={`${input} mt-0 px-2 py-1 ${kind === 'date' ? 'appearance-none' : ''}`} />
+        )}
+        <PendingIcon pending={active !== null} label={savingLabel}><span className="block size-4" /></PendingIcon>
+      </span>
       {error ? <span role="alert" className="mt-1 text-xs font-semibold text-ozora-coral">{error}</span> : null}
     </span>
   );
@@ -339,13 +364,14 @@ export function CostsPanel({ production, walletAccounts = {} }: { production: Pr
   const text = copy[language];
   const [filters, setFilters] = useState(emptyFilters);
   const [confirmId, setConfirmId] = useState<string>();
-  const [saving, setSaving] = useState(false);
-  const [reading, setReading] = useState(false);
+  const { active: expenseAction, lock: expenseLock, run: runExpense } = useMutationLock<'photo' | 'upload' | 'save'>();
+  const { active: ledgerAction, run: runLedger } = useMutationLock<`invoice:${string}` | `remove:${string}`>();
+  const saving = expenseAction === 'save';
+  const reading = expenseAction === 'photo' || expenseAction === 'upload';
   const [addNotice, setAddNotice] = useState<ExpenseResult>();
   const [receiptNotice, setReceiptNotice] = useState<ReturnType<typeof receiptError> | 'receiptReady' | 'receiptCurrency'>();
   const [receiptCurrency, setReceiptCurrency] = useState<string>();
-  const [removeNotice, setRemoveNotice] = useState<ExpenseResult>();
-  const [pending, startTransition] = useTransition();
+  const [ledgerNotice, setLedgerNotice] = useState<ExpenseResult>();
   const dialog = useRef<HTMLDialogElement>(null);
   const addButton = useRef<HTMLButtonElement>(null);
   const descriptionInput = useRef<HTMLInputElement>(null);
@@ -403,39 +429,37 @@ export function CostsPanel({ production, walletAccounts = {} }: { production: Pr
     setReceiptNotice(suggestion.currencyMismatch ? 'receiptCurrency' : 'receiptReady');
   }
 
-  async function readReceipt(file: File | undefined) {
-    if (!file || reading || saving) return;
-    setReceiptNotice(undefined);
-    setReceiptCurrency(undefined);
-    setReading(true);
-    try {
-      const compressed = await compressReceipt(file);
-      if (!compressed) {
-        setReceiptNotice('receiptInvalid');
-        return;
+  function readReceipt(source: 'photo' | 'upload', file: File | undefined) {
+    if (!file) return;
+    return runExpense(source, async () => {
+      setReceiptNotice(undefined);
+      setReceiptCurrency(undefined);
+      try {
+        const compressed = await compressReceipt(file);
+        if (!compressed) {
+          setReceiptNotice('receiptInvalid');
+          return;
+        }
+        const data = new FormData();
+        data.set('receipt', compressed);
+        const result = await readReceiptAction(production.currency, data);
+        if (result.ok) applyReceipt(result.suggestion);
+        else setReceiptNotice(receiptError(result));
+      } catch {
+        setReceiptNotice('receiptFailed');
       }
-      const data = new FormData();
-      data.set('receipt', compressed);
-      const result = await readReceiptAction(production.currency, data);
-      if (result.ok) applyReceipt(result.suggestion);
-      else setReceiptNotice(receiptError(result));
-    } catch {
-      setReceiptNotice('receiptFailed');
-    } finally {
-      setReading(false);
-    }
+    });
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending) return;
+    if (expenseLock.current) return;
     const form = event.currentTarget;
     const data = new FormData(form);
     const parsed = readExpense(data);
     setAddNotice(parsed.error);
     if (parsed.error) return;
-    setSaving(true);
-    startTransition(async () => {
+    void runExpense('save', async () => {
       try {
         const result = await saveExpense(production.id, production.version, data);
         if (result === 'saved') {
@@ -446,49 +470,45 @@ export function CostsPanel({ production, walletAccounts = {} }: { production: Pr
         setAddNotice(result);
       } catch {
         setAddNotice('failed');
-      } finally {
-        setSaving(false);
       }
     });
   }
 
-  function changeAmount(lineId: string, amountField: 'forecast' | 'actual', raw: string, sibling: number | undefined): Promise<ExpenseResult> {
+  async function changeAmount(lineId: string, amountField: 'forecast' | 'actual', raw: string, sibling: number | undefined): Promise<ExpenseResult> {
     const parsed = readExpenseAmount(raw);
-    if ('error' in parsed) return Promise.resolve(parsed.error);
-    if (parsed.cents === undefined && sibling === undefined) return Promise.resolve('amountRequired');
-    return new Promise((resolve) => {
-      startTransition(async () => {
-        try {
-          resolve(await updateExpenseAmount(production.id, production.version, lineId, amountField, raw));
-        } catch {
-          resolve('failed');
-        }
-      });
-    });
+    if ('error' in parsed) return parsed.error;
+    if (parsed.cents === undefined && sibling === undefined) return 'amountRequired';
+    try {
+      return await updateExpenseAmount(production.id, production.version, lineId, amountField, raw);
+    } catch {
+      return 'failed';
+    }
   }
 
-  function changeDetail(lineId: string, field: 'description' | 'category' | 'walletId' | 'at' | 'hasInvoice', value: string): Promise<ExpenseResult> {
-    return new Promise((resolve) => {
-      startTransition(async () => {
-        try {
-          resolve(await updateExpenseDetail(production.id, production.version, lineId, field, value));
-        } catch {
-          resolve('failed');
-        }
-      });
+  async function changeDetail(lineId: string, field: 'description' | 'category' | 'walletId' | 'at' | 'hasInvoice', value: string): Promise<ExpenseResult> {
+    try {
+      return await updateExpenseDetail(production.id, production.version, lineId, field, value);
+    } catch {
+      return 'failed';
+    }
+  }
+
+  function changeInvoice(lineId: string, hasInvoice: boolean) {
+    return runLedger(`invoice:${lineId}`, async () => {
+      setLedgerNotice(undefined);
+      setLedgerNotice(await changeDetail(lineId, 'hasInvoice', hasInvoice ? 'false' : 'true'));
     });
   }
 
   function remove(lineId: string) {
-    if (pending) return;
-    setRemoveNotice(undefined);
-    startTransition(async () => {
+    return runLedger(`remove:${lineId}`, async () => {
+      setLedgerNotice(undefined);
       try {
         const result = await removeExpense(production.id, production.version, lineId);
         if (result === 'removed' || result === 'conflict') setConfirmId(undefined);
-        setRemoveNotice(result);
+        setLedgerNotice(result);
       } catch {
-        setRemoveNotice('failed');
+        setLedgerNotice('failed');
       }
     });
   }
@@ -525,7 +545,7 @@ export function CostsPanel({ production, walletAccounts = {} }: { production: Pr
           ))}
         </dl>
         <p className={`mt-3 ${muted}`}>{text.totalsHint}</p>
-        <form action={productionFormAction} className="mt-5 grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+        <ProductionMutationForm className="mt-5 grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
           <input type="hidden" name="intent" value="header" />
           <input type="hidden" name="id" value={production.id} />
           <input type="hidden" name="version" value={String(production.version)} />
@@ -546,8 +566,8 @@ export function CostsPanel({ production, walletAccounts = {} }: { production: Pr
           <Field name={text.ticketGoal}>
             <input name="ticketGoal" inputMode="numeric" defaultValue={String(production.ticketGoal)} className={input} />
           </Field>
-          <button type="submit" className="inline-flex min-h-11 items-center justify-center rounded-full bg-ozora-yellow px-4 text-sm font-bold text-ozora-ink">{text.savePlan}</button>
-        </form>
+          <MutationSubmit className="inline-flex min-h-11 items-center justify-center rounded-full bg-ozora-yellow px-4 text-sm font-bold text-ozora-ink">{text.savePlan}</MutationSubmit>
+        </ProductionMutationForm>
         <div className="mt-4">
           <p className="text-xs font-bold uppercase tracking-wider text-ozora-cream/65">{text.wallets}</p>
           <ul className="mt-2 flex flex-wrap gap-2">
@@ -557,15 +577,15 @@ export function CostsPanel({ production, walletAccounts = {} }: { production: Pr
               </li>
             ))}
           </ul>
-          <form action={productionFormAction} className="mt-3 flex flex-wrap gap-2">
+          <ProductionMutationForm className="mt-3 flex flex-wrap gap-2">
             <input type="hidden" name="intent" value="add-wallet" />
             <input type="hidden" name="id" value={production.id} />
             <input type="hidden" name="version" value={String(production.version)} />
             <input type="hidden" name="section" value="costs" />
             <input type="hidden" name="returnTo" value={production.partyId ? `/admin/events/${production.partyId}` : `/production/${production.id}`} />
             <input name="name" required placeholder={text.walletName} aria-label={text.walletName} className={`${input} mt-0 max-w-xs`} />
-            <button type="submit" className="inline-flex min-h-11 items-center rounded-full border border-white/15 px-4 text-sm font-bold text-ozora-cream hover:bg-white/10">{text.addWallet}</button>
-          </form>
+            <MutationSubmit className="inline-flex min-h-11 items-center rounded-full border border-white/15 px-4 text-sm font-bold text-ozora-cream hover:bg-white/10">{text.addWallet}</MutationSubmit>
+          </ProductionMutationForm>
         </div>
       </header>
 
@@ -575,11 +595,11 @@ export function CostsPanel({ production, walletAccounts = {} }: { production: Pr
 
         <dialog ref={dialog} id="add-expense" aria-labelledby="add-expense-title" onCancel={(event) => {
           event.preventDefault();
-          if (!saving) closeDialog();
+          if (!expenseLock.current) closeDialog();
         }} className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl overflow-y-auto overscroll-contain rounded-3xl border border-white/15 bg-ozora-navy p-5 text-ozora-cream shadow-2xl backdrop:bg-black/70 backdrop:backdrop-blur-sm sm:p-6">
           <div className="flex items-center justify-between gap-3">
             <h3 id="add-expense-title" className={heading}>{text.add}</h3>
-            <button type="button" disabled={saving} aria-label={text.close} onClick={closeDialog} className="grid size-11 shrink-0 place-items-center rounded-full border border-white/15 hover:bg-white/10 disabled:opacity-50">
+            <button type="button" disabled={expenseAction !== null} aria-label={text.close} onClick={closeDialog} className="grid size-11 shrink-0 place-items-center rounded-full border border-white/15 hover:bg-white/10 disabled:opacity-50">
               <X size={18} aria-hidden="true" />
             </button>
           </div>
@@ -590,22 +610,22 @@ export function CostsPanel({ production, walletAccounts = {} }: { production: Pr
               <p className="text-[11px] font-semibold uppercase tracking-wide text-ozora-cream/50">{text.model} {aiModelLabel}</p>
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
-              <button type="button" disabled={reading || saving || pending || !production.wallets.length} onClick={() => photoInput.current?.click()} className={`${secondary} inline-flex min-h-11 items-center gap-2 px-4`}>
-                <Camera size={16} aria-hidden="true" />{reading ? text.reading : text.photo}
+              <button type="button" disabled={expenseAction !== null || !production.wallets.length} onClick={() => photoInput.current?.click()} className={`${secondary} inline-flex min-h-11 items-center gap-2 px-4`}>
+                <PendingIcon pending={expenseAction === 'photo'} label={text.reading}><Camera size={16} aria-hidden="true" /></PendingIcon>{text.photo}
               </button>
-              <button type="button" disabled={reading || saving || pending || !production.wallets.length} onClick={() => uploadInput.current?.click()} className={`${secondary} inline-flex min-h-11 items-center gap-2 px-4`}>
-                <ImageUp size={16} aria-hidden="true" />{text.upload}
+              <button type="button" disabled={expenseAction !== null || !production.wallets.length} onClick={() => uploadInput.current?.click()} className={`${secondary} inline-flex min-h-11 items-center gap-2 px-4`}>
+                <PendingIcon pending={expenseAction === 'upload'} label={text.reading}><ImageUp size={16} aria-hidden="true" /></PendingIcon>{text.upload}
               </button>
             </div>
             <input ref={photoInput} type="file" accept="image/*" capture="environment" className="sr-only" onChange={(event) => {
               const file = event.currentTarget.files?.[0];
               event.currentTarget.value = '';
-              void readReceipt(file);
+              void readReceipt('photo', file);
             }} />
             <input ref={uploadInput} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(event) => {
               const file = event.currentTarget.files?.[0];
               event.currentTarget.value = '';
-              void readReceipt(file);
+              void readReceipt('upload', file);
             }} />
             {receiptNotice ? (
               <p role={receiptNotice === 'receiptReady' ? 'status' : 'alert'} className={`mt-3 text-sm font-semibold ${receiptNotice === 'receiptReady' ? 'text-ozora-turquoise' : 'text-ozora-coral'}`}>
@@ -616,7 +636,7 @@ export function CostsPanel({ production, walletAccounts = {} }: { production: Pr
             ) : null}
           </div>
           <form method="post" onSubmit={submit} className="mt-4">
-            <fieldset disabled={pending || reading || !production.wallets.length} className="grid min-w-0 gap-4 sm:grid-cols-2">
+            <fieldset disabled={expenseAction !== null || !production.wallets.length} className="grid min-w-0 gap-4 sm:grid-cols-2">
               <div className="min-w-0 sm:col-span-2">
                 <Field name={text.description}><input ref={descriptionInput} name="description" placeholder={text.descriptionExample} required className={input} /></Field>
               </div>
@@ -650,9 +670,9 @@ export function CostsPanel({ production, walletAccounts = {} }: { production: Pr
               <p role="alert" className="mt-3 text-sm font-semibold text-ozora-coral">{text[addNotice]}</p>
             ) : null}
             <footer className="tn-form-actions tn-form-actions--dialog mt-4 flex flex-wrap items-center justify-end gap-2">
-              <button type="button" disabled={saving} onClick={closeDialog} className={`${secondary} min-h-11 px-4`}>{text.close}</button>
-              <button type="submit" disabled={pending || !production.wallets.length} className="min-h-11 rounded-full bg-ozora-yellow px-5 py-2.5 text-sm font-bold text-ozora-ink disabled:opacity-50">
-                {saving ? text.saving : text.save}
+              <button type="button" disabled={expenseAction !== null} onClick={closeDialog} className={`${secondary} min-h-11 px-4`}>{text.close}</button>
+              <button type="submit" disabled={saving || reading || !production.wallets.length} className="min-h-11 rounded-full bg-ozora-yellow px-5 py-2.5 text-sm font-bold text-ozora-ink disabled:opacity-50">
+                <PendingLabel pending={saving} label={text.saving}>{text.save}</PendingLabel>
               </button>
             </footer>
           </form>
@@ -720,9 +740,9 @@ export function CostsPanel({ production, walletAccounts = {} }: { production: Pr
             {filtered ? <button type="button" className={`${secondary} justify-self-start`} onClick={() => setFilters(emptyFilters)}>{text.clear}</button> : null}
           </div>
         )}
-        {removeNotice ? (
-          <p role={removeNotice === 'removed' ? 'status' : 'alert'} className={`mt-3 text-sm font-semibold ${removeNotice === 'removed' ? 'text-ozora-turquoise' : 'text-ozora-coral'}`}>
-            {text[removeNotice]}
+        {ledgerNotice ? (
+          <p role={ledgerNotice === 'removed' || ledgerNotice === 'saved' ? 'status' : 'alert'} className={`mt-3 text-sm font-semibold ${ledgerNotice === 'removed' || ledgerNotice === 'saved' ? 'text-ozora-turquoise' : 'text-ozora-coral'}`}>
+            {text[ledgerNotice]}
           </p>
         ) : null}
         {rows.length && !visible.length ? <p className={`mt-4 rounded-2xl border border-dashed border-white/15 p-4 ${muted}`}>{text.noMatches}</p> : null}
@@ -736,36 +756,36 @@ export function CostsPanel({ production, walletAccounts = {} }: { production: Pr
               return (
                 <li key={line.id} className="grid min-w-0 items-start gap-3 p-3 sm:p-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]">
                   <div className="min-w-0">
-                    <EditableValue label={text.description} value={line.description} display={description} hint={text.editAmount} notice={(result) => text[result]} onCommit={(raw) => changeDetail(line.id, 'description', raw)} className="break-words font-bold text-ozora-cream" />
+                    <EditableValue label={text.description} value={line.description} display={description} hint={text.editAmount} savingLabel={text.saving} notice={(result) => text[result]} onCommit={(raw) => changeDetail(line.id, 'description', raw)} className="break-words font-bold text-ozora-cream" />
                     <p className={`mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1 break-words ${muted}`}>
-                      <EditableValue label={text.payer} value={line.walletId} display={payerNames.get(line.walletId) || text.missingPayer} hint={text.editAmount} notice={(result) => text[result]} kind="select" options={production.wallets.map((wallet) => ({ value: wallet.id, label: wallet.name }))} onCommit={(raw) => changeDetail(line.id, 'walletId', raw)} className={muted} />
+                      <EditableValue label={text.payer} value={line.walletId} display={payerNames.get(line.walletId) || text.missingPayer} hint={text.editAmount} savingLabel={text.saving} notice={(result) => text[result]} kind="select" options={production.wallets.map((wallet) => ({ value: wallet.id, label: wallet.name }))} onCommit={(raw) => changeDetail(line.id, 'walletId', raw)} className={muted} />
                       <span aria-hidden="true">·</span>
-                      <EditableValue label={text.date} value={/^\d{4}-\d{2}-\d{2}$/.test(line.at) ? line.at : ''} display={formattedDate(line.at)} hint={text.editAmount} notice={(result) => text[result]} kind="date" onCommit={(raw) => changeDetail(line.id, 'at', raw)} className={muted} />
+                      <EditableValue label={text.date} value={/^\d{4}-\d{2}-\d{2}$/.test(line.at) ? line.at : ''} display={formattedDate(line.at)} hint={text.editAmount} savingLabel={text.saving} notice={(result) => text[result]} kind="date" onCommit={(raw) => changeDetail(line.id, 'at', raw)} className={muted} />
                     </p>
                     <div className="mt-2 flex flex-wrap gap-2 text-xs font-semibold">
-                      <EditableValue label={text.category} value={category} display={<CategoryBadge category={category} label={text.categories[category]} />} hint={text.editAmount} notice={(result) => text[result]} kind="select" quiet options={costCategories.map((item) => ({ value: item, label: text.categories[item] }))} onCommit={(raw) => changeDetail(line.id, 'category', raw)} className="border-0 bg-transparent p-0" />
+                      <EditableValue label={text.category} value={category} display={<CategoryBadge category={category} label={text.categories[category]} />} hint={text.editAmount} savingLabel={text.saving} notice={(result) => text[result]} kind="select" quiet options={costCategories.map((item) => ({ value: item, label: text.categories[item] }))} onCommit={(raw) => changeDetail(line.id, 'category', raw)} className="border-0 bg-transparent p-0" />
                       <span className={`rounded-full px-2.5 py-1 ${isActual ? 'bg-ozora-turquoise/15 text-ozora-turquoise' : 'bg-ozora-yellow/15 text-ozora-yellow'}`}>
                         {isActual ? text.actualRecorded : text.forecastOnly}
                       </span>
-                      <button type="button" disabled={pending} aria-pressed={line.hasInvoice} title={text.editAmount} onClick={() => void changeDetail(line.id, 'hasInvoice', line.hasInvoice ? 'false' : 'true')} className="rounded-full bg-white/5 px-2.5 py-1 text-ozora-cream/70 hover:bg-white/10 disabled:opacity-50">
-                        {line.hasInvoice ? text.invoice : text.noInvoice}
+                      <button type="button" disabled={ledgerAction !== null} aria-pressed={line.hasInvoice} title={text.editAmount} onClick={() => void changeInvoice(line.id, line.hasInvoice === true)} className="rounded-full bg-white/5 px-2.5 py-1 text-ozora-cream/70 hover:bg-white/10 disabled:opacity-50">
+                        <PendingLabel pending={ledgerAction === `invoice:${line.id}`} label={text.saving}>{line.hasInvoice ? text.invoice : text.noInvoice}</PendingLabel>
                       </button>
                     </div>
                   </div>
                   <MoneyPair
-                    forecast={<EditableAmount label={text.forecast} cents={line.forecastCents} display={formatted(line.forecastCents)} hint={text.editAmount} notice={(result) => text[result]} onCommit={(raw) => changeAmount(line.id, 'forecast', raw, line.actualCents)} />}
-                    actual={<EditableAmount label={text.actual} cents={line.actualCents} display={formatted(line.actualCents)} tone={isActual ? 'text-ozora-turquoise' : 'text-ozora-cream/65'} hint={text.editAmount} notice={(result) => text[result]} onCommit={(raw) => changeAmount(line.id, 'actual', raw, line.forecastCents)} />}
+                    forecast={<EditableAmount label={text.forecast} cents={line.forecastCents} display={formatted(line.forecastCents)} hint={text.editAmount} savingLabel={text.saving} notice={(result) => text[result]} onCommit={(raw) => changeAmount(line.id, 'forecast', raw, line.actualCents)} />}
+                    actual={<EditableAmount label={text.actual} cents={line.actualCents} display={formatted(line.actualCents)} tone={isActual ? 'text-ozora-turquoise' : 'text-ozora-cream/65'} hint={text.editAmount} savingLabel={text.saving} notice={(result) => text[result]} onCommit={(raw) => changeAmount(line.id, 'actual', raw, line.forecastCents)} />}
                   />
                   {!confirm ? (
-                    <button type="button" aria-label={`${text.remove}: ${description}`} disabled={pending} className={`${secondary} justify-self-start`} onClick={() => { setConfirmId(line.id); setRemoveNotice(undefined); }}>
+                    <button type="button" aria-label={`${text.remove}: ${description}`} disabled={ledgerAction !== null} className={`${secondary} justify-self-start`} onClick={() => { setConfirmId(line.id); setLedgerNotice(undefined); }}>
                       {text.remove}
                     </button>
                   ) : (
                     <div className="min-w-0 rounded-xl border border-ozora-coral/30 p-3 lg:col-span-3">
                       <p role="status" className="text-sm text-ozora-cream">{text.confirm} {linkedCosts.has(line.id) ? text.linked : ''}</p>
                       <div className="mt-2 flex flex-wrap gap-2">
-                        <button type="button" disabled={pending} className={`${secondary} text-ozora-coral`} onClick={() => remove(line.id)}>{pending ? text.removing : text.remove}</button>
-                        <button type="button" disabled={pending} className={secondary} onClick={() => setConfirmId(undefined)}>{text.cancel}</button>
+                        <button type="button" disabled={ledgerAction !== null} className={`${secondary} text-ozora-coral`} onClick={() => void remove(line.id)}><PendingLabel pending={ledgerAction === `remove:${line.id}`} label={text.removing}>{text.remove}</PendingLabel></button>
+                        <button type="button" disabled={ledgerAction === `remove:${line.id}`} className={secondary} onClick={() => setConfirmId(undefined)}>{text.cancel}</button>
                       </div>
                     </div>
                   )}

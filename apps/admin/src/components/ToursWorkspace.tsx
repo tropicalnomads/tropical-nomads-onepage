@@ -6,6 +6,7 @@ import { tourWindow, type Tour } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
 import { tourDateRange } from '../bookings-format';
 import { ToursTimeline } from './ToursTimeline';
+import { AdminLink } from './AdminLink';
 
 const copy = {
   en: { title: 'Tours', intro: 'Plan an artist’s travel window and follow each booking from first contact to confirmation.', create: 'New Tour', active: 'Current & upcoming', past: 'Past', search: 'Search by artist', empty: 'No tours yet', start: 'Choose an artist and their dates in Europe to start finding parties.', noMatches: 'No tours in this view.', open: 'Available', closed: 'Dates locked', month: 'Month estimate', dates: 'Exact dates', talking: 'contacted', booked: 'booked', manage: 'Open tour', deleted: 'Tour deleted.' },
@@ -44,7 +45,7 @@ export function ToursWorkspace({ rows, today, notice }: { rows: TourRow[]; today
           <h1 className="font-display text-4xl font-bold text-ozora-cream">{t.title}</h1>
           <p className="mt-2 max-w-xl text-sm text-ozora-cream/75">{t.intro}</p>
         </div>
-        <a href="/bookings/tours/new" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-ozora-yellow px-5 font-bold text-ozora-ink"><Plus size={18} aria-hidden="true" />{t.create}</a>
+        <AdminLink href="/bookings/tours/new" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-ozora-yellow px-5 font-bold text-ozora-ink"><Plus size={18} aria-hidden="true" />{t.create}</AdminLink>
       </header>
       {notice === 'deleted' ? <p role="status" className="text-sm text-ozora-turquoise">{t.deleted}</p> : null}
       {rows.length === 0 ? (
@@ -72,12 +73,12 @@ export function ToursWorkspace({ rows, today, notice }: { rows: TourRow[]; today
             {visible.map(({ tour, artist, talking, booked }) => {
               const { startsOn, endsOn } = tourWindow(tour);
               return <li key={tour.id}>
-                <a href={`/bookings/tours/${tour.id}`} className="block h-full rounded-2xl border border-white/10 bg-ozora-navy/60 p-5 hover:border-ozora-yellow/60">
+                <AdminLink href={`/bookings/tours/${tour.id}`} className="block h-full rounded-2xl border border-white/10 bg-ozora-navy/60 p-5 hover:border-ozora-yellow/60">
                   <div className="flex flex-wrap justify-between gap-2"><h2 className="text-xl font-bold">{artist}</h2><span className={`text-xs font-semibold ${tour.availability === 'closed' ? 'text-ozora-yellow' : 'text-ozora-turquoise'}`}>{t[tour.availability]}</span></div>
                   <p className="mt-2 text-sm">{tourDateRange(startsOn, endsOn, tour.precision, language)}</p>
                   <p className="text-xs text-ozora-cream/65">{t[tour.precision]}</p>
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-sm"><span>{talking} {t.talking} · {booked} {t.booked}</span><span className="inline-flex items-center gap-1 text-ozora-yellow">{t.manage}<ArrowRight size={14} aria-hidden="true" /></span></div>
-                </a>
+                </AdminLink>
               </li>;
             })}
           </ul>}

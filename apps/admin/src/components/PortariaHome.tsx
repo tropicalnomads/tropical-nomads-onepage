@@ -3,6 +3,7 @@
 import type { Locale } from 'tropical-nomads-shared';
 import { eventWhenLabel } from '@web/admin/event-board';
 import { useLanguage } from '@web/i18n/provider';
+import { AdminLink } from './AdminLink';
 
 export interface PortariaEventRow {
   id: string;
@@ -51,9 +52,9 @@ export function PortariaHome({ events }: { events: readonly PortariaEventRow[] }
                   {when !== '' ? <p className="mt-1 text-sm text-ozora-cream/75">{when}</p> : null}
                   {event.place !== '' ? <p className="text-sm text-ozora-cream/75">{event.place}</p> : null}
                 </div>
-                <a href={`/check-in?event=${encodeURIComponent(event.id)}`} className="rounded-full bg-ozora-yellow px-4 py-2 text-sm font-bold text-ozora-ink">
+                <AdminLink href={`/check-in?event=${encodeURIComponent(event.id)}`} className="rounded-full bg-ozora-yellow px-4 py-2 text-sm font-bold text-ozora-ink">
                   {text.open}
-                </a>
+                </AdminLink>
               </li>
             );
           })}

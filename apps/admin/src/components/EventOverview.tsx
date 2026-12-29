@@ -5,6 +5,7 @@ import type { Production } from 'tropical-nomads-shared';
 import type { EventDashboardModel } from '@web/admin/event-dashboard';
 import { useLanguage } from '@web/i18n/provider';
 import { eventOverview } from '../event-overview';
+import { AdminLink } from './AdminLink';
 
 const copy = {
   en: {
@@ -43,7 +44,7 @@ const metricLabel = 'text-xs font-bold uppercase tracking-wider text-ozora-cream
 const metricValue = 'mt-2 break-words font-display text-2xl font-bold tabular-nums sm:text-3xl';
 
 function Shortcut({ icon: Icon, href, label }: { icon: LucideIcon; href: string; label: string }) {
-  return <a className={quick} href={href}><Icon size={16} aria-hidden="true" />{label}</a>;
+  return <AdminLink className={quick} href={href}><Icon size={16} aria-hidden="true" />{label}</AdminLink>;
 }
 
 function Trend({ series, text, locale }: { series: EventDashboardModel['series']; text: (typeof copy)[keyof typeof copy]; locale: string }) {
@@ -117,9 +118,9 @@ export function EventOverview({
         <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-ozora-cream">{text.title}</h2>
         <p className={`mt-1 ${muted}`}>{text.intro}</p>
         <div className="mt-5 flex flex-wrap gap-2">
-          <a href={`${costs}#add-expense`} className={`inline-flex min-h-11 items-center gap-2 rounded-full bg-ozora-yellow px-4 text-sm font-bold text-ozora-ink hover:brightness-110 ${focus}`}>
+          <AdminLink href={`${costs}#add-expense`} className={`inline-flex min-h-11 items-center gap-2 rounded-full bg-ozora-yellow px-4 text-sm font-bold text-ozora-ink hover:brightness-110 ${focus}`}>
             <Plus size={18} aria-hidden="true" />{text.add}
-          </a>
+          </AdminLink>
           <Shortcut href={sales} icon={ArrowUpRight} label={text.sales} />
           <Shortcut href={lineup} icon={Music2} label={text.lineup} />
           <Shortcut href={tasks} icon={ClipboardList} label={text.tasks} />
@@ -129,14 +130,14 @@ export function EventOverview({
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {metrics.map((metric) => (
-          <a key={metric.label} href={metric.href} className={`${surface} ${focus} hover:border-white/25`}>
+          <AdminLink key={metric.label} href={metric.href} className={`${surface} ${focus} hover:border-white/25`}>
             <div className="flex items-start justify-between gap-2">
               <h3 className={metricLabel}>{metric.label}</h3><ArrowUpRight size={14} className="shrink-0 text-ozora-cream/55" aria-hidden="true" />
             </div>
             <p className={`${metricValue} ${metric.tone}`}>{metric.value}</p>
             <p className={`mt-1 ${muted}`}>{metric.hint}</p>
             {metric.href === costs && production.budgetCents > 0 ? <p className={`mt-1 ${muted}`}>{text.budget} {money(production.budgetCents)}</p> : null}
-          </a>
+          </AdminLink>
         ))}
       </div>
       {online || model.externalTicketing || model.attendance !== undefined ? (
@@ -169,9 +170,9 @@ export function EventOverview({
         <section className={surface}>
           <h3 className="font-display text-lg font-bold text-ozora-cream">{text.attention}</h3>
           <div className="mt-3 grid gap-2">
-            {forecastOverBudget > 0 ? <a href={costs} className={`${quick} justify-between`}>{text.overBudget}<span className="tabular-nums text-ozora-coral">{money(forecastOverBudget)}</span></a> : null}
-            <a href={tasks} className={`${quick} justify-between`}>{text.payment}<span className="tabular-nums text-ozora-yellow">{model.needsPayment}</span></a>
-            <a href={balances} className={`${quick} justify-between`}><span className="inline-flex items-center gap-2"><Wallet size={16} aria-hidden="true" />{text.reimburse}</span><span className="tabular-nums text-ozora-yellow">{model.walletsToReimburse}</span></a>
+            {forecastOverBudget > 0 ? <AdminLink href={costs} className={`${quick} justify-between`}>{text.overBudget}<span className="tabular-nums text-ozora-coral">{money(forecastOverBudget)}</span></AdminLink> : null}
+            <AdminLink href={tasks} className={`${quick} justify-between`}>{text.payment}<span className="tabular-nums text-ozora-yellow">{model.needsPayment}</span></AdminLink>
+            <AdminLink href={balances} className={`${quick} justify-between`}><span className="inline-flex items-center gap-2"><Wallet size={16} aria-hidden="true" />{text.reimburse}</span><span className="tabular-nums text-ozora-yellow">{model.walletsToReimburse}</span></AdminLink>
           </div>
           {model.pending.length ? (
             <div className="mt-4 border-t border-white/10 pt-3">
@@ -179,7 +180,7 @@ export function EventOverview({
               <ul className="mt-1 divide-y divide-white/10">
                 {model.pending.slice(0, 3).map((task) => (
                   <li key={task.id} className="flex flex-wrap justify-between gap-x-3 py-2 text-sm text-ozora-cream">
-                    <a href={tasks} className={`min-w-0 break-words hover:text-ozora-turquoise ${focus}`}>{task.title}</a>
+                    <AdminLink href={tasks} className={`min-w-0 break-words hover:text-ozora-turquoise ${focus}`}>{task.title}</AdminLink>
                     {task.dueOn ? <time className="text-ozora-cream/65" dateTime={task.dueOn}>{text.due}: {task.dueOn}</time> : null}
                   </li>
                 ))}

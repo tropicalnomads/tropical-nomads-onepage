@@ -4,6 +4,9 @@ import { useState } from 'react';
 import type { Locale } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
 import { inviteDoorAction, revokeDoorAction } from '../door-actions';
+import { useMutationLock } from './AdminMutationForm';
+import { PendingLabel } from './AdminPending';
+import { AdminLink } from './AdminLink';
 
 export interface PortariaInviteRow {
   id: string;
@@ -56,34 +59,32 @@ export function PortariaInvites({
   const text = labels[language];
   const [email, setEmail] = useState('');
   const [notice, setNotice] = useState('');
-  const [pending, setPending] = useState(false);
+  const { active, run } = useMutationLock<string>();
+  const pending = active !== null;
 
-  async function invite(): Promise<void> {
-    if (pending) {
-      return;
-    }
-    setPending(true);
-    setNotice('');
-    const result = await inviteDoorAction(partyId, email);
-    setPending(false);
-    if (!result.ok) {
-      setNotice(text.failed);
-      return;
-    }
-    setEmail('');
+  function invite() {
+    return run('invite', async () => {
+      setNotice('');
+      try {
+        const result = await inviteDoorAction(partyId, email);
+        if (result.ok) setEmail('');
+        else setNotice(text.failed);
+      } catch {
+        setNotice(text.failed);
+      }
+    });
   }
 
-  async function revoke(inviteId: string): Promise<void> {
-    if (pending) {
-      return;
-    }
-    setPending(true);
-    setNotice('');
-    const result = await revokeDoorAction(partyId, inviteId);
-    setPending(false);
-    if (!result.ok) {
-      setNotice(text.failed);
-    }
+  function revoke(inviteId: string) {
+    return run(`revoke:${inviteId}`, async () => {
+      setNotice('');
+      try {
+        const result = await revokeDoorAction(partyId, inviteId);
+        if (!result.ok) setNotice(text.failed);
+      } catch {
+        setNotice(text.failed);
+      }
+    });
   }
 
   return (
@@ -95,9 +96,9 @@ export function PortariaInvites({
           <p className="mt-1 text-sm text-ozora-cream/70">{!published ? text.draft : enabled ? text.help : text.unavailable}</p>
         </div>
         {enabled ? (
-          <a href={`/check-in?event=${encodeURIComponent(partyId)}`} className="rounded-full border border-ozora-turquoise/40 px-4 py-2 text-sm font-bold text-ozora-turquoise hover:bg-ozora-turquoise/10">
+          <AdminLink href={`/check-in?event=${encodeURIComponent(partyId)}`} className="rounded-full border border-ozora-turquoise/40 px-4 py-2 text-sm font-bold text-ozora-turquoise hover:bg-ozora-turquoise/10">
             {text.checkIn}
-          </a>
+          </AdminLink>
         ) : null}
       </header>
       <div className="p-5 md:px-6">
@@ -114,7 +115,7 @@ export function PortariaInvites({
                   aria-label={`${text.remove}: ${invite.email}`}
                   className="shrink-0 rounded-full px-3 py-2 text-xs font-medium text-ozora-coral hover:bg-ozora-coral/10 disabled:opacity-50"
                 >
-                  {text.remove}
+                  <PendingLabel pending={active === `revoke:${invite.id}`}>{text.remove}</PendingLabel>
                 </button>
               </li>
             ))}
@@ -134,13 +135,14 @@ export function PortariaInvites({
                 id="portaria-email"
                 type="email"
                 required
+                disabled={active === 'invite'}
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 className="mt-1 block h-11 w-full rounded-xl border border-white/15 bg-ozora-navy px-3 text-base text-ozora-cream"
               />
             </label>
             <button type="submit" disabled={pending} className="h-11 rounded-full bg-ozora-yellow px-5 text-sm font-bold text-ozora-ink disabled:opacity-50">
-              {text.add}
+              <PendingLabel pending={active === 'invite'}>{text.add}</PendingLabel>
             </button>
           </form>
         ) : null}

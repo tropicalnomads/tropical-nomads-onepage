@@ -3,12 +3,13 @@
 import { useMemo, useState } from 'react';
 import { barSpan, rangesOverlap, sceneRelationships, worldCountries, type ContactLead, type SceneParty, type SceneRelationship } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
-import { bookingsFormAction } from '../bookings-actions';
+import { BookingsMutationForm, MutationSubmit } from './AdminMutationForm';
 import { contactFilters, partyMatchesContactFilter, type ContactFilter } from '../bookings-contact-filters';
 import { monthBounds, monthNames, shortRange } from '../bookings-format';
 import { NativeSelect } from '@web/components/ui/NativeSelect';
 import { ContactFillPanel } from './ContactFillPanel';
 import { ContactLeadReview } from './ContactLeadReview';
+import { AdminLink } from './AdminLink';
 
 const copy = {
   en: {
@@ -173,14 +174,14 @@ export function PartyCalendar({
           <h1 className="font-display text-3xl font-bold text-ozora-cream md:text-4xl">{text.title}</h1>
           <p className="mt-2 max-w-xl text-sm text-ozora-cream/70">{text.body}</p>
         </div>
-        <a href="/bookings/parties/new" className="rounded-full bg-ozora-yellow px-4 py-2 text-sm font-bold text-ozora-ink">{text.add}</a>
+        <AdminLink href="/bookings/parties/new" className="rounded-full bg-ozora-yellow px-4 py-2 text-sm font-bold text-ozora-ink">{text.add}</AdminLink>
       </div>
       {notice === 'conflict' || notice === 'invalid' ? <p role="alert" className="mt-4 text-sm text-ozora-coral">{text[notice]}</p> : null}
       {notice === 'saved' ? <p role="status" className="mt-4 text-sm text-ozora-turquoise">{text.saved}</p> : null}
       {notice === 'imported' ? <p role="status" className="mt-4 text-sm text-ozora-turquoise">{text.importedNotice}: {added ?? '0'}. {text.updatedNotice}: {updated ?? '0'}.</p> : null}
       <div className="mt-4 flex flex-wrap gap-2 text-sm">
         {[year - 1, year, year + 1].map((item) => (
-          <a key={item} href={`/bookings/parties?year=${item}`} aria-current={item === year ? 'page' : undefined} className={`rounded-full px-3 py-1 font-bold ${item === year ? 'bg-ozora-yellow text-ozora-ink' : 'text-ozora-cream/70 hover:bg-white/10'}`}>{item}</a>
+          <AdminLink key={item} href={`/bookings/parties?year=${item}`} aria-current={item === year ? 'page' : undefined} className={`rounded-full px-3 py-1 font-bold ${item === year ? 'bg-ozora-yellow text-ozora-ink' : 'text-ozora-cream/70 hover:bg-white/10'}`}>{item}</AdminLink>
         ))}
       </div>
       <div className="mt-4 flex flex-wrap gap-3">
@@ -227,7 +228,7 @@ export function PartyCalendar({
       {rows.length === 0 ? <p className="mt-6 text-sm text-ozora-cream/70">{text.empty}</p> : !timeline ? (
         <ul className="mt-4 divide-y divide-white/10 overflow-hidden rounded-2xl border border-white/10">
           {rows.map((party) => <li key={party.id}>
-            <a href={`/bookings/parties/${party.id}`} className="grid gap-1 px-4 py-3 hover:bg-white/5 sm:grid-cols-[9rem_minmax(0,1fr)_auto] sm:items-center">
+            <AdminLink href={`/bookings/parties/${party.id}`} className="grid gap-1 px-4 py-3 hover:bg-white/5 sm:grid-cols-[9rem_minmax(0,1fr)_auto] sm:items-center">
               <span className="text-sm text-ozora-cream/75">{shortRange(party.startsOn, party.endsOn, language)}</span>
               <span>
                 <span className="block font-bold">{party.title}</span>
@@ -235,7 +236,7 @@ export function PartyCalendar({
                 {party.contact?.email || party.contact?.instagram ? <span className="mt-1 block text-xs text-ozora-turquoise">{[party.contact.email, party.contact.instagram].filter(Boolean).join(' · ')}</span> : null}
               </span>
               <span className="inline-flex items-center gap-2 text-xs"><i aria-hidden="true" className={`size-2 rounded-full ${tone[party.relationship]}`} />{text[party.relationship]}</span>
-            </a>
+            </AdminLink>
           </li>)}
         </ul>
       ) : (
@@ -250,13 +251,13 @@ export function PartyCalendar({
                 const span = barSpan(party.startsOn, party.endsOn, year);
                 return (
                   <div key={party.id} className="contents">
-                    <a href={`/bookings/parties/${party.id}`} className="truncate border-t border-white/10 px-4 py-3 font-semibold text-ozora-cream hover:bg-white/5">{party.title}</a>
+                    <AdminLink href={`/bookings/parties/${party.id}`} className="truncate border-t border-white/10 px-4 py-3 font-semibold text-ozora-cream hover:bg-white/5">{party.title}</AdminLink>
                     <div className="relative border-t border-white/10">
                       <div className="absolute inset-0 grid grid-cols-12">{Array.from({ length: 12 }, (_, index) => <span key={index} className="border-l border-white/5" />)}</div>
                       {span ? (
-                        <a href={`/bookings/parties/${party.id}`} className={`absolute top-2 flex h-6 items-center overflow-hidden rounded-full px-2 text-[11px] font-bold text-ozora-ink ${tone[party.relationship]}`} style={{ left: `${span.left}%`, width: `${Math.max(span.width, 1.4)}%` }}>
+                        <AdminLink href={`/bookings/parties/${party.id}`} className={`absolute top-2 flex h-6 items-center overflow-hidden rounded-full px-2 text-[11px] font-bold text-ozora-ink ${tone[party.relationship]}`} style={{ left: `${span.left}%`, width: `${Math.max(span.width, 1.4)}%` }}>
                           <span className="truncate">{party.city} · {shortRange(party.startsOn, party.endsOn, language)}</span>
-                        </a>
+                        </AdminLink>
                       ) : null}
                     </div>
                   </div>
@@ -267,7 +268,7 @@ export function PartyCalendar({
         </div>
       )}
       {visible.length > shown && <button type="button" onClick={() => setShown(shown + limit)} className="mt-3 min-h-10 rounded-full border border-white/20 px-4 text-sm font-bold">{text.more} ({shown}/{visible.length})</button>}
-      <form action={bookingsFormAction} className="mt-8 max-w-xl rounded-3xl border border-white/10 bg-white/[0.03] p-5">
+      <BookingsMutationForm className="mt-8 max-w-xl rounded-3xl border border-white/10 bg-white/[0.03] p-5">
         <h2 className="font-display text-xl font-bold text-ozora-cream">{text.importTitle}</h2>
         <p className="mt-2 text-sm text-ozora-cream/70">{text.importBody}</p>
         <input type="hidden" name="intent" value="import-goabase" />
@@ -278,9 +279,9 @@ export function PartyCalendar({
           <label className="text-sm text-ozora-cream/80">{text.to}<input className="mt-1 block w-full rounded-xl border border-white/15 bg-black/20 px-3 py-2" type="date" name="to" required defaultValue={`${year}-12-31`} /></label>
         </div>
         <footer className="tn-form-actions mt-4 flex justify-end">
-          <button type="submit" className="min-h-11 rounded-full bg-ozora-yellow px-4 py-2 text-sm font-bold text-ozora-ink">{text.import}</button>
+          <MutationSubmit className="min-h-11 rounded-full bg-ozora-yellow px-4 py-2 text-sm font-bold text-ozora-ink">{text.import}</MutationSubmit>
         </footer>
-      </form>
+      </BookingsMutationForm>
       <ContactFillPanel version={version} />
       <ContactLeadReview leads={leads} parties={parties} version={version} year={year} />
     </main>

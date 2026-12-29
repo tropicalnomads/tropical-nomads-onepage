@@ -32,6 +32,7 @@ import { readReceiptWithGrok } from './receipt-grok';
 import { lineupActParts, lineupArtist, lineupGenres } from './lineup-artists';
 import { namedShows } from './show-names';
 import { loadAllOrders } from '@web/orders/load';
+import { mutationFailure, type MutationReply } from './mutation-reply';
 
 // The hosted admin talks to the API. Loading the production module here also
 // loads the S3 client, which Amplify cannot resolve, and every one of these pages 500s.
@@ -232,11 +233,18 @@ export async function syncSheetShowNames(productions: readonly Production[], par
 }
 
 export async function productionFormAction(formData: FormData): Promise<void> {
+  await runProductionForm(formData, false);
+}
+
+export async function productionInlineAction(formData: FormData): Promise<MutationReply> {
+  return runProductionForm(formData, true);
+}
+
+async function runProductionForm(formData: FormData, inline: boolean): Promise<MutationReply> {
   const intent = intentOf(field(formData, 'intent'));
   const section = field(formData, 'section') || 'money';
   const id = field(formData, 'id');
   const version = Number(field(formData, 'version'));
-  let notice: string | undefined;
   let next = id === '' ? '/' : showPath(formData, id, section);
   try {
     const current = await actor();
@@ -564,16 +572,18 @@ export async function productionFormAction(formData: FormData): Promise<void> {
     if (isRedirect(error)) {
       throw error;
     }
+    if (inline) return { error: mutationFailure(error, 'production') };
     const message = error instanceof Error ? error.message : '';
-    notice = message.includes('changed') ? 'conflict' : 'invalid';
-    next = id === '' ? '/' : showPath(formData, id, section, notice);
+    const notice = message.includes('changed') ? 'conflict' : 'invalid';
+    go(id === '' ? '/' : showPath(formData, id, section, notice));
   }
-  if (!notice && section === 'lineup' && id !== '') {
+  if (section === 'lineup' && id !== '') {
     const production = (await loadProductionList()).find((item) => item.id === id);
     if (production) {
       await publishEventLineup(production);
     }
   }
+  if (inline) return { path: next };
   go(next);
 }
 

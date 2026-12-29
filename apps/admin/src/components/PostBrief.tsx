@@ -1,23 +1,25 @@
 'use client';
 
 import { ArrowUpRight, CalendarDays, Check, ChevronDown, Copy, FileImage, Images, ListChecks, UserRound } from 'lucide-react';
-import { useActionState, useId, useRef, useState, type ReactNode } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
 import { liveUrlFromChannelPosts, socialAccountHandle, socialChannels, type SocialArtFormat, type SocialChannel, type SocialChannelPostStatus, type SocialDesigner, type SocialPost } from 'tropical-nomads-shared';
 import { fieldClass } from '@web/components/ui/field';
 import { useLanguage } from '@web/i18n/provider';
-import { saveBriefPressKitAction, socialFormAction } from '../social-actions';
+import { saveBriefPressKitAction } from '../social-actions';
 import { socialImageAccept, socialMotionAccept } from '../social-artwork';
+import { AdminLink } from './AdminLink';
+import { PendingIcon } from './AdminPending';
 import { CaptionAssist } from './CaptionAssist';
 import { ArtDownload, ArtPreview, ArtUploadCard, artFormatOf, latestArt, publishArt, type BriefAsset } from './PostArt';
 import styles from './PostBrief.module.css';
 import { PostBriefFields } from './PostBriefFields';
-import { PostBriefTabLink, PostBriefTabs, briefTabPath } from './PostBriefTabs';
+import { PostBriefTabLink, PostBriefTabs } from './PostBriefTabs';
 import { PostReview } from './PostReview';
 import { ReviewFeedback } from './ReviewFeedback';
 import { ShareSocialPost } from './ShareSocialPost';
 import { DeleteSocialPostButton } from './DeleteSocialPost';
 import { ExportSocialPostButton } from './ExportSocialPost';
-import { PostFormat, SocialExternalLink, SocialStatus, SocialSubmit, socialAction, socialField, socialFocus, socialHero } from './SocialUI';
+import { PostFormat, SocialExternalLink, SocialForm, SocialFormNotice, SocialStatus, SocialSubmit, socialAction, socialField, socialFocus, socialHero } from './SocialUI';
 
 const copy = {
   en: {
@@ -27,7 +29,7 @@ const copy = {
     channelPosted: 'Posted', channelSkipped: 'Skipped', channelPending: 'Waiting', channelUndo: 'Undo',
     markScheduled: 'Mark as scheduled', undoScheduled: 'Undo scheduled',
     channelScheduled: 'Scheduled', legacyScheduled: 'Previously marked Scheduled without a channel.',
-    save: 'Save post', versions: 'Art versions',
+    save: 'Save post', saving: 'Saving…', saved: 'Post saved.', restoring: 'Restoring…', restored: 'Artwork version restored.', versions: 'Art versions',
     unassigned: 'Unassigned',
     studio: 'Design studio', openPress: 'Open press kit', artwork: 'Artwork',
     postArt: 'Post size', storyArt: 'Story size', motionArt: 'Motion',
@@ -45,7 +47,7 @@ const copy = {
     none: 'None set', noCaption: 'No description saved yet.', copyDetailError: 'Couldn’t copy automatically. Copy the selected text manually.',
     publishArt: 'Artwork downloads', channelHint: 'These controls only record what you do on each platform. Posted and Skipped count as done.',
     channelProgress: (done: number, total: number) => `${done} of ${total} done`,
-    openPost: 'Open live post', copied: 'Copied', copyError: 'Couldn’t copy the description. You can select and copy it manually.',
+    openPost: 'Open live post', copied: 'Copied', copying: 'Copying…', copyError: 'Couldn’t copy the description. You can select and copy it manually.',
     captionAlt: 'Second-language description', channels: 'Publication channels',
     newKit: 'New press-kit URL', kitHint: 'Replace a private or outdated link with a shareable HTTPS URL.',
     saveKit: 'Save press-kit link', kitSaved: 'Press-kit link saved.', invalidKit: 'Enter a valid HTTPS URL.',
@@ -58,7 +60,7 @@ const copy = {
     channelPosted: 'Publicado', channelSkipped: 'Saltado', channelPending: 'Em espera', channelUndo: 'Desfazer',
     markScheduled: 'Marcar como agendado', undoScheduled: 'Desfazer agendamento',
     channelScheduled: 'Agendado', legacyScheduled: 'Anteriormente marcado como agendado sem indicar o canal.',
-    save: 'Guardar post', versions: 'Versões da arte',
+    save: 'Guardar post', saving: 'A guardar…', saved: 'Post guardado.', restoring: 'A restaurar…', restored: 'Versão da arte restaurada.', versions: 'Versões da arte',
     unassigned: 'Sem designer',
     studio: 'Estúdio de design', openPress: 'Abrir press kit', artwork: 'Arte',
     postArt: 'Tamanho post', storyArt: 'Tamanho story', motionArt: 'Motion',
@@ -76,7 +78,7 @@ const copy = {
     none: 'Não definida', noCaption: 'Ainda não há uma descrição guardada.', copyDetailError: 'Não foi possível copiar automaticamente. Copia o texto selecionado manualmente.',
     publishArt: 'Descarregar arte', channelHint: 'Estes controlos só registam o que fazes em cada plataforma. Só os canais publicados ou saltados contam como concluídos.',
     channelProgress: (done: number, total: number) => `${done} de ${total} concluídos`,
-    openPost: 'Abrir post publicado', copied: 'Copiado', copyError: 'Não foi possível copiar a descrição. Podes selecioná-la e copiá-la manualmente.',
+    openPost: 'Abrir post publicado', copied: 'Copiado', copying: 'A copiar…', copyError: 'Não foi possível copiar a descrição. Podes selecioná-la e copiá-la manualmente.',
     captionAlt: 'Descrição noutro idioma', channels: 'Canais de publicação',
     newKit: 'Novo URL do press kit', kitHint: 'Substitui um link privado ou desatualizado por um URL HTTPS partilhável.',
     saveKit: 'Guardar link do press kit', kitSaved: 'Link do press kit guardado.', invalidKit: 'Introduz um URL HTTPS válido.',
@@ -98,6 +100,29 @@ function BriefSectionHeading({ title, hint, actions }: { title: string; hint?: s
 
 const fieldLabel = 'block min-w-0 space-y-1.5 text-sm font-semibold text-ozora-cream/85';
 const utilityButton = `${socialAction} border-white/15 bg-white/5 text-ozora-cream hover:bg-white/10`;
+
+function useClipboardWrite() {
+  const [copying, setCopying] = useState(false);
+  const locked = useRef(false);
+
+  async function copy(value: string, onCopied: () => void, onError: () => void) {
+    if (locked.current) return;
+    locked.current = true;
+    setCopying(true);
+    try {
+      await navigator.clipboard.writeText(value);
+      onCopied();
+    } catch {
+      onError();
+    } finally {
+      locked.current = false;
+      setCopying(false);
+    }
+  }
+
+  return { copying, copy };
+}
+
 export function PostBrief({
   post,
   assets,
@@ -130,7 +155,9 @@ export function PostBrief({
   const artistBio = language === 'pt' ? bioPt || bio : bio || bioPt;
   const hasPressKitSection = Boolean(artistId || pressKit || bio || bioPt);
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'error'>('idle');
+  const { copying, copy: writeClipboard } = useClipboardWrite();
   const [caption, setCaption] = useState(post.caption);
+  const latestCaption = useRef(post.caption);
   const captionField = useRef<HTMLTextAreaElement>(null);
   const briefAssets: BriefAsset[] = assets.map((asset) => ({ ...asset, format: artFormatOf(asset) }));
   const readyPost = publishArt(briefAssets, post, 'post');
@@ -155,15 +182,23 @@ export function PostBrief({
     }
   }
 
-  async function copyCaption() {
-    try {
-      await navigator.clipboard.writeText(caption);
-      setCopyState('copied');
-    } catch {
-      captionField.current?.focus();
-      captionField.current?.select();
-      setCopyState('error');
-    }
+  function copyCaption() {
+    const value = caption;
+    return writeClipboard(value, () => {
+      if (latestCaption.current === value) setCopyState('copied');
+    }, () => {
+      if (latestCaption.current === value) {
+        captionField.current?.focus();
+        captionField.current?.select();
+        setCopyState('error');
+      }
+    });
+  }
+
+  function updateCaption(value: string) {
+    latestCaption.current = value;
+    setCaption(value);
+    setCopyState('idle');
   }
 
   return (
@@ -178,7 +213,7 @@ export function PostBrief({
           <span className="flex min-w-0 items-center gap-2"><CalendarDays size={16} className="shrink-0 text-ozora-turquoise" aria-hidden="true" /><span className="break-words">{post.scheduledOn} · {post.hour} · {post.timezone}</span></span>
           <span className="inline-flex rounded-lg bg-white/10 px-2 py-1 text-xs font-bold text-ozora-cream"><PostFormat post={post} /></span>
           <span className="flex min-w-0 items-center gap-2 break-all"><UserRound size={16} className="shrink-0 text-ozora-turquoise" aria-hidden="true" />{post.designer || text.unassigned}</span>
-          {event ? (admin ? <a href={`/admin/events/${encodeURIComponent(event.id)}?part=social`} className={`inline-flex min-h-11 items-center gap-1 rounded-lg px-2 font-semibold text-ozora-turquoise hover:bg-white/5 ${socialFocus}`}>{event.title}<ArrowUpRight size={14} className="shrink-0" aria-hidden="true" /></a> : <span>{event.title}</span>) : <span>{language === 'pt' ? 'Geral · sem festa' : 'General · no party'}</span>}
+          {event ? (admin ? <AdminLink href={`/admin/events/${encodeURIComponent(event.id)}?part=social`} className={`inline-flex min-h-11 items-center gap-1 rounded-lg px-2 font-semibold text-ozora-turquoise hover:bg-white/5 ${socialFocus}`}>{event.title}<ArrowUpRight size={14} className="shrink-0" aria-hidden="true" /></AdminLink> : <span>{event.title}</span>) : <span>{language === 'pt' ? 'Geral · sem festa' : 'General · no party'}</span>}
           <div className="flex w-full flex-wrap gap-2 sm:contents">
             <ExportSocialPostButton post={post} />
             {admin ? <DeleteSocialPostButton post={post} afterDelete={intercepted ? 'back' : 'social'} /> : null}
@@ -189,40 +224,45 @@ export function PostBrief({
       <PostBriefTabs label={text.brief} labels={text} panels={{
         caption: (
           <>
-            <form key={post.id} action={socialFormAction} className={`${styles.form} space-y-3 sm:space-y-4`} onInvalid={(event) => {
+            <SocialForm key={post.id} revision={post.version} className={`${styles.form} space-y-3 sm:space-y-4`} onInvalid={(event) => {
               const details = (event.target as HTMLElement).closest('details');
               if (details) details.open = true;
             }}>
-              <PostActionFields post={post} returnTo={briefTabPath(post.id, 'caption')} />
+              <PostActionFields post={post} />
               <PostBriefFields post={post} designers={designers} admin={admin} parties={parties ?? []} today={today}>
                 <section className="space-y-2" aria-label={text.caption}>
                   <div className="flex items-center justify-between gap-2">
                     <h2 className="font-display text-xl font-bold text-ozora-cream sm:text-2xl">{text.caption}</h2>
                     <button type="button" aria-label={copyState === 'copied' ? text.copied : text.copy}
-                      disabled={!caption.trim()} onClick={() => void copyCaption()} className={utilityButton}>
-                      {copyState === 'copied' ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
+                      disabled={!caption.trim() || copying} onClick={() => void copyCaption()} className={utilityButton}>
+                      <PendingIcon pending={copying} label={text.copying}>{copyState === 'copied' ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}</PendingIcon>
                       {copyState === 'copied' ? text.copied : <><span className="sm:hidden">{text.copyShort}</span><span className="hidden sm:inline">{text.copy}</span></>}
                     </button>
                   </div>
                   <span className="sr-only" role="status">{copyState === 'copied' ? text.copied : ''}</span>
                   {copyState === 'error' ? <p role="alert" className="text-sm text-ozora-coral">{text.copyError}</p> : null}
                   <textarea ref={captionField} aria-label={text.caption} name="caption" value={caption}
-                    onChange={(event) => { setCaption(event.target.value); setCopyState('idle'); }} rows={9}
+                    onChange={(event) => updateCaption(event.target.value)} rows={9}
                     placeholder={text.captionPlaceholder} className={`${socialField} block min-w-0 resize-y leading-relaxed max-sm:h-[clamp(9rem,26dvh,12rem)] max-sm:px-3 max-sm:py-2.5`} />
                   <CaptionAssist
                     postId={post.id}
                     caption={caption}
                     language={post.timezone.includes('Sao_Paulo') ? 'pt' : 'en'}
-                    onCaption={(value) => { setCaption(value); setCopyState('idle'); }}
+                    onCaption={(value, original) => {
+                      if (latestCaption.current !== original) return false;
+                      updateCaption(value);
+                      return true;
+                    }}
                     {...(event?.title ? { eventTitle: event.title } : {})}
                     {...(artistBio ? { artistBio } : {})}
                   />
                 </section>
               </PostBriefFields>
-              <footer className={`tn-form-actions ${styles.saveBar} flex justify-end`}>
-                <SocialSubmit name="intent" value="save-post" tone="primary" className="w-full sm:w-auto">{text.save}</SocialSubmit>
+              <footer className={`tn-form-actions ${styles.saveBar} flex flex-wrap items-center justify-end gap-2`}>
+                <SocialFormNotice saved={text.saved} />
+                <SocialSubmit name="intent" value="save-post" tone="primary" pendingLabel={text.saving} className="w-full sm:w-auto">{text.save}</SocialSubmit>
               </footer>
-            </form>
+            </SocialForm>
             {hasPressKitSection ? (
               <details className="group rounded-xl border border-white/10 bg-white/5 px-3">
                 <summary className={`flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg text-sm font-bold text-ozora-cream [&::-webkit-details-marker]:hidden ${socialFocus}`}>
@@ -268,11 +308,12 @@ export function PostBrief({
                             <div className="flex flex-wrap gap-2">
                               <ArtDownload asset={asset} name={`${post.name}-${format}-v${asset.version}`} label={text.download} />
                               {admin ? (
-                                <form action={socialFormAction}>
-                                  <PostActionFields post={post} returnTo={briefTabPath(post.id, 'artwork')} intent="restore" />
+                                <SocialForm revision={post.version}>
+                                  <PostActionFields post={post} intent="restore" />
                                   <input type="hidden" name="assetId" value={asset.id} />
-                                  <SocialSubmit>{text.restore}</SocialSubmit>
-                                </form>
+                                  <SocialSubmit pendingLabel={text.restoring}>{text.restore}</SocialSubmit>
+                                  <SocialFormNotice saved={text.restored} className="mt-1 empty:mt-0" />
+                                </SocialForm>
                               ) : null}
                             </div>
                           </li>
@@ -316,17 +357,15 @@ export function PostBrief({
 function PressKitForm({ artistId }: { artistId: string }) {
   const { language } = useLanguage();
   const text = copy[language];
-  const [state, action] = useActionState(saveBriefPressKitAction.bind(null, artistId), 'idle');
   return (
-    <form action={action} className="mt-5 space-y-3 border-t border-white/10 pt-4">
+    <SocialForm action={saveBriefPressKitAction.bind(null, artistId)} className="mt-5 space-y-3 border-t border-white/10 pt-4">
       <label className={fieldLabel}>{text.newKit}
         <span className="block text-xs font-normal text-ozora-cream/70">{text.kitHint}</span>
         <input type="url" name="pressKit" required placeholder="https://" className={socialField} />
       </label>
-      <SocialSubmit className="w-full sm:w-auto">{text.saveKit}</SocialSubmit>
-      {state === 'saved' ? <p role="status" className="text-sm text-ozora-turquoise">{text.kitSaved}</p> : null}
-      {state === 'invalid' || state === 'failed' ? <p role="alert" className="text-sm text-ozora-coral">{state === 'invalid' ? text.invalidKit : text.kitFailed}</p> : null}
-    </form>
+      <SocialSubmit pendingLabel={text.saving} className="w-full sm:w-auto">{text.saveKit}</SocialSubmit>
+      <SocialFormNotice saved={text.kitSaved} invalid={text.invalidKit} failed={text.kitFailed} />
+    </SocialForm>
   );
 }
 
@@ -373,19 +412,17 @@ function PublishReady({
   formatLabel: (format: SocialArtFormat) => string;
 }) {
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'error'>('idle');
+  const { copying, copy: writeClipboard } = useClipboardWrite();
   const captionField = useRef<HTMLTextAreaElement>(null);
   const accounts = accountHandles(post.accounts);
   const collabs = accountHandles(post.collabAccounts);
   const tags = captionTags(post.caption);
-  async function copyCaption() {
-    try {
-      await navigator.clipboard.writeText(post.caption);
-      setCopyState('copied');
-    } catch {
+  function copyCaption() {
+    return writeClipboard(post.caption, () => setCopyState('copied'), () => {
       captionField.current?.focus();
       captionField.current?.select();
       setCopyState('error');
-    }
+    });
   }
   return (
     <>
@@ -393,8 +430,8 @@ function PublishReady({
         <div className="space-y-3 p-3 sm:p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-base font-bold text-ozora-cream">{text.readyCaption}</h3>
-            <button type="button" disabled={!post.caption.trim()} onClick={() => void copyCaption()} className={`${socialAction} border-transparent bg-ozora-turquoise text-ozora-ink hover:bg-ozora-cream`}>
-              {copyState === 'copied' ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
+            <button type="button" disabled={!post.caption.trim() || copying} onClick={() => void copyCaption()} className={`${socialAction} border-transparent bg-ozora-turquoise text-ozora-ink hover:bg-ozora-cream`}>
+              <PendingIcon pending={copying} label={text.copying}>{copyState === 'copied' ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}</PendingIcon>
               <span aria-live="polite">{copyState === 'copied' ? text.copied : text.copy}</span>
             </button>
           </div>
@@ -457,12 +494,10 @@ function PublishCopyRow({ label, value, empty, copyLabel, text }: {
   label: string; value: string; empty?: string; copyLabel?: string; text?: typeof copy.en | typeof copy.pt;
 }) {
   const [state, setState] = useState<'idle' | 'copied' | 'error'>('idle');
+  const { copying, copy: writeClipboard } = useClipboardWrite();
   const valueRef = useRef<HTMLSpanElement>(null);
-  async function copyValue() {
-    try {
-      await navigator.clipboard.writeText(value);
-      setState('copied');
-    } catch {
+  function copyValue() {
+    return writeClipboard(value, () => setState('copied'), () => {
       const selection = window.getSelection();
       if (selection && valueRef.current) {
         const range = document.createRange();
@@ -471,7 +506,7 @@ function PublishCopyRow({ label, value, empty, copyLabel, text }: {
         selection.addRange(range);
       }
       setState('error');
-    }
+    });
   }
   return (
     <div className="grid min-w-0 gap-x-3 py-1.5 sm:grid-cols-[8rem_minmax(0,1fr)] sm:items-baseline">
@@ -483,8 +518,8 @@ function PublishCopyRow({ label, value, empty, copyLabel, text }: {
           <span className="sr-only" aria-live="polite">{state === 'copied' ? text?.copied : ''}</span>
         </div>
         {value && copyLabel ? (
-          <button type="button" aria-label={copyLabel} title={state === 'copied' ? text?.copied : copyLabel} onClick={() => void copyValue()} className={`inline-grid size-11 shrink-0 place-items-center rounded-lg hover:bg-white/10 ${socialFocus} ${state === 'copied' ? 'text-ozora-turquoise' : 'text-ozora-cream/70'}`}>
-            {state === 'copied' ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
+          <button type="button" disabled={copying} aria-label={copyLabel} title={state === 'copied' ? text?.copied : copyLabel} onClick={() => void copyValue()} className={`inline-grid size-11 shrink-0 place-items-center rounded-lg hover:bg-white/10 ${socialFocus} ${state === 'copied' ? 'text-ozora-turquoise' : 'text-ozora-cream/70'}`}>
+            <PendingIcon pending={copying} {...(text ? { label: text.copying } : {})}>{state === 'copied' ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}</PendingIcon>
           </button>
         ) : null}
       </dd>
@@ -517,7 +552,6 @@ function ChannelPublishList({ post, text, editable }: { post: SocialPost; text: 
     const status = post.channelPosts?.[channel]?.status;
     return status === 'posted' || status === 'skipped';
   }).length;
-  const returnTo = briefTabPath(post.id, 'publish');
   const canSchedule = editable && post.status !== 'posted' && post.status !== 'skipped';
   return (
     <section className="min-w-0 space-y-3 [container-type:inline-size]">
@@ -527,11 +561,12 @@ function ChannelPublishList({ post, text, editable }: { post: SocialPost; text: 
       </div>
       {editable ? <p className="text-sm text-ozora-cream/70">{text.channelHint}</p> : null}
       {canSchedule && post.publicationScheduled ? (
-        <form action={socialFormAction} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 px-3 py-2">
-          <PostActionFields post={post} returnTo={returnTo} intent="clear-legacy-scheduled" />
+        <SocialForm revision={post.version} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 px-3 py-2">
+          <PostActionFields post={post} intent="clear-legacy-scheduled" />
           <p className="text-sm text-ozora-cream/75">{text.legacyScheduled}</p>
-          <SocialSubmit>{text.undoScheduled}</SocialSubmit>
-        </form>
+          <SocialSubmit pendingLabel={text.saving}>{text.undoScheduled}</SocialSubmit>
+          <SocialFormNotice />
+        </SocialForm>
       ) : null}
       <div role="group" aria-label={text.selectChannel} className="grid grid-cols-2 gap-2 [@container_(min-width:36rem)]:hidden">
         {socialChannels.map((channel) => {
@@ -553,9 +588,9 @@ function ChannelPublishList({ post, text, editable }: { post: SocialPost; text: 
           const settled = entry?.status === 'posted' || entry?.status === 'skipped';
           const url = entry?.url ?? (!entry && channel === 'instagram' ? legacyUrl : undefined);
           return (
-            <form key={`${channel}-${post.version}`} id={`${groupId}-${channel}`} aria-label={label} action={socialFormAction}
+            <SocialForm key={channel} id={`${groupId}-${channel}`} revision={post.version} aria-label={label}
               className={`${selected === channel ? 'grid' : 'hidden'} min-w-0 items-center gap-x-3 gap-y-3 p-3 [@container_(min-width:36rem)]:grid [@container_(min-width:36rem)]:grid-cols-[10rem_minmax(0,1fr)]`}>
-              <PostActionFields post={post} returnTo={returnTo} />
+              <PostActionFields post={post} />
               <input type="hidden" name="channel" value={channel} />
               <div className="flex min-w-0 flex-wrap items-center gap-2">
                 <h4 className="text-sm font-bold text-ozora-cream">{label}</h4>
@@ -563,20 +598,21 @@ function ChannelPublishList({ post, text, editable }: { post: SocialPost; text: 
                 {url ? <SocialExternalLink href={url} iconOnly>{`${text.openPost}: ${label}`}</SocialExternalLink> : null}
               </div>
               {editable && settled ? (
-                <SocialSubmit name="intent" value="channel-undo" aria-label={`${text.channelUndo} ${channelStateLabel(entry.status, text)}: ${label}`} className="[@container_(min-width:36rem)]:justify-self-end">{text.channelUndo}</SocialSubmit>
+                <SocialSubmit name="intent" value="channel-undo" pendingLabel={text.saving} aria-label={`${text.channelUndo} ${channelStateLabel(entry.status, text)}: ${label}`} className="[@container_(min-width:36rem)]:justify-self-end">{text.channelUndo}</SocialSubmit>
               ) : editable ? (
                 <div className="grid min-w-0 grid-cols-2 items-end gap-2 [@container_(min-width:36rem)]:flex [@container_(min-width:36rem)]:flex-wrap">
                   <label className="col-span-2 min-w-0 space-y-1 text-sm font-semibold text-ozora-cream [@container_(min-width:36rem)]:flex-[1_1_9rem]">
                     <span className="[@container_(min-width:36rem)]:sr-only">{text.live}</span>
                     <input aria-label={`${text.live}: ${label}`} name="liveUrl" type="url" inputMode="url" autoCapitalize="none" spellCheck={false} required pattern="https://.*" defaultValue={url ?? ''} placeholder="https://" className={`${fieldClass} block min-h-11 w-full min-w-0 px-2 py-2 text-base`} />
                   </label>
-                  <SocialSubmit name="intent" value="channel-posted" tone="coral" className="col-span-2 min-w-0" aria-label={`${text.posted}: ${label}`}>{text.posted}</SocialSubmit>
-                  {canSchedule && !entry ? <SocialSubmit name="intent" value="channel-scheduled" className="min-w-0" formNoValidate aria-label={`${text.markScheduled}: ${label}`}>{text.markScheduled}</SocialSubmit> : null}
-                  {entry?.status === 'scheduled' ? <SocialSubmit name="intent" value="channel-undo" className="min-w-0" formNoValidate aria-label={`${text.undoScheduled}: ${label}`}>{text.undoScheduled}</SocialSubmit> : null}
-                  <SocialSubmit name="intent" value="channel-skipped" className="min-w-0" formNoValidate aria-label={`${text.skip}: ${label}`}>{text.skip}</SocialSubmit>
+                  <SocialSubmit name="intent" value="channel-posted" pendingLabel={text.saving} tone="coral" className="col-span-2 min-w-0" aria-label={`${text.posted}: ${label}`}>{text.posted}</SocialSubmit>
+                  {canSchedule && !entry ? <SocialSubmit name="intent" value="channel-scheduled" pendingLabel={text.saving} className="min-w-0" formNoValidate aria-label={`${text.markScheduled}: ${label}`}>{text.markScheduled}</SocialSubmit> : null}
+                  {entry?.status === 'scheduled' ? <SocialSubmit name="intent" value="channel-undo" pendingLabel={text.saving} className="min-w-0" formNoValidate aria-label={`${text.undoScheduled}: ${label}`}>{text.undoScheduled}</SocialSubmit> : null}
+                  <SocialSubmit name="intent" value="channel-skipped" pendingLabel={text.saving} className="min-w-0" formNoValidate aria-label={`${text.skip}: ${label}`}>{text.skip}</SocialSubmit>
                 </div>
               ) : null}
-            </form>
+              <SocialFormNotice />
+            </SocialForm>
           );
         })}
       </div>
@@ -584,13 +620,12 @@ function ChannelPublishList({ post, text, editable }: { post: SocialPost; text: 
   );
 }
 
-function PostActionFields({ post, returnTo, intent }: { post: SocialPost; returnTo: string; intent?: string }) {
+function PostActionFields({ post, intent }: { post: SocialPost; intent?: string }) {
   return (
     <>
       {intent ? <input type="hidden" name="intent" value={intent} /> : null}
       <input type="hidden" name="id" value={post.id} />
       <input type="hidden" name="version" value={post.version} />
-      <input type="hidden" name="returnTo" value={returnTo} />
     </>
   );
 }

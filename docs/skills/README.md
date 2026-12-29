@@ -36,6 +36,7 @@ This folder holds short procedures for people working on Tropical Nomads.
 - [admin-home-screen-app.md](admin-home-screen-app.md) — admin manifest, icons, and Home Screen checks.
 - [admin-workspace-install.md](admin-workspace-install.md) — the mobile install control on the workspace chooser.
 - [compact-admin-workspace.md](compact-admin-workspace.md) — one-screen mobile chooser and its viewport checks.
+- [admin-loading-feedback.md](admin-loading-feedback.md) — delayed route and write feedback, with local browser acceptance checks.
 - [ecs-api.md](ecs-api.md) — the private API container on Fargate.
 - [party-ops.md](party-ops.md) — how admin plans a show on the phone: money, tasks, lineup, and the sheet import.
 - [receipt-photo.md](receipt-photo.md) — photograph a receipt to fill an event expense, then review and save.

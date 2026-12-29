@@ -1,7 +1,7 @@
 'use client';
 
 import { Ticket } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Locale } from 'tropical-nomads-shared';
 import { markOrderPaidAction, type MarkPaidResult } from '../admin/order-actions';
@@ -13,6 +13,7 @@ import { orderSizeLabel, orderWhen } from '../orders/format';
 import type { AdminOrderCardView, OrderLineView } from '../orders/types';
 import { shopAmountLabel } from '../shop/catalog';
 import { AdminFrame } from './AdminFrame';
+import { PendingLabel } from './admin/RequestPending';
 import { Button } from './ui/Button';
 import { SelectField } from './ui/Select';
 
@@ -147,7 +148,7 @@ function OrderCard({
       {order.status === 'pending_provider' ? (
         <footer className="mt-3 flex flex-wrap items-center gap-3">
           <Button type="button" size="sm" disabled={busy} onClick={() => onMark(order.id)}>
-            {pending ? orderText(language, 'markingPaid') : orderText(language, 'markPaid')}
+            <PendingLabel pending={pending} label={orderText(language, 'markingPaid')}>{orderText(language, 'markPaid')}</PendingLabel>
           </Button>
           {failure ? <p role="alert" className="text-sm text-ozora-coral">{failureText(failure, language)}</p> : null}
         </footer>
@@ -156,7 +157,7 @@ function OrderCard({
   );
 }
 
-function OrderGroup({ title, orders, pendingId, failure, onMark, selectedId }: { title: string; orders: readonly AdminOrderCardView[]; pendingId?: string; failure?: { id: string; reason: Exclude<MarkPaidResult, { ok: true }>['reason'] }; onMark: (orderId: string) => void; selectedId?: string }) {
+function OrderGroup({ title, orders, pendingId, refreshing, failure, onMark, selectedId }: { title: string; orders: readonly AdminOrderCardView[]; pendingId?: string; refreshing: boolean; failure?: { id: string; reason: Exclude<MarkPaidResult, { ok: true }>['reason'] }; onMark: (orderId: string) => void; selectedId?: string }) {
   if (orders.length === 0) {
     return null;
   }
@@ -165,7 +166,7 @@ function OrderGroup({ title, orders, pendingId, failure, onMark, selectedId }: {
       <h2 className="font-display text-2xl font-bold text-ozora-cream">{title}</h2>
       <div className="mt-4 space-y-4">
         {orders.map((order) => (
-          <OrderCard key={order.id} order={order} expanded={selectedId === order.id} busy={pendingId !== undefined} pending={pendingId === order.id} failure={failure?.id === order.id ? failure.reason : undefined} onMark={onMark} />
+          <OrderCard key={order.id} order={order} expanded={selectedId === order.id} busy={pendingId !== undefined || refreshing} pending={pendingId === order.id} failure={failure?.id === order.id ? failure.reason : undefined} onMark={onMark} />
         ))}
       </div>
     </section>
@@ -180,6 +181,8 @@ export function AdminOrders({ orders, initial }: { orders: readonly AdminOrderCa
   const [type, setType] = useState(initial.type === 'shop' || initial.type === 'tickets' ? initial.type : 'all');
   const [status, setStatus] = useState(initial.status === 'paid' || initial.status === 'unpaid' ? initial.status : 'all');
   const [pendingId, setPendingId] = useState<string>();
+  const [refreshing, startRefresh] = useTransition();
+  const marking = useRef(false);
   const [failure, setFailure] = useState<{ id: string; reason: Exclude<MarkPaidResult, { ok: true }>['reason'] }>();
   const filtered = orders.filter((order) => (type === 'all' || type === order.purpose)
     && (status === 'all' || (status === 'paid') === (order.status === 'confirmed'))
@@ -188,9 +191,10 @@ export function AdminOrders({ orders, initial }: { orders: readonly AdminOrderCa
   const paid = filtered.filter((order) => order.status === 'confirmed');
 
   async function mark(orderId: string): Promise<void> {
-    if (pendingId || !window.confirm(text.confirm)) {
+    if (marking.current || refreshing || !window.confirm(text.confirm)) {
       return;
     }
+    marking.current = true;
     setPendingId(orderId);
     setFailure(undefined);
     try {
@@ -199,10 +203,11 @@ export function AdminOrders({ orders, initial }: { orders: readonly AdminOrderCa
         setFailure({ id: orderId, reason: result.reason });
         return;
       }
-      router.refresh();
+      startRefresh(() => router.refresh());
     } catch {
       setFailure({ id: orderId, reason: 'unavailable' });
     } finally {
+      marking.current = false;
       setPendingId(undefined);
     }
   }
@@ -217,7 +222,9 @@ export function AdminOrders({ orders, initial }: { orders: readonly AdminOrderCa
         <SelectField ariaLabel={text.payment} className="sm:w-52" value={status} onChange={setStatus} options={[
           { value: 'all', label: text.allStatuses }, { value: 'unpaid', label: shopText(language, 'unpaid') }, { value: 'paid', label: shopText(language, 'paid') },
         ]} />
-        <span aria-live="polite" className="text-sm tabular-nums text-ozora-cream/70">{filtered.length} / {orders.length}</span>
+        <span className="text-sm tabular-nums text-ozora-cream/70">
+          <PendingLabel pending={refreshing} label={language === 'pt' ? 'A atualizar pedidos…' : 'Refreshing orders…'}>{filtered.length} / {orders.length}</PendingLabel>
+        </span>
       </div>
       {orders.length === 0 ? (
         <p className="mt-8 text-sm text-ozora-cream/75">{orderText(language, 'emptyAdmin')}</p>
@@ -228,8 +235,8 @@ export function AdminOrders({ orders, initial }: { orders: readonly AdminOrderCa
         </div>
       ) : (
         <>
-          <OrderGroup title={shopText(language, 'unpaid')} orders={unpaid} pendingId={pendingId} failure={failure} selectedId={initial.id} onMark={(orderId) => void mark(orderId)} />
-          <OrderGroup title={shopText(language, 'paid')} orders={paid} pendingId={pendingId} failure={failure} selectedId={initial.id} onMark={(orderId) => void mark(orderId)} />
+          <OrderGroup title={shopText(language, 'unpaid')} orders={unpaid} pendingId={pendingId} refreshing={refreshing} failure={failure} selectedId={initial.id} onMark={(orderId) => void mark(orderId)} />
+          <OrderGroup title={shopText(language, 'paid')} orders={paid} pendingId={pendingId} refreshing={refreshing} failure={failure} selectedId={initial.id} onMark={(orderId) => void mark(orderId)} />
         </>
       )}
     </AdminFrame>

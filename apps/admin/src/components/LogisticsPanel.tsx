@@ -6,9 +6,10 @@ import { logisticsKinds, type ArtistLogistics, type Production } from 'tropical-
 import { useLanguage } from '@web/i18n/provider';
 import { artistBookingHref, lineupScheduleNames, type LineupArtist } from '../lineup-artists';
 import { buildLogisticsAgenda, logisticsMonthDays, type AgendaEntry, type AgendaKind } from '../logistics-agenda';
-import { productionFormAction } from '../production-actions';
+import { ProductionMutationForm } from './AdminMutationForm';
 import { disclosure, field, heading, labelClass, muted, OperationFields, OperationNotice, OperationSubmit, surface } from './OperationsFields';
 import { NativeSelect } from '@web/components/ui/NativeSelect';
+import { AdminLink } from './AdminLink';
 
 const copy = {
   en: {
@@ -83,7 +84,7 @@ function AgendaEntries({ entries, returnTo }: {
             {entry.time ? <span className="ml-2 text-ozora-cream/70 sm:ml-0 sm:block">{entry.time}</span> : null}
           </div>
           <div className="min-w-0 break-words text-sm">
-            {entry.bookingId ? <a href={artistBookingHref(returnTo, entry.bookingId)} className="font-bold text-ozora-turquoise hover:underline">{entry.name}</a> : <span className="font-bold text-ozora-cream">{entry.name}</span>}
+            {entry.bookingId ? <AdminLink href={artistBookingHref(returnTo, entry.bookingId)} className="font-bold text-ozora-turquoise hover:underline">{entry.name}</AdminLink> : <span className="font-bold text-ozora-cream">{entry.name}</span>}
             {entry.detail ? <p className="whitespace-pre-wrap text-ozora-cream/70">{entry.detail}</p> : null}
           </div>
         </li>
@@ -92,19 +93,20 @@ function AgendaEntries({ entries, returnTo }: {
   );
 }
 
-function ArrangementForm({ production, returnTo, intent, options, item }: {
+function ArrangementForm({ production, returnTo, intent, options, item, onPendingChange }: {
   production: Production;
   returnTo: string;
   intent: 'add-logistics' | 'set-logistics';
   options: readonly string[];
   item?: ArtistLogistics;
+  onPendingChange?: (pending: boolean) => void;
 }) {
   const t = copy[useLanguage().language];
   const choices = [...new Set([...(item ? [item.artistName] : []), ...options])];
   const [name, setName] = useState(item?.artistName || choices[0] || '');
   const booking = production.artistBookings?.find((entry) => sameName(entry.name, name));
   return (
-    <form action={productionFormAction} className="grid gap-3 sm:grid-cols-2">
+    <ProductionMutationForm onPendingChange={onPendingChange} className="grid gap-3 sm:grid-cols-2">
       <OperationFields production={production} section="logistics" intent={intent} returnTo={returnTo} />
       {item ? <input type="hidden" name="logisticsId" value={item.id} /> : null}
       <input type="hidden" name="bookingId" value={booking?.id ?? ''} />
@@ -130,7 +132,7 @@ function ArrangementForm({ production, returnTo, intent, options, item }: {
       </label>
       <label className={`${labelClass} sm:col-span-2`}>{t.detail}<textarea name="detail" rows={2} defaultValue={item?.detail} className={field} /></label>
       <footer className="tn-form-actions col-span-full flex justify-end"><OperationSubmit>{t.save}</OperationSubmit></footer>
-    </form>
+    </ProductionMutationForm>
   );
 }
 
@@ -150,6 +152,8 @@ export function LogisticsPanel({ production, returnTo, partyDate, notice, artist
   const days = picked ? [picked] : [...new Set([...agenda.days, ...calendar.days.filter((day) => calendarCounts.get(day))])].sort();
   const formProps = { production, returnTo, section: 'logistics' as const };
   const dialog = useRef<HTMLDialogElement>(null);
+  const addPendingRef = useRef(false);
+  const [addPending, setAddPending] = useState(false);
   const duties = production.logisticsItems ?? [];
   const lineup = lineupScheduleNames(production.stages, artists);
   const flagged = lineupScheduleNames(production.stages.flatMap((stage) => stage.slots.filter((slot) => slot.logistics).map((slot) => ({ slots: [slot] }))), artists);
@@ -170,10 +174,15 @@ export function LogisticsPanel({ production, returnTo, partyDate, notice, artist
         <a href="#logistics-calendar" className="mt-3 inline-block text-sm font-bold text-ozora-turquoise underline xl:hidden">{t.calendar}</a>
       </header>
       <OperationNotice notice={notice} />
-      <dialog ref={dialog} aria-labelledby="add-logistics-title" className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-3xl border border-white/15 bg-ozora-navy p-5 text-ozora-cream backdrop:bg-black/70">
+      <dialog ref={dialog} aria-labelledby="add-logistics-title" onCancel={(event) => {
+        if (addPendingRef.current) event.preventDefault();
+      }} onReset={() => dialog.current?.close()} className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-3xl border border-white/15 bg-ozora-navy p-5 text-ozora-cream backdrop:bg-black/70">
         <h3 id="add-logistics-title" className={heading}>{t.add}</h3>
-        <div className="mt-4"><ArrangementForm production={production} returnTo={returnTo} intent="add-logistics" options={lineup} /></div>
-        <button type="button" className={`${disclosure} mt-3`} onClick={() => dialog.current?.close()}>{t.close}</button>
+        <div className="mt-4"><ArrangementForm production={production} returnTo={returnTo} intent="add-logistics" options={lineup} onPendingChange={(pending) => {
+          addPendingRef.current = pending;
+          setAddPending(pending);
+        }} /></div>
+        <button type="button" disabled={addPending} className={`${disclosure} mt-3 disabled:opacity-60`} onClick={() => { if (!addPendingRef.current) dialog.current?.close(); }}>{t.close}</button>
       </dialog>
       <section className={surface} aria-labelledby="artist-logistics-title">
         <h3 id="artist-logistics-title" className={heading}>{t.arrangement}</h3>
@@ -185,7 +194,7 @@ export function LogisticsPanel({ production, returnTo, partyDate, notice, artist
             return (
               <article key={name} className="rounded-2xl border border-white/10 p-3 sm:p-4">
                 <h4 className="font-display text-lg font-bold text-ozora-cream">
-                  {booking ? <a href={artistBookingHref(returnTo, booking.id)} className="hover:text-ozora-turquoise">{name}</a> : name}
+                  {booking ? <AdminLink href={artistBookingHref(returnTo, booking.id)} className="hover:text-ozora-turquoise">{name}</AdminLink> : name}
                 </h4>
                 {booking ? <p className={`mt-1 ${muted}`}>{[booking.arrivesAt.replace('T', ' '), booking.departsAt.replace('T', ' ')].filter(Boolean).join(' → ')}{booking.stay ? ` · ${booking.stay}` : ''}</p> : null}
                 {!rows.length ? <p className={`mt-2 ${muted}`}>{t.none}</p> : (
@@ -201,18 +210,18 @@ export function LogisticsPanel({ production, returnTo, partyDate, notice, artist
                             <time className="text-sm text-ozora-cream/80" dateTime={item.when}>{when}</time>
                             <p className="min-w-0 break-words text-sm text-ozora-cream">{item.detail || '—'}</p>
                             <span className="text-sm text-ozora-cream">{owner}</span>
-                            <a href={`${returnTo}?part=tasks`} className="text-sm font-bold text-ozora-yellow hover:underline">{task ? t.status[task.status] : t.task}</a>
+                            <AdminLink href={`${returnTo}?part=tasks`} className="text-sm font-bold text-ozora-yellow hover:underline">{task ? t.status[task.status] : t.task}</AdminLink>
                           </div>
                           <div className="flex flex-wrap items-center gap-2">
                             <details className="min-w-0">
                               <summary className={disclosure}>{t.edit}</summary>
                               <div className="mt-3"><ArrangementForm production={production} returnTo={returnTo} intent="set-logistics" options={lineup} item={item} /></div>
                             </details>
-                            <form action={productionFormAction}>
+                            <ProductionMutationForm>
                               <OperationFields {...formProps} intent="remove-logistics" />
                               <input type="hidden" name="logisticsId" value={item.id} />
                               <OperationSubmit destructive>{t.removeDuty}</OperationSubmit>
-                            </form>
+                            </ProductionMutationForm>
                             {task?.lineId ? <p className={muted}>{t.keptTask}</p> : null}
                           </div>
                         </li>
@@ -292,17 +301,17 @@ export function LogisticsPanel({ production, returnTo, partyDate, notice, artist
                   <p className={muted}>{[leg.fromPlace, leg.toPlace].filter(Boolean).join(' → ')}</p>
                   {leg.stay ? <p className={muted}>{leg.stay}</p> : null}
                 </div>
-                <form action={productionFormAction} aria-label={`${t.remove}: ${leg.person}`}>
+                <ProductionMutationForm aria-label={`${t.remove}: ${leg.person}`}>
                   <OperationFields {...formProps} intent="remove-travel" />
                   <input type="hidden" name="travelId" value={leg.id} />
                   <OperationSubmit destructive>{t.remove}</OperationSubmit>
-                </form>
+                </ProductionMutationForm>
               </li>
             ))}
           </ul> : <p className={`mt-2 ${muted}`}>{t.noTravel}</p>}
           <details className="mt-3 border-t border-white/10 pt-3">
             <summary className={disclosure}>{t.addTravel}</summary>
-            <form action={productionFormAction} className="mt-3 grid gap-3 sm:grid-cols-2">
+            <ProductionMutationForm className="mt-3 grid gap-3 sm:grid-cols-2">
               <OperationFields {...formProps} intent="add-travel" />
               <label className={`${labelClass} sm:col-span-2`}>{t.person}<input name="person" required className={field} /></label>
               <label className={labelClass}>{t.arrives}<input name="arrivesAt" type="datetime-local" className={field} /></label>
@@ -311,7 +320,7 @@ export function LogisticsPanel({ production, returnTo, partyDate, notice, artist
               <label className={labelClass}>{t.to}<input name="toPlace" className={field} /></label>
               <label className={`${labelClass} sm:col-span-2`}>{t.place}<input name="stay" className={field} /></label>
               <footer className="tn-form-actions col-span-full flex justify-end"><OperationSubmit>{t.addTravel}</OperationSubmit></footer>
-            </form>
+            </ProductionMutationForm>
           </details>
         </section>
         <section className={surface}>
@@ -323,23 +332,23 @@ export function LogisticsPanel({ production, returnTo, partyDate, notice, artist
                   <p className="font-bold text-ozora-cream">{run.origin} → {run.destination}</p>
                   <p className={muted}>{run.at || t.unscheduled}</p>
                 </div>
-                <form action={productionFormAction} aria-label={`${t.remove}: ${run.origin} → ${run.destination}`}>
+                <ProductionMutationForm aria-label={`${t.remove}: ${run.origin} → ${run.destination}`}>
                   <OperationFields {...formProps} intent="remove-run" />
                   <input type="hidden" name="runId" value={run.id} />
                   <OperationSubmit destructive>{t.remove}</OperationSubmit>
-                </form>
+                </ProductionMutationForm>
               </li>
             ))}
           </ul> : <p className={`mt-2 ${muted}`}>{t.noRuns}</p>}
           <details className="mt-3 border-t border-white/10 pt-3">
             <summary className={disclosure}>{t.addRun}</summary>
-            <form action={productionFormAction} className="mt-3 grid gap-3 sm:grid-cols-2">
+            <ProductionMutationForm className="mt-3 grid gap-3 sm:grid-cols-2">
               <OperationFields {...formProps} intent="add-run" />
               <label className={labelClass}>{t.from}<input name="origin" required className={field} /></label>
               <label className={labelClass}>{t.to}<input name="destination" required className={field} /></label>
               <label className={`${labelClass} sm:col-span-2`}>{t.at}<input name="at" type="datetime-local" required className={field} /></label>
               <footer className="tn-form-actions col-span-full flex justify-end"><OperationSubmit>{t.addRun}</OperationSubmit></footer>
-            </form>
+            </ProductionMutationForm>
           </details>
         </section>
       </div>

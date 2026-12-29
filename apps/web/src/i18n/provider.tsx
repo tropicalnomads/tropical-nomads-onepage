@@ -13,11 +13,15 @@ interface LanguageContextValue {
 
 const LanguageContext = createContext<LanguageContextValue | null>(null);
 
-export function LanguageProvider({ initialLanguage, children }: { initialLanguage: Locale; children: ReactNode }) {
+export function LanguageProvider({ initialLanguage, children, publicLocale = true }: {
+  initialLanguage: Locale;
+  children: ReactNode;
+  publicLocale?: boolean;
+}) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const router = useRouter();
-  const publicLanguage = isPublicPath(pathname) ? localeFromLangParam(searchParams.get('lang')) : null;
+  const publicLanguage = publicLocale && isPublicPath(pathname) ? localeFromLangParam(searchParams.get('lang')) : null;
   const [privateLanguage, setPrivateLanguage] = useState<Locale>(initialLanguage);
   const language = publicLanguage ?? privateLanguage;
 
@@ -40,7 +44,7 @@ export function LanguageProvider({ initialLanguage, children }: { initialLanguag
       }
       storeLocale(accepted.locale);
       document.documentElement.lang = accepted.locale;
-      if (isPublicPath(pathname)) {
+      if (publicLocale && isPublicPath(pathname)) {
         const url = new URL(window.location.href);
         switch (accepted.locale) {
           case 'pt':
@@ -62,7 +66,7 @@ export function LanguageProvider({ initialLanguage, children }: { initialLanguag
       }
       setPrivateLanguage(accepted.locale);
     },
-    [pathname, router],
+    [pathname, publicLocale, router],
   );
 
   const value = useMemo<LanguageContextValue>(() => ({ language, setLanguage }), [language, setLanguage]);

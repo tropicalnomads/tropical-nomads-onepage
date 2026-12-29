@@ -10,6 +10,7 @@ import type { VenueChoice } from '../../venues/load';
 import { Button, TextLink } from '../ui/Button';
 import { CountrySelect } from '../ui/CountrySelect';
 import { adminFieldClass } from './form';
+import { PendingLabel, unconfirmedRequest } from './RequestPending';
 
 export function VenueEditor({ open, onClose, onSaved }: { open: boolean; onClose: () => void; onSaved: (venue: VenueChoice) => void }) {
   const { language } = useLanguage();
@@ -22,6 +23,7 @@ export function VenueEditor({ open, onClose, onSaved }: { open: boolean; onClose
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const saving = useRef(false);
   const text = (key: Parameters<typeof adminText>[1]) => adminText(language, key);
 
   useEffect(() => {
@@ -53,7 +55,7 @@ export function VenueEditor({ open, onClose, onSaved }: { open: boolean; onClose
   async function onSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     event.stopPropagation();
-    setPending(true);
+    if (saving.current) return;
     setError('');
     const data = new FormData();
     data.set('name', name);
@@ -62,8 +64,18 @@ export function VenueEditor({ open, onClose, onSaved }: { open: boolean; onClose
     data.set('isoCountry', countryCodeFromInput(country) ?? '');
     data.set('address', address);
     data.set('mapUrl', mapUrl);
-    const saved = await saveVenueAction(data);
-    setPending(false);
+    saving.current = true;
+    setPending(true);
+    let saved: Awaited<ReturnType<typeof saveVenueAction>>;
+    try {
+      saved = await saveVenueAction(data);
+    } catch {
+      setError(unconfirmedRequest(language));
+      return;
+    } finally {
+      saving.current = false;
+      setPending(false);
+    }
     if (saved.notice !== 'saved') {
       setError(text('venueInvalid'));
       return;
@@ -89,7 +101,7 @@ export function VenueEditor({ open, onClose, onSaved }: { open: boolean; onClose
       ref={dialogRef}
       onCancel={(event) => {
         event.preventDefault();
-        if (document.querySelector(':popover-open')) {
+        if (saving.current || document.querySelector(':popover-open')) {
           return;
         }
         onClose();
@@ -99,7 +111,7 @@ export function VenueEditor({ open, onClose, onSaved }: { open: boolean; onClose
       <form onSubmit={onSubmit} className="space-y-4 p-5 md:p-7">
         <div className="flex items-start justify-between gap-3">
           <h2 className="font-display text-2xl font-bold">{text('venueProfile')}</h2>
-          <TextLink onClick={onClose}>{text('cancel')}</TextLink>
+          <TextLink onClick={onClose} disabled={pending}>{text('cancel')}</TextLink>
         </div>
         <label className="block text-sm font-bold">
           {text('venue')}
@@ -130,10 +142,10 @@ export function VenueEditor({ open, onClose, onSaved }: { open: boolean; onClose
           {text('venueMap')}
           <input value={mapUrl} onChange={(event) => setMapUrl(event.target.value)} placeholder="https://maps.app.goo.gl/" className={`${adminFieldClass} mt-2`} />
         </label>
-        {error ? <p className="text-sm font-semibold text-ozora-coral">{error}</p> : null}
+        {error ? <p role="alert" className="text-sm font-semibold text-ozora-coral">{error}</p> : null}
         <footer className="tn-form-actions tn-form-actions--dialog flex justify-end">
           <Button type="submit" disabled={pending || country.trim() === ''}>
-            {pending ? text('saving') : text('saveVenue')}
+            <PendingLabel pending={pending} label={text('saving')}>{text('saveVenue')}</PendingLabel>
           </Button>
         </footer>
       </form>

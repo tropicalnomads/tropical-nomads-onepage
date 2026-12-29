@@ -30,6 +30,7 @@ import { tourFormDate } from './bookings-format';
 import { importedPartyPath } from './bookings-party-details';
 import { huntPartyContact, partiesNeedingHunt } from './booking-contact-hunt';
 import { contactHuntConfigured, searchContactPages } from './contact-hunt-grok';
+import { mutationFailure, type MutationReply } from './mutation-reply';
 
 const intents = ['save-friend', 'save-note', 'save-imported-contact', 'save-tour', 'delete-tour', 'set-pitch', 'save-pitch-note', 'import-goabase', 'approve-contact-lead', 'reject-contact-lead'] as const;
 type Intent = (typeof intents)[number];
@@ -125,7 +126,6 @@ export async function huntImportedContactsAction(version: number, afterId = ''):
     : apiOrigin()
       ? await callPrivate<{ version: number }>('save-contact-leads', { caller: current, version, leads })
       : await saveContactLeads(current, version, leads);
-  refresh();
   const lastId = pending.at(-1)?.id ?? afterId;
   return {
     version: desk.version,
@@ -166,7 +166,7 @@ export async function sendBookingMailAction(input: {
   partyId?: string;
   tourId?: string;
   artistId?: string;
-}): Promise<{ ok: true } | { ok: false; error: string }> {
+}): Promise<{ ok: true; offerStatusFailed?: true } | { ok: false; error: string }> {
   try {
     const current = await actor();
     if (apiOrigin()) {
@@ -175,7 +175,12 @@ export async function sendBookingMailAction(input: {
       await sendBookingMail(current.actorId, { caller: current, ...input });
     }
     if (input.tourId && input.partyId) {
-      await markOfferTalking(current, input.tourId, input.partyId);
+      try {
+        await markOfferTalking(current, input.tourId, input.partyId);
+      } catch {
+        refresh();
+        return { ok: true, offerStatusFailed: true };
+      }
     }
     refresh();
     return { ok: true };
@@ -207,6 +212,14 @@ async function markOfferTalking(current: { role: 'admin'; actorId: string }, tou
 }
 
 export async function bookingsFormAction(formData: FormData): Promise<void> {
+  await runBookingsForm(formData, false);
+}
+
+export async function bookingsInlineAction(formData: FormData): Promise<MutationReply> {
+  return runBookingsForm(formData, true);
+}
+
+async function runBookingsForm(formData: FormData, inline: boolean): Promise<MutationReply> {
   const intent = one(field(formData, 'intent'), intents);
   const version = Number(field(formData, 'version'));
   const fallback = safePath(field(formData, 'returnTo'), '/bookings');
@@ -221,9 +234,11 @@ export async function bookingsFormAction(formData: FormData): Promise<void> {
     if (isRedirect(error)) {
       throw error;
     }
+    if (inline) return { error: mutationFailure(error, 'bookings') };
     const message = error instanceof Error ? error.message : '';
     next = withNotice(fallback, message.includes('changed') ? 'conflict' : 'invalid');
   }
+  if (inline) return { path: next };
   refresh();
   redirect(next);
 }

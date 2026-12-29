@@ -6,11 +6,14 @@ import {
 } from 'lucide-react';
 import { useSelectedLayoutSegments } from 'next/navigation';
 import type { ReactNode } from 'react';
+import { useFormStatus } from 'react-dom';
 import type { Locale } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
 import { adminLocation, workspacePaths, type AdminSection, type WorkArea } from '../admin-navigation';
 import { leaveAction } from '../leave-action';
 import type { StaffRole } from '../staff';
+import { AdminLink } from './AdminLink';
+import { PendingIcon } from './AdminPending';
 
 const copy = {
   en: {
@@ -108,15 +111,22 @@ export function AdminSignOut({ compact = false, inWorkspaceChooser = false }: {
   compact?: boolean;
   inWorkspaceChooser?: boolean;
 } = {}) {
-  const { language } = useLanguage();
-  const icon = <LogOut size={16} aria-hidden="true" />;
   return (
     <form action={leaveAction} className={inWorkspaceChooser ? 'md:ml-auto' : undefined}>
-      <button type="submit" className={`${actionClass} ${compact ? 'min-w-11 justify-center' : ''} ${inWorkspaceChooser ? 'admin-workspace-secondary max-md:rounded-xl max-md:border max-md:border-transparent max-md:hover:border-white/10' : ''}`}>
-        {inWorkspaceChooser ? <span className="admin-workspace-secondary-icon">{icon}</span> : icon}
-        <span className={compact ? 'sr-only sm:not-sr-only' : undefined}>{copy[language].signOut}</span>
-      </button>
+      <SignOutSubmit compact={compact} inWorkspaceChooser={inWorkspaceChooser} />
     </form>
+  );
+}
+
+function SignOutSubmit({ compact, inWorkspaceChooser }: { compact: boolean; inWorkspaceChooser: boolean }) {
+  const { language } = useLanguage();
+  const { pending } = useFormStatus();
+  const icon = <PendingIcon pending={pending} label={language === 'pt' ? 'A sair…' : 'Signing out…'}><LogOut size={16} aria-hidden="true" /></PendingIcon>;
+  return (
+    <button type="submit" disabled={pending} className={`${actionClass} disabled:opacity-70 ${compact ? 'min-w-11 justify-center' : ''} ${inWorkspaceChooser ? 'admin-workspace-secondary max-md:rounded-xl max-md:border max-md:border-transparent max-md:hover:border-white/10' : ''}`}>
+      {inWorkspaceChooser ? <span className="admin-workspace-secondary-icon">{icon}</span> : icon}
+      <span className={compact ? 'sr-only sm:not-sr-only' : undefined}>{copy[language].signOut}</span>
+    </button>
   );
 }
 
@@ -137,10 +147,10 @@ export function AdminShell({ role, children }: { role: StaffRole | 'denied' | 's
         <header className="sticky top-0 z-30 border-b border-ozora-turquoise/20 bg-ozora-navy/95 backdrop-blur">
           <div className="mx-auto flex min-h-16 w-full max-w-7xl items-center justify-between gap-2 px-4 sm:px-7">
             <nav aria-label={text.workspace} className="min-w-0">
-              <a href="/social" aria-current={pathname === '/social' ? 'page' : 'location'} className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-xl pr-3 text-ozora-cream motion-safe:transition-colors hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ozora-yellow">
+              <AdminLink href="/social" aria-current={pathname === '/social' ? 'page' : 'location'} className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-xl pr-3 text-ozora-cream motion-safe:transition-colors hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ozora-yellow">
                 <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-ozora-turquoise/15 text-ozora-turquoise"><Palette size={20} aria-hidden="true" /></span>
                 <span className="min-w-0"><span className="block font-display text-base font-bold leading-tight sm:text-lg">{text.designer}</span><span className="block text-xs font-medium text-ozora-cream/70">{text.social}</span></span>
-              </a>
+              </AdminLink>
             </nav>
             <AdminSignOut compact />
           </div>
@@ -160,18 +170,18 @@ export function AdminShell({ role, children }: { role: StaffRole | 'denied' | 's
   const tint = shellTint(area);
   const home = area === 'door' ? '/' : workspacePaths[area];
   const switchLink = !door ? (
-    <a href="/" className={actionClass}><ArrowLeft size={16} aria-hidden="true" />{text.switchArea}</a>
+    <AdminLink href="/" className={actionClass}><ArrowLeft size={16} aria-hidden="true" />{text.switchArea}</AdminLink>
   ) : null;
   const nav = (
     <nav aria-label={text.workspace}>
       <ul className="space-y-1">
         {links.map(({ id, href, icon: Icon }) => (
           <li key={id}>
-            <a href={href} aria-current={current === id ? (pathname === href ? 'page' : 'location') : undefined}
+            <AdminLink href={href} aria-current={current === id ? (pathname === href ? 'page' : 'location') : undefined}
               className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-ozora-yellow ${current === id ? tint : 'text-ozora-cream/75 hover:bg-white/10 hover:text-ozora-cream'}`}>
               <Icon size={18} aria-hidden="true" />
               {area === 'shop' && id === 'overview' ? (language === 'pt' ? 'Painel' : 'Dashboard') : text[id]}
-            </a>
+            </AdminLink>
           </li>
         ))}
       </ul>
@@ -183,10 +193,10 @@ export function AdminShell({ role, children }: { role: StaffRole | 'denied' | 's
       <header className="relative z-30 border-b border-white/10 bg-ozora-navy">
         <div className="mx-auto flex min-h-16 w-full max-w-[100rem] items-center justify-between gap-3 px-4 sm:px-7">
           <div className="flex min-w-0 items-center gap-2.5">
-            <a href={home} className="flex shrink-0 items-center gap-2.5 font-display text-lg font-bold text-ozora-cream">
+            <AdminLink href={home} className="flex shrink-0 items-center gap-2.5 font-display text-lg font-bold text-ozora-cream">
               <span className={`grid size-9 place-items-center rounded-xl ${tint}`}><ShellAreaIcon area={area} /></span>
               {text[area]}
-            </a>
+            </AdminLink>
             {current !== 'overview' && current !== 'assigned' && current !== area && (
               <span className="hidden items-center gap-2 text-sm text-ozora-cream/65 sm:flex">
                 <ChevronRight size={14} aria-hidden="true" />{text[current]}

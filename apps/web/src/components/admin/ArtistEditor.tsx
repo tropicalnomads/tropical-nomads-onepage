@@ -12,6 +12,7 @@ import { canonicalCountryName, countryCodeFromInput } from '../../shop/postal';
 import { CroppedImageField } from './CroppedImageField';
 import { adminFieldClass } from './form';
 import { MarkdownField } from './MarkdownField';
+import { PendingLabel, unconfirmedRequest } from './RequestPending';
 import { Button, TextLink } from '../ui/Button';
 import { CountrySelect } from '../ui/CountrySelect';
 
@@ -58,6 +59,7 @@ export function ArtistEditor({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const saving = useRef(false);
 
   useEffect(() => {
     setName(artist?.name ?? '');
@@ -106,7 +108,7 @@ export function ArtistEditor({
 
   async function onSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    setPending(true);
+    if (saving.current) return;
     setError('');
     const data = new FormData();
     if (artist?.id) {
@@ -143,8 +145,18 @@ export function ArtistEditor({
     if (imageFile) {
       data.set('image', imageFile);
     }
-    const saved = await saveArtistAction(data);
-    setPending(false);
+    saving.current = true;
+    setPending(true);
+    let saved: Awaited<ReturnType<typeof saveArtistAction>>;
+    try {
+      saved = await saveArtistAction(data);
+    } catch {
+      setError(unconfirmedRequest(language));
+      return;
+    } finally {
+      saving.current = false;
+      setPending(false);
+    }
     if (saved.notice !== 'saved') {
       setError(adminText(language, 'artistInvalid'));
       return;
@@ -174,7 +186,7 @@ export function ArtistEditor({
       ref={dialogRef}
       onCancel={(event) => {
         event.preventDefault();
-        if (document.querySelector(':popover-open')) {
+        if (saving.current || document.querySelector(':popover-open')) {
           return;
         }
         onClose();
@@ -187,7 +199,7 @@ export function ArtistEditor({
             <p className="text-xs font-bold uppercase tracking-wider text-ozora-yellow">{adminText(language, 'artistProfile')}</p>
             <h2 className="mt-1 break-words font-display text-2xl font-bold">{artist?.name || adminText(language, 'artistName')}</h2>
           </div>
-          <TextLink onClick={onClose}>{adminText(language, 'cancel')}</TextLink>
+          <TextLink onClick={onClose} disabled={pending}>{adminText(language, 'cancel')}</TextLink>
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto">
           <div className="mx-auto grid max-w-6xl items-start gap-6 p-5 md:grid-cols-[16rem_minmax(0,1fr)] md:p-7">
@@ -366,9 +378,9 @@ export function ArtistEditor({
           </div>
         </div>
         <footer className="flex shrink-0 items-center justify-end gap-4 border-t border-white/10 px-5 py-4 md:px-7">
-          {error ? <p className="mr-auto text-sm font-semibold text-ozora-coral">{error}</p> : null}
+          {error ? <p role="alert" className="mr-auto text-sm font-semibold text-ozora-coral">{error}</p> : null}
           <Button type="submit" disabled={pending}>
-            {pending ? adminText(language, 'saving') : adminText(language, 'saveArtist')}
+            <PendingLabel pending={pending} label={adminText(language, 'saving')}>{adminText(language, 'saveArtist')}</PendingLabel>
           </Button>
         </footer>
       </form>

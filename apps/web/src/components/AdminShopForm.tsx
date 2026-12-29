@@ -11,6 +11,7 @@ import { shopCropSize } from '../shop/crop-image';
 import { ShopMarkdown } from '../shop/markdown';
 import { CroppedImageField } from './admin/CroppedImageField';
 import { adminFieldClass as fieldClass } from './admin/form';
+import { PendingLabel, unconfirmedRequest } from './admin/RequestPending';
 import { ShopImagePlaceholder } from './ShopImagePlaceholder';
 import { Button, TextLink } from './ui/Button';
 
@@ -26,6 +27,7 @@ export function AdminShopForm({ values }: { values: ShopProductValues }) {
   const { language } = useLanguage();
   const [result, setResult] = useState<ShopProductNotice | null>(null);
   const [pending, setPending] = useState(false);
+  const [unconfirmed, setUnconfirmed] = useState(false);
   const [description, setDescription] = useState(values.description);
   const [preview, setPreview] = useState<string | undefined>(values.image);
   const [imageFile, setImageFile] = useState<File>();
@@ -36,6 +38,7 @@ export function AdminShopForm({ values }: { values: ShopProductValues }) {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteResult, setDeleteResult] = useState<ShopDeleteNotice | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const inFlight = useRef(false);
   const formRef = useRef<HTMLFormElement>(null);
   const reviewDialogRef = useRef<HTMLDialogElement>(null);
   const successDialogRef = useRef<HTMLDialogElement>(null);
@@ -99,11 +102,13 @@ export function AdminShopForm({ values }: { values: ShopProductValues }) {
 
   function onSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
+    if (inFlight.current) return;
     const formData = productFormData();
     if (!formData) {
       return;
     }
     setResult(null);
+    setUnconfirmed(false);
     setReview({
       name: String(formData.get('name') ?? ''),
       description: String(formData.get('description') ?? ''),
@@ -114,38 +119,50 @@ export function AdminShopForm({ values }: { values: ShopProductValues }) {
   }
 
   async function commitSave(): Promise<void> {
+    if (inFlight.current) return;
     const formData = productFormData();
     if (!formData) {
       return;
     }
+    inFlight.current = true;
     setPending(true);
     setResult(null);
-    setReview(undefined);
+    setUnconfirmed(false);
     try {
       const saved = await saveShopProductAction(formData);
       setResult(saved);
       if (saved.notice === 'saved') {
+        setReview(undefined);
         setSavedProduct({ id: saved.id, created: creating });
       }
     } catch {
-      setResult({ notice: 'invalid' });
+      setUnconfirmed(true);
+    } finally {
+      inFlight.current = false;
+      setPending(false);
     }
-    setPending(false);
   }
 
   async function deleteProduct(): Promise<void> {
-    if (!values.id) {
+    if (!values.id || inFlight.current) {
       return;
     }
+    inFlight.current = true;
     setDeleting(true);
     setDeleteResult(null);
-    const deleted = await deleteShopProductAction(values.id);
-    setDeleteResult(deleted);
-    if (deleted.notice === 'deleted') {
-      window.location.assign('/admin/shops');
-      return;
+    setUnconfirmed(false);
+    try {
+      const deleted = await deleteShopProductAction(values.id);
+      setDeleteResult(deleted);
+      if (deleted.notice === 'deleted') {
+        window.location.assign('/admin/shops');
+        return;
+      }
+    } catch {
+      setUnconfirmed(true);
     }
     setDeleting(false);
+    inFlight.current = false;
   }
 
   return (
@@ -338,8 +355,10 @@ export function AdminShopForm({ values }: { values: ShopProductValues }) {
             <Button
               type="button"
               tone="secondary"
+              disabled={pending}
               onClick={() => {
                 setDeleteResult(null);
+                setUnconfirmed(false);
                 setDeleteOpen(true);
               }}
               icon={<Trash2 size={17} aria-hidden="true" />}
@@ -358,7 +377,7 @@ export function AdminShopForm({ values }: { values: ShopProductValues }) {
         ref={reviewDialogRef}
         onCancel={(event) => {
           event.preventDefault();
-          setReview(undefined);
+          if (!inFlight.current) setReview(undefined);
         }}
         className="m-auto max-h-[calc(100dvh-2rem)] w-[min(92vw,46rem)] overflow-y-auto rounded-[2rem] border border-white/15 bg-ozora-navy p-0 text-ozora-cream shadow-[0_30px_120px_rgba(0,0,0,0.7)] backdrop:bg-black/80"
       >
@@ -370,7 +389,7 @@ export function AdminShopForm({ values }: { values: ShopProductValues }) {
                 <h2 className="mt-2 font-display text-3xl font-bold">{shopText(language, 'checkProduct')}</h2>
                 <p className="mt-1 text-sm text-ozora-cream/55">{shopText(language, 'reviewHelp')}</p>
               </div>
-              <TextLink onClick={() => setReview(undefined)}>{shopText(language, 'editChanges')}</TextLink>
+              <TextLink disabled={pending} onClick={() => setReview(undefined)}>{shopText(language, 'editChanges')}</TextLink>
             </div>
 
             <div className="mt-6 grid gap-5 sm:grid-cols-[9rem_1fr]">
@@ -398,12 +417,15 @@ export function AdminShopForm({ values }: { values: ShopProductValues }) {
               </div>
             </div>
 
+            {unconfirmed || result?.notice === 'invalid' || result?.notice === 'denied' ? (
+              <p role="alert" className="mt-4 text-sm text-ozora-coral">{unconfirmed ? unconfirmedRequest(language) : shopText(language, 'productInvalid')}</p>
+            ) : null}
             <footer className="tn-form-actions tn-form-actions--dialog mt-7 flex flex-wrap justify-end gap-3">
-              <Button type="button" tone="ghost" onClick={() => setReview(undefined)}>
+              <Button type="button" tone="ghost" disabled={pending} onClick={() => setReview(undefined)}>
                 {shopText(language, 'editChanges')}
               </Button>
               <Button type="button" onClick={commitSave} disabled={pending}>
-                {pending ? shopText(language, 'savingProduct') : shopText(language, 'saveChanges')}
+                <PendingLabel pending={pending} label={shopText(language, 'savingProduct')}>{shopText(language, 'saveChanges')}</PendingLabel>
               </Button>
             </footer>
           </div>
@@ -469,15 +491,15 @@ export function AdminShopForm({ values }: { values: ShopProductValues }) {
           <p className="mt-2 text-sm leading-relaxed text-ozora-cream/60">
             {shopText(language, 'deleteWarning').replace('{name}', values.name)}
           </p>
-          {deleteResult?.notice === 'invalid' || deleteResult?.notice === 'denied' ? (
-            <p className="mt-4 text-sm font-semibold text-ozora-coral">{shopText(language, 'deleteFailed')}</p>
+          {unconfirmed || deleteResult?.notice === 'invalid' || deleteResult?.notice === 'denied' ? (
+            <p role="alert" className="mt-4 text-sm font-semibold text-ozora-coral">{unconfirmed ? unconfirmedRequest(language) : shopText(language, 'deleteFailed')}</p>
           ) : null}
           <div className="mt-7 flex justify-end gap-3">
             <Button type="button" tone="ghost" disabled={deleting} onClick={() => setDeleteOpen(false)}>
               {shopText(language, 'cancel')}
             </Button>
             <Button type="button" tone="secondary" disabled={deleting} onClick={deleteProduct}>
-              {deleting ? shopText(language, 'deletingProduct') : shopText(language, 'confirmDelete')}
+              <PendingLabel pending={deleting} label={shopText(language, 'deletingProduct')}>{shopText(language, 'confirmDelete')}</PendingLabel>
             </Button>
           </div>
         </div>

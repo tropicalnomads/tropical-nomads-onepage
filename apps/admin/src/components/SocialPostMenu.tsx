@@ -2,11 +2,12 @@
 
 import { CalendarArrowUp, ExternalLink, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useTransition, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { canMoveSocialPost, hasScheduledSocialChannels, type SocialPost } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
-import { moveSocialPostDate } from '../social-actions';
+import { saveSocialPostDate } from '../social-actions';
+import { PendingLabel, PendingStatus, useDelayedPending } from './AdminPending';
 import { DeleteSocialPostDialog } from './DeleteSocialPost';
 
 const socialFocus = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ozora-yellow';
@@ -14,8 +15,8 @@ const socialAction = `inline-flex min-h-11 items-center justify-center gap-2 rou
 const socialField = 'tn-select block h-11 min-w-0 w-full px-3 text-left text-sm';
 
 const copy = {
-  en: { open: 'Open post', move: 'Change date', delete: 'Delete post', date: 'New date', cancel: 'Cancel', save: 'Move post', moving: 'Moving…', failed: 'Couldn’t move this post. Refresh and try again.', external: 'If this post is scheduled on a social channel, update it there too.' },
-  pt: { open: 'Abrir post', move: 'Mudar data', delete: 'Apagar post', date: 'Nova data', cancel: 'Cancelar', save: 'Mover post', moving: 'A mover…', failed: 'Não foi possível mover o post. Atualiza e tenta novamente.', external: 'Se o post estiver agendado numa rede social, atualiza-o lá também.' },
+  en: { open: 'Open post', move: 'Change date', delete: 'Delete post', date: 'New date', cancel: 'Cancel', save: 'Move post', moving: 'Moving…', moved: 'Date saved. Refreshing…', failed: 'Couldn’t confirm the date change. Check the post before trying again.', external: 'If this post is scheduled on a social channel, update it there too.' },
+  pt: { open: 'Abrir post', move: 'Mudar data', delete: 'Apagar post', date: 'Nova data', cancel: 'Cancelar', save: 'Mover post', moving: 'A mover…', moved: 'Data guardada. A atualizar…', failed: 'Não foi possível confirmar a alteração da data. Verifica o post antes de tentar novamente.', external: 'Se o post estiver agendado numa rede social, atualiza-o lá também.' },
 } as const;
 
 export function SocialPostMenu({ post, admin, children }: { post: SocialPost; admin: boolean; children: ReactNode }) {
@@ -28,6 +29,9 @@ export function SocialPostMenu({ post, admin, children }: { post: SocialPost; ad
   const [host, setHost] = useState<Element | null>(null);
   const [moving, setMoving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [opening, startOpen] = useTransition();
+  const [refreshing, startRefresh] = useTransition();
+  const showPending = useDelayedPending(opening || refreshing);
 
   useEffect(() => {
     if (!point) return;
@@ -51,15 +55,16 @@ export function SocialPostMenu({ post, admin, children }: { post: SocialPost; ad
   if (!admin) return children;
 
   const items = [
-    { id: 'open', label: text.open, icon: ExternalLink, run: () => router.push(`/social/${encodeURIComponent(post.id)}`, { scroll: false }) },
+    { id: 'open', label: text.open, icon: ExternalLink, run: () => startOpen(() => router.push(`/social/${encodeURIComponent(post.id)}`, { scroll: false })) },
     ...(canMoveSocialPost(post) ? [{ id: 'move', label: text.move, icon: CalendarArrowUp, run: () => setMoving(true) }] : []),
     { id: 'delete', label: text.delete, icon: Trash2, run: () => setDeleting(true) },
   ] as const;
 
   return (
-    <div ref={root} className="min-w-0"
+    <div ref={root} className={`min-w-0 ${showPending ? 'rounded-xl outline outline-2 -outline-offset-2 outline-ozora-turquoise' : ''}`}
       onContextMenu={(event) => {
         event.preventDefault();
+        if (refreshing) return;
         setHost(root.current?.closest('dialog') ?? document.body);
         setPoint({
           x: Math.min(event.clientX, window.innerWidth - 200),
@@ -67,6 +72,7 @@ export function SocialPostMenu({ post, admin, children }: { post: SocialPost; ad
         });
       }}>
       {children}
+      <PendingStatus pending={opening || refreshing} label={refreshing ? text.moved : language === 'pt' ? 'A abrir post…' : 'Opening post…'} />
       {point && host ? createPortal(
         <div ref={menu} role="menu" aria-label={post.name}
           className="fixed z-50 min-w-44 rounded-xl border border-white/15 bg-ozora-navy p-1 shadow-2xl"
@@ -81,16 +87,20 @@ export function SocialPostMenu({ post, admin, children }: { post: SocialPost; ad
         </div>,
         host,
       ) : null}
-      {moving ? <MoveDateFromMenu post={post} onClose={() => setMoving(false)} /> : null}
+      {moving ? <MoveDateFromMenu post={post} onClose={() => setMoving(false)} onMoved={() => {
+        setMoving(false);
+        startRefresh(() => router.refresh());
+      }} /> : null}
       {deleting ? <DeleteSocialPostDialog post={post} onClose={() => setDeleting(false)} /> : null}
     </div>
   );
 }
 
-function MoveDateFromMenu({ post, onClose }: { post: SocialPost; onClose: () => void }) {
+function MoveDateFromMenu({ post, onClose, onMoved }: { post: SocialPost; onClose: () => void; onMoved: () => void }) {
   const { language } = useLanguage();
   const text = copy[language];
   const dialog = useRef<HTMLDialogElement>(null);
+  const inFlight = useRef(false);
   const [date, setDate] = useState(post.scheduledOn);
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -98,7 +108,7 @@ function MoveDateFromMenu({ post, onClose }: { post: SocialPost; onClose: () => 
     if (dialog.current && !dialog.current.open) dialog.current.showModal();
   }, []);
   function close() {
-    if (pending) return;
+    if (inFlight.current) return;
     dialog.current?.close();
     onClose();
   }
@@ -110,23 +120,27 @@ function MoveDateFromMenu({ post, onClose }: { post: SocialPost; onClose: () => 
       <p className="mt-1 break-words text-sm text-ozora-cream/75">{post.name}</p>
       <form className="mt-4 space-y-3" onSubmit={(event) => {
         event.preventDefault();
+        if (inFlight.current || !date || date === post.scheduledOn) return;
+        inFlight.current = true;
         setPending(true);
         setFailed(false);
-        void moveSocialPostDate(post.id, post.version, date).then((ok) => {
-          setPending(false);
+        void saveSocialPostDate(post.id, post.version, date).then((ok) => {
           if (!ok) { setFailed(true); return; }
           dialog.current?.close();
-          onClose();
+          onMoved();
+        }, () => setFailed(true)).finally(() => {
+          inFlight.current = false;
+          setPending(false);
         });
       }}>
         <label className="block space-y-1 text-sm font-semibold">{text.date}
-          <input type="date" required value={date} onChange={(event) => setDate(event.target.value)} className={`${socialField} [color-scheme:dark]`} />
+          <input type="date" required readOnly={pending} value={date} onChange={(event) => setDate(event.target.value)} className={`${socialField} [color-scheme:dark]`} />
         </label>
         {failed ? <p role="alert" className="text-sm text-ozora-coral">{text.failed}</p> : null}
         {post.publicationScheduled || hasScheduledSocialChannels(post.channelPosts) ? <p className="text-sm text-ozora-cream/70">{text.external}</p> : null}
         <div className="flex flex-wrap justify-end gap-2">
           <button type="button" disabled={pending} onClick={close} className={`${socialAction} border-white/15 hover:bg-white/10`}>{text.cancel}</button>
-          <button type="submit" disabled={pending || !date || date === post.scheduledOn} className={`${socialAction} border-transparent bg-ozora-yellow text-ozora-ink`}>{pending ? text.moving : text.save}</button>
+          <button type="submit" disabled={pending || !date || date === post.scheduledOn} className={`${socialAction} border-transparent bg-ozora-yellow text-ozora-ink`}><PendingLabel pending={pending} label={text.moving}>{text.save}</PendingLabel></button>
         </div>
       </form>
     </dialog>

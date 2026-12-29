@@ -25,6 +25,7 @@ import { EventParticipants } from './admin/EventParticipants';
 import { CroppedImageField } from './admin/CroppedImageField';
 import { AdminSection, adminFieldClass } from './admin/form';
 import { MarkdownField } from './admin/MarkdownField';
+import { PendingIcon, PendingLabel, unconfirmedRequest } from './admin/RequestPending';
 import { VenueEditor } from './admin/VenueEditor';
 import { CountryMark } from './ui/CountryMark';
 import { Button, IconButton, TextLink } from './ui/Button';
@@ -312,6 +313,8 @@ export function AdminEventForm({
   const [result, setResult] = useState<PartyFormResult | null>(null);
   const [detailsError, setDetailsError] = useState<'venueRequired' | 'timezoneRequired' | 'invalidSchedule'>();
   const [pending, setPending] = useState(false);
+  const [unconfirmed, setUnconfirmed] = useState(false);
+  const saving = useRef(false);
   const [publishOpen, setPublishOpen] = useState(false);
   const [unpublishOpen, setUnpublishOpen] = useState(false);
   const publishTitleId = useId();
@@ -417,7 +420,7 @@ export function AdminEventForm({
     }
     publishCancelRef.current?.focus();
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !saving.current) {
         setPublishOpen(false);
         setUnpublishOpen(false);
       }
@@ -432,21 +435,31 @@ export function AdminEventForm({
   }, [publishOpen, unpublishOpen]);
 
   async function unpublishEvent(): Promise<void> {
-    if (!values.id || pending) {
+    if (!values.id || saving.current) {
       return;
     }
+    saving.current = true;
     setPending(true);
-    const result = await setEventPublicationAction(values.id, 'draft');
-    setPending(false);
-    if (result === 'saved') {
-      window.location.reload();
-      return;
+    setResult(null);
+    setUnconfirmed(false);
+    try {
+      const notice = await setEventPublicationAction(values.id, 'draft');
+      if (notice === 'saved') {
+        window.location.reload();
+        return;
+      }
+      setResult({ notice: 'invalid' });
+    } catch {
+      setUnconfirmed(true);
     }
-    setResult({ notice: 'invalid' });
+    saving.current = false;
+    setPending(false);
   }
 
   async function saveForm(intent: 'save' | 'publish'): Promise<void> {
-    if (pending) return;
+    if (saving.current) return;
+    setResult(null);
+    setUnconfirmed(false);
     setDetailsError(undefined);
     const data = new FormData();
     if (values.id) {
@@ -498,21 +511,29 @@ export function AdminEventForm({
       data.append('guestListChannel', list.locked ? 'door' : list.channel);
       data.append('guestListCapacity', !list.locked && list.channel === 'online' ? list.capacity : '');
     }
+    saving.current = true;
     setPending(true);
-    const saved = await savePartyAction(data);
-    setResult(saved);
+    try {
+      const saved = await savePartyAction(data);
+      setResult(saved);
+      if (saved.notice === 'saved' && saved.id && saved.id !== values.id) {
+        window.location.assign(`/admin/events/${saved.id}`);
+        return;
+      }
+      if (saved.notice === 'saved' && intent === 'publish') {
+        window.location.reload();
+        return;
+      }
+    } catch {
+      setUnconfirmed(true);
+    }
+    saving.current = false;
     setPending(false);
-    if (saved.notice === 'saved' && saved.id && saved.id !== values.id) {
-      window.location.assign(`/admin/events/${saved.id}`);
-      return;
-    }
-    if (saved.notice === 'saved' && intent === 'publish') {
-      window.location.reload();
-    }
   }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
+    if (saving.current) return;
     const submitter = event.nativeEvent instanceof SubmitEvent ? event.nativeEvent.submitter : null;
     const intent = submitter instanceof HTMLButtonElement && submitter.value === 'publish' ? 'publish' : 'save';
     if (intent === 'publish') {
@@ -1083,13 +1104,13 @@ export function AdminEventForm({
               </div>
               <p className="mt-0.5 text-xs text-ozora-cream/45">{alreadyPublished(phase) ? ticketCopy.saveChangesHelp : ticketCopy.saveHelp}</p>
               {result?.notice === 'saved' ? <p role="status" className="mt-1 text-xs font-semibold text-emerald-300">{text('saved')}</p> : null}
-              {result?.notice === 'invalid' || result?.notice === 'denied' ? <p role="alert" className="mt-1 text-xs font-semibold text-ozora-coral">{text('invalid')}</p> : null}
+              {!publishOpen && !unpublishOpen && (unconfirmed || result?.notice === 'invalid' || result?.notice === 'denied') ? <p role="alert" className="mt-1 text-xs font-semibold text-ozora-coral">{unconfirmed ? unconfirmedRequest(language) : text('invalid')}</p> : null}
             </div>
             <div className="grid grid-cols-2 gap-2 md:flex md:shrink-0">
               {alreadyPublished(phase) ? (
                 <>
                   <Button type="submit" name="intent" value="save" disabled={pending} className="min-w-0 md:min-w-32">
-                    {pending ? text('saving') : text('saveChanges')}
+                    <PendingLabel pending={pending && !publishOpen && !unpublishOpen} label={text('saving')}>{text('saveChanges')}</PendingLabel>
                   </Button>
                   <Button type="button" tone="ghost" disabled={pending} className="min-w-0 md:min-w-32" onClick={() => setUnpublishOpen(true)}>
                     {text('unpublish')}
@@ -1098,7 +1119,7 @@ export function AdminEventForm({
               ) : (
                 <>
                   <Button type="submit" name="intent" value="save" tone="ghost" disabled={pending} className="min-w-0 md:min-w-32">
-                    {pending ? text('saving') : text('save')}
+                    <PendingLabel pending={pending && !publishOpen && !unpublishOpen} label={text('saving')}>{text('save')}</PendingLabel>
                   </Button>
                   <Button type="button" disabled={pending} className="min-w-0 md:min-w-32" onClick={() => setPublishOpen(true)}>
                     {text('publish')}
@@ -1118,7 +1139,7 @@ export function AdminEventForm({
             {alreadyPublished(phase) ? (
               <>
                   <Button type="submit" name="intent" value="save" disabled={pending} className="min-w-0 sm:min-w-40">
-                  {pending ? text('saving') : text('saveChanges')}
+                  <PendingLabel pending={pending && !publishOpen && !unpublishOpen} label={text('saving')}>{text('saveChanges')}</PendingLabel>
                 </Button>
                   <Button type="button" tone="ghost" disabled={pending} className="min-w-0 sm:min-w-40" onClick={() => setUnpublishOpen(true)}>
                   {text('unpublish')}
@@ -1127,7 +1148,7 @@ export function AdminEventForm({
             ) : (
               <>
                   <Button type="submit" name="intent" value="save" tone="ghost" disabled={pending} className="min-w-0 sm:min-w-40">
-                  {pending ? text('saving') : text('save')}
+                  <PendingLabel pending={pending && !publishOpen && !unpublishOpen} label={text('saving')}>{text('save')}</PendingLabel>
                 </Button>
                   <Button type="button" disabled={pending} className="min-w-0 sm:min-w-40" onClick={() => setPublishOpen(true)}>
                   {text('publish')}
@@ -1135,7 +1156,7 @@ export function AdminEventForm({
               </>
             )}
             {result?.notice === 'saved' ? <p role="status" className="basis-full text-sm font-semibold text-emerald-300">{text('saved')}</p> : null}
-            {result?.notice === 'invalid' || result?.notice === 'denied' ? <p role="alert" className="basis-full text-sm font-semibold text-ozora-coral">{shown === 'details' && detailsError ? detail[detailsError] : text('invalid')}</p> : null}
+            {!publishOpen && !unpublishOpen && (unconfirmed || result?.notice === 'invalid' || result?.notice === 'denied') ? <p role="alert" className="basis-full text-sm font-semibold text-ozora-coral">{unconfirmed ? unconfirmedRequest(language) : shown === 'details' && detailsError ? detail[detailsError] : text('invalid')}</p> : null}
           </footer>
         ) : null}
       </form>
@@ -1143,7 +1164,7 @@ export function AdminEventForm({
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
           onClick={(event) => {
-            if (event.target === event.currentTarget) {
+            if (!saving.current && event.target === event.currentTarget) {
               setPublishOpen(false);
               setUnpublishOpen(false);
             }
@@ -1152,10 +1173,14 @@ export function AdminEventForm({
           <div role="dialog" aria-modal="true" aria-labelledby={publishTitleId} aria-describedby={publishBodyId} className="w-full max-w-md rounded-3xl border border-white/10 bg-ozora-navy p-6 shadow-2xl">
             <h2 id={publishTitleId} className="font-display text-2xl font-bold text-ozora-cream">{unpublishOpen ? detail.unpublishTitle : detail.publishTitle}</h2>
             <p id={publishBodyId} className="mt-3 text-sm leading-6 text-ozora-cream/75">{unpublishOpen ? detail.unpublishBody : detail.publishBody}</p>
+            {unconfirmed || result?.notice === 'invalid' || result?.notice === 'denied' ? (
+              <p role="alert" className="mt-3 text-sm text-ozora-coral">{unconfirmed ? unconfirmedRequest(language) : detailsError ? detail[detailsError] : text('invalid')}</p>
+            ) : null}
             <div className="mt-6 flex flex-wrap justify-end gap-3">
               <button
                 ref={publishCancelRef}
                 type="button"
+                disabled={pending}
                 onClick={() => {
                   setPublishOpen(false);
                   setUnpublishOpen(false);
@@ -1168,10 +1193,7 @@ export function AdminEventForm({
                 type="button"
                 disabled={pending}
                 onClick={() => {
-                  const hiding = unpublishOpen;
-                  setPublishOpen(false);
-                  setUnpublishOpen(false);
-                  if (hiding) {
+                  if (unpublishOpen) {
                     void unpublishEvent();
                     return;
                   }
@@ -1179,7 +1201,7 @@ export function AdminEventForm({
                 }}
                 className={`min-h-11 rounded-full px-4 text-sm font-bold text-ozora-ink disabled:opacity-60 ${unpublishOpen ? 'bg-ozora-coral' : 'bg-ozora-yellow'}`}
               >
-                {pending ? text('saving') : unpublishOpen ? detail.unpublishConfirm : detail.publishConfirm}
+                <PendingLabel pending={pending} label={text('saving')}>{unpublishOpen ? detail.unpublishConfirm : detail.publishConfirm}</PendingLabel>
               </button>
             </div>
           </div>
@@ -1265,43 +1287,42 @@ function GuestListRow({
   const [editing, setEditing] = useState(list.id === '');
   const [draft, setDraft] = useState({ guestId: '', name: '', email: '', observation: '' });
   const [adding, setAdding] = useState(false);
-  const [pending, setPending] = useState(false);
-  const [invalid, setInvalid] = useState(false);
+  const [request, setRequest] = useState<{ type: 'save' } | { type: 'remove'; id: string }>();
+  const [failure, setFailure] = useState<'invalid' | 'unconfirmed'>();
+  const busy = useRef(false);
+  const pending = request !== undefined;
   const price = list.amount.trim() === '' || Number(list.amount) === 0 ? text('listFree') : list.amount;
 
-  async function savePerson(): Promise<void> {
-    setPending(true);
-    const result = await saveGuestPersonAction({
-      listId: list.id,
-      ...(draft.guestId === '' ? {} : { guestId: draft.guestId }),
-      name: draft.name,
-      email: draft.email,
-      observation: draft.observation,
-    });
-    setPending(false);
-    if (!result.ok || !result.participants) {
-      setInvalid(true);
-      return;
+  async function updatePerson(next: NonNullable<typeof request>): Promise<void> {
+    if (busy.current) return;
+    busy.current = true;
+    setRequest(next);
+    setFailure(undefined);
+    try {
+      const result = next.type === 'remove'
+        ? await removeGuestPersonAction({ listId: list.id, guestId: next.id })
+        : await saveGuestPersonAction({
+          listId: list.id,
+          ...(draft.guestId === '' ? {} : { guestId: draft.guestId }),
+          name: draft.name,
+          email: draft.email,
+          observation: draft.observation,
+        });
+      if (!result.ok || !result.participants) {
+        setFailure('invalid');
+        return;
+      }
+      if (next.type === 'save' || draft.guestId === next.id) {
+        setDraft({ guestId: '', name: '', email: '', observation: '' });
+      }
+      if (next.type === 'save') setAdding(false);
+      onParticipants(result.participants);
+    } catch {
+      setFailure('unconfirmed');
+    } finally {
+      busy.current = false;
+      setRequest(undefined);
     }
-    setInvalid(false);
-    setDraft({ guestId: '', name: '', email: '', observation: '' });
-    setAdding(false);
-    onParticipants(result.participants);
-  }
-
-  async function removePerson(guestId: string): Promise<void> {
-    setPending(true);
-    const result = await removeGuestPersonAction({ listId: list.id, guestId });
-    setPending(false);
-    if (!result.ok || !result.participants) {
-      setInvalid(true);
-      return;
-    }
-    setInvalid(false);
-    if (draft.guestId === guestId) {
-      setDraft({ guestId: '', name: '', email: '', observation: '' });
-    }
-    onParticipants(result.participants);
   }
 
   const showForm = list.id !== '' && (adding || draft.guestId !== '');
@@ -1364,6 +1385,7 @@ function GuestListRow({
           {list.id === '' ? null : (
             <IconButton
               label={text('addName')}
+              disabled={pending}
               onClick={() => {
                 setExpanded(true);
                 setAdding(true);
@@ -1393,6 +1415,7 @@ function GuestListRow({
                 <span className="flex shrink-0">
                   <IconButton
                     label={text('editPerson')}
+                    disabled={pending}
                     onClick={() => {
                       setAdding(false);
                       setDraft({ guestId: person.id, name: person.name, email: person.email, observation: person.observation });
@@ -1400,8 +1423,8 @@ function GuestListRow({
                   >
                     <Pencil size={15} aria-hidden="true" />
                   </IconButton>
-                  <IconButton label={text('removePerson')} onClick={() => void removePerson(person.id)}>
-                    <Trash2 size={15} aria-hidden="true" />
+                  <IconButton label={text('removePerson')} disabled={pending} onClick={() => void updatePerson({ type: 'remove', id: person.id })}>
+                    <PendingIcon pending={request?.type === 'remove' && request.id === person.id} label={language === 'pt' ? 'A remover…' : 'Removing…'}><Trash2 size={15} aria-hidden="true" /></PendingIcon>
                   </IconButton>
                 </span>
               </li>
@@ -1411,6 +1434,7 @@ function GuestListRow({
             <div className="grid gap-2 md:grid-cols-[1fr_1fr_1fr_auto] md:items-end">
               <input
                 value={draft.name}
+                readOnly={pending}
                 aria-label={text('personName')}
                 placeholder={text('personName')}
                 onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value }))}
@@ -1418,6 +1442,7 @@ function GuestListRow({
               />
               <input
                 value={draft.email}
+                readOnly={pending}
                 aria-label={text('personEmail')}
                 placeholder={text('personEmail')}
                 onChange={(event) => setDraft((current) => ({ ...current, email: event.target.value }))}
@@ -1425,18 +1450,19 @@ function GuestListRow({
               />
               <input
                 value={draft.observation}
+                readOnly={pending}
                 aria-label={text('personNote')}
                 placeholder={text('personNote')}
                 maxLength={500}
                 onChange={(event) => setDraft((current) => ({ ...current, observation: event.target.value }))}
                 className={adminFieldClass}
               />
-              <Button type="button" size="sm" disabled={pending} onClick={() => void savePerson()}>
-                {text('savePerson')}
+              <Button type="button" size="sm" disabled={pending} onClick={() => void updatePerson({ type: 'save' })}>
+                <PendingLabel pending={request?.type === 'save'} label={text('saving')}>{text('savePerson')}</PendingLabel>
               </Button>
             </div>
           ) : null}
-          {invalid ? <p className="text-sm font-semibold text-ozora-coral">{text('personInvalid')}</p> : null}
+          {failure ? <p role="alert" className="text-sm font-semibold text-ozora-coral">{failure === 'unconfirmed' ? unconfirmedRequest(language) : text('personInvalid')}</p> : null}
         </div>
       ) : null}
     </li>

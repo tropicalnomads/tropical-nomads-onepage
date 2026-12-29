@@ -1,12 +1,14 @@
 'use client';
 
 import { ArrowRight, ArrowRightLeft, Wallet } from 'lucide-react';
-import { type FormEvent, useState, useTransition } from 'react';
+import { type FormEvent, useState } from 'react';
 import { settleShow, type Production } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
 import { readTransfer, recordedTransfers, settlementTransfers, type TransferResult } from '../balance-transfers';
 import { saveTransfer } from '../production-actions';
 import { NativeSelect } from '@web/components/ui/NativeSelect';
+import { useMutationLock } from './AdminMutationForm';
+import { PendingLabel } from './AdminPending';
 
 const copy = {
   en: {
@@ -62,17 +64,18 @@ export function BalancesPanel({ production, walletAccounts = {} }: { production:
   const history = recordedTransfers(production.lines);
   const [values, setValues] = useState(initial);
   const [notice, setNotice] = useState<TransferResult>();
-  const [pending, startTransition] = useTransition();
+  const { active, lock, run } = useMutationLock<'transfer'>();
+  const pending = active !== null;
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending) return;
+    if (lock.current) return;
     const form = event.currentTarget;
     const data = new FormData(form);
     const parsed = readTransfer(data);
     setNotice(parsed.error);
     if (parsed.error) return;
-    startTransition(async () => {
+    void run('transfer', async () => {
       try {
         const result = await saveTransfer(production.id, production.version, data);
         if (result === 'saved') {
@@ -166,7 +169,7 @@ export function BalancesPanel({ production, walletAccounts = {} }: { production:
           {notice ? <p role={notice === 'saved' ? 'status' : 'alert'} className={`mt-3 text-sm ${notice === 'saved' ? 'text-ozora-turquoise' : 'text-ozora-yellow'}`}>{text[notice]}</p> : null}
           {wallets.length >= 2 ? (
             <footer className="tn-form-actions mt-4 flex justify-end">
-              <button type="submit" disabled={pending} className="min-h-11 rounded-full bg-ozora-yellow px-4 py-2 font-bold text-ozora-ink disabled:opacity-60">{pending ? text.saving : text.save}</button>
+              <button type="submit" disabled={pending} className="min-h-11 rounded-full bg-ozora-yellow px-4 py-2 font-bold text-ozora-ink disabled:opacity-60"><PendingLabel pending={pending} label={text.saving}>{text.save}</PendingLabel></button>
             </footer>
           ) : null}
         </form>

@@ -39,7 +39,7 @@ export default async function ProductionPage({
   if (production.partyId) {
     redirect(`/admin/events/${production.partyId}?${new URLSearchParams({ part, ...(query.artist ? { artist: query.artist } : {}), ...(query.notice ? { notice: query.notice } : {}) })}`);
   }
-  const artists = await loadArtistProfiles();
+  const artists = part === 'lineup' || part === 'logistics' ? await loadArtistProfiles() : [];
   const base = `/production/${production.id}`;
   return (
     <EventWorkspace part={part} base={base} title={production.title} when={production.dateStart.slice(0, 10)} place={[production.venueName, production.city].filter((item) => item !== '').join(', ')} partySections={false}>

@@ -1,13 +1,15 @@
 'use client';
 
-import { AlertCircle, ArrowRight, BriefcaseBusiness, CalendarCheck, CalendarClock, CalendarDays, Clapperboard, Clock3, ExternalLink, Film, Gift, Heart, History, Image, Images, Info, ListMusic, LoaderCircle, Megaphone, Mic, Plus, Smartphone, Sparkles, Tags, Ticket, Timer, Trophy, UserPlus, UserRound, Wrench, type LucideIcon } from 'lucide-react';
-import Link from 'next/link';
-import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from 'react';
-import { useFormStatus } from 'react-dom';
+import { AlertCircle, ArrowRight, BriefcaseBusiness, CalendarCheck, CalendarClock, CalendarDays, Clapperboard, Clock3, ExternalLink, Film, Gift, Heart, History, Image, Images, Info, ListMusic, Megaphone, Mic, Plus, Smartphone, Sparkles, Tags, Ticket, Timer, Trophy, UserPlus, UserRound, Wrench, type LucideIcon } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { createContext, startTransition, useContext, useRef, useState, useTransition, type ButtonHTMLAttributes, type ComponentProps, type FormEvent, type ReactNode } from 'react';
 import { isPostOverdue, socialPostKinds, socialPostTypes, type SocialPost, type SocialPostKind, type SocialPostType } from 'tropical-nomads-shared';
 import { adminFieldClass } from '@web/components/admin/form';
 import { useLanguage } from '@web/i18n/provider';
+import { saveSocialFormAction } from '../social-actions';
 import { displayPostStatus } from '../social-board';
+import { AdminLink } from './AdminLink';
+import { AdminLoading, PendingLabel } from './AdminPending';
 import { SocialPostMenu } from './SocialPostMenu';
 
 const states = {
@@ -51,12 +53,115 @@ const tones = {
   coral: 'border-transparent bg-ozora-coral text-ozora-ink hover:bg-ozora-cream',
 } as const;
 
-export function SocialSubmit({ tone = 'secondary', children, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { tone?: keyof typeof tones }) {
-  const { pending } = useFormStatus();
+type SocialFormResult = 'idle' | 'saved' | 'invalid' | 'failed' | 'unconfirmed';
+const socialForm = createContext<{
+  pending: boolean;
+  refreshing: boolean;
+  stale: boolean;
+  refresh: () => void;
+  submitter: HTMLElement | null;
+  result: SocialFormResult;
+} | null>(null);
+
+export function SocialForm({
+  action = saveSocialFormAction, onSaved, resetOnSave, refreshOnSave = true, revision, ...props
+}: Omit<ComponentProps<'form'>, 'action' | 'onSubmit'> & {
+  action?: (formData: FormData) => Promise<'saved' | 'invalid' | 'failed'>;
+  onSaved?: (formData: FormData, form: HTMLFormElement) => void;
+  resetOnSave?: boolean;
+  refreshOnSave?: boolean;
+  revision?: number;
+}) {
+  const router = useRouter();
+  const busy = useRef(false);
+  const [pending, setPending] = useState(false);
+  const [refreshing, startRefresh] = useTransition();
+  const [confirmedRevision, setConfirmedRevision] = useState<number>();
+  const [submitter, setSubmitter] = useState<HTMLElement | null>(null);
+  const [result, setResult] = useState<SocialFormResult>('idle');
+  const stale = confirmedRevision !== undefined && confirmedRevision === revision;
+
+  function refreshView() {
+    startRefresh(() => router.refresh());
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy.current || refreshing || stale) return;
+    const form = event.currentTarget;
+    const button = (event.nativeEvent as SubmitEvent).submitter;
+    const data = new FormData(form, button ?? undefined);
+    busy.current = true;
+    setSubmitter(button);
+    setPending(true);
+    setResult('idle');
+    startTransition(async () => {
+      let outcome: SocialFormResult;
+      try {
+        outcome = await action(data);
+      } catch {
+        outcome = 'unconfirmed';
+      }
+      busy.current = false;
+      setPending(false);
+      setResult(outcome);
+      if (outcome !== 'saved') return;
+      setConfirmedRevision(revision);
+      if (resetOnSave) {
+        const current = new FormData(form);
+        if ([...current].every(([name]) => current.getAll(name).join('\n') === data.getAll(name).join('\n'))) form.reset();
+      }
+      onSaved?.(data, form);
+      // The write is confirmed; refreshing the displayed data is a separate request.
+      if (refreshOnSave) refreshView();
+    });
+  }
+
+  return <socialForm.Provider value={{ pending, refreshing, stale, refresh: refreshView, submitter, result }}><form {...props} method="post" onSubmit={submit} /></socialForm.Provider>;
+}
+
+export function useSocialFormPending() {
+  const local = useContext(socialForm);
+  return Boolean(local?.pending || local?.refreshing);
+}
+
+export function SocialFormNotice({ saved, invalid, failed, className }: { saved?: string; invalid?: string; failed?: string; className?: string }) {
   const { language } = useLanguage();
+  const local = useContext(socialForm);
+  const result = local?.result ?? 'idle';
+  const confirmed = result === 'saved';
+  const message = confirmed ? saved ?? (language === 'pt' ? 'Alteração guardada.' : 'Change saved.')
+    : result === 'unconfirmed' ? (language === 'pt' ? 'Não foi possível confirmar a alteração. Verifica o estado antes de tentar novamente.' : 'Couldn’t confirm the change. Check its status before trying again.')
+    : result === 'invalid' || result === 'failed' ? (result === 'invalid' ? invalid : failed) ?? (language === 'pt' ? 'Não foi possível guardar a alteração.' : 'Couldn’t save the change.')
+    : '';
   return (
-    <button type="submit" {...props} className={`${socialAction} ${tones[tone]} ${props.className ?? ''}`} disabled={pending || props.disabled} aria-busy={pending}>
-      {pending ? <><LoaderCircle size={16} className="shrink-0 motion-safe:animate-spin" aria-hidden="true" />{language === 'pt' ? 'A processar…' : 'Working…'}</> : children}
+    <div className={`col-span-full text-sm has-[.sr-only]:contents ${confirmed ? 'text-ozora-turquoise' : 'text-ozora-coral'} ${className ?? ''}`}>
+      <p role={confirmed || !message ? 'status' : 'alert'} className={message ? undefined : 'sr-only'}>{message}</p>
+      {local?.stale && !local.refreshing ? (
+        <button type="button" className={`mt-1 text-ozora-cream underline ${socialFocus}`} onClick={local.refresh}>
+          {language === 'pt' ? 'Atualizar dados' : 'Refresh data'}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+export function SocialSubmit({ tone = 'secondary', children, pendingLabel, icon, busy, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & {
+  tone?: keyof typeof tones;
+  pendingLabel?: string;
+  icon?: ReactNode;
+  busy?: boolean;
+}) {
+  const { language } = useLanguage();
+  const local = useContext(socialForm);
+  const button = useRef<HTMLButtonElement>(null);
+  const pending = busy ?? Boolean(local?.pending || local?.refreshing);
+  const active = pending && (!local?.submitter || local.submitter === button.current);
+  const label = local?.refreshing ? (language === 'pt' ? 'A atualizar…' : 'Refreshing…') : pendingLabel;
+  return (
+    <button ref={button} type="submit" {...props} className={`${socialAction} ${tones[tone]} ${props.className ?? ''}`} disabled={pending || local?.stale || props.disabled}>
+      {icon}
+      <PendingLabel pending={active} {...(label ? { label } : {})}>{children}</PendingLabel>
     </button>
   );
 }
@@ -120,8 +225,8 @@ export function SocialStatus({ post, today }: { post: SocialPost; today: string 
   );
 }
 
-export function SocialPostLink({ postId, ...props }: Omit<ComponentProps<typeof Link>, 'href' | 'prefetch' | 'scroll'> & { postId: string }) {
-  return <Link {...props} href={`/social/${encodeURIComponent(postId)}`} prefetch={false} scroll={false} />;
+export function SocialPostLink({ postId, ...props }: Omit<ComponentProps<typeof AdminLink>, 'href' | 'prefetch' | 'scroll'> & { postId: string }) {
+  return <AdminLink {...props} href={`/social/${encodeURIComponent(postId)}`} scroll={false} />;
 }
 
 export function SocialPostCard({ post, today, event, compact, stacked, showDate, admin }: { post: SocialPost; today: string; event?: string; compact?: boolean; stacked?: boolean; showDate?: boolean; admin?: boolean }) {
@@ -176,15 +281,6 @@ export function SocialExternalLink({ href, children, iconOnly = false }: { href:
 
 export function SocialLoading({ brief = false }: { brief?: boolean }) {
   const { language } = useLanguage();
-  return (
-    <div role="status" className={`mx-auto w-full space-y-4 px-4 py-6 sm:px-7 ${brief ? 'max-w-6xl' : 'max-w-7xl'}`}>
-      <div className={`${socialHero} flex items-center gap-3 text-sm font-semibold text-ozora-cream`}>
-        <LoaderCircle size={19} className="text-ozora-turquoise motion-safe:animate-spin" aria-hidden="true" />
-        {brief ? (language === 'pt' ? 'A carregar o post…' : 'Loading post…') : (language === 'pt' ? 'A carregar campanhas…' : 'Loading campaigns…')}
-      </div>
-      <div aria-hidden="true" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {[1, 2, 3].map((item) => <div key={item} className={`${socialPanel} h-28 motion-safe:animate-pulse`} />)}
-      </div>
-    </div>
-  );
+  const label = brief ? (language === 'pt' ? 'A carregar o post…' : 'Loading post…') : (language === 'pt' ? 'A carregar campanhas…' : 'Loading campaigns…');
+  return <AdminLoading label={label} compact={brief} />;
 }
