@@ -3,6 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkDatabaseTunnel, databaseReachable, databaseSettings, databaseSsl } from './database.ts';
 import { apiHostname, listen } from './server.ts';
+import { startSocialReminders } from './social-reminder-worker.ts';
 
 const localEnv = resolve(dirname(fileURLToPath(import.meta.url)), '../../../.env');
 if (existsSync(localEnv)) {
@@ -42,6 +43,7 @@ if (checkDatabase && database === undefined) {
 }
 const tunnelConnected = await checkDatabaseTunnel();
 const server = await listen(port, hostname);
+const stopReminders = startSocialReminders();
 let stopping = false;
 let shutdownTimer: NodeJS.Timeout | undefined;
 
@@ -50,6 +52,7 @@ function shutdown(signal: NodeJS.Signals): void {
     return;
   }
   stopping = true;
+  stopReminders();
   process.stdout.write(`API stopping (${signal})\n`);
   shutdownTimer = setTimeout(() => {
     process.stderr.write('API shutdown timed out\n');

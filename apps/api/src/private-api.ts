@@ -79,6 +79,7 @@ import {
   afterProductionSocialSync,
 } from './social.ts';
 import { ensureSocialCalendarToken, rotateSocialCalendarToken } from './social-calendar.ts';
+import { socialReminderRequest } from './social-reminders.ts';
 import {
   approveContactLead,
   deleteTour,
@@ -889,6 +890,15 @@ async function runAction(action: string, input: unknown, sessionSub: string | un
     case 'rotate-social-calendar': {
       const caller = await socialCaller(requireSignedIn(sessionSub));
       return { token: await rotateSocialCalendarToken(caller) };
+    }
+    case 'social-post-reminder': {
+      const caller = await socialCaller(requireSignedIn(sessionSub));
+      if (caller.role !== 'admin') throw new Error('social is not allowed');
+      try {
+        return await socialReminderRequest(caller.actorId, input);
+      } catch {
+        throw new Error('social reminders are unavailable');
+      }
     }
     case 'list-social': {
       const sub = requireSignedIn(sessionSub);

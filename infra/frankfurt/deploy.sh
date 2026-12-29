@@ -112,8 +112,14 @@ secret_arn=$(stack_output tn-frankfurt-rds DbSecretArn)
 session_arn=$(aws_ff secretsmanager describe-secret --secret-id tropical-nomads/api/session --query ARN --output text)
 ticket_arn=$(aws_ff secretsmanager describe-secret --secret-id tropical-nomads/api/ticket-qr --query ARN --output text)
 
+push_binding=()
+# Omit to keep the deployed value; an explicitly empty value removes the binding.
+if [[ -v SOCIAL_WEB_PUSH_SECRET_ARN ]]; then
+  push_binding+=("SocialWebPushSecretArn=${SOCIAL_WEB_PUSH_SECRET_ARN}")
+fi
+
 deploy_stack tn-frankfurt-iam "$root/iam-api.yaml" \
-  --parameter-overrides "DbSecretArn=${secret_arn}" "SessionSecretArn=${session_arn}" "TicketQrSecretArn=${ticket_arn}" "AssetsBucketArn=${assets_arn}"
+  --parameter-overrides "DbSecretArn=${secret_arn}" "SessionSecretArn=${session_arn}" "TicketQrSecretArn=${ticket_arn}" "AssetsBucketArn=${assets_arn}" "${push_binding[@]}"
 execution_role=$(stack_output tn-frankfurt-iam ExecutionRoleArn)
 task_role=$(stack_output tn-frankfurt-iam TaskRoleArn)
 log_group=$(stack_output tn-frankfurt-logs LogGroupName)
@@ -131,7 +137,7 @@ fi
 
 db_host=$(aws_ff rds describe-db-instances --db-instance-identifier tropical-nomads-frankfurt --query 'DBInstances[0].Endpoint.Address' --output text)
 deploy_stack tn-frankfurt-ecs-task "$root/ecs-task.yaml" \
-  --parameter-overrides "ExecutionRoleArn=${execution_role}" "TaskRoleArn=${task_role}" "Image=${image}" "LogGroupName=${log_group}" "DbSecretArn=${secret_arn}" "DbHost=${db_host}" "SessionSecretArn=${session_arn}" "TicketQrSecretArn=${ticket_arn}" "AssetsBucketName=${assets_bucket}" "UserPoolId=${pool_id}"
+  --parameter-overrides "ExecutionRoleArn=${execution_role}" "TaskRoleArn=${task_role}" "Image=${image}" "LogGroupName=${log_group}" "DbSecretArn=${secret_arn}" "DbHost=${db_host}" "SessionSecretArn=${session_arn}" "TicketQrSecretArn=${ticket_arn}" "AssetsBucketName=${assets_bucket}" "UserPoolId=${pool_id}" "${push_binding[@]}"
 task_arn=$(stack_output tn-frankfurt-ecs-task TaskDefinitionArn)
 cluster=$(stack_output tn-frankfurt-ecs-cluster ClusterName)
 link_sg=$(stack_output tn-frankfurt-security-groups VpcLinkSecurityGroupId)

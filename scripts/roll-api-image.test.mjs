@@ -81,6 +81,18 @@ describe('task definition image roll', () => {
     assert.equal(bucket.value, 'tropical-nomads-assets-000000000000');
   });
 
+  it('preserves a separately configured Social Web Push binding without adding it to an unconfigured task', () => {
+    const source = currentTask();
+    assert.equal(taskDefinitionForImage(source, image).containerDefinitions[0].secrets.some((entry) =>
+      entry.name === 'SOCIAL_WEB_PUSH_VAPID'), false);
+    const binding = {
+      name: 'SOCIAL_WEB_PUSH_VAPID',
+      valueFrom: 'arn:aws:secretsmanager:eu-central-1:000000000000:secret:social-web-push',
+    };
+    source.containerDefinitions[0].secrets.push(binding);
+    assert.deepEqual(taskDefinitionForImage(source, image).containerDefinitions[0].secrets.at(-1), binding);
+  });
+
   it('rejects an image that is not the Frankfurt API repository', () => {
     assert.throws(
       () => taskDefinitionForImage(currentTask(), 'public.ecr.aws/other:latest'),

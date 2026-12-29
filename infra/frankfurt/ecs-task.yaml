@@ -30,6 +30,12 @@ Parameters:
     Description: Ticket QR secret ARN. Do not commit the value.
     AllowedPattern: "^arn:aws:secretsmanager:eu-central-1:[0-9]{12}:secret:.+"
     NoEcho: true
+  SocialWebPushSecretArn:
+    Type: String
+    Default: ""
+    Description: Optional Frankfurt secret ARN. With no binding, Social Web Push is off.
+    AllowedPattern: "^$|^arn:aws:secretsmanager:eu-central-1:[0-9]{12}:secret:.+"
+    NoEcho: true
   AssetsBucketName:
     Type: String
     Description: Private assets bucket name. Do not commit the value.
@@ -40,6 +46,9 @@ Parameters:
     Description: Cognito user pool deleted with an account. Do not commit the value.
     AllowedPattern: "^eu-central-1_[A-Za-z0-9]+$"
     NoEcho: true
+
+Conditions:
+  SocialWebPushConfigured: !Not [!Equals [!Ref SocialWebPushSecretArn, ""]]
 
 Resources:
   TaskDefinition:
@@ -96,6 +105,11 @@ Resources:
               ValueFrom: !Ref SessionSecretArn
             - Name: TICKET_QR_KEY
               ValueFrom: !Ref TicketQrSecretArn
+            - !If
+              - SocialWebPushConfigured
+              - Name: SOCIAL_WEB_PUSH_VAPID
+                ValueFrom: !Ref SocialWebPushSecretArn
+              - !Ref "AWS::NoValue"
           LogConfiguration:
             LogDriver: awslogs
             Options:

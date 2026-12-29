@@ -42,6 +42,7 @@ function db(): Queryable {
       keepAlive: true,
       idleTimeoutMillis: 10 * 60 * 1000,
       connectionTimeoutMillis: 8000,
+      allowExitOnIdle: true,
     });
   }
   return pool;
