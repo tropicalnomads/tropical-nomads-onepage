@@ -52,6 +52,7 @@ it('serves install metadata and icons without a session while protecting admin p
     const response = await get(path);
     assert.equal(response.status, 307, path);
     assert.equal(new URL(response.headers.get('location') ?? '', origin).pathname, '/account/sign-in', path);
+    assert.match(response.headers.get('cache-control') ?? '', /\bno-store\b/, path);
   }
 
   const login = await get('/account/sign-in');
