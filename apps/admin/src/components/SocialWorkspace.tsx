@@ -6,7 +6,7 @@ import { generalSocialPartyId, isPostOverdue, sameDayArtistWarnings, type Social
 import { SelectField } from '@web/components/ui/Select';
 import { useLanguage } from '@web/i18n/provider';
 import { socialFormAction } from '../social-actions';
-import { campaignFocus, compareSchedule, displayPostStatus, eventTitle, filterSocialPeriod, filterSocialPosts, groupSocialDays, offsetSocialDay, socialEventChoices, socialMonthWeeks, socialWeekDays, sortSocialPosts, tbtPlaceholdersForThursdays, unassignedDesignerFilter, weeklyTbtPlaceholders, type EventTitles, type PostFilters, type PostSort } from '../social-board';
+import { campaignFocus, compareSchedule, displayPostStatus, eventTitle, filterSocialPeriod, filterSocialPosts, groupSocialDays, offsetSocialDay, socialCalendarDate, socialEventChoices, socialMonthWeeks, socialWeekDays, sortSocialPosts, tbtPlaceholdersForThursdays, unassignedDesignerFilter, weeklyTbtPlaceholders, type EventTitles, type PostFilters, type PostSort } from '../social-board';
 import { CampaignMonth } from './CampaignMonth';
 import { NewSocialPost, type NewSocialEvent } from './NewSocialPost';
 import { CalendarDropDay, CalendarMovePost, SocialCalendarMove } from './SocialCalendarMove';
@@ -35,7 +35,7 @@ const copy = {
     sort: 'Sort by', asc: 'Ascending', desc: 'Descending', post: 'Post', prevPage: 'Previous page', nextPage: 'Next page',
     close: 'Close tools', toolsHint: 'Update the historical calendar or collect artist links.',
     warnings: 'Same-day artist posts', warningHint: 'These artists are scheduled on multiple event calendars on the same day.',
-    viewList: 'View in list',
+    viewList: 'View in list', invalidDate: 'Invalid date', invalidDates: 'Some posts have invalid dates. Open the list to find them and correct their dates.',
     campaign: 'Campaign posts', campaignSearch: 'Search campaign posts', nextPost: 'Next scheduled', ready: 'Approved', campaignMonth: 'Campaign month',
     campaignEmpty: 'No campaign posts yet.', campaignHint: 'Generate a plan or add your first post.', campaignManual: 'Add your first post to start the campaign.',
   },
@@ -58,7 +58,7 @@ const copy = {
     sort: 'Ordenar por', asc: 'Crescente', desc: 'Decrescente', post: 'Post', prevPage: 'Página anterior', nextPage: 'Página seguinte',
     close: 'Fechar ferramentas', toolsHint: 'Atualiza o calendário histórico ou recolhe links de artistas.',
     warnings: 'Posts de artistas no mesmo dia', warningHint: 'Estes artistas estão agendados no mesmo dia em vários calendários de eventos.',
-    viewList: 'Ver na lista',
+    viewList: 'Ver na lista', invalidDate: 'Data inválida', invalidDates: 'Alguns posts têm datas inválidas. Abre a lista para encontrá-los e corrigir as datas.',
     campaign: 'Posts da campanha', campaignSearch: 'Procurar posts da campanha', nextPost: 'Próximo post', ready: 'Aprovados', campaignMonth: 'Mês da campanha',
     campaignEmpty: 'Ainda não há posts na campanha.', campaignHint: 'Gera um plano ou adiciona o primeiro post.', campaignManual: 'Adiciona o primeiro post para começar a campanha.',
   },
@@ -97,6 +97,7 @@ export function SocialWorkspace({ posts, admin, eventTitles, eventDates, campaig
   const defaultMonth = campaign && validMonth.test(focus.month) ? focus.month : today.slice(0, 7);
   const [chosenMonth, setMonth] = useState<string>();
   const month = chosenMonth ?? defaultMonth;
+  const datedPosts = useMemo(() => posts.filter(({ scheduledOn }) => socialCalendarDate(scheduledOn)), [posts]);
   const [listScope, setListScope] = useState<'month' | 'year' | 'all'>('month');
   const [weekStart, setWeekStart] = useState('');
   const [monthInput, setMonthInput] = useState<string>();
@@ -106,7 +107,7 @@ export function SocialWorkspace({ posts, admin, eventTitles, eventDates, campaig
   const isList = mode === 'list';
   const isWeek = !isList && calendarView === 'week';
   const campaignAnchor = focus.next?.scheduledOn ?? campaignDate?.slice(0, 10);
-  const firstInMonth = posts.reduce<string | undefined>((first, post) => post.scheduledOn.startsWith(`${month}-`) &&
+  const firstInMonth = datedPosts.reduce<string | undefined>((first, post) => post.scheduledOn.startsWith(`${month}-`) &&
     (!first || post.scheduledOn < first) ? post.scheduledOn : first, undefined);
   const anchor = calendarAnchor ?? (campaignAnchor?.startsWith(`${month}-`) ? campaignAnchor : today.startsWith(`${month}-`) ? today : firstInMonth ?? `${month}-01`);
   const weekDays = socialWeekDays(anchor);
@@ -132,11 +133,13 @@ export function SocialWorkspace({ posts, admin, eventTitles, eventDates, campaig
       return [...new Set(items)].map((value) => ({ value, label: label(value) })).sort((a, b) => collator.compare(a.label, b.label));
     }
     return {
-      event: socialEventChoices(scoped, eventDates ?? {}, filterYear, today).map(({ id, date, upcoming }) => ({
-        value: id, label: id === generalSocialPartyId ? text.general : eventTitle(id, eventTitles, text.unknown),
-        group: upcoming ? text.upcomingEvents : text.pastEvents,
-        description: eventDateFormat.format(new Date(`${date}T00:00:00Z`)),
-      })),
+      event: socialEventChoices(scoped, eventDates ?? {}, filterYear, today).map(({ id, date, upcoming }) => {
+        const parsed = date ? socialCalendarDate(date) : undefined;
+        return {
+          value: id, label: id === generalSocialPartyId ? text.general : eventTitle(id, eventTitles, text.unknown),
+          ...(parsed ? { group: upcoming ? text.upcomingEvents : text.pastEvents, description: eventDateFormat.format(parsed) } : {}),
+        };
+      }),
       status: values(scoped.map(displayPostStatus), (status) => postStatusLabel(status, language)),
       designer: values(scoped.map((post) => post.designer || unassignedDesignerFilter), (name) => name === unassignedDesignerFilter ? text.unassigned : name),
       type: values(scoped.map((post) => post.type), (type) => postTypeLabel(type, language)).map((option) => ({ ...option, icon: <PostCategoryIcon type={option.value} /> })),
@@ -153,7 +156,8 @@ export function SocialWorkspace({ posts, admin, eventTitles, eventDates, campaig
   const filtered = useMemo(() => filterSocialPosts(posts, filters, eventTitles, today, (post) =>
     [postStatusLabel(displayPostStatus(post), language), postTypeLabel(post.type, language), postFormatLabel(post, language), eventTitle(post.partyId, eventTitles, text.unknown)],
   ), [posts, filters, eventTitles, today, language, text]);
-  const monthPosts = filtered.filter((post) => post.scheduledOn.startsWith(`${month}-`)).sort(compareSchedule);
+  const datedFiltered = useMemo(() => filtered.filter(({ scheduledOn }) => socialCalendarDate(scheduledOn)), [filtered]);
+  const monthPosts = filterSocialPeriod(datedFiltered, month).sort(compareSchedule);
   const firstWeekday = (monthDate.getUTCDay() + 6) % 7;
   const monthEnd = new Date(monthDate);
   monthEnd.setUTCMonth(monthDate.getUTCMonth() + 1, 0);
@@ -161,8 +165,8 @@ export function SocialWorkspace({ posts, admin, eventTitles, eventDates, campaig
   const weeks = socialMonthWeeks(month, days, firstWeekday);
   const week = listScope === 'month' ? weeks.find(({ start }) => start === weekStart) : undefined;
   const visible = isList ? filterSocialPeriod(filtered, listScope === 'month' ? month : listScope === 'year' ? year : '', week)
-    : isWeek ? filterSocialPeriod(filtered, '', calendarWeek).sort(compareSchedule) : monthPosts;
-  const years = [...new Set([year, today.slice(0, 4), ...posts.map((post) => post.scheduledOn.slice(0, 4))])]
+    : isWeek ? filterSocialPeriod(datedFiltered, '', calendarWeek).sort(compareSchedule) : monthPosts;
+  const years = [...new Set([year, today.slice(0, 4), ...datedPosts.map((post) => post.scheduledOn.slice(0, 4))])]
     .sort((a, b) => b.localeCompare(a)).map((value) => ({ value, label: value }));
   const overdue = visible.filter((post) => isPostOverdue(post, today)).length;
   const fields = campaign ? campaignFilters : filterFields;
@@ -173,7 +177,7 @@ export function SocialWorkspace({ posts, admin, eventTitles, eventDates, campaig
   const page = Math.min(listPage, lastPage);
   const listPosts = isList ? sortSocialPosts(visible, sort, descending, eventTitles, collator.compare,
     (status) => postStatusLabel(status, language), text.unknown).slice(page * pageSize, (page + 1) * pageSize) : [];
-  const allWarnings = useMemo(() => admin && !campaign ? sameDayArtistWarnings(posts) : [], [admin, campaign, posts]);
+  const allWarnings = useMemo(() => admin && !campaign ? sameDayArtistWarnings(datedPosts) : [], [admin, campaign, datedPosts]);
   const warnings = allWarnings.filter((warning) => visible.some((post) =>
     post.type === 'artist' && post.status !== 'skipped' && post.scheduledOn === warning.date &&
     post.artistName === warning.artistName && warning.partyIds.includes(post.partyId),
@@ -209,15 +213,15 @@ export function SocialWorkspace({ posts, admin, eventTitles, eventDates, campaig
 
   function chooseCalendarDay(day: string) {
     const nextMonth = day.slice(0, 7);
-    if (!validMonth.test(nextMonth) || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
+    if (!socialCalendarDate(day)) return;
     chooseMonth(nextMonth);
     setCalendarAnchor(day);
   }
 
   function chooseYear(value: string) {
     if (value) {
-      const activeInYear = posts.some((post) => post.scheduledOn.startsWith(`${value}${month.slice(4)}-`));
-      const firstInYear = posts.filter((post) => post.scheduledOn.startsWith(`${value}-`)).sort(compareSchedule)[0];
+      const activeInYear = datedPosts.some((post) => post.scheduledOn.startsWith(`${value}${month.slice(4)}-`));
+      const firstInYear = filterSocialPeriod(datedPosts, value).sort(compareSchedule)[0];
       chooseMonth(activeInYear ? `${value}${month.slice(4)}` : firstInYear?.scheduledOn.slice(0, 7) ?? `${value}${month.slice(4)}`);
       if (isList) setListScope('year');
     } else {
@@ -419,6 +423,12 @@ export function SocialWorkspace({ posts, admin, eventTitles, eventDates, campaig
             </div>
           )}
         </div>
+        {!isList && datedFiltered.length < filtered.length ? (
+          <aside className="flex flex-wrap items-center gap-2 text-sm text-ozora-cream/75">
+            <p>{text.invalidDates}</p>
+            <button type="button" onClick={showAllInList} className={`${socialAction} border-white/15 text-ozora-turquoise hover:bg-white/10`}>{text.viewList}</button>
+          </aside>
+        ) : null}
         {warnings.length ? (
           <aside className="rounded-2xl border border-ozora-yellow/25 bg-ozora-yellow/5 p-4">
             <h3 className="flex items-center gap-2 font-bold text-ozora-yellow"><AlertTriangle size={17} aria-hidden="true" />{text.warnings}</h3>
@@ -528,7 +538,7 @@ function SocialAgenda({ posts, grouped, campaign, today, dayFormat, eventLabel, 
       {[...groups].map(([day, items]) => (
         <section key={day} className="rounded-2xl border border-white/10 bg-ozora-navy/70">
           {day ? <h3 className="flex items-center gap-2 rounded-t-2xl border-b border-white/10 bg-white/5 px-3 py-2 text-sm font-bold text-ozora-cream">
-            <time className="first-letter:uppercase" dateTime={day}>{dayFormat.format(new Date(`${day}T00:00:00Z`))}</time>
+            {socialCalendarDate(day) ? <time className="first-letter:uppercase" dateTime={day}>{dayFormat.format(new Date(`${day}T00:00:00Z`))}</time> : text.invalidDate}
             {day === today ? <span className="rounded-md bg-ozora-yellow/15 px-1.5 py-0.5 text-xs text-ozora-yellow">{text.today}</span> : null}
           </h3> : null}
           <ul className="divide-y divide-white/10">
@@ -537,7 +547,9 @@ function SocialAgenda({ posts, grouped, campaign, today, dayFormat, eventLabel, 
                 <SocialPostMenu post={post} admin={admin}>
                 <SocialPostLink postId={post.id} className={`grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-1 rounded-xl px-3 py-2.5 hover:bg-white/5 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center ${socialFocus}`}>
                   <span className="min-w-[3ch] pt-0.5 text-xs tabular-nums text-ozora-cream/70">
-                    {!day ? <time className="block" dateTime={post.scheduledOn}>{post.scheduledOn}</time> : null}{post.hour}
+                    {!day ? socialCalendarDate(post.scheduledOn)
+                      ? <time className="block" dateTime={post.scheduledOn}>{post.scheduledOn}</time>
+                      : <span className="block">{text.invalidDate}</span> : null}{post.hour}
                   </span>
                   <span className="min-w-0 break-words">
                     <span className="block text-sm font-bold text-ozora-cream">{post.name}</span>

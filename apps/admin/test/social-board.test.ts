@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { SocialPost } from 'tropical-nomads-shared';
-import { campaignFocus, compareSchedule, eventTitle, filterSocialPeriod, filterSocialPosts, groupSocialDays, matchBriefArtist, offsetSocialDay, socialEventChoices, socialMonthWeeks, socialWeekDays, sortSocialPosts, tbtPlaceholdersForThursdays, unassignedDesignerFilter, weeklyTbtPlaceholders } from '../src/social-board.ts';
+import { campaignFocus, compareSchedule, eventTitle, filterSocialPeriod, filterSocialPosts, groupSocialDays, matchBriefArtist, offsetSocialDay, socialCalendarDate, socialEventChoices, socialMonthWeeks, socialWeekDays, sortSocialPosts, tbtPlaceholdersForThursdays, unassignedDesignerFilter, weeklyTbtPlaceholders } from '../src/social-board.ts';
 
 const alpha = 'party-cfe34a6ce78174eb57';
 const beta = '13-03-st-patrick';
@@ -44,6 +44,23 @@ describe('social board', () => {
     const posts = [...Object.keys(dates), 'unknown'].map((partyId) => post({ partyId, scheduledOn: '2027-06-17' }));
     assert.deepEqual(socialEventChoices(posts, dates, '2027', '2027-06-15').map(({ id, upcoming }) => [id, upcoming]),
       [['unknown', true], ['soon', true], ['later', true], ['recent', false], ['older', false]]);
+  });
+
+  it('only treats real ISO calendar days as dated, preserving undated legacy posts and their event filter', () => {
+    const legacy = post({ id: 'legacy', partyId: 'legacy-event', type: 'bookings', scheduledOn: '2026-03-99' });
+    const valid = post({ id: 'valid', scheduledOn: '2026-03-12' });
+    const posts = [legacy, valid];
+    for (const date of ['2026-03-99', '2026-02-29', '0000-01-01', '2026-03-12T00:00:00Z', '']) {
+      assert.equal(socialCalendarDate(date), undefined, date);
+    }
+    assert.equal(socialCalendarDate('2028-02-29')?.toISOString(), '2028-02-29T00:00:00.000Z');
+    assert.deepEqual(socialEventChoices(posts, { [alpha]: '2026-02-29' }, '2026', today), [
+      { id: alpha, date: valid.scheduledOn, upcoming: true },
+      { id: legacy.partyId, date: undefined, upcoming: false },
+    ]);
+    assert.deepEqual(campaignFocus(posts, today, '2026-06-01'), { next: valid, month: '2026-03' });
+    assert.deepEqual(campaignFocus([legacy], today, '2026-06-01'), { next: undefined, month: '2026-06' });
+    assert.deepEqual(filterSocialPosts(posts, { event: legacy.partyId, type: 'bookings' }, titles, today), [legacy]);
   });
 
   it('combines list date ranges with event filters without leaking days across months or years', () => {
