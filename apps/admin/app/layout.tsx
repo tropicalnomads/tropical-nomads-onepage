@@ -38,7 +38,7 @@ export default async function RootLayout({ children, postBrief }: { children: Re
         <style>{brandStyleText()}</style>
       </head>
       <body className="font-sans" suppressHydrationWarning>
-        <LanguageProvider initialLanguage={initialLanguage}>
+        <LanguageProvider initialLanguage={initialLanguage} publicLocale={false}>
           <Suspense fallback={<AdminLoading />}>
             <AdminFrame postBrief={postBrief}>{children}</AdminFrame>
           </Suspense>
