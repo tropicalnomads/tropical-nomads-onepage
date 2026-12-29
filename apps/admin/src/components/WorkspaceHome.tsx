@@ -128,7 +128,7 @@ function ChoiceCard({
         <span className={`grid size-9 shrink-0 place-items-center rounded-lg md:size-12 md:rounded-2xl ${iconWell(area)}`}>
           <AreaIcon area={area} />
         </span>
-        <span className="break-words font-display text-lg font-bold leading-tight tracking-tight text-ozora-cream md:mt-6 md:block md:text-3xl">{title}</span>
+        <span className="min-w-0 break-words font-display text-lg font-bold leading-tight tracking-tight text-ozora-cream md:mt-6 md:block md:text-3xl">{title}</span>
         <span className="mt-3 hidden max-w-sm text-sm leading-relaxed text-ozora-cream/65 md:block">{body}</span>
       </span>
       <span className={`inline-flex shrink-0 items-center gap-2 text-sm font-bold md:mt-8 ${actionClass(area)}`}>
@@ -156,7 +156,7 @@ export function WorkspaceHome() {
           <span className="hidden md:inline">{text.title}</span>
         </h1>
         <p className="mt-4 hidden max-w-xl text-base leading-relaxed text-ozora-cream/65 md:block">{text.body}</p>
-        <nav aria-label={text.mobileTitle} className="mt-3 grid gap-2 md:mt-10 md:gap-4 lg:grid-cols-3">
+        <nav aria-label={text.mobileTitle} className="mt-3 grid grid-cols-1 gap-2 md:mt-10 md:gap-4 lg:grid-cols-3">
           {choices.map((choice) => (
             <ChoiceCard key={choice.area} area={choice.area} title={choice.title} body={choice.body} open={text.open} />
           ))}
