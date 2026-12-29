@@ -50,7 +50,7 @@ const doorLinks = [
   { id: 'scan', href: '/check-in', icon: QrCode },
 ] as const;
 
-const actionClass = 'inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-ozora-cream/75 transition hover:bg-white/10 hover:text-ozora-cream focus-visible:outline focus-visible:outline-2 focus-visible:outline-ozora-yellow';
+const actionClass = 'inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-ozora-cream/75 transition hover:bg-white/10 hover:text-ozora-cream focus-visible:outline focus-visible:outline-2 focus-visible:outline-ozora-yellow';
 
 type ShellArea = WorkArea | 'door';
 
@@ -108,7 +108,7 @@ export function AdminSignOut({ compact = false }: { compact?: boolean } = {}) {
   const { language } = useLanguage();
   return (
     <form action={leaveAction}>
-      <button type="submit" className={`${actionClass} ${compact ? 'min-h-11' : ''}`}>
+      <button type="submit" className={`${actionClass} ${compact ? 'min-w-11 justify-center' : ''}`}>
         <LogOut size={16} aria-hidden="true" />
         <span className={compact ? 'sr-only sm:not-sr-only' : undefined}>{copy[language].signOut}</span>
       </button>
