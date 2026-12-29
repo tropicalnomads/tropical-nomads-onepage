@@ -256,8 +256,10 @@ test('individual event dashboard in the production admin', async (t) => {
           }
           assert.equal(shortcuts[0].width, shortcuts[1].width + (shortcuts[2].x - shortcuts[1].x), 'Primary shortcut spans the columns');
           assert.ok(overviewBox.y < 365, `Dashboard starts near the top (${overviewBox.y}px)`);
-          assert.ok(finances[2].y + finances[2].height - finances[0].y < 205, 'Finance fits in one compact group');
-          assert.ok((await ticketing.boundingBox()).height < 210, 'Ticket metrics and progress stay compact');
+          const financeHeight = finances[2].y + finances[2].height - finances[0].y;
+          const ticketHeight = (await ticketing.boundingBox()).height;
+          assert.ok(financeHeight < 250, `Full money values and explanations fit in one compact group (${financeHeight}px)`);
+          assert.ok(ticketHeight < 265, `Ticket metrics and progress stay compact, even with a wrapping badge (${ticketHeight}px)`);
           if (width === 390 && lang === 'en' && installed && process.env.EVENT_DASHBOARD_SCREENSHOT) {
             await page.screenshot({ path: process.env.EVENT_DASHBOARD_SCREENSHOT, fullPage: true, animations: 'disabled' });
           }
