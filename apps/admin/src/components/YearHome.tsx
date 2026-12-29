@@ -183,7 +183,19 @@ function resultFrame(cents: number | undefined): string {
   return 'border-ozora-turquoise/35 bg-ozora-turquoise/[0.07]';
 }
 
-function EventMetrics({ row, text, locale, className }: { row: YearPartyRow; text: YearCopy; locale: string; className: string }) {
+function EventMetrics({
+  row,
+  text,
+  locale,
+  className,
+  compact = false,
+}: {
+  row: YearPartyRow;
+  text: YearCopy;
+  locale: string;
+  className: string;
+  compact?: boolean;
+}) {
   const metrics: { label: string; value: string; color?: string }[] = [];
   const numbers = new Intl.NumberFormat(locale);
   if (row.activity?.ticketsSold !== undefined) {
@@ -207,17 +219,29 @@ function EventMetrics({ row, text, locale, className }: { row: YearPartyRow; tex
       }
     }
   }
-  if (metrics.length === 0) {
+  const net = compact && finance ? finance : undefined;
+  const count = metrics.length + (net ? 1 : 0);
+  if (count === 0) {
     return null;
   }
+  const columns = count === 1 ? 'grid-cols-1' : !net && count === 3 ? 'grid-cols-3' : 'grid-cols-2';
+  const layout = compact ? `grid ${columns} gap-x-2 gap-y-1 sm:flex sm:gap-x-6 sm:gap-y-3` : 'flex gap-x-4 gap-y-2 sm:gap-x-6 sm:gap-y-3';
+  const compactCell = 'max-sm:flex max-sm:flex-wrap max-sm:items-baseline max-sm:justify-between max-sm:gap-x-1.5 max-sm:px-1';
+  const compactValue = 'max-sm:ml-auto max-sm:mt-0 max-sm:text-[13px] max-sm:leading-4';
   return (
-    <dl className={`flex min-w-0 flex-wrap gap-x-4 gap-y-2 sm:gap-x-6 sm:gap-y-3 ${className}`}>
-      {metrics.map(({ label, value, color }) => (
-        <div key={label} className="min-w-0 max-w-full [overflow-wrap:anywhere]">
+    <dl className={`min-w-0 flex-wrap ${layout} ${className} ${metrics.length === 0 ? 'sm:hidden' : ''}`}>
+      {metrics.map(({ label, value, color }, index) => (
+        <div key={label} className={`min-w-0 max-w-full [overflow-wrap:anywhere] ${compact ? compactCell : ''} ${net && count % 2 === 1 && index === 0 ? 'max-sm:col-span-2' : ''}`}>
           <dt className="text-xs text-ozora-cream/65">{label}</dt>
-          <dd className={`mt-0.5 text-sm font-bold tabular-nums ${color ?? 'text-ozora-cream'}`}>{value}</dd>
+          <dd className={`mt-0.5 text-sm font-bold tabular-nums ${color ?? 'text-ozora-cream'} ${compact ? compactValue : ''}`}>{value}</dd>
         </div>
       ))}
+      {net ? (
+        <div className={`min-w-0 rounded-md py-0.5 [overflow-wrap:anywhere] sm:hidden ${compactCell} ${resultFrame(net.resultCents)}`}>
+          <dt className="text-xs font-medium text-ozora-cream/65">{text.net}</dt>
+          <dd className={`text-sm font-bold tabular-nums ${compactValue} ${moneyClass(net.resultCents)}`}>{formatMoney(net.resultCents, net.currency)}</dd>
+        </div>
+      ) : null}
     </dl>
   );
 }
@@ -508,6 +532,7 @@ function ShowRow({
   locale,
   language,
   text,
+  compact,
 }: {
   row: YearPartyRow;
   kind: RowKind;
@@ -515,6 +540,7 @@ function ShowRow({
   locale: string;
   language: Locale;
   text: YearCopy;
+  compact: boolean;
 }) {
   const href = destination(row, kind);
   const [failedFlyer, setFailedFlyer] = useState<string>();
@@ -559,9 +585,9 @@ function ShowRow({
         </time>
       )}
       <span className="col-start-2 row-start-1 min-w-0 self-center [overflow-wrap:anywhere]">
-        {flyerSrc && when ? <time dateTime={row.dateStart} className="mb-0.5 block text-xs font-semibold text-ozora-turquoise sm:mb-1">{when}</time> : null}
+        {flyerSrc && when ? <time dateTime={row.dateStart} className={`mb-0.5 block text-xs font-semibold text-ozora-turquoise sm:mb-1 ${compact ? 'max-sm:leading-[14px]' : ''}`}>{when}</time> : null}
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="min-w-0 font-display text-base font-bold leading-tight text-ozora-cream transition group-hover:text-ozora-yellow sm:text-lg sm:leading-snug">{row.title}</span>
+          <span className={`min-w-0 font-display text-base font-bold leading-tight text-ozora-cream transition group-hover:text-ozora-yellow sm:text-lg sm:leading-snug ${compact ? 'max-sm:leading-[18px]' : ''}`}>{row.title}</span>
           {badge ? (
             <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${badgeClass(row)}`}>
               {badge}
@@ -574,17 +600,17 @@ function ShowRow({
           ) : null}
         </span>
         {placeLine !== '' ? (
-          <span className="mt-1 flex items-start gap-1.5 text-xs text-ozora-cream/65 sm:mt-1.5 sm:text-sm">
+          <span className={`mt-1 flex items-start gap-1.5 text-xs text-ozora-cream/65 sm:mt-1.5 sm:text-sm ${compact ? 'max-sm:leading-[14px]' : ''}`}>
             {row.place !== '' ? <MapPin size={14} className="mt-0.5 shrink-0" aria-hidden="true" /> : null}
             <span className="min-w-0">{placeLine}</span>
           </span>
         ) : null}
       </span>
       {href ? <ArrowRight size={18} className="col-start-3 row-start-1 mt-1 text-ozora-cream/40 transition group-hover:translate-x-0.5 group-hover:text-ozora-turquoise sm:col-start-4 sm:row-span-2 sm:mt-0 sm:self-center" aria-hidden="true" /> : null}
-      <div className="col-span-full row-start-2 flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-white/10 pt-2 empty:hidden sm:contents">
-        <EventMetrics row={row} text={text} locale={locale} className="sm:col-start-2 sm:row-start-2 sm:border-t sm:border-white/10 sm:pt-3" />
+      <div className={`col-span-full row-start-2 min-w-0 border-t border-white/10 empty:hidden sm:contents ${compact ? 'pt-1.5' : 'flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pt-2'}`}>
+        <EventMetrics row={row} text={text} locale={locale} compact={compact} className="sm:col-start-2 sm:row-start-2 sm:border-t sm:border-white/10 sm:pt-3" />
         {row.finance ? (
-          <span className="min-w-0 max-w-full sm:col-start-3 sm:row-span-2 sm:row-start-1 sm:self-center">
+          <span className={`min-w-0 max-w-full sm:col-start-3 sm:row-span-2 sm:row-start-1 sm:self-center ${compact ? 'max-sm:hidden' : ''}`}>
             <RecordedNet finance={row.finance} label={text.net} />
           </span>
         ) : null}
@@ -592,7 +618,7 @@ function ShowRow({
     </>
   );
   const className =
-    `group grid min-h-11 grid-cols-[2.5rem_minmax(0,1fr)_auto] items-start gap-x-2.5 gap-y-2 rounded-xl border border-white/10 bg-white/[0.03] p-2.5 transition sm:grid-cols-[4rem_minmax(0,1fr)_minmax(0,auto)_auto] sm:gap-x-3 sm:rounded-2xl sm:p-5 ${href ? 'hover:border-ozora-turquoise/35 hover:bg-ozora-navy/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ozora-turquoise' : ''}`;
+    `group grid min-h-11 grid-cols-[2.5rem_minmax(0,1fr)_auto] items-start gap-x-2.5 gap-y-2 rounded-xl border border-white/10 bg-white/[0.03] p-2.5 transition sm:grid-cols-[4rem_minmax(0,1fr)_minmax(0,auto)_auto] sm:gap-x-3 sm:rounded-2xl sm:p-5 ${compact ? 'max-sm:gap-y-1.5' : ''} ${href ? 'hover:border-ozora-turquoise/35 hover:bg-ozora-navy/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ozora-turquoise' : ''}`;
   if (href === undefined) {
     return <div className={className}>{body}</div>;
   }
@@ -612,6 +638,7 @@ function ShowSection({
   locale,
   language,
   text,
+  compact = false,
 }: {
   title: string;
   help?: string;
@@ -621,6 +648,7 @@ function ShowSection({
   locale: string;
   language: Locale;
   text: (typeof labels)['en'];
+  compact?: boolean;
 }) {
   if (rows.length === 0) {
     return null;
@@ -639,6 +667,7 @@ function ShowSection({
               locale={locale}
               language={language}
               text={text}
+              compact={compact}
             />
           </li>
         ))}
@@ -762,7 +791,7 @@ export function YearHome({
           language={language}
           text={text}
         />
-        <ShowSection title={adminText(language, 'endedSection')} rows={past} kind="party" locale={locale} language={language} text={text} />
+        <ShowSection title={adminText(language, 'endedSection')} rows={past} kind="party" locale={locale} language={language} text={text} compact />
         <ShowSection
           title={adminText(language, 'promotedSection')}
           help={adminText(language, 'promotedHelp')}

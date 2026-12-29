@@ -23,8 +23,13 @@ const longTitle = 'Tropical Sessions: An International Gathering for Music, Art 
 const unbrokenTitle = 'IntercontinentalPsychedelicGatheringAndSolsticeCelebration';
 const promotedTitle = 'Equinox Festival: The Long Weekend';
 const historyTitle = 'Winter Sessions: Closing Party';
+const lossTitle = 'Tropical Sessions: An International Gathering for Music and Art';
+const profitTitle = 'IntercontinentalPsychedelicGatheringAndSolsticeRetrospective';
+const noMetricsTitle = 'Summer Closing Party';
 const amount = 1_234_567.89;
 const cost = 125_678_910;
+const pastIncome = 234_567;
+const pastTicketCount = 1_234;
 
 function party(id, title, day, extra = {}, publication = 'draft', inYear = year) {
   const dateStart = `${inYear}-${day}T21:00:00.000Z`;
@@ -47,6 +52,13 @@ const parties = [
   party('summer', unbrokenTitle, '05-23', {}, 'published'),
   party('equinox', promotedTitle, '10-02', { external: true }, 'published'),
   party('winter', historyTitle, '01-02', {}, 'published', year - 2),
+  party('past-loss', lossTitle, '10-18', {
+    dateEnd: `${year - 2}-10-20T22:00:00.000Z`,
+    images: { bannerLocal: '/events/banners/fixture-events.svg' },
+    venue: { id: 'fixture-hall', name: 'The International Exhibition and Community Arts Centre', city: 'Amsterdam' },
+  }, 'published', year - 2),
+  party('past-profit', profitTitle, '09-07', {}, 'published', year - 2),
+  party('past-empty', noMetricsTitle, '08-24', {}, 'published', year - 2),
   party('blank', 'New event', '01-01', { venue: {} }, 'draft', year - 1),
 ];
 
@@ -65,6 +77,8 @@ const productions = [
   production('sessions-prod', 'sessions', [['outflow', cost]], { ticketing: 'platform', attendance: 82 }),
   production('summer-prod', 'summer', [['inflow', 12_345]], { ticketing: 'external', attendance: 102, ticketsSold: 110 }),
   production('winter-prod', 'winter', [], { ticketing: 'external', ticketsSold: 95 }),
+  production('past-loss-prod', 'past-loss', [['inflow', pastIncome], ['outflow', cost]], { ticketing: 'platform', attendance: 82 }),
+  production('past-profit-prod', 'past-profit', [['inflow', 123_456], ['outflow', 40_123]], { currency: 'GBP', ticketing: 'external', ticketsSold: 110 }),
   production('blank-prod', 'blank', []),
 ];
 
@@ -73,22 +87,29 @@ const copy = {
     title: 'Events overview', years: 'Year', create: 'New event', coming: 'Coming up', promoted: 'Promoted',
     next: 'Next event', also: 'Also coming', sales: 'Ticket sales (EUR)', average: 'Avg. tickets per past event',
     phases: '1 Draft · 1 Published · 0 Ended', net: 'Recorded net', attendance: 'Across 2 events with attendance records',
+    ended: 'Ended', costs: 'Recorded costs', income: 'Recorded revenue', ticketMoney: 'Ticket money',
+    tickets: 'Tickets sold', people: 'People who went', checkIns: 'Checked in', externalTicketing: 'External ticketing',
   },
   pt: {
     title: 'Visão geral de eventos', years: 'Ano', create: 'Novo evento', coming: 'A seguir', promoted: 'Divulgadas',
     next: 'Próximo evento', also: 'Também a seguir', sales: 'Vendas de ingressos (EUR)', average: 'Média de ingressos por evento passado',
     phases: '1 Rascunho · 1 Publicado · 0 Encerrado', net: 'Saldo registrado', attendance: 'Em 2 eventos com público registrado',
+    ended: 'Encerrados', costs: 'Custos registrados', income: 'Receita registrada', ticketMoney: 'Dinheiro dos ingressos',
+    tickets: 'Ingressos vendidos', people: 'Pessoas que foram', checkIns: 'Validados', externalTicketing: 'Bilheteria externa',
   },
 };
 
 function startFixtures(unexpected, privateReads) {
   const snapshot = {
     accounts: { profiles: [] }, tickets: [], orders: [], invites: [], guestLists: [],
-    checkIns: [{ partyId: 'sessions', result: 'accepted' }], traces: [], parties: [], eventIds: [], titles: [],
+    checkIns: ['sessions', 'past-loss'].map((partyId) => ({ partyId, result: 'accepted' })), traces: [], parties: [], eventIds: [], titles: [],
   };
   const orders = [{
     id: 'fixture-order', status: 'confirmed', purpose: 'tickets', currency: 'EUR', amount,
     lines: [{ kind: 'ticket', partyId: 'sessions', quantity: 1234 }],
+  }, {
+    id: 'past-order', status: 'confirmed', purpose: 'tickets', currency: 'EUR', amount: pastIncome / 100,
+    lines: [{ kind: 'ticket', partyId: 'past-loss', quantity: pastTicketCount }],
   }];
   const server = createServer(async (req, res) => {
     function json(result) {
@@ -285,9 +306,72 @@ test('Authenticated production Events overview fits mobile WebKit and keeps its 
         await years.getByRole('link', { name: String(year - 2) }).click();
         await page.waitForURL(new URL(`/events?year=${year - 2}`, origin).href);
         assert.ok(await main.getByText(historyTitle, { exact: true }).isVisible());
-        assert.equal(await main.getByText(labels.average, { exact: true }).locator('..').locator('dd').first().textContent(), '95');
+        const average = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format((95 + pastTicketCount + 110) / 3);
+        assert.equal(await main.getByText(labels.average, { exact: true }).locator('..').locator('dd').first().textContent(), average);
+
+        const ended = main.locator('section').filter({ has: page.getByRole('heading', { name: labels.ended, exact: true }) });
+        const loss = ended.getByRole('link', { name: new RegExp(lossTitle) });
+        const profit = ended.getByRole('link', { name: new RegExp(profitTitle) });
+        const empty = ended.getByRole('link', { name: new RegExp(noMetricsTitle) });
+        const sparse = ended.getByRole('link', { name: new RegExp(historyTitle) });
+        await page.evaluate(() => document.fonts.ready);
+        for (const [row, title, id] of [
+          [loss, lossTitle, 'past-loss'], [profit, profitTitle, 'past-profit'],
+          [empty, noMetricsTitle, 'past-empty'], [sparse, historyTitle, 'winter'],
+        ]) {
+          assert.equal(await row.getAttribute('href'), `/admin/events/${id}`);
+          assert.ok(await row.getByText(title, { exact: true }).isVisible());
+          await assertTarget(row);
+          await assertTextFits(row);
+        }
+        assert.match(await loss.locator('time[datetime]').first().textContent(), /18–20/);
+        await loss.locator('img').scrollIntoViewIfNeeded();
+        await loss.locator('img').evaluate((image) => image.decode());
+        assert.ok(await loss.getByText(/The International Exhibition and Community Arts Centre/).isVisible());
+        assert.ok(await profit.getByText(labels.externalTicketing, { exact: true }).isVisible());
+        assert.equal(await empty.locator('dl').count(), 0, 'No metrics panel when nothing was recorded');
+        assert.deepEqual(await sparse.locator('dl dt').allTextContents(), [labels.tickets]);
+        assert.ok(await sparse.locator('dl dd').getByText('95', { exact: true }).isVisible());
+
+        for (const [row, currency, incomeLabel, income, costs] of [
+          [loss, 'EUR', labels.income, pastIncome, cost],
+          [profit, 'GBP', labels.ticketMoney, 123_456, 40_123],
+        ]) {
+          const costMetric = row.getByText(labels.costs, { exact: true }).locator('..');
+          const netMetric = row.getByText(labels.net, { exact: true }).and(row.locator(':visible')).locator('..');
+          assert.equal(await costMetric.locator('dd').textContent(), formatMoney(costs, currency));
+          assert.equal(await row.getByText(incomeLabel, { exact: true }).locator('..').locator('dd').textContent(), formatMoney(income, currency));
+          assert.ok(await netMetric.getByText(formatMoney(income - costs, currency), { exact: true }).isVisible());
+          const costBox = await costMetric.boundingBox();
+          const netBox = await netMetric.boundingBox();
+          if (width < 640) {
+            assert.ok(Math.abs(costBox.y - netBox.y) < 2 && costBox.x + costBox.width <= netBox.x, 'Costs and net share the compact grid row');
+            for (const metric of await row.locator('dl > div').all()) {
+              await assertTextFits(metric);
+            }
+            const metricsBox = await row.locator('dl').boundingBox();
+            assert.ok(metricsBox.height <= 110, `Metrics fit in three compact rows (${metricsBox.height}px)`);
+            const cardBox = await row.boundingBox();
+            const maximum = currency === 'EUR' && width === 320 ? 275 : 240;
+            assert.ok(cardBox.height <= maximum, `Long titles and amounts still fit in a compact card (${cardBox.height}px)`);
+          } else {
+            assert.ok(netBox.x > costBox.x + costBox.width && netBox.y < costBox.y, 'Desktop keeps net beside the title and metrics');
+          }
+        }
+        assert.equal(await loss.getByText(labels.checkIns, { exact: true }).locator('..').locator('dd').textContent(), '1');
+        assert.equal(await loss.getByText(labels.people, { exact: true }).locator('..').locator('dd').textContent(), '82');
+        assert.equal(await profit.getByText(labels.checkIns, { exact: true }).count(), 0);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, 'Past cards do not widen the page');
+        if (process.env.PAST_EVENTS_SCREENSHOT && width === 390 && language === 'pt' && standalone) {
+          await page.screenshot({ path: process.env.PAST_EVENTS_SCREENSHOT, fullPage: true, animations: 'disabled' });
+        }
+        await assertKeyboardTarget(page, loss);
 
         if (width === 390 && language === 'en' && !standalone) {
+          await loss.click();
+          await page.waitForURL(new URL('/admin/events/past-loss', origin).href);
+          await page.getByRole('heading', { name: lossTitle, exact: true }).waitFor();
+          await page.goBack();
           await years.getByRole('link', { name: String(year) }).click();
           await next.click();
           await page.waitForURL(new URL('/admin/events/next?part=details', origin).href);
