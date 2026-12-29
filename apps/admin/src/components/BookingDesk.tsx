@@ -237,39 +237,39 @@ export function ArtistDesk({ artist, profile, tours, tourId, today, notice, gigC
   const text = copy[language];
   const selected = tours.find((tour) => tour.id === tourId) ?? tours.find((tour) => tourWindow(tour).endsOn >= today) ?? tours[0];
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-6 md:px-8">
+    <main className="bookings-page mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-6 max-sm:gap-3 md:px-8">
       <AdminLink href="/bookings/artists" className="w-fit text-sm font-semibold text-ozora-turquoise hover:underline">← {text.artists}</AdminLink>
       <Notice notice={notice} text={text} />
-      <header className="flex flex-wrap items-end justify-between gap-4 rounded-3xl border border-white/10 bg-gradient-to-br from-ozora-yellow/15 to-ozora-navy p-5">
+      <header className="bookings-hero flex flex-wrap items-end justify-between gap-4 rounded-3xl border border-white/10 bg-gradient-to-br from-ozora-yellow/15 to-ozora-navy p-5">
         <div className="flex min-w-0 items-center gap-4">
-          <ArtistAvatar name={artist.name} photo={profile?.photo} className="size-16 rounded-2xl text-2xl sm:size-24" />
+          <ArtistAvatar name={artist.name} photo={profile?.photo} className="size-16 rounded-2xl text-2xl max-sm:size-12 max-sm:rounded-xl max-sm:text-lg sm:size-24" />
           <div className="min-w-0">
             <p className="text-xs font-bold uppercase tracking-wider text-ozora-turquoise">{artistGroupLabels[language][artist.group]}</p>
             <h1 className="break-words font-display text-3xl font-bold text-ozora-cream md:text-4xl">{artist.name}</h1>
             <p className="mt-1 text-sm text-ozora-cream/75">{artist.genres.join(' · ')}</p>
-            {profile && <AdminLink href={`/admin/artists/${encodeURIComponent(artist.id)}`} className="mt-2 inline-block text-sm font-semibold text-ozora-turquoise hover:underline">{text.profile}</AdminLink>}
+            {profile && <AdminLink href={`/admin/artists/${encodeURIComponent(artist.id)}`} className="mt-2 inline-block text-sm font-semibold text-ozora-turquoise hover:underline max-sm:mt-0">{text.profile}</AdminLink>}
           </div>
         </div>
-        {profile && <AdminLink href={`/bookings/tours/new?artist=${encodeURIComponent(artist.id)}`} className="rounded-full bg-ozora-yellow px-4 py-2 text-sm font-bold text-ozora-ink">{text.newTour}</AdminLink>}
+        {profile && <AdminLink href={`/bookings/tours/new?artist=${encodeURIComponent(artist.id)}`} className="rounded-full bg-ozora-yellow px-4 py-2 text-sm font-bold text-ozora-ink max-sm:rounded-xl max-sm:text-center">{text.newTour}</AdminLink>}
       </header>
-      <section className="rounded-2xl border border-white/10 bg-ozora-navy/70 p-4">
+      <section className="bookings-card rounded-2xl border border-white/10 bg-ozora-navy/70 p-4">
         <h2 className="font-display text-xl font-bold">{text.nextGig}</h2>
         {nextGig ? <div className="mt-2">
           <AdminLink href={nextGig.href} className="font-semibold hover:text-ozora-turquoise hover:underline">{nextGig.title}</AdminLink>
           <p className="text-sm text-ozora-cream/75">{[tourDateRange(nextGig.startsOn, nextGig.endsOn, 'dates', language), nextGig.city, nextGig.country].filter(Boolean).join(' · ')}</p>
         </div> : <p className="mt-2 text-sm text-ozora-cream/75">{text.noNextGig}</p>}
-        {gigCount > 0 && <AdminLink href={`/bookings?artist=${encodeURIComponent(artist.id)}`} className="mt-3 inline-block text-sm font-bold text-ozora-turquoise hover:underline">{text.viewGigs} ({gigCount})</AdminLink>}
+        {gigCount > 0 && <AdminLink href={`/bookings?artist=${encodeURIComponent(artist.id)}`} className="mt-3 inline-block text-sm font-bold text-ozora-turquoise hover:underline max-sm:mt-0">{text.viewGigs} ({gigCount})</AdminLink>}
       </section>
       <section>
         <h2 className="font-display text-xl font-bold text-ozora-cream">{text.tours}</h2>
         {tours.length === 0 ? <p className="mt-2 text-sm text-ozora-cream/70">{text.noTours}</p> : (
-          <ul className="mt-3 flex flex-wrap gap-2">
+          <ul className="mt-3 flex flex-wrap gap-2 max-sm:mt-2 max-sm:grid">
             {tours.map((tour) => {
               const window = tourWindow(tour);
               const current = tour.id === selected?.id;
               return (
                 <li key={tour.id}>
-                  <AdminLink href={`/bookings/tours/${tour.id}`} className={`inline-block rounded-full px-3 py-2 text-sm font-bold ${current ? 'bg-ozora-yellow text-ozora-ink' : 'bg-white/10 text-ozora-cream'}`}>
+                  <AdminLink href={`/bookings/tours/${tour.id}`} className={`inline-block rounded-full px-3 py-2 text-sm font-bold max-sm:w-full max-sm:rounded-xl ${current ? 'bg-ozora-yellow text-ozora-ink' : 'bg-white/10 text-ozora-cream'}`}>
                     {tourDateRange(window.startsOn, window.endsOn, tour.precision, language)} · {text.manage}
                   </AdminLink>
                 </li>
@@ -307,22 +307,22 @@ export function TourDesk({
   const form = <TourForm tour={tour} artists={artists} presetArtistId={presetArtistId} version={scene.desk.version} />;
   const offerArtist: OfferArtist | undefined = artist ? { name: artist.name, ...(artist.pressKit ? { pressKit: artist.pressKit } : {}), ...(artist.soundcloud ? { soundcloud: artist.soundcloud } : {}), ...(artist.instagram ? { instagram: artist.instagram } : {}), ...(artist.website ? { website: artist.website } : {}) } : undefined;
   return (
-    <main className={`mx-auto flex w-full flex-col gap-6 px-4 py-6 md:px-8 ${tour ? 'max-w-6xl' : 'max-w-2xl'}`}>
+    <main className={`bookings-page mx-auto flex w-full flex-col gap-6 px-4 py-6 max-sm:gap-3 md:px-8 ${tour ? 'max-w-6xl' : 'max-w-2xl'}`}>
       <AdminLink href="/bookings/tours" className="w-fit text-sm font-semibold text-ozora-turquoise hover:underline">← {text.tourBack}</AdminLink>
       <Notice notice={notice} text={text} />
-      <header className="rounded-3xl border border-white/10 bg-gradient-to-br from-ozora-yellow/10 to-ozora-navy p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
+      <header className="bookings-hero rounded-3xl border border-white/10 bg-gradient-to-br from-ozora-yellow/10 to-ozora-navy p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4 max-sm:grid max-sm:grid-cols-1 max-sm:gap-1">
+          <div className="min-w-0">
             <h1 className="font-display text-4xl font-bold text-ozora-cream">{tour ? artist?.name ?? tour.artistId : text.newTour}</h1>
             <p className="mt-2 text-sm text-ozora-cream/75">{tour && window ? `${tourDateRange(window.startsOn, window.endsOn, tour.precision, language)} · ${tour.availability === 'open' ? text.available : text.closed}` : text.tourIntro}</p>
-            {artist && <AdminLink className="mt-3 inline-block text-sm text-ozora-turquoise hover:underline" href={`/bookings/artists/${artist.id}`}>{text.profile}</AdminLink>}
+            {artist && <AdminLink className="mt-3 inline-block text-sm text-ozora-turquoise hover:underline max-sm:mt-0" href={`/bookings/artists/${artist.id}`}>{text.profile}</AdminLink>}
           </div>
           {tour ? <DeleteTourButton tourId={tour.id} version={scene.desk.version} title={artist?.name ?? tour.artistId} /> : null}
         </div>
       </header>
       {tour && suggestions ? (
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
-          <aside className="rounded-2xl border border-white/10 bg-ozora-navy/60 p-4 lg:col-start-2 lg:row-start-1">
+        <div className="grid grid-cols-1 items-start gap-5 max-sm:gap-3 lg:grid-cols-[minmax(0,1fr)_18rem]">
+          <aside className="bookings-card rounded-2xl border border-white/10 bg-ozora-navy/60 p-4 lg:col-start-2 lg:row-start-1">
             {tour.note && <><h2 className="font-bold">{text.route}</h2><p className="my-2 whitespace-pre-wrap break-words text-sm text-ozora-cream/75">{tour.note}</p></>}
             <details open={notice === 'invalid' || notice === 'conflict' ? true : undefined}><summary className="cursor-pointer py-2 text-sm font-bold text-ozora-yellow">{text.editTour}</summary>{form}</details>
           </aside>
@@ -333,7 +333,7 @@ export function TourDesk({
   );
 }
 
-const partyAction = 'inline-flex min-h-11 items-center justify-center rounded-full border border-white/15 px-4 py-2 text-sm font-semibold text-ozora-turquoise hover:bg-white/10';
+const partyAction = 'inline-flex min-h-11 items-center justify-center rounded-full border border-white/15 px-4 py-2 text-sm font-semibold text-ozora-turquoise hover:bg-white/10 max-sm:rounded-xl max-sm:text-center';
 
 export function PartyDesk({ party, version, notice, editing = false, offers = [] }: { party?: SceneParty; version: number; notice?: string; editing?: boolean; offers?: readonly PartyOffer[] }) {
   const { language } = useLanguage();
@@ -345,16 +345,18 @@ export function PartyDesk({ party, version, notice, editing = false, offers = []
   const links = details ? importedPartyLinks(details) : undefined;
   const instagram = imported ? undefined : instagramHref(party?.contact?.instagram);
   return (
-    <main className={`mx-auto flex w-full flex-col gap-5 px-4 py-6 md:px-8 ${details ? 'max-w-3xl' : 'max-w-xl'}`}>
+    <main className={`bookings-page mx-auto flex w-full flex-col gap-5 px-4 py-6 max-sm:gap-3 md:px-8 ${details ? 'max-w-3xl' : 'max-w-xl'}`}>
       <AdminLink href="/bookings/parties" className="text-sm font-semibold text-ozora-turquoise hover:underline">{text.parties}</AdminLink>
       <Notice notice={notice} text={text} />
-      <header className="rounded-3xl border border-white/10 bg-ozora-navy/60 p-5 sm:p-6">
-        {party && <p className="mb-1 text-xs font-bold uppercase text-ozora-yellow">{heading}</p>}
-        <h1 className="font-display text-3xl font-bold text-ozora-cream">{party?.title ?? heading}</h1>
-        {party && <p className="mt-2 text-sm text-ozora-cream/75">{party.city}, {party.country} · {shortRange(party.startsOn, party.endsOn, language)}{party.organizer ? ` · ${party.organizer}` : ''}</p>}
-        {party && party.lineupNames.length > 0 ? <p className="mt-3 text-sm text-ozora-cream"><span className="font-semibold text-ozora-turquoise">{text.lineup}: </span>{party.lineupNames.join(' · ')}</p> : null}
+      <header className="bookings-hero rounded-3xl border border-white/10 bg-ozora-navy/60 p-5 sm:p-6">
+        <div>
+          {party && <p className="mb-1 text-xs font-bold uppercase text-ozora-yellow">{heading}</p>}
+          <h1 className="font-display text-3xl font-bold text-ozora-cream">{party?.title ?? heading}</h1>
+          {party && <p className="mt-2 text-sm text-ozora-cream/75">{party.city}, {party.country} · {shortRange(party.startsOn, party.endsOn, language)}{party.organizer ? ` · ${party.organizer}` : ''}</p>}
+          {party && party.lineupNames.length > 0 ? <p className="mt-3 text-sm text-ozora-cream"><span className="font-semibold text-ozora-turquoise">{text.lineup}: </span>{party.lineupNames.join(' · ')}</p> : null}
+        </div>
         {details ? (
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className={`bookings-actions mt-4 flex flex-wrap gap-2 max-sm:mt-0 ${links?.listing ? '[--bookings-actions:2]' : ''}`}>
             <AdminLink href={importedPartyPath(details.id, true)} className="inline-flex min-h-11 items-center rounded-full bg-ozora-yellow px-4 py-2 text-sm font-bold text-ozora-ink">{text.edit}</AdminLink>
             {links?.listing ? <PartyExternalLink href={links.listing}>{text.openGoabase}</PartyExternalLink> : null}
           </div>
@@ -367,14 +369,14 @@ export function PartyDesk({ party, version, notice, editing = false, offers = []
       {!imported && party?.contact?.email && mailHref(party.contact.email) ? <a href={mailHref(party.contact.email)} className="text-sm font-semibold text-ozora-turquoise hover:underline">{party.contact.email}</a> : null}
       {instagram ? <a href={instagram} className="text-sm font-semibold text-ozora-turquoise hover:underline">{text.instagram}</a> : null}
       {party && (!imported || details) && offers.length > 0 ? (
-        <section className="rounded-2xl border border-white/10 bg-ozora-navy/60 p-4">
+        <section className="bookings-card rounded-2xl border border-white/10 bg-ozora-navy/60 p-4">
           <h2 className="font-bold">{text.overlappingTours}</h2>
           <ul className="mt-3 space-y-3">
             {offers.map((offer) => (
               <li key={offer.tourId} className="rounded-xl border border-white/10 p-3">
                 <AdminLink href={`/bookings/tours/${offer.tourId}`} className="font-semibold hover:underline">{offer.artistName}</AdminLink>
                 {offer.status ? <p className="mt-1 text-xs text-ozora-cream/70">{text[offer.status === 'talking' ? 'talking' : offer.status]}</p> : null}
-                <p className="mt-2 flex flex-wrap gap-3 text-sm">
+                <p className="mt-2 flex flex-wrap gap-3 text-sm max-sm:mt-0 max-sm:gap-x-3 max-sm:gap-y-0">
                   {partyEmail(party) && offer.availability === 'open' ? <AdminLink className="font-semibold text-ozora-turquoise hover:underline" href={offerMailHref(party.id, offer.tourId)}>{text.offerArtist}</AdminLink> : null}
                   <CopyOfferButton text={offer.drafts[language].body} label={text.copyOffer} copiedLabel={text.copied} />
                 </p>
@@ -393,7 +395,7 @@ function PartyForm({ party, version, text }: { party?: SceneParty; version: numb
   const intent = relationship === 'ours' ? 'save-note' : relationship === 'imported' ? 'save-imported-contact' : 'save-friend';
   const returnTo = imported ? importedPartyPath(imported.id, true) : party ? `/bookings/parties/${party.id}` : '/bookings/parties/new';
   return (
-    <BookingsMutationForm className={`grid gap-3${imported ? ' rounded-3xl border border-white/10 bg-ozora-navy/60 p-5' : ''}`}>
+    <BookingsMutationForm className={`grid min-w-0 gap-3${imported ? ' bookings-card rounded-3xl border border-white/10 bg-ozora-navy/60 p-5' : ''}`}>
       {imported ? <h2 className="font-display text-xl font-bold">{text.editContact}</h2> : null}
       <input type="hidden" name="intent" value={intent} />
       <input type="hidden" name="version" value={version} />
@@ -404,8 +406,8 @@ function PartyForm({ party, version, text }: { party?: SceneParty; version: numb
         <>
           <label className={label}>{text.title}<input className={field} name="title" required maxLength={160} defaultValue={party?.title} /></label>
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className={label}>{text.from}<input className={field} type="date" name="startsOn" required defaultValue={party?.startsOn} /></label>
-            <label className={label}>{text.to}<input className={field} type="date" name="endsOn" required defaultValue={party?.endsOn} /></label>
+            <label className={`${label} min-w-0`}>{text.from}<span className="bookings-date"><input className={field} type="date" name="startsOn" required defaultValue={party?.startsOn} /></span></label>
+            <label className={`${label} min-w-0`}>{text.to}<span className="bookings-date"><input className={field} type="date" name="endsOn" required defaultValue={party?.endsOn} /></span></label>
           </div>
           <label className={label}>{text.city}<input className={field} name="city" required maxLength={80} defaultValue={party?.city} /></label>
           <label className={label}>{text.country}
@@ -427,7 +429,7 @@ function PartyForm({ party, version, text }: { party?: SceneParty; version: numb
         </label>
       ) : null}
       <label className={label}>{text.note}<textarea className={field} name="note" rows={3} maxLength={500} defaultValue={party?.contact?.note} /></label>
-      <footer className="tn-form-actions flex justify-end gap-2">
+      <footer className={`bookings-actions tn-form-actions flex justify-end gap-2 ${imported ? '[--bookings-actions:2]' : ''}`}>
         {imported ? <AdminLink href={importedPartyPath(imported.id)} className={partyAction}>{text.cancel}</AdminLink> : null}
         <PartySaveButton label={text.save} />
       </footer>
@@ -445,7 +447,7 @@ function PartyExternalLink({ href, children }: { href: string; children: ReactNo
 
 function ImportedPartyContact({ party, links, text }: { party: SceneParty; links: ReturnType<typeof importedPartyLinks>; text: Text }) {
   return (
-    <section className="rounded-3xl border border-white/10 bg-ozora-navy/60 px-5 pt-5 sm:px-6">
+    <section className="bookings-card bookings-contact-details rounded-3xl border border-white/10 bg-ozora-navy/60 px-5 pt-5 sm:px-6">
       <h2 className="font-display text-xl font-bold text-ozora-cream">{text.contactDetails}</h2>
       <dl className="mt-2 divide-y divide-white/10">
         <PartyDetailRow label={text.contactName} value={party.contact?.name} empty={text.notOnFile} />
@@ -469,7 +471,7 @@ function PartyDetailRow({ label, value, empty, children }: { label: string; valu
     <div className="grid items-center gap-x-4 py-3 sm:grid-cols-[minmax(0,1fr)_auto]">
       <dt className="text-xs font-semibold text-ozora-cream/70">{label}</dt>
       <dd className={`mt-1 min-w-0 whitespace-pre-wrap break-words text-sm sm:col-start-1 ${value ? 'text-ozora-cream' : 'text-ozora-cream/60'}`}>{value || empty}</dd>
-      {children ? <dd className="mt-2 sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:mt-0">{children}</dd> : null}
+      {children ? <dd className="mt-2 max-sm:grid sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:mt-0">{children}</dd> : null}
     </div>
   );
 }
@@ -522,15 +524,17 @@ function SuggestionList({
   const itinerary = [...suggestions.alreadyPlaying, ...suggestions.booked, ...contacted]
     .sort((left, right) => left.party.startsOn.localeCompare(right.party.startsOn) || left.party.title.localeCompare(right.party.title));
   const showFilters = pool.length > 0;
+  const filtersExcludeAll = Boolean(country || free || outreach !== 'all' || contact !== 'all')
+    && !visibleUncontacted.length && !visibleContacted.length && !visibleBooked.length && !visiblePassed.length;
   const groupProps = { text, commitments, version, tour, artist, returnTo, language, mailed, partyMailed, closed };
   return (
-    <section className="flex min-w-0 flex-col gap-5 lg:col-start-1 lg:row-start-1">
+    <section className="flex min-w-0 flex-col gap-5 max-sm:gap-3 lg:col-start-1 lg:row-start-1">
       <div>
         <h2 className="font-display text-xl font-bold text-ozora-cream">{text.itinerary}</h2>
         {itinerary.length === 0 ? <p className="mt-2 text-sm text-ozora-cream/70">{text.itineraryEmpty}</p> : (
           <ol className="mt-3 divide-y divide-white/10 overflow-hidden rounded-2xl border border-white/10">
             {itinerary.map((row) => (
-              <li key={`itinerary-${row.party.id}`} className="px-4 py-3">
+              <li key={`itinerary-${row.party.id}`} className="px-4 py-3 max-sm:px-3 max-sm:pb-2 max-sm:pt-0">
                 <AdminLink href={`/bookings/parties/${row.party.id}`} className="font-semibold hover:underline">{row.party.title}</AdminLink>
                 <p className="text-xs text-ozora-cream/70">{[row.party.city, row.party.country].filter(Boolean).join(', ')} · {shortRange(row.party.startsOn, row.party.endsOn, language)}</p>
               </li>
@@ -546,7 +550,7 @@ function SuggestionList({
           {uncontacted.length} {text.open.toLowerCase()} · {contacted.length} {text.talking.toLowerCase()} · {suggestions.booked.length} {text.booked.toLowerCase()} · {suggestions.passed.length} {text.passed.toLowerCase()} · {emailed} {text.emailed.toLowerCase()} · {unsent} {text.unsent.toLowerCase()}
         </p>
       </div>
-      {showFilters && <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-white/10 p-3">
+      {showFilters && <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-white/10 p-3 max-sm:grid max-sm:grid-cols-2 max-sm:gap-2">
         <label className="text-sm">{text.filterCountry}<NativeSelect className={field} value={country} onChange={(event) => setCountry(event.target.value)}><option value="">{text.allCountries}</option>{countries.map(([iso, name]) => <option key={iso} value={iso}>{name}</option>)}</NativeSelect></label>
         <label className="text-sm">{text.outreach}<NativeSelect className={field} value={outreach} onChange={(event) => setOutreach(event.target.value as OutreachFilter)}>
           <option value="all">{text.allOutreach}</option>
@@ -560,10 +564,11 @@ function SuggestionList({
           <option value="email">{text.hasEmail}</option>
           <option value="instagram">{text.hasInstagram}</option>
         </NativeSelect></label>
-        <label className="flex min-h-10 items-center gap-2 text-sm"><input type="checkbox" checked={free} onChange={(event) => setFree(event.target.checked)} />{text.freeDates}</label>
+        <label className="bookings-check flex min-h-10 items-center gap-2 text-sm"><input type="checkbox" checked={free} onChange={(event) => setFree(event.target.checked)} />{text.freeDates}</label>
       </div>}
+      {showFilters && filtersExcludeAll && <p role="status" className="text-sm text-ozora-cream/75">{text.filteredEmpty}</p>}
       {!closed && (outreach === 'all' || outreach === 'uncontacted' || outreach === 'emailed' || outreach === 'unsent') && (
-        <SuggestionGroup title={text.open} rows={visibleUncontacted} empty={visibleUncontacted.length === 0 && visibleContacted.length === 0 && visiblePassed.length === 0 && (country || free || outreach !== 'all' || contact !== 'all') ? text.filteredEmpty : suggestions.open.length === 0 && suggestions.booked.length === 0 && suggestions.passed.length === 0 ? text.none : undefined} actions {...groupProps} />
+        <SuggestionGroup title={text.open} rows={visibleUncontacted} empty={pool.length === 0 ? text.none : undefined} actions {...groupProps} />
       )}
       {(outreach === 'all' || outreach === 'contacted' || outreach === 'emailed' || outreach === 'unsent') && (
         <SuggestionGroup title={text.talking} rows={visibleContacted} actions {...groupProps} />
@@ -665,7 +670,7 @@ function SuggestionGroup({
               const draft = artist ? artistOfferDraft(row.party, tour, artist, language) : undefined;
               const canOffer = Boolean(writeTo && artist && !closed);
               return (
-                <li key={row.party.id} className="flex flex-col gap-2 px-4 py-3">
+                <li key={row.party.id} className="flex flex-col gap-2 px-4 py-3 max-sm:px-3">
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0">
                       <AdminLink href={`/bookings/parties/${row.party.id}`} className="font-semibold text-ozora-cream hover:underline">{row.party.title}</AdminLink>
@@ -674,8 +679,8 @@ function SuggestionGroup({
                         <span className={mailStateClass(mailState)}>{mailStateLabel(mailState, text)}{mailedAt ? ` · ${shortMailDate(mailedAt)}` : ''}</span>
                       </p>
                       {dateConflict(row.party, commitments) && <p className="mt-1 text-xs font-semibold text-ozora-yellow">{text.overlap}</p>}
-                      <p className="mt-1 flex flex-wrap gap-3 text-sm">
-                        {email && mail ? <a className="text-ozora-turquoise hover:underline" href={mail}>{email}</a> : null}
+                      <p className="mt-1 flex flex-wrap gap-3 text-sm max-sm:gap-x-3 max-sm:gap-y-0">
+                        {email && mail ? <a className="text-ozora-turquoise hover:underline max-sm:basis-full" href={mail}>{email}</a> : null}
                         {canOffer ? <AdminLink className="font-semibold text-ozora-turquoise hover:underline" href={offerMailHref(row.party.id, tour.id)}>{text.offerArtist}</AdminLink> : null}
                         {draft ? <CopyOfferButton text={draft.body} label={text.copyOffer} copiedLabel={text.copied} /> : null}
                         {href ? <a className="text-ozora-turquoise hover:underline" href={href}>{text.instagram}</a> : null}
@@ -683,7 +688,7 @@ function SuggestionGroup({
                       </p>
                     </div>
                     {actions ? (
-                      <BookingsMutationForm className="flex flex-wrap gap-2">
+                      <BookingsMutationForm className="bookings-actions flex flex-wrap gap-2 [--bookings-actions:3]">
                         <input type="hidden" name="intent" value="set-pitch" />
                         <input type="hidden" name="version" value={version} />
                         <input type="hidden" name="tourId" value={tour.id} />

@@ -18,7 +18,7 @@ const copy = {
     search: 'Search event, artist or city', reset: 'Clear filters', empty: 'No gigs in this view',
     emptyHelp: 'Try other filters or switch to All gigs. Confirmed bookings and published lineups appear here automatically.',
     lineup: 'Published lineup', booked: 'Confirmed booking', both: 'Lineup + booking', today: 'Today',
-    gig: 'gig', gigs: 'gigs',
+    gig: 'gig', gigs: 'gigs', period: 'Gig period', playingShort: 'Artists', placesShort: 'Countries',
   },
   pt: {
     kicker: 'Bookings / Visão geral', title: 'Agenda de gigs', intro: 'Veja onde o roster e os artistas parceiros vão tocar, dos line-ups publicados aos bookings fechados.',
@@ -28,7 +28,7 @@ const copy = {
     search: 'Buscar festa, artista ou cidade', reset: 'Limpar filtros', empty: 'Nenhuma gig nesta visão',
     emptyHelp: 'Experimente outros filtros ou abra Todas. Bookings fechados e line-ups publicados entram na agenda automaticamente.',
     lineup: 'Line-up publicado', booked: 'Booking confirmado', both: 'Line-up + booking', today: 'Hoje',
-    gig: 'gig', gigs: 'gigs',
+    gig: 'gig', gigs: 'gigs', period: 'Período das gigs', playingShort: 'Artistas', placesShort: 'Países',
   },
 } as const;
 
@@ -80,50 +80,50 @@ export function GigsOverview({ gigs, today, initialYear, initialArtist }: { gigs
   }
 
   return (
-    <main className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 md:px-8">
-      <header className="flex flex-wrap items-end justify-between gap-5 rounded-3xl border border-white/10 bg-gradient-to-br from-ozora-yellow/15 via-ozora-navy/70 to-ozora-navy p-6 sm:p-8">
+    <main className="bookings-page mx-auto w-full max-w-6xl space-y-6 px-4 py-6 max-sm:space-y-3 md:px-8">
+      <header className="bookings-hero flex flex-wrap items-end justify-between gap-5 rounded-3xl border border-white/10 bg-gradient-to-br from-ozora-yellow/15 via-ozora-navy/70 to-ozora-navy p-6 sm:p-8">
         <div>
-          <p className="mb-3 text-xs font-bold uppercase tracking-widest text-ozora-turquoise">{t.kicker}</p>
+          <p className="mb-3 text-xs font-bold uppercase tracking-widest text-ozora-turquoise max-sm:mb-1">{t.kicker}</p>
           <h1 className="font-display text-4xl font-bold text-ozora-cream md:text-5xl">{t.title}</h1>
           <p className="mt-2 max-w-xl text-sm text-ozora-cream/75">{t.intro}</p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="bookings-actions flex flex-wrap gap-2 [--bookings-actions:2]">
           <AdminLink href="/bookings/tours" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/20 px-4 text-sm font-bold hover:bg-white/10">{t.tours}<ArrowUpRight size={16} aria-hidden="true" /></AdminLink>
           <AdminLink href="/bookings/tours/new" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-ozora-yellow px-4 text-sm font-bold text-ozora-ink"><Plus size={16} aria-hidden="true" />{t.newTour}</AdminLink>
         </div>
       </header>
 
-      <dl className="grid gap-3 sm:grid-cols-3">
+      <dl className="grid grid-cols-3 gap-3 max-sm:gap-1.5">
         {[
-          { icon: CalendarDays, label: t.upcomingTotal, value: upcoming.length },
-          { icon: UsersRound, label: t.playing, value: new Set(upcoming.flatMap((gig) => gig.artists.map((a) => a.id))).size },
-          { icon: MapPin, label: t.places, value: new Set(upcoming.map((gig) => gig.country).filter(Boolean)).size },
-        ].map(({ icon: Icon, label, value }) => (
-          <div key={label} className="flex items-center gap-4 rounded-2xl border border-white/10 bg-ozora-navy/70 p-4">
-            <Icon className="size-10 shrink-0 rounded-xl bg-ozora-turquoise/10 p-2.5 text-ozora-turquoise" aria-hidden="true" />
-            <div className="flex flex-col-reverse"><dt className="text-sm text-ozora-cream/75">{label}</dt><dd className="text-2xl font-bold tabular-nums">{value}</dd></div>
+          { icon: CalendarDays, label: t.upcomingTotal, short: t.upcomingTotal, value: upcoming.length },
+          { icon: UsersRound, label: t.playing, short: t.playingShort, value: new Set(upcoming.flatMap((gig) => gig.artists.map((a) => a.id))).size },
+          { icon: MapPin, label: t.places, short: t.placesShort, value: new Set(upcoming.map((gig) => gig.country).filter(Boolean)).size },
+        ].map(({ icon: Icon, label, short, value }) => (
+          <div key={label} className="flex items-center gap-4 rounded-2xl border border-white/10 bg-ozora-navy/70 p-4 max-sm:items-start max-sm:rounded-xl max-sm:p-2">
+            <Icon className="size-10 shrink-0 rounded-xl bg-ozora-turquoise/10 p-2.5 text-ozora-turquoise max-sm:hidden" aria-hidden="true" />
+            <div className="flex flex-col-reverse"><dt className="text-sm text-ozora-cream/75 max-sm:text-xs max-sm:leading-tight"><span className="max-sm:sr-only">{label}</span><span className="sm:hidden" aria-hidden="true">{short}</span></dt><dd className="text-2xl font-bold tabular-nums max-sm:text-xl">{value}</dd></div>
           </div>
         ))}
       </dl>
 
-      <section aria-labelledby="gig-agenda" className="rounded-3xl border border-white/10 bg-ozora-navy/60 p-4 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="gig-agenda" className="font-display text-2xl font-bold">{t.agenda}</h2>
+      <section aria-labelledby="gig-agenda" className="bookings-card rounded-3xl border border-white/10 bg-ozora-navy/60 p-4 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0">
+          <h2 id="gig-agenda" className="font-display text-2xl font-bold max-sm:text-lg">{t.agenda}</h2>
           <AdminLink href="/bookings/artists" className="inline-flex items-center gap-1 py-2 text-sm font-semibold text-ozora-turquoise hover:underline">{t.roster}<ArrowUpRight size={16} aria-hidden="true" /></AdminLink>
         </div>
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div role="group" aria-label={t.period} className="bookings-actions mt-4 flex flex-wrap gap-2 [--bookings-actions:3] max-sm:mt-1">
           {periods.map((item) => <button key={item} type="button" aria-pressed={period === item} onClick={() => setPeriod(item)}
             className={`min-h-10 rounded-full px-3 text-sm font-bold ${period === item ? 'bg-ozora-turquoise text-ozora-ink' : 'bg-white/5 hover:bg-white/10'}`}>
-            {t[item]} <span className="ml-1 tabular-nums opacity-75">{counts[item]}</span>
+            <span>{t[item]} <span className="ml-1 tabular-nums opacity-75 max-sm:ml-0">{counts[item]}</span></span>
           </button>)}
         </div>
-        <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_.7fr]">
-          <label className="relative">
+        <div className="mt-4 grid gap-2.5 max-sm:mt-2 max-sm:grid-cols-2 max-sm:gap-1.5 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_.7fr]">
+          <label className="relative max-sm:col-span-full">
             <span className="sr-only">{t.search}</span>
             <Search size={16} className="pointer-events-none absolute left-3 top-3.5 text-ozora-cream/60" aria-hidden="true" />
             <input type="search" className={`${fieldClass} pl-9`} placeholder={t.search} value={search} onChange={(event) => setSearch(event.target.value)} />
           </label>
-          <NativeSelect aria-label={t.artist} className={fieldClass} value={artistId} onChange={(event) => setArtist(event.target.value)}>
+          <NativeSelect aria-label={t.artist} className={`${fieldClass} max-sm:col-span-full`} value={artistId} onChange={(event) => setArtist(event.target.value)}>
             <option value="">{t.allArtists}</option>{artists.map((artist) => <option value={artist.id} key={artist.id}>{artist.name}</option>)}
           </NativeSelect>
           <NativeSelect aria-label={t.country} className={fieldClass} value={country} onChange={(event) => setCountry(event.target.value)}>
@@ -166,10 +166,10 @@ function GigRow({ gig, today, language }: { gig: RosterGig; today: string; langu
         <span className="block text-xl font-bold tabular-nums">{gig.startsOn.slice(8, 10)}</span>
         <span className="block text-[11px] font-bold uppercase">{dateLabel(gig.startsOn, language, { month: 'short' })}</span>
       </div>
-      <div>
+      <div className="min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-          <AdminLink href={gig.href} className="inline-flex items-center gap-1.5 font-bold hover:text-ozora-turquoise hover:underline">
-            {gig.title}<ArrowUpRight size={16} className="shrink-0" aria-hidden="true" />
+          <AdminLink href={gig.href} className="inline-flex min-w-0 items-center gap-1.5 font-bold hover:text-ozora-turquoise hover:underline">
+            <span className="min-w-0">{gig.title}</span><ArrowUpRight size={16} className="shrink-0" aria-hidden="true" />
           </AdminLink>
           <span className="text-xs font-semibold text-ozora-cream/65">{hasLineup && hasBooking ? t.both : hasLineup ? t.lineup : t.booked}</span>
         </div>
@@ -179,7 +179,7 @@ function GigRow({ gig, today, language }: { gig: RosterGig; today: string; langu
           {gig.startsOn <= today && today <= gig.endsOn ? ` · ${t.today}` : ''}
         </p>
         <ul className="mt-2 flex flex-wrap gap-1.5">{gig.artists.map((artist) => (
-          <li key={artist.id}><AdminLink href={`/bookings/artists/${encodeURIComponent(artist.id)}`} className="inline-block rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold hover:bg-ozora-turquoise/20">{artist.name}</AdminLink></li>
+          <li key={artist.id} className="min-w-0"><AdminLink href={`/bookings/artists/${encodeURIComponent(artist.id)}`} className="inline-block rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold hover:bg-ozora-turquoise/20 max-sm:rounded-lg">{artist.name}</AdminLink></li>
         ))}</ul>
       </div>
     </li>

@@ -1,13 +1,14 @@
 'use client';
 
 import { Mail, Send, ShieldCheck, X } from 'lucide-react';
-import { useMemo, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type { ArtistOfferDraft, Locale } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
 import { sendBookingMailAction } from '../bookings-actions';
 import { useMutationLock } from './AdminMutationForm';
 import { PendingLabel } from './AdminPending';
 import { AdminLink } from './AdminLink';
+import { BookingsConfirm } from './BookingsConfirm';
 
 const fromAddress = 'Tropical Nomads Bookings <bookings@tropical-nomads.com>';
 const mailbox = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i;
@@ -160,9 +161,14 @@ export function MailDesk({
   const { active, lock, run } = useMutationLock<'send'>();
   const pending = active !== null;
   const [notice, setNotice] = useState('');
+  const noticeRef = useRef<HTMLParagraphElement>(null);
   const ready = to.length > 0 && subject.trim() !== '' && body.trim() !== '';
   const previewTo = useMemo(() => to.join(', '), [to]);
   const previewCc = useMemo(() => cc.join(', '), [cc]);
+
+  useEffect(() => {
+    if (notice) noticeRef.current?.focus();
+  }, [notice]);
 
   function applyDraft(nextLanguage: Locale) {
     if (!drafts) {
@@ -189,6 +195,10 @@ export function MailDesk({
       event.preventDefault();
       commit(kind, kind === 'to' ? toDraft : ccDraft);
     }
+  }
+
+  function closeConfirmation() {
+    if (!lock.current) setConfirm(false);
   }
 
   function send() {
@@ -223,21 +233,23 @@ export function MailDesk({
   }
 
   return (
-    <main className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 md:px-8">
-      <header className="rounded-3xl border border-white/10 bg-gradient-to-br from-ozora-yellow/15 via-ozora-navy/70 to-ozora-navy p-6 sm:p-8">
-        <p className="mb-3 text-xs font-bold uppercase tracking-widest text-ozora-turquoise">{text.kicker}</p>
-        <h1 className="font-display text-4xl font-bold text-ozora-cream md:text-5xl">{text.title}</h1>
-        <p className="mt-2 max-w-2xl text-sm text-ozora-cream/75">{offer ? text.offerHelp : text.intro}</p>
+    <main className="bookings-page mx-auto w-full max-w-6xl space-y-6 px-4 py-6 max-sm:space-y-3 md:px-8">
+      <header className="bookings-hero rounded-3xl border border-white/10 bg-gradient-to-br from-ozora-yellow/15 via-ozora-navy/70 to-ozora-navy p-6 sm:p-8">
+        <div>
+          <p className="mb-3 text-xs font-bold uppercase tracking-widest text-ozora-turquoise max-sm:mb-1">{text.kicker}</p>
+          <h1 className="font-display text-4xl font-bold text-ozora-cream md:text-5xl">{text.title}</h1>
+          <p className="mt-2 max-w-2xl text-sm text-ozora-cream/75">{offer ? text.offerHelp : text.intro}</p>
+        </div>
         {offer ? <p className="mt-3 text-sm font-semibold text-ozora-yellow">{text.offer}: {offer.artistName} · {offer.partyTitle}</p> : null}
-        {backHref ? <AdminLink href={backHref} className="mt-3 inline-block text-sm font-semibold text-ozora-turquoise hover:underline">{(notice === text.sent || notice === text.offerStatusFailed) && offer ? text.sentBack : text.back}</AdminLink> : null}
+        {backHref ? <AdminLink href={backHref} className="mt-3 inline-block text-sm font-semibold text-ozora-turquoise hover:underline max-sm:mt-0 max-sm:w-fit">{(notice === text.sent || notice === text.offerStatusFailed) && offer ? text.sentBack : text.back}</AdminLink> : null}
       </header>
 
       {tourChoices.length > 0 && partyId ? (
-        <section className="rounded-2xl border border-white/10 bg-ozora-navy/60 p-4">
+        <section className="bookings-card rounded-2xl border border-white/10 bg-ozora-navy/60 p-4">
           <h2 className="font-bold">{text.pickTour}</h2>
           <ul className="mt-3 flex flex-wrap gap-2">
             {tourChoices.map((choice) => (
-              <li key={choice.id}>
+              <li key={choice.id} className="min-w-0">
                 <AdminLink href={`/bookings/mail?party=${encodeURIComponent(partyId)}&tour=${encodeURIComponent(choice.id)}`} className="inline-block rounded-full bg-white/10 px-3 py-2 text-sm font-bold hover:bg-white/15">{choice.artist}</AdminLink>
               </li>
             ))}
@@ -245,18 +257,18 @@ export function MailDesk({
         </section>
       ) : null}
 
-      {notice ? <p role={notice === text.sent ? 'status' : 'alert'} className="rounded-2xl border border-white/10 bg-ozora-navy/70 px-4 py-3 text-sm text-ozora-cream">{notice}</p> : null}
+      {notice ? <p ref={noticeRef} tabIndex={-1} role={notice === text.sent ? 'status' : 'alert'} className="rounded-2xl border border-white/10 bg-ozora-navy/70 px-4 py-3 text-sm text-ozora-cream">{notice}</p> : null}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(18rem,0.85fr)]">
-        <section className="space-y-4 rounded-3xl border border-white/10 bg-ozora-navy/60 p-4 sm:p-6">
-          <label className="block">
+      <div className="grid grid-cols-1 gap-6 max-sm:gap-3 lg:grid-cols-[minmax(0,1.15fr)_minmax(18rem,0.85fr)]">
+        <section className="bookings-card min-w-0 space-y-4 rounded-3xl border border-white/10 bg-ozora-navy/60 p-4 max-sm:space-y-3 sm:p-6">
+          <div>
             <span className="text-sm font-semibold text-ozora-cream/80">{text.from}</span>
             <div className="mt-2 flex min-h-11 items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 text-sm text-ozora-cream">
-              <ShieldCheck size={16} className="text-ozora-turquoise" aria-hidden="true" />
+              <ShieldCheck size={16} className="shrink-0 text-ozora-turquoise" aria-hidden="true" />
               <span>{fromAddress}</span>
             </div>
             <span className="mt-1 block text-xs text-ozora-cream/55">{text.locked}</span>
-          </label>
+          </div>
 
           <ChipField label={text.to} values={to} draft={toDraft} placeholder={text.add} removeLabel={text.remove}
             onDraft={setToDraft} onCommit={() => commit('to', toDraft)} onKey={(event) => onChipKey('to', event)}
@@ -266,8 +278,8 @@ export function MailDesk({
             onRemove={(address) => setCc((current) => current.filter((item) => item !== address))} />
 
           {drafts ? (
-            <div className="flex flex-wrap gap-2">
-              <span className="self-center text-sm font-semibold text-ozora-cream/80">{text.language}</span>
+            <div className="bookings-actions flex flex-wrap gap-2 [--bookings-actions:2]">
+              <span className="self-center text-sm font-semibold text-ozora-cream/80 max-sm:col-span-full">{text.language}</span>
               {(['en', 'pt'] as const).map((value) => (
                 <button key={value} type="button" aria-pressed={draftLanguage === value} onClick={() => applyDraft(value)}
                   className={`min-h-10 rounded-full px-3 text-sm font-bold ${draftLanguage === value ? 'bg-ozora-yellow text-ozora-ink' : 'bg-white/10'}`}>
@@ -284,8 +296,11 @@ export function MailDesk({
             <span className="text-sm font-semibold text-ozora-cream/80">{text.body}</span>
             <textarea className={`${fieldClass} mt-2 min-h-48 py-3`} maxLength={8000} value={body} onChange={(event) => setBody(event.target.value)} />
           </label>
-          <footer className="tn-form-actions flex justify-end">
-            <button type="button" disabled={!ready || pending} onClick={() => setConfirm(true)}
+          <footer className="bookings-actions tn-form-actions flex justify-end">
+            <button type="button" disabled={!ready || pending} onClick={(event) => {
+              event.currentTarget.focus();
+              setConfirm(true);
+            }}
               className="inline-flex min-h-11 items-center gap-2 rounded-full bg-ozora-yellow px-5 text-sm font-bold text-ozora-ink disabled:opacity-40">
               <Send size={16} aria-hidden="true" />
               {text.send}
@@ -293,8 +308,8 @@ export function MailDesk({
           </footer>
         </section>
 
-        <aside className="space-y-4">
-          <section className="rounded-3xl border border-white/10 bg-ozora-navy/60 p-4 sm:p-6">
+        <aside className="min-w-0 space-y-4 max-sm:space-y-3">
+          <section className="bookings-card rounded-3xl border border-white/10 bg-ozora-navy/60 p-4 sm:p-6">
             <h2 className="font-display text-2xl font-bold">{text.preview}</h2>
             <p className="mt-1 text-sm text-ozora-cream/65">{text.previewHelp}</p>
             <dl className="mt-4 space-y-2 text-sm">
@@ -303,10 +318,10 @@ export function MailDesk({
               {previewCc ? <div><dt className="text-ozora-cream/55">{text.cc}</dt><dd>{previewCc}</dd></div> : null}
               <div><dt className="text-ozora-cream/55">{text.subject}</dt><dd>{subject || '—'}</dd></div>
             </dl>
-            <pre className="mt-4 whitespace-pre-wrap rounded-2xl bg-black/20 p-4 text-sm text-ozora-cream/90">{body || '—'}</pre>
+            <pre className="mt-4 whitespace-pre-wrap rounded-2xl bg-black/20 p-4 text-sm text-ozora-cream/90 max-sm:mt-3 max-sm:p-3">{body || '—'}</pre>
           </section>
 
-          <section className="rounded-3xl border border-white/10 bg-ozora-navy/60 p-4 sm:p-6">
+          <section className="bookings-card rounded-3xl border border-white/10 bg-ozora-navy/60 p-4 sm:p-6">
             <h2 className="flex items-center gap-2 font-display text-2xl font-bold"><Mail size={20} aria-hidden="true" />{text.recent}</h2>
             {sends.length === 0 ? <p className="mt-3 text-sm text-ozora-cream/65">{text.empty}</p> : (
               <ul className="mt-4 space-y-3">
@@ -326,20 +341,18 @@ export function MailDesk({
       </div>
 
       {confirm ? (
-        <div className="fixed inset-0 z-40 grid place-items-center bg-black/60 p-4">
-          <div role="dialog" aria-modal="true" aria-labelledby="mail-confirm-title" className="w-full max-w-md rounded-3xl border border-white/15 bg-ozora-navy p-6 shadow-2xl">
-            <h2 id="mail-confirm-title" className="font-display text-2xl font-bold">{text.confirmTitle}</h2>
-            <p className="mt-2 text-sm text-ozora-cream/75">{text.confirmBody}</p>
-            <p className="mt-4 text-sm text-ozora-cream">{previewTo}</p>
-            <p className="text-sm font-semibold text-ozora-cream">{subject}</p>
-            <div className="mt-6 flex flex-wrap justify-end gap-2">
-              <button type="button" disabled={pending} onClick={() => { if (!lock.current) setConfirm(false); }} className="min-h-11 rounded-full border border-white/20 px-4 text-sm font-bold disabled:opacity-60">{text.cancel}</button>
-              <button type="button" disabled={pending} onClick={() => void send()} className="min-h-11 rounded-full bg-ozora-yellow px-4 text-sm font-bold text-ozora-ink disabled:opacity-60">
-                <PendingLabel pending={pending} label={text.sending}>{text.confirm}</PendingLabel>
-              </button>
-            </div>
+        <BookingsConfirm titleId="mail-confirm-title" descriptionId="mail-confirm-description" onClose={closeConfirmation}>
+          <h2 id="mail-confirm-title" className="font-display text-2xl font-bold">{text.confirmTitle}</h2>
+          <p id="mail-confirm-description" className="mt-2 text-sm text-ozora-cream/75">{text.confirmBody}</p>
+          <p className="mt-4 text-sm text-ozora-cream">{previewTo}</p>
+          <p className="text-sm font-semibold text-ozora-cream">{subject}</p>
+          <div className="bookings-actions mt-6 flex flex-wrap justify-end gap-2 [--bookings-actions:2] max-sm:mt-4">
+            <button type="button" disabled={pending} onClick={closeConfirmation} className="min-h-11 rounded-full border border-white/20 px-4 text-sm font-bold disabled:opacity-60">{text.cancel}</button>
+            <button type="button" disabled={pending} onClick={() => void send()} className="min-h-11 rounded-full bg-ozora-yellow px-4 text-sm font-bold text-ozora-ink disabled:opacity-60">
+              <PendingLabel pending={pending} label={text.sending}>{text.confirm}</PendingLabel>
+            </button>
           </div>
-        </div>
+        </BookingsConfirm>
       ) : null}
     </main>
   );
@@ -358,19 +371,20 @@ function ChipField({
   onKey: (event: KeyboardEvent<HTMLInputElement>) => void;
   onRemove: (address: string) => void;
 }) {
+  const id = useId();
   return (
-    <label className="block">
-      <span className="text-sm font-semibold text-ozora-cream/80">{label}</span>
-      <div className="mt-2 flex min-h-11 flex-wrap items-center gap-2 rounded-xl border border-white/15 bg-ozora-navy px-2 py-2">
+    <div>
+      <label htmlFor={id} className="text-sm font-semibold text-ozora-cream/80">{label}</label>
+      <div className="mt-2 flex min-h-11 min-w-0 flex-wrap items-center gap-2 rounded-xl border border-white/15 bg-ozora-navy px-2 py-2 max-sm:gap-1.5 max-sm:py-0">
         {values.map((address) => (
-          <span key={address} className="inline-flex items-center gap-1 rounded-full bg-ozora-yellow/15 px-2 py-1 text-xs font-semibold text-ozora-yellow">
-            {address}
-            <button type="button" aria-label={`${removeLabel} ${address}`} onClick={() => onRemove(address)}><X size={12} aria-hidden="true" /></button>
+          <span key={address} className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full bg-ozora-yellow/15 px-2 py-1 text-xs font-semibold text-ozora-yellow max-sm:rounded-xl max-sm:py-0 max-sm:pr-0">
+            <span className="min-w-0">{address}</span>
+            <button type="button" className="max-sm:grid max-sm:w-11 max-sm:shrink-0 max-sm:place-items-center max-sm:rounded-xl" aria-label={`${removeLabel} ${address}`} onClick={() => onRemove(address)}><X size={12} aria-hidden="true" /></button>
           </span>
         ))}
-        <input className="min-h-8 min-w-40 flex-1 bg-transparent text-sm text-ozora-cream outline-none" value={draft} placeholder={placeholder}
+        <input id={id} inputMode="email" autoCapitalize="none" spellCheck={false} className="min-h-8 min-w-40 flex-1 bg-transparent text-sm text-ozora-cream outline-none max-sm:basis-full" value={draft} placeholder={placeholder}
           onChange={(event) => onDraft(event.target.value)} onBlur={onCommit} onKeyDown={onKey} />
       </div>
-    </label>
+    </div>
   );
 }

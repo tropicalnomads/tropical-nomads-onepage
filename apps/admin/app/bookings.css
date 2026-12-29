@@ -1,0 +1,185 @@
+.bookings-page {
+  overflow-wrap: anywhere;
+}
+
+.bookings-confirm {
+  position: fixed;
+  inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  box-sizing: border-box;
+  width: min(28rem, calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right) - 2rem));
+  max-width: none;
+  max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 2rem);
+  margin: auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+
+.bookings-confirm::backdrop {
+  background: rgb(0 0 0 / 0.65);
+}
+
+html:has(.bookings-confirm[open]) {
+  overflow: hidden;
+}
+
+.bookings-date {
+  display: contents;
+}
+
+@media (width < 640px) {
+  [data-admin-area="bookings"] > header > div {
+    padding-block-start: env(safe-area-inset-top);
+    padding-inline: max(0.75rem, env(safe-area-inset-left)) max(0.75rem, env(safe-area-inset-right));
+  }
+
+  .bookings-page {
+    padding: 0.75rem max(0.75rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
+  }
+
+  .bookings-hero {
+    @apply grid grid-cols-1 items-start gap-2.5 rounded-2xl p-3.5;
+  }
+
+  .bookings-hero h1 {
+    @apply text-2xl leading-tight;
+  }
+
+  .bookings-hero p {
+    @apply leading-snug;
+  }
+
+  .bookings-card {
+    @apply min-w-0 rounded-2xl p-3.5;
+  }
+
+  .bookings-page .bookings-inline-form {
+    border: 0;
+    background: none;
+    padding: 0;
+  }
+
+  .bookings-page .bookings-contact-details {
+    padding-block-end: 0;
+  }
+
+  .bookings-actions {
+    display: grid;
+    grid-template-columns: repeat(var(--bookings-actions, 1), minmax(0, 1fr));
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+
+  .bookings-actions > :where(a, button, label) {
+    @apply flex min-w-0 items-center justify-center rounded-xl px-2 py-1.5 text-center text-sm leading-tight;
+  }
+
+  .bookings-actions > :where(a, button, label) svg {
+    flex-shrink: 0;
+  }
+
+  .bookings-page :where(a, button, summary, .bookings-check),
+  .bookings-confirm :where(a, button) {
+    min-height: 2.75rem;
+  }
+
+  .bookings-page :where(a, summary) {
+    align-content: center;
+  }
+
+  :where(.bookings-page) a {
+    display: inline-block;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* The editor is portaled to body, outside the Bookings page that opened it. */
+  body:has([data-bookings-artist-editor]) > dialog > form > :is(header, footer) {
+    padding-inline: max(0.75rem, env(safe-area-inset-left)) max(0.75rem, env(safe-area-inset-right));
+  }
+
+  body:has([data-bookings-artist-editor]) > dialog > form > header {
+    padding-block-start: max(0.75rem, env(safe-area-inset-top));
+  }
+
+  body:has([data-bookings-artist-editor]) > dialog > form > footer {
+    padding-block-end: max(0.75rem, env(safe-area-inset-bottom));
+  }
+
+  body:has([data-bookings-artist-editor]) > dialog > form :where(button, a) {
+    min-height: 2.75rem;
+  }
+
+  :is(.bookings-page, body:has([data-bookings-artist-editor]) > dialog > form) :is(input:not([type="hidden"], [type="radio"], [type="checkbox"], [type="file"]), select, textarea) {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 2.75rem;
+    font-size: 1rem; /* Prevent Safari focus zoom without disabling pinch zoom. */
+  }
+
+  :is(.bookings-page, .bookings-confirm, body:has([data-bookings-artist-editor]) > dialog) :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid rgb(var(--tn-color-brand-yellow-rgb));
+    outline-offset: 2px;
+  }
+
+  .bookings-page :where(ul, ol) :where(a, button):focus-visible {
+    outline-offset: -2px;
+  }
+
+  .bookings-page .tn-form-actions {
+    position: static;
+    border: 0;
+    padding: 0;
+    box-shadow: none;
+    background: none;
+  }
+
+  .bookings-page form:has(> .tn-form-actions) :where(input, textarea, select, button):not(.tn-form-actions *) {
+    scroll-margin-block-end: 1rem;
+  }
+
+  /* WebKit can paint dates at their intrinsic width even in a narrow grid. */
+  .bookings-date {
+    @apply mt-1 block min-w-0 rounded-xl border border-white/15 bg-ozora-navy;
+    overflow: hidden;
+    overflow: clip;
+  }
+
+  .bookings-date:focus-within {
+    outline: 2px solid rgb(var(--tn-color-brand-yellow-rgb));
+    outline-offset: 2px;
+  }
+
+  .bookings-page .bookings-date > input {
+    inline-size: 100%;
+    margin: 0;
+    border: 0;
+    background: none;
+    color-scheme: dark;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .bookings-date input::-webkit-date-and-time-value {
+    min-inline-size: 0;
+    min-block-size: 1.5em;
+    margin: 0;
+    overflow: hidden;
+    text-align: start;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .bookings-date input::-webkit-datetime-edit {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow: hidden;
+    padding: 0;
+  }
+
+  .bookings-timeline {
+    max-inline-size: 100%;
+    overscroll-behavior-inline: contain;
+  }
+}
