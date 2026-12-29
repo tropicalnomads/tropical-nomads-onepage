@@ -122,7 +122,7 @@ function ChoiceCard({
   return (
     <a
       href={workspacePaths[area]}
-      className={`group flex min-h-14 items-center justify-between gap-3 rounded-xl border border-white/10 bg-ozora-navy/55 px-3 py-2 transition hover:bg-ozora-navy/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-ozora-navy md:min-h-80 md:flex-col md:items-stretch md:gap-0 md:rounded-[2rem] md:bg-ozora-navy/45 md:p-8 md:shadow-[0_18px_50px_rgba(0,0,0,0.16)] md:hover:-translate-y-0.5 ${cardClass(area)}`}
+      className={`group flex min-h-[3.25rem] items-center justify-between gap-3 rounded-xl border border-white/10 bg-ozora-navy/55 px-3 py-1.5 transition hover:bg-ozora-navy/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-ozora-navy md:min-h-80 md:flex-col md:items-stretch md:gap-0 md:rounded-[2rem] md:bg-ozora-navy/45 md:p-8 md:shadow-[0_18px_50px_rgba(0,0,0,0.16)] md:hover:-translate-y-0.5 ${cardClass(area)}`}
     >
       <span className="flex min-w-0 items-center gap-3 md:block">
         <span className={`grid size-9 shrink-0 place-items-center rounded-lg md:size-12 md:rounded-2xl ${iconWell(area)}`}>
@@ -156,12 +156,12 @@ export function WorkspaceHome() {
           <span className="hidden md:inline">{text.title}</span>
         </h1>
         <p className="mt-4 hidden max-w-xl text-base leading-relaxed text-ozora-cream/65 md:block">{text.body}</p>
-        <nav aria-label={text.mobileTitle} className="mt-4 grid gap-2 md:mt-10 md:gap-4 lg:grid-cols-3">
+        <nav aria-label={text.mobileTitle} className="mt-3 grid gap-2 md:mt-10 md:gap-4 lg:grid-cols-3">
           {choices.map((choice) => (
             <ChoiceCard key={choice.area} area={choice.area} title={choice.title} body={choice.body} open={text.open} />
           ))}
         </nav>
-        <footer className="mt-4 flex flex-col gap-2 border-t border-white/10 pt-2 md:mt-6 md:flex-row md:items-start md:justify-between md:border-0 md:pt-0">
+        <footer className="mt-3 flex flex-col gap-2 border-t border-white/10 pt-2 md:mt-6 md:flex-row md:items-start md:justify-between md:border-0 md:pt-0">
           <WorkspaceInstall />
           <AdminSignOut inWorkspaceChooser />
         </footer>
