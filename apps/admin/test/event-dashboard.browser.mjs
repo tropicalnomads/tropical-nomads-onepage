@@ -90,6 +90,7 @@ async function startFixture() {
       }
       const reply = (result) => json({ ok: true, result });
       if (action === 'session-profile') return reply({ sub: role, role, status: 'active' });
+      if (role === 'door' && action === 'snapshot') return reply(snapshot);
       if (role === 'admin') {
         if (action === 'admin-parties') return reply([show.party, stress.party]);
         if (action === 'list-productions') return reply([show.production, stress.production]);
@@ -390,6 +391,7 @@ test('individual event dashboard in the production admin', async (t) => {
         }
         await page.goto(origin + base);
         await page.waitForURL(origin + destination);
+        if (role === 'door') await page.getByRole('heading', { name: 'Your events', exact: true }).waitFor();
         assert.equal(await page.getByRole('heading', { name: title, exact: true }).count(), 0);
       } finally {
         await context.close();
