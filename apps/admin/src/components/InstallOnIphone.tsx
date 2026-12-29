@@ -2,6 +2,7 @@
 
 import { Share } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import type { Locale } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
 import { appleTouchIcon } from '../pwa';
 
@@ -22,6 +23,20 @@ const instructions = {
   },
 };
 
+export function IphoneInstallSteps({ language }: { language: Locale }) {
+  const text = instructions[language];
+  return (
+    <>
+      <p>
+        {text.before}{' '}
+        <Share size={15} aria-hidden="true" className="inline align-text-bottom text-ozora-turquoise" />{' '}
+        <strong className="text-ozora-cream">{text.share}</strong>{text.after}
+      </p>
+      <p>{text.launch}</p>
+    </>
+  );
+}
+
 export function InstallOnIphone() {
   const { language } = useLanguage();
   const [legacyStandalone, setLegacyStandalone] = useState(false);
@@ -31,22 +46,16 @@ export function InstallOnIphone() {
   }, []);
   if (legacyStandalone) return null;
 
-  const text = instructions[language];
   return (
     <div className="admin-iphone-guide px-5 pb-8">
       <details className="group mx-auto max-w-xl rounded-2xl border border-white/10 bg-ozora-navy/60">
         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-2xl px-4 py-2 text-sm font-semibold text-ozora-cream focus-visible:outline focus-visible:outline-2 focus-visible:outline-ozora-yellow [&::-webkit-details-marker]:hidden">
           <img src={appleTouchIcon.url} alt="" width={28} height={28} className="rounded-md" />
-          {text.title}
+          {instructions[language].title}
           <span aria-hidden="true" className="ml-auto text-ozora-turquoise group-open:rotate-45">+</span>
         </summary>
         <div className="space-y-2 px-4 pb-4 pt-1 text-sm leading-relaxed text-ozora-cream/75">
-          <p>
-            {text.before}{' '}
-            <Share size={15} aria-hidden="true" className="inline align-text-bottom text-ozora-turquoise" />{' '}
-            <strong className="text-ozora-cream">{text.share}</strong>{text.after}
-          </p>
-          <p>{text.launch}</p>
+          <IphoneInstallSteps language={language} />
         </div>
       </details>
     </div>

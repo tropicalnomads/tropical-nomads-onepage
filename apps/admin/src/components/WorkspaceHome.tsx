@@ -5,6 +5,7 @@ import type { Locale } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
 import { workspacePaths, type WorkArea } from '../admin-navigation';
 import { AdminSignOut } from './AdminShell';
+import { WorkspaceInstall } from './WorkspaceInstall';
 
 const labels: Record<
   Locale,
@@ -149,6 +150,7 @@ export function WorkspaceHome() {
         <p className="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-ozora-turquoise">Tropical Nomads · Admin</p>
         <h1 className="max-w-2xl font-display text-4xl font-bold tracking-tight text-ozora-cream md:text-5xl">{text.title}</h1>
         <p className="mt-4 max-w-xl text-base leading-relaxed text-ozora-cream/65">{text.body}</p>
+        <WorkspaceInstall />
         <div className="mt-10 grid gap-4 lg:grid-cols-3">
           {choices.map((choice) => (
             <ChoiceCard key={choice.area} area={choice.area} title={choice.title} body={choice.body} open={text.open} />
