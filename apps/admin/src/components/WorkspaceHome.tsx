@@ -11,6 +11,7 @@ const labels: Record<
   Locale,
   {
     title: string;
+    mobileTitle: string;
     body: string;
     open: string;
     bookingsTitle: string;
@@ -23,6 +24,7 @@ const labels: Record<
 > = {
   en: {
     title: 'Where do you want to start?',
+    mobileTitle: 'Admin workspaces',
     body: 'Choose a workspace to get started.',
     open: 'Open',
     bookingsTitle: 'Bookings',
@@ -34,6 +36,7 @@ const labels: Record<
   },
   pt: {
     title: 'Por onde você começa?',
+    mobileTitle: 'Áreas do admin',
     body: 'Escolha uma área para começar.',
     open: 'Abrir',
     bookingsTitle: 'Bookings',
@@ -119,18 +122,18 @@ function ChoiceCard({
   return (
     <a
       href={workspacePaths[area]}
-      className={`group flex min-h-72 flex-col justify-between rounded-[2rem] border border-white/10 bg-ozora-navy/45 p-7 shadow-[0_18px_50px_rgba(0,0,0,0.16)] transition hover:-translate-y-0.5 hover:bg-ozora-navy/75 focus-visible:outline-none focus-visible:ring-2 md:min-h-80 md:p-8 ${cardClass(area)}`}
+      className={`group flex min-h-14 items-center justify-between gap-3 rounded-xl border border-white/10 bg-ozora-navy/55 px-3 py-2 transition hover:bg-ozora-navy/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-ozora-navy md:min-h-80 md:flex-col md:items-stretch md:gap-0 md:rounded-[2rem] md:bg-ozora-navy/45 md:p-8 md:shadow-[0_18px_50px_rgba(0,0,0,0.16)] md:hover:-translate-y-0.5 ${cardClass(area)}`}
     >
-      <span>
-        <span className={`flex h-12 w-12 items-center justify-center rounded-2xl ${iconWell(area)}`}>
+      <span className="flex min-w-0 items-center gap-3 md:block">
+        <span className={`grid size-9 shrink-0 place-items-center rounded-lg md:size-12 md:rounded-2xl ${iconWell(area)}`}>
           <AreaIcon area={area} />
         </span>
-        <span className="mt-6 block font-display text-3xl font-bold tracking-tight text-ozora-cream">{title}</span>
-        <span className="mt-3 block max-w-sm text-sm leading-relaxed text-ozora-cream/65">{body}</span>
+        <span className="break-words font-display text-lg font-bold leading-tight tracking-tight text-ozora-cream md:mt-6 md:block md:text-3xl">{title}</span>
+        <span className="mt-3 hidden max-w-sm text-sm leading-relaxed text-ozora-cream/65 md:block">{body}</span>
       </span>
-      <span className={`mt-8 inline-flex items-center gap-2 text-sm font-bold ${actionClass(area)}`}>
-        {open}
-        <ArrowRight size={16} className="transition group-hover:translate-x-1" aria-hidden="true" />
+      <span className={`inline-flex shrink-0 items-center gap-2 text-sm font-bold md:mt-8 ${actionClass(area)}`}>
+        <span className="hidden md:inline">{open}</span>
+        <ArrowRight size={16} className="motion-safe:transition motion-safe:group-hover:translate-x-1" aria-hidden="true" />
       </span>
     </a>
   );
@@ -145,18 +148,23 @@ export function WorkspaceHome() {
     { area: 'shop', title: text.shopTitle, body: text.shopBody },
   ];
   return (
-    <main className="flex flex-1 px-5 py-12 md:px-8 md:py-16">
-      <div className="mx-auto flex w-full max-w-6xl flex-col justify-center">
-        <p className="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-ozora-turquoise">Tropical Nomads · Admin</p>
-        <h1 className="max-w-2xl font-display text-4xl font-bold tracking-tight text-ozora-cream md:text-5xl">{text.title}</h1>
-        <p className="mt-4 max-w-xl text-base leading-relaxed text-ozora-cream/65">{text.body}</p>
-        <WorkspaceInstall />
-        <div className="mt-10 grid gap-4 lg:grid-cols-3">
+    <main className="admin-workspace-chooser flex flex-1 md:px-8 md:py-16">
+      <div className="mx-auto my-auto flex w-full max-w-sm flex-col md:max-w-6xl">
+        <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-ozora-turquoise md:mb-3">Tropical Nomads · Admin</p>
+        <h1 className="max-w-2xl break-words font-display text-3xl font-bold tracking-tight text-ozora-cream md:text-5xl">
+          <span className="md:hidden">{text.mobileTitle}</span>
+          <span className="hidden md:inline">{text.title}</span>
+        </h1>
+        <p className="mt-4 hidden max-w-xl text-base leading-relaxed text-ozora-cream/65 md:block">{text.body}</p>
+        <nav aria-label={text.mobileTitle} className="mt-4 grid gap-2 md:mt-10 md:gap-4 lg:grid-cols-3">
           {choices.map((choice) => (
             <ChoiceCard key={choice.area} area={choice.area} title={choice.title} body={choice.body} open={text.open} />
           ))}
-        </div>
-        <footer className="mt-6 flex justify-end"><AdminSignOut /></footer>
+        </nav>
+        <footer className="mt-4 flex flex-col gap-2 border-t border-white/10 pt-2 md:mt-6 md:flex-row md:items-start md:justify-between md:border-0 md:pt-0">
+          <WorkspaceInstall />
+          <AdminSignOut inWorkspaceChooser />
+        </footer>
       </div>
     </main>
   );

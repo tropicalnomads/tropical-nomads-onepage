@@ -13,3 +13,19 @@ html {
     display: block;
   }
 }
+
+@media not all and (min-width: 768px) {
+  .admin-workspace-chooser {
+    /* The shell supplies 100dvh as a minimum, so short or zoomed content can still scroll. */
+    padding-block: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-bottom));
+    padding-inline: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+
+  .admin-workspace-chooser .admin-workspace-secondary {
+    @apply min-h-12 w-full gap-3 px-3 py-1 text-left focus-visible:outline-offset-2;
+  }
+
+  .admin-workspace-secondary-icon {
+    @apply grid size-9 shrink-0 place-items-center;
+  }
+}

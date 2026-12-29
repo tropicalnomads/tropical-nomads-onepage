@@ -53,10 +53,10 @@ export function WorkspaceInstall() {
   }
 
   return (
-    <div className="mt-5 max-w-xl">
+    <div className="w-full md:max-w-xl">
       <button type="button" aria-expanded={open} aria-controls={stepsId} disabled={pending} onClick={() => void install()}
-        className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-ozora-turquoise/35 bg-ozora-turquoise/10 px-4 py-2 text-sm font-bold text-ozora-cream hover:bg-ozora-turquoise/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ozora-yellow disabled:opacity-60">
-        <Download size={18} aria-hidden="true" className="text-ozora-turquoise" />
+        className="admin-workspace-secondary inline-flex min-h-11 items-center gap-2 rounded-xl border border-ozora-turquoise/35 bg-ozora-turquoise/10 px-4 py-2 text-sm font-bold text-ozora-cream hover:bg-ozora-turquoise/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ozora-yellow disabled:opacity-60">
+        <span className="admin-workspace-secondary-icon text-ozora-turquoise"><Download size={18} aria-hidden="true" /></span>
         {copy[language].install}
       </button>
       <div id={stepsId} hidden={!open} className="mt-3 space-y-2 rounded-xl border border-white/10 bg-ozora-navy/70 p-4 text-sm leading-relaxed text-ozora-cream/75">
