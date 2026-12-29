@@ -39,6 +39,7 @@ This folder holds short procedures for people working on Tropical Nomads.
 - [admin-mobile-menu.md](admin-mobile-menu.md) — shared mobile workspace header and menu acceptance checks.
 - [admin-loading-feedback.md](admin-loading-feedback.md) — delayed route and write feedback, with local browser acceptance checks.
 - [admin-mobile-create-event.md](admin-mobile-create-event.md) — iPhone draft setup and authenticated form checks.
+- [admin-mobile-event-date-time.md](admin-mobile-event-date-time.md) — narrow-screen schedule controls and native date/time acceptance checks.
 - [ecs-api.md](ecs-api.md) — the private API container on Fargate.
 - [party-ops.md](party-ops.md) — how admin plans a show on the phone: money, tasks, lineup, and the sheet import.
 - [receipt-photo.md](receipt-photo.md) — photograph a receipt to fill an event expense, then review and save.

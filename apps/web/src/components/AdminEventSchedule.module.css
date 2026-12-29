@@ -26,7 +26,7 @@
     inline-size: 100%;
     min-inline-size: 0;
     max-inline-size: 100%;
-    min-block-size: calc(2.75rem - 2px);
+    min-block-size: 2.75rem;
     border: 0;
     border-radius: 0;
     background: none;

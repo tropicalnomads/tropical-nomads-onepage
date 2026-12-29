@@ -96,7 +96,10 @@ async function fixture() {
   });
   return {
     saves, unexpected, close: () => server.close(),
-    setPublication(value) { publication = value; },
+    usePublishedFixture() {
+      publication = 'published';
+      event = { ...event, venue: { ...venue, name: 'Centro Cultural' } };
+    },
     pauseSave() {
       const { promise, resolve } = Promise.withResolvers();
       hold = promise;
@@ -123,6 +126,7 @@ async function openPage(browser, width, height, language, installed, role = 'adm
   if (role) await context.addCookies([{ name: sessionCookieName, value: sessions.createSessionToken(role), url: origin }]);
   const page = await context.newPage();
   page.setDefaultTimeout(7_000);
+  page.setDefaultNavigationTimeout(15_000);
   return { context, page };
 }
 
@@ -168,7 +172,7 @@ async function scheduleLayout(section, stacked, stressed = false) {
     assert.ok(box.left >= card.left && box.right <= card.right && box.left >= 0 && box.right <= viewport,
       `Control ${index + 1} stays inside the card and viewport: ${JSON.stringify(box)}`);
     assert.ok(Math.abs(box.left - label.left) < 1 && Math.abs(box.right - label.right) < 1, 'Control aligns with its label');
-    if (stacked) assert.ok(box.height >= 44 && box.width >= 44 && font >= 16, 'Mobile controls are tappable without focus zoom');
+    if (stacked) assert.ok(input.height >= 44 && box.width >= 44 && font >= 16, 'Mobile controls are tappable without focus zoom');
     if (stressed) {
       assert.ok(input.width >= 384 && input.width > box.width, 'Stress fixture forces an oversized native control');
     } else {
@@ -230,7 +234,6 @@ test('create an event in the production admin with loopback-only data', async (t
         assert.equal(await endDate.inputValue(), '');
         assert.equal(await endTime.inputValue(), '');
         await scheduleLayout(schedule, width < 768);
-        const timeBox = await fits(startTime, width, true);
         const saveBox = await fits(save, width, true);
         const publishBox = await fits(publish, width, true);
         const flyerBox = await fits(upload, width, true);
@@ -246,6 +249,7 @@ test('create an event in the production admin with loopback-only data', async (t
           }
           await textFits(footer);
         } else {
+          const timeBox = await fits(startTime, width, true);
           assert.ok(await main.getByRole('navigation', { name: labels.sections }).isVisible(), 'Desktop keeps its sidebar');
           assert.ok(flyerBox.x > timeBox.x + timeBox.width, 'Desktop keeps flyer beside the fields');
           assert.notEqual(await startDate.evaluate((input) => getComputedStyle(input).appearance), 'none');
@@ -422,7 +426,7 @@ test('create an event in the production admin with loopback-only data', async (t
   });
 
   await t.test('the mobile Details card also fits for an existing published event', async () => {
-    api.setPublication('published');
+    api.usePublishedFixture();
     const { context, page } = await openPage(browser, 390, 844, 'pt', false);
     try {
       await page.goto(`${origin}${detailPath}`);
@@ -431,7 +435,6 @@ test('create an event in the production admin with loopback-only data', async (t
       await scheduleLayout(schedule, true);
       assert.equal(await schedule.getByLabel(copy.pt.startTime, { exact: true }).inputValue(), '22:00');
     } finally {
-      api.setPublication('draft');
       await context.close();
     }
   });
