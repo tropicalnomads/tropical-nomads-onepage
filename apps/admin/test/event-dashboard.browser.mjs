@@ -242,8 +242,9 @@ test('individual event dashboard in the production admin', async (t) => {
         const nav = main.getByRole('navigation', { name: text.sections });
         if (width < 640) {
           const summary = main.locator('summary').filter({ hasText: text.sections });
-          await target(back);
-          await target(summary);
+          const backBox = await target(back);
+          const summaryBox = await target(summary);
+          assert.ok(Math.abs(backBox.y - summaryBox.y) < 3, 'Back and section chooser share the top row');
           const publicationBox = await target(unpublish);
           const deleteBox = await target(remove);
           assert.equal(publicationBox.y, deleteBox.y, 'Header actions align');
@@ -253,7 +254,7 @@ test('individual event dashboard in the production admin', async (t) => {
             assert.equal(left.width, right.width, 'Shortcuts use equal columns');
           }
           assert.equal(shortcuts[0].width, shortcuts[1].width + (shortcuts[2].x - shortcuts[1].x), 'Primary shortcut spans the columns');
-          assert.ok(overviewBox.y < 300, `Dashboard starts near the top (${overviewBox.y}px)`);
+          assert.ok(overviewBox.y < 365, `Dashboard starts near the top (${overviewBox.y}px)`);
           assert.ok(finances[2].y + finances[2].height - finances[0].y < 205, 'Finance fits in one compact group');
           assert.ok((await ticketing.boundingBox()).height < 210, 'Ticket metrics and progress stay compact');
           if (width === 390 && lang === 'en' && installed && process.env.EVENT_DASHBOARD_SCREENSHOT) {

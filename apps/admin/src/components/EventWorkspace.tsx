@@ -133,12 +133,25 @@ export function EventWorkspace({
       ))}
     </nav>
   );
+  const backLink = (
+    <AdminLink href={back} className={`mb-5 inline-flex items-center gap-2 rounded text-sm font-semibold text-ozora-turquoise hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-ozora-yellow ${compact ? 'max-md:mb-0 max-md:min-h-11 max-md:gap-1.5 max-md:leading-tight' : ''}`}>
+      <ArrowLeft size={16} className="shrink-0" aria-hidden="true" />{language === 'pt' ? 'Visão geral de eventos' : 'Events overview'}
+    </AdminLink>
+  );
+  const mobileSections = (
+    <details key={part} className={`group rounded-xl border border-white/10 bg-ozora-navy md:hidden ${compact ? 'relative' : ''}`}>
+      <summary className={`flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-ozora-cream [&::-webkit-details-marker]:hidden ${compact ? 'min-h-11 rounded-xl px-2.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ozora-yellow' : 'min-h-12 px-4'}`}>
+        <PanelLeft size={17} className="shrink-0" aria-hidden="true" />
+        <span><span className={compact ? 'sr-only' : undefined}>{sectionName}: </span><span className="text-ozora-turquoise">{text[part]}</span></span>
+        <ChevronDown size={16} className="ml-auto shrink-0 group-open:rotate-180" aria-hidden="true" />
+      </summary>
+      <div className={`border-t border-white/10 p-3 ${compact ? 'absolute right-0 top-full z-20 mt-1 max-h-[60dvh] w-48 overflow-y-auto rounded-xl border bg-ozora-navy shadow-xl' : ''}`}>{navigation}</div>
+    </details>
+  );
   return (
     <main className={`mx-auto w-full max-w-7xl px-4 py-6 sm:px-7 lg:py-9 ${compact ? 'max-md:pt-1' : ''}`}>
-      <AdminLink href={back} className={`mb-5 inline-flex items-center gap-2 rounded text-sm font-semibold text-ozora-turquoise hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-ozora-yellow ${compact ? 'max-md:mb-1 max-md:min-h-11' : ''}`}>
-        <ArrowLeft size={16} aria-hidden="true" />{language === 'pt' ? 'Visão geral de eventos' : 'Events overview'}
-      </AdminLink>
-      <header className={`mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-white/10 pb-6 ${compact ? 'max-md:mb-3 max-md:gap-2 max-md:pb-3' : ''}`}>
+      {compact ? <div className="max-md:mb-2 max-md:flex max-md:items-center max-md:justify-between max-md:gap-2">{backLink}{mobileSections}</div> : backLink}
+      <header className={`mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-white/10 pb-6 ${compact ? 'max-md:mb-2 max-md:gap-2 max-md:pb-2' : ''}`}>
         <div className="min-w-0">
           <h1 className={`font-display text-3xl font-bold leading-tight text-ozora-cream sm:text-4xl ${compact ? 'max-md:break-words max-md:text-2xl max-md:leading-tight' : ''}`}>{title}</h1>
           <p className={`mt-2 text-sm text-ozora-cream/70 ${compact ? 'max-md:mt-1 max-md:break-words' : ''}`}>{[place, prettyDate(when, language)].filter((item) => item !== '').join(' · ')}</p>
@@ -158,14 +171,7 @@ export function EventWorkspace({
           <p className="mb-3 px-3 pt-1 text-sm font-bold text-ozora-cream">{sectionName}</p>
           {navigation}
         </aside>
-        <details key={part} className="group rounded-xl border border-white/10 bg-ozora-navy md:hidden">
-          <summary className={`flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-ozora-cream [&::-webkit-details-marker]:hidden ${compact ? 'min-h-11 rounded-xl px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ozora-yellow' : 'min-h-12 px-4'}`}>
-            <PanelLeft size={17} className="shrink-0" aria-hidden="true" />
-            <span>{sectionName}: <span className="text-ozora-turquoise">{text[part]}</span></span>
-            <ChevronDown size={16} className="ml-auto shrink-0 group-open:rotate-180" aria-hidden="true" />
-          </summary>
-          <div className="border-t border-white/10 p-3">{navigation}</div>
-        </details>
+        {compact ? null : mobileSections}
         <div className="min-w-0">{children}</div>
       </div>
     </main>
