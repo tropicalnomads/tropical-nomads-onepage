@@ -306,16 +306,18 @@ test('Authenticated production Events overview fits mobile WebKit and keeps its 
   const protectedUrl = new URL(`/events?year=${year}`, origin).href;
   const protectedMarkers = [nextTitle, longTitle, unbrokenTitle, promotedTitle, 'Northlight Warehouse'];
   const representations = [
-    { type: 'HTML', headers: { Accept: 'text/html' }, contentType: /^text\/html\b/ },
-    { type: 'RSC', headers: { RSC: '1' }, contentType: /^text\/x-component\b/ },
+    { type: 'HTML', url: protectedUrl, headers: { Accept: 'text/html' }, contentType: /^text\/html\b/ },
+    // Next redirects RSC requests to their canonical cache-busting URL.
+    // The router-state hash is empty for a full RSC request (no state header).
+    { type: 'RSC', url: `${protectedUrl}&_rsc`, headers: { RSC: '1' }, contentType: /^text\/x-component\b/ },
   ];
 
   const admin = await openContext(browser, { width: 390, height: 844, language: 'en', standalone: false });
   try {
-    for (const { type, headers, contentType } of representations) {
+    for (const { type, url, headers, contentType } of representations) {
       const before = privateReads.length;
-      const response = await admin.request.get(protectedUrl, { headers, maxRedirects: 0 });
-      assert.equal(response.status(), 200);
+      const response = await admin.request.get(url, { headers, maxRedirects: 0 });
+      assert.equal(response.status(), 200, `${type} contains the authorized stream`);
       assert.match(response.headers()['content-type'], contentType);
       assert.match(response.headers()['cache-control'] ?? '', /\bprivate\b/i, `${type} is not publicly cacheable`);
       assert.match(response.headers()['cache-control'] ?? '', /\bno-store\b/i, `${type} cannot be stored`);
@@ -331,9 +333,10 @@ test('Authenticated production Events overview fits mobile WebKit and keeps its 
     await t.test(`${role ?? 'signed out'} cannot view Events overview`, async () => {
       const context = await openContext(browser, { width: 390, height: 844, language: 'en', standalone: false, role });
       try {
-        for (const { type, headers, contentType } of representations) {
+        for (const { type, url, headers, contentType } of representations) {
           const before = privateReads.length;
-          const response = await context.request.get(protectedUrl, { headers, maxRedirects: 0 });
+          const response = await context.request.get(url, { headers, maxRedirects: 0 });
+          assert.match(response.headers()['cache-control'] ?? '', /\bprivate\b/i, `${type} denial is not publicly cacheable`);
           assert.match(response.headers()['cache-control'] ?? '', /\bno-store\b/i, `${type} denial cannot be stored`);
           const body = await response.text();
           for (const marker of protectedMarkers) {
@@ -341,7 +344,7 @@ test('Authenticated production Events overview fits mobile WebKit and keeps its 
           }
           if (response.status() === 200 && role) {
             assert.match(response.headers()['content-type'], contentType);
-            assert.match(body, /NEXT_REDIRECT/);
+            assert.ok(body.includes(`NEXT_REDIRECT;replace;${destination};307;`), `${type} redirects to ${destination}`);
             if (type === 'HTML') assert.match(body, /<meta[^>]+http-equiv="refresh"/i);
           } else {
             assert.equal(response.status(), 307);
