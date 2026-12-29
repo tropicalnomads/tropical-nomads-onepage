@@ -1,3 +1,16 @@
+.scheduleFields {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.75fr) minmax(0, 1fr);
+}
+
+.deadlineFields {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.dateBox {
+  display: block;
+  min-inline-size: 0;
+}
+
 .date {
   box-sizing: border-box;
   display: block;
@@ -10,6 +23,56 @@
   min-block-size: 1.5em;
   margin: 0;
   text-align: start;
+}
+
+@media (width < 640px), (width < 900px) and (hover: none) and (pointer: coarse) {
+  .scheduleFields,
+  .deadlineFields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* iOS's native date widget can paint at its intrinsic size even when the
+     input or grid track is narrower. Give it a full row and bound the paint
+     in a separate box, with the original input still handling taps and values. */
+  .dateBox {
+    overflow: hidden;
+    overflow: clip;
+    border: 1px solid rgb(255 255 255 / 0.15);
+    border-radius: 0.75rem;
+    background: rgb(0 0 0 / 0.25);
+  }
+
+  .dateBox:focus-within {
+    border-color: rgb(var(--tn-color-brand-turquoise-rgb));
+    box-shadow: 0 0 0 2px rgb(var(--tn-color-brand-turquoise-rgb) / 0.15);
+  }
+
+  .dateBox .date {
+    -webkit-appearance: none;
+    appearance: none;
+    inline-size: 100%;
+    min-block-size: 2.625rem;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    padding: 0.5rem 0.625rem;
+  }
+
+  .date::-webkit-date-and-time-value {
+    max-inline-size: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .date::-webkit-datetime-edit {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    padding: 0;
+    overflow: hidden;
+  }
 }
 
 @media (width < 640px) {
