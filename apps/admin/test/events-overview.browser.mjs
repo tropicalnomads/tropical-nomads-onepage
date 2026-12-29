@@ -94,7 +94,7 @@ function startFixtures(unexpected) {
     function json(result) {
       res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(result));
     }
-    if (req.method === 'GET' && ['/catalog', '/venues', '/artists', '/ticket-sales'].includes(req.url)) {
+    if (req.method === 'GET' && ['/catalog', '/venues', '/artists', '/ticket-sales', '/events', '/events/upcoming', '/events/past', '/partners'].includes(req.url)) {
       return json({ events: [], artists: [], venues: [], sales: [] });
     }
     if (req.method !== 'POST' || req.url !== '/private') {
@@ -306,9 +306,20 @@ test('Authenticated production Events overview fits mobile WebKit and keeps its 
       const context = await openContext(browser, { width: 390, height: 844, language: 'en', standalone: false, role });
       try {
         const response = await context.request.get(new URL('/events', origin).href, { maxRedirects: 0 });
-        assert.equal(response.status(), 307);
-        assert.equal(new URL(response.headers().location, origin).pathname, destination);
-        assert.ok(!(await response.text()).includes(nextTitle), 'Redirect body does not contain event data');
+        const body = await response.text();
+        assert.ok(!body.includes(nextTitle), 'Redirect body does not contain event data');
+        if (response.status() === 200 && role) {
+          // A verified-session check can finish after the neutral loading shell
+          // is streamed. Next redirects in the document once headers are sent.
+          assert.match(body, /<meta[^>]+http-equiv="refresh"/i);
+          const page = await context.newPage();
+          await page.goto(new URL('/events', origin).href);
+          await page.waitForURL(new URL(destination, origin).href);
+          assert.equal(await page.getByText(nextTitle, { exact: true }).count(), 0);
+        } else {
+          assert.equal(response.status(), 307);
+          assert.equal(new URL(response.headers().location, origin).pathname, destination);
+        }
       } finally {
         await context.close();
       }
