@@ -267,7 +267,10 @@ export function PartyCalendar({
                       <div className="absolute inset-0 grid grid-cols-12">{Array.from({ length: 12 }, (_, index) => <span key={index} className="border-l border-white/5" />)}</div>
                       {span ? (
                         <>
-                          <span aria-hidden="true" className={`absolute top-1/2 h-3 -translate-y-1/2 rounded-sm sm:hidden ${tone[party.relationship]}`} style={{ left: `${span.left}%`, width: `${Math.max(span.width, 1.4)}%` }} />
+                          <AdminLink href={`/bookings/parties/${party.id}`} className="absolute inset-0 sm:hidden">
+                            <span className="sr-only">{party.title} · {shortRange(party.startsOn, party.endsOn, language)}</span>
+                            <span aria-hidden="true" className={`absolute top-1/2 h-3 -translate-y-1/2 rounded-sm ${tone[party.relationship]}`} style={{ left: `${span.left}%`, width: `${Math.max(span.width, 1.4)}%` }} />
+                          </AdminLink>
                           <AdminLink href={`/bookings/parties/${party.id}`} className={`absolute top-2 flex h-6 items-center overflow-hidden rounded-full px-2 text-[11px] font-bold text-ozora-ink max-sm:hidden ${tone[party.relationship]}`} style={{ left: `${span.left}%`, width: `${Math.max(span.width, 1.4)}%` }}>
                             <span className="truncate">{party.city} · {shortRange(party.startsOn, party.endsOn, language)}</span>
                           </AdminLink>
