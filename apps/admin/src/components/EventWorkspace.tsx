@@ -82,6 +82,8 @@ export function EventWorkspace({
   partySections,
   promoted = false,
   status,
+  draftSetup = false,
+  newDraft = false,
   actions,
   children,
 }: {
@@ -93,12 +95,14 @@ export function EventWorkspace({
   partySections: boolean;
   promoted?: boolean;
   status?: 'draft' | 'published';
+  draftSetup?: boolean;
+  newDraft?: boolean;
   actions?: ReactNode;
   children: ReactNode;
 }) {
   const { language } = useLanguage();
   const text = labels[language];
-  const compact = part === 'dashboard';
+  const compact = part === 'dashboard' || draftSetup;
   const href = (next: EventPart) => `${base}?part=${next}`;
   const year = startYear(when);
   const back = year === undefined ? '/events' : `/events?year=${year}`;
@@ -153,8 +157,10 @@ export function EventWorkspace({
       {compact ? <div className="max-md:mb-2 max-md:flex max-md:items-center max-md:justify-between max-md:gap-2">{backLink}{mobileSections}</div> : backLink}
       <header className={`mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-white/10 pb-6 ${compact ? 'max-md:mb-2 max-md:gap-2 max-md:pb-2' : ''}`}>
         <div className="min-w-0">
-          <h1 className={`font-display text-3xl font-bold leading-tight text-ozora-cream sm:text-4xl ${compact ? 'max-md:break-words max-md:text-2xl max-md:leading-tight' : ''}`}>{title}</h1>
-          <p className={`mt-2 text-sm text-ozora-cream/70 ${compact ? 'max-md:mt-1 max-md:break-words' : ''}`}>{[place, prettyDate(when, language)].filter((item) => item !== '').join(' · ')}</p>
+          <h1 className={`font-display text-3xl font-bold leading-tight text-ozora-cream sm:text-4xl ${compact ? 'max-md:break-words max-md:text-2xl max-md:leading-tight' : ''}`}>
+            {newDraft && language === 'pt' ? <><span className="md:hidden">{adminText(language, 'newEvent')}</span><span className="hidden md:inline">{title}</span></> : title}
+          </h1>
+          <p className={`mt-2 text-sm text-ozora-cream/70 ${compact ? 'max-md:mt-1 max-md:break-words' : ''} ${newDraft ? 'max-md:hidden' : ''}`}>{[place, prettyDate(when, language)].filter((item) => item !== '').join(' · ')}</p>
           {promoted ? (
             <>
               <p className="mt-3 inline-flex rounded-full bg-ozora-turquoise/15 px-3 py-1 text-xs font-bold uppercase tracking-wide text-ozora-turquoise">{adminText(language, 'promotedSection')}</p>

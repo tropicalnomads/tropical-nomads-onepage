@@ -46,6 +46,7 @@ export function CroppedImageField({
   fileName,
   labels,
   disabled = false,
+  compactMobile = false,
   presentation = 'panel',
   cropShape = 'rect',
   byteLimit = avatarByteLimit,
@@ -59,6 +60,7 @@ export function CroppedImageField({
   fileName: string;
   labels: CroppedImageLabels;
   disabled?: boolean;
+  compactMobile?: boolean;
   presentation?: CroppedImagePresentation;
   cropShape?: CroppedImageCropShape;
   byteLimit?: number;
@@ -198,7 +200,7 @@ export function CroppedImageField({
         event.preventDefault();
         closeCrop();
       }}
-      className={dialogClassName}
+      className={`${dialogClassName} ${compactMobile ? 'max-md:max-h-[calc(100dvh-2rem)] max-md:overflow-y-auto' : ''}`}
     >
       <div className="p-5 md:p-6">
         <div className="flex items-start justify-between gap-4">
@@ -239,7 +241,7 @@ export function CroppedImageField({
           />
         </label>
         {imageError ? <p className="mt-3 text-sm font-semibold text-ozora-coral">{imageError}</p> : null}
-        <div className="mt-6 flex justify-end gap-3">
+        <div className={`mt-6 flex justify-end gap-3 ${compactMobile ? 'max-md:grid max-md:grid-cols-2 max-md:gap-2 max-md:[&>button]:h-auto max-md:[&>button]:min-h-11 max-md:[&>button]:px-2 max-md:[&>button]:py-2' : ''}`}>
           <Button type="button" tone="ghost" onClick={closeCrop}>
             {labels.cancel}
           </Button>
@@ -267,20 +269,20 @@ export function CroppedImageField({
                 <p className="mt-0.5 text-xs text-ozora-cream/45">{labels.ratio}</p>
               </div>
               {preview ? (
-                <Button type="button" tone="secondary" size="sm" className="h-9 px-3 text-xs" onClick={removeImage} disabled={disabled} icon={<Trash2 size={14} aria-hidden="true" />}>
+                <Button type="button" tone="secondary" size="sm" className={`h-9 px-3 text-xs ${compactMobile ? 'max-md:h-auto max-md:min-h-11 max-md:py-2' : ''}`} onClick={removeImage} disabled={disabled} icon={<Trash2 size={14} aria-hidden="true" />}>
                   {labels.remove}
                 </Button>
               ) : null}
             </div>
-            <div className={`relative flex overflow-hidden rounded-[1.5rem] border border-white/10 bg-black/20 ${aspectClass}`}>
+            <div className={`relative flex overflow-hidden rounded-[1.5rem] border border-white/10 bg-black/20 ${aspectClass} ${compactMobile && preview ? 'max-md:mx-auto max-md:max-w-52' : ''} ${compactMobile && !preview ? 'max-md:aspect-auto' : ''}`}>
               {preview ? (
                 <img src={preview} alt="" className="h-full w-full object-cover" />
               ) : (
-                <div className="flex w-full flex-col items-center justify-center border-2 border-dashed border-white/10 px-8 text-center">
-                  <span className="flex h-16 w-16 items-center justify-center rounded-full bg-white/[0.05] text-ozora-cream/45">
+                <div className={`flex w-full flex-col items-center justify-center border-2 border-dashed border-white/10 px-8 text-center ${compactMobile ? 'max-md:py-4' : ''}`}>
+                  <span className={`flex h-16 w-16 items-center justify-center rounded-full bg-white/[0.05] text-ozora-cream/45 ${compactMobile ? 'max-md:size-10' : ''}`}>
                     <ImagePlus size={28} aria-hidden="true" />
                   </span>
-                  <p className="mt-4 font-bold text-ozora-cream">{labels.noImage}</p>
+                  <p className={`mt-4 font-bold text-ozora-cream ${compactMobile ? 'max-md:mt-2' : ''}`}>{labels.noImage}</p>
                   <p className="mt-1 text-xs leading-relaxed text-ozora-cream/45">{labels.placeholder}</p>
                 </div>
               )}
@@ -290,7 +292,7 @@ export function CroppedImageField({
               type="button"
               onClick={() => fileRef.current?.click()}
               disabled={disabled}
-              className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-white/10 px-5 text-sm font-bold text-ozora-cream transition hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ozora-turquoise disabled:opacity-40"
+              className={`mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-white/10 px-5 text-sm font-bold text-ozora-cream transition hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ozora-turquoise disabled:opacity-40 ${compactMobile ? 'max-md:h-auto max-md:min-h-11 max-md:py-2' : ''}`}
             >
               <Upload size={17} aria-hidden="true" />
               {preview ? labels.replace : labels.upload}

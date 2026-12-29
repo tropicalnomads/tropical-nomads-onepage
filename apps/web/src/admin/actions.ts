@@ -9,6 +9,7 @@ import type { ManagedParty, PartyOfferInput, PartyPublication, PartySaveInput } 
 import { currentAccountSub } from '../account/actions';
 import { apiOrigin } from '../api-origin.ts';
 import { callPrivate, currentAccounts, currentProfile } from '../remote-store.ts';
+import { newEventTitle, untouchedEvent } from './new-event-draft';
 
 export interface PartyFormResult {
   notice: 'saved' | 'denied' | 'invalid';
@@ -103,26 +104,6 @@ export async function loadAdminEventList(): Promise<ManagedParty[]> {
     return callPrivate<ManagedParty[]>('admin-parties', { caller: actor });
   }
   return loadAdminParties();
-}
-
-const newEventTitle = 'New event';
-
-function venueId(venue: unknown): string {
-  if (typeof venue !== 'object' || venue === null || !('id' in venue)) {
-    return '';
-  }
-  return typeof venue.id === 'string' ? venue.id : '';
-}
-
-function untouchedEvent(party: ManagedParty): boolean {
-  const id = venueId(party.event.venue);
-  return party.origin === 'admin'
-    && party.publication === 'draft'
-    && party.event.title === newEventTitle
-    && (party.event.description ?? '').trim() === ''
-    && (party.event.cardArtists ?? []).length === 0
-    && (!Array.isArray(party.event.offers) || party.event.offers.length === 0)
-    && (id === '' || id === 'unassigned');
 }
 
 export async function beginEventAction(): Promise<never> {

@@ -277,6 +277,7 @@ export function AdminEventForm({
     embed === 'offers' ? 'tickets' : embed === 'lists' ? 'lists' : embed === 'details' ? 'details' : initialEventTab(values.id),
   );
   const shown = embed === 'offers' ? 'tickets' : embed === 'lists' ? 'lists' : embed === 'details' ? 'details' : tab;
+  const draftSetup = embed === 'details' && phase === 'draft' && !values.external;
   const [title, setTitle] = useState(values.title);
   const [description, setDescription] = useState(values.description);
   const [timezone, setTimezone] = useState(initialZone);
@@ -562,6 +563,10 @@ export function AdminEventForm({
   const selectedVenue = places.find((place) => place.id === venueId);
   const zoneOptions = zones.map((zone) => ({ value: zone, label: zone }));
   const venueOptions = places.map((place) => ({ value: place.id, label: `${place.name}, ${place.city}` }));
+  const scheduleGroup = draftSetup ? 'min-w-0 gap-3 md:grid md:grid-cols-2' : 'grid min-w-0 gap-3 sm:grid-cols-2';
+  // WebKit can place a grid fieldset's legend in the first track.
+  const scheduleFields = draftSetup ? 'max-md:grid max-md:gap-3 min-[375px]:max-md:grid-cols-2 md:contents' : 'contents';
+  const scheduleInput = `${adminFieldClass} mt-2 [color-scheme:dark] ${draftSetup ? 'max-md:block max-md:min-h-11 max-md:min-w-0 max-md:px-2 max-md:py-2 max-md:[&::-webkit-date-and-time-value]:text-left' : ''}`;
 
   return (
     <div className={embed ? '' : 'px-5 py-10 md:px-8 md:py-14'}>
@@ -618,15 +623,15 @@ export function AdminEventForm({
         ) : shown === 'participants' ? (
           values.id ? <EventParticipants rows={participants} eventId={values.id} /> : null
         ) : shown === 'details' ? (
-          <fieldset disabled={values.external === true} className={`${embed ? 'mt-2' : 'mt-8'} min-w-0 space-y-5 border-0 p-0`}>
-            <header className="rounded-[2rem] border border-white/10 bg-[linear-gradient(135deg,rgba(17,94,89,0.22),rgba(4,12,24,0.72)_58%)] p-5 md:p-7">
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-ozora-turquoise">{detail.eyebrow}</p>
-              <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-ozora-cream md:text-3xl">{detail.title}</h2>
+          <fieldset disabled={values.external === true} className={`${embed ? 'mt-2' : 'mt-8'} min-w-0 space-y-5 border-0 p-0 ${draftSetup ? 'max-md:mt-0 max-md:space-y-3' : ''}`}>
+            <header className={`rounded-[2rem] border border-white/10 bg-[linear-gradient(135deg,rgba(17,94,89,0.22),rgba(4,12,24,0.72)_58%)] p-5 md:p-7 ${draftSetup ? 'max-md:rounded-2xl max-md:p-3' : ''}`}>
+              <p className={`text-xs font-bold uppercase tracking-[0.18em] text-ozora-turquoise ${draftSetup ? 'max-md:hidden' : ''}`}>{detail.eyebrow}</p>
+              <h2 className={`mt-2 font-display text-2xl font-bold tracking-tight text-ozora-cream md:text-3xl ${draftSetup ? 'max-md:mt-0 max-md:text-lg' : ''}`}>{detail.title}</h2>
               <p className="mt-1 text-sm leading-6 text-ozora-cream/70">{detail.intro}</p>
             </header>
-            <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(15rem,21rem)] lg:items-start">
-              <div className="min-w-0 space-y-5">
-              <AdminSection icon={<FileText size={20} aria-hidden="true" />} title={detail.essentials} help={detail.essentialsHelp}>
+            <div className={`grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(15rem,21rem)] lg:items-start ${draftSetup ? 'max-md:grid-cols-[minmax(0,1fr)] max-md:gap-3' : ''}`}>
+              <div className={`min-w-0 space-y-5 ${draftSetup ? 'max-md:space-y-3' : ''}`}>
+              <AdminSection icon={<FileText size={20} aria-hidden="true" />} title={detail.essentials} help={detail.essentialsHelp} compactMobile={draftSetup}>
                 <label className="block text-sm font-bold">
                   {text('titleLabel')}
                   <input required maxLength={140} value={title} onChange={(event) => setTitle(event.target.value)} className={`${adminFieldClass} mt-2`} />
@@ -642,12 +647,13 @@ export function AdminEventForm({
                   italicLabel={text('italicText')}
                   help={text('markdownHelp')}
                   previewLabel={text('preview')}
+                  compactMobile={draftSetup}
                   onChange={setDescription}
                 />
               </AdminSection>
-              <AdminSection icon={<MapPin size={20} aria-hidden="true" />} title={text('place')} help={detail.venueHelp}>
-                <div className="flex flex-wrap items-end gap-3">
-                  <div className="block min-w-[min(100%,14rem)] flex-1 text-sm font-bold">
+              <AdminSection icon={<MapPin size={20} aria-hidden="true" />} title={text('place')} help={detail.venueHelp} compactMobile={draftSetup}>
+                <div className={`flex flex-wrap items-end gap-3 ${draftSetup ? 'max-md:grid max-md:grid-cols-[minmax(0,1fr)] max-md:gap-2' : ''}`}>
+                  <div className={`block min-w-[min(100%,14rem)] flex-1 text-sm font-bold ${draftSetup ? 'max-md:min-w-0' : ''}`}>
                     {text('venue')}
                     <div className="mt-2">
                       <SelectField
@@ -655,6 +661,7 @@ export function AdminEventForm({
                         value={venueId}
                         placeholder={text('chooseVenue')}
                         searchable
+                        wrapOnMobile={draftSetup}
                         searchPlaceholder={text('searchVenue')}
                         emptyLabel={text('noVenue')}
                         onChange={chooseVenue}
@@ -662,44 +669,48 @@ export function AdminEventForm({
                       />
                     </div>
                   </div>
-                  <Button type="button" tone="ghost" className="shrink-0" onClick={() => setVenueOpen(true)}>
+                  <Button type="button" tone="ghost" className={`shrink-0 ${draftSetup ? 'max-md:h-auto max-md:min-h-11 max-md:py-2' : ''}`} onClick={() => setVenueOpen(true)}>
                     {text('addVenue')}
                   </Button>
                 </div>
                 {selectedVenue ? (
-                  <p className="text-sm text-ozora-cream/80">
+                  <p className={`text-sm text-ozora-cream/80 ${draftSetup ? 'max-md:[overflow-wrap:anywhere]' : ''}`}>
                     <span className="font-bold text-ozora-cream">{text('city')}</span> {selectedVenue.city}
                   </p>
                 ) : values.venueName ? (
-                  <p className="text-sm text-ozora-cream/55">{[values.venueName, values.venueCity].filter((part) => part !== '').join(', ')}</p>
+                  <p className={`text-sm text-ozora-cream/55 ${draftSetup ? 'max-md:[overflow-wrap:anywhere]' : ''}`}>{[values.venueName, values.venueCity].filter((part) => part !== '').join(', ')}</p>
                 ) : null}
               </AdminSection>
-              <AdminSection icon={<CalendarDays size={20} aria-hidden="true" />} title={detail.schedule} help={detail.scheduleHelp}>
+              <AdminSection icon={<CalendarDays size={20} aria-hidden="true" />} title={detail.schedule} help={detail.scheduleHelp} compactMobile={draftSetup}>
                 <div className="space-y-4">
-                  <fieldset className="grid min-w-0 gap-3 sm:grid-cols-2">
+                  <fieldset className={scheduleGroup}>
                     <legend className="mb-2 text-sm font-bold text-ozora-turquoise">{detail.starts}</legend>
-                    <label className="block min-w-0 text-sm font-bold">
-                      {detail.startDate}
-                      <input required type="date" value={startDate} onChange={(event) => chooseStartDate(event.target.value)} className={`${adminFieldClass} mt-2 [color-scheme:dark]`} />
-                    </label>
-                    <label className="block min-w-0 text-sm font-bold">
-                      {detail.startTime}
-                      <input required type="time" value={startTime} onChange={(event) => setStartTime(event.target.value)} className={`${adminFieldClass} mt-2 [color-scheme:dark]`} />
-                    </label>
+                    <div className={scheduleFields}>
+                      <label className="block min-w-0 text-sm font-bold">
+                        {detail.startDate}
+                        <input required type="date" value={startDate} onChange={(event) => chooseStartDate(event.target.value)} className={scheduleInput} />
+                      </label>
+                      <label className="block min-w-0 text-sm font-bold">
+                        {detail.startTime}
+                        <input required type="time" value={startTime} onChange={(event) => setStartTime(event.target.value)} className={scheduleInput} />
+                      </label>
+                    </div>
                   </fieldset>
-                  <fieldset className="grid min-w-0 gap-3 sm:grid-cols-2">
+                  <fieldset className={scheduleGroup}>
                     <legend className="mb-2 text-sm font-bold text-ozora-turquoise">{detail.ends}</legend>
-                    <label className="block min-w-0 text-sm font-bold">
-                      {detail.endDate}
-                      <input type="date" value={endDate} onChange={(event) => {
-                        setEndDate(event.target.value);
-                        if (!event.target.value) setEndTime('');
-                      }} className={`${adminFieldClass} mt-2 [color-scheme:dark]`} />
-                    </label>
-                    <label className="block min-w-0 text-sm font-bold">
-                      {detail.endTime}
-                      <input type="time" disabled={!endDate} value={endTime} onChange={(event) => setEndTime(event.target.value)} className={`${adminFieldClass} mt-2 [color-scheme:dark] disabled:opacity-50`} />
-                    </label>
+                    <div className={scheduleFields}>
+                      <label className="block min-w-0 text-sm font-bold">
+                        {detail.endDate}
+                        <input type="date" value={endDate} onChange={(event) => {
+                          setEndDate(event.target.value);
+                          if (!event.target.value) setEndTime('');
+                        }} className={scheduleInput} />
+                      </label>
+                      <label className="block min-w-0 text-sm font-bold">
+                        {detail.endTime}
+                        <input type="time" disabled={!endDate} value={endTime} onChange={(event) => setEndTime(event.target.value)} className={`${scheduleInput} disabled:opacity-50`} />
+                      </label>
+                    </div>
                   </fieldset>
                 </div>
                 <div className="block text-sm font-bold">
@@ -710,6 +721,7 @@ export function AdminEventForm({
                       value={timezone}
                       placeholder={text('chooseTimezone')}
                       searchable
+                      wrapOnMobile={draftSetup}
                       searchPlaceholder={text('searchTimezone')}
                       emptyLabel={text('noTimezone')}
                       onChange={setTimezone}
@@ -725,6 +737,7 @@ export function AdminEventForm({
                   preview={imageRemoved ? undefined : preview || values.imageUrl || undefined}
                   aspect={3 / 4}
                   aspectClass="aspect-[3/4]"
+                  compactMobile={draftSetup}
                   output={eventCropSize}
                   fileName="flyer.webp"
                   byteLimit={eventFlyerByteLimit}
@@ -742,7 +755,7 @@ export function AdminEventForm({
                 {lineupHref ? (
                   <aside className="rounded-2xl border border-white/10 bg-ozora-navy/35 p-4 text-sm text-ozora-cream/70">
                     <p>{detail.lineupHelp}</p>
-                    <a href={lineupHref} className="mt-2 inline-flex items-center gap-2 font-bold text-ozora-turquoise hover:underline">
+                    <a href={lineupHref} className={`mt-2 inline-flex items-center gap-2 font-bold text-ozora-turquoise hover:underline ${draftSetup ? 'max-md:mt-1 max-md:min-h-11' : ''}`}>
                       {detail.openLineup}<ArrowRight size={15} aria-hidden="true" />
                     </a>
                   </aside>
@@ -1129,9 +1142,9 @@ export function AdminEventForm({
             </div>
           </footer>
         ) : !values.external && shown !== 'dashboard' && shown !== 'participants' ? (
-          <footer className="tn-form-actions mt-6 flex flex-wrap items-center gap-3">
+          <footer className={`tn-form-actions mt-6 flex flex-wrap items-center gap-3 ${draftSetup ? 'max-md:mt-4 max-md:grid max-md:grid-cols-2 max-md:gap-2 max-md:[&>button]:h-auto max-md:[&>button]:min-h-11 max-md:[&>button]:px-2 max-md:[&>button]:py-2 max-md:[&>p]:col-span-full' : ''}`}>
             {shown === 'details' ? (
-              <div className="mr-auto min-w-0">
+              <div className={`mr-auto min-w-0 ${draftSetup ? 'max-md:col-span-full' : ''}`}>
                 <p className="font-display font-bold text-ozora-cream">{detail.title}</p>
                 <p className="text-xs text-ozora-cream/70">{alreadyPublished(phase) ? detail.liveHelp : detail.saveHelp}</p>
               </div>
@@ -1170,13 +1183,13 @@ export function AdminEventForm({
             }
           }}
         >
-          <div role="dialog" aria-modal="true" aria-labelledby={publishTitleId} aria-describedby={publishBodyId} className="w-full max-w-md rounded-3xl border border-white/10 bg-ozora-navy p-6 shadow-2xl">
+          <div role="dialog" aria-modal="true" aria-labelledby={publishTitleId} aria-describedby={publishBodyId} className={`w-full max-w-md rounded-3xl border border-white/10 bg-ozora-navy p-6 shadow-2xl ${draftSetup ? 'max-md:max-h-full max-md:overflow-y-auto max-md:p-4' : ''}`}>
             <h2 id={publishTitleId} className="font-display text-2xl font-bold text-ozora-cream">{unpublishOpen ? detail.unpublishTitle : detail.publishTitle}</h2>
             <p id={publishBodyId} className="mt-3 text-sm leading-6 text-ozora-cream/75">{unpublishOpen ? detail.unpublishBody : detail.publishBody}</p>
             {unconfirmed || result?.notice === 'invalid' || result?.notice === 'denied' ? (
               <p role="alert" className="mt-3 text-sm text-ozora-coral">{unconfirmed ? unconfirmedRequest(language) : detailsError ? detail[detailsError] : text('invalid')}</p>
             ) : null}
-            <div className="mt-6 flex flex-wrap justify-end gap-3">
+            <div className={`mt-6 flex flex-wrap justify-end gap-3 ${draftSetup ? 'max-md:mt-4 max-md:grid max-md:grid-cols-2 max-md:gap-2 max-md:[&>button]:px-2' : ''}`}>
               <button
                 ref={publishCancelRef}
                 type="button"
@@ -1231,6 +1244,7 @@ export function AdminEventForm({
       />
       <VenueEditor
         open={venueOpen}
+        compactMobile={draftSetup}
         onClose={() => setVenueOpen(false)}
         onSaved={(venue) => {
           setPlaces((current) => {

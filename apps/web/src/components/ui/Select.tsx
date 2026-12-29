@@ -29,6 +29,7 @@ interface SelectFieldProps {
   searchPlaceholder?: string;
   emptyLabel?: string;
   density?: 'default' | 'compact';
+  wrapOnMobile?: boolean;
 }
 
 interface MenuBox {
@@ -116,6 +117,7 @@ export function SelectField({
   searchPlaceholder,
   emptyLabel,
   density = 'default',
+  wrapOnMobile = false,
 }: SelectFieldProps) {
   const uid = useId();
   const buttonId = id ?? `${uid}-button`;
@@ -399,7 +401,7 @@ export function SelectField({
                     setActiveIndex(firstEnabled(filterOptions(options, next)));
                   }}
                   onKeyDown={onKeyDown}
-                  className="h-10 w-full rounded-lg border border-white/15 bg-black/25 pl-9 pr-3 text-sm text-ozora-cream outline-none placeholder:text-ozora-cream/55 focus:border-ozora-yellow"
+                  className={`h-10 w-full rounded-lg border border-white/15 bg-black/25 pl-9 pr-3 text-sm text-ozora-cream outline-none placeholder:text-ozora-cream/55 focus:border-ozora-yellow ${wrapOnMobile ? 'max-md:h-11 max-md:text-base' : ''}`}
                 />
               </div>
             ) : null}
@@ -430,7 +432,7 @@ export function SelectField({
                     }
                   }}
                   onClick={() => choose(index)}
-                  className={`flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-left text-sm ${optionClass(selected, active, option.disabled === true)}`}
+                  className={`flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-left text-sm ${optionClass(selected, active, option.disabled === true)} ${wrapOnMobile ? 'max-md:min-h-11' : ''}`}
                 >
                   <span className="flex min-w-0 flex-1 items-center gap-2">
                     {option.icon ? (
@@ -486,7 +488,7 @@ export function SelectField({
           openAt(preferredIndex());
         }}
         onKeyDown={onKeyDown}
-        className={`tn-select flex w-full items-center justify-between gap-3 px-3 text-left text-sm ${density === 'compact' ? 'min-h-10' : 'min-h-11'}`}
+        className={`tn-select flex w-full items-center justify-between gap-3 px-3 text-left text-sm ${density === 'compact' ? 'min-h-10' : 'min-h-11'} ${wrapOnMobile ? 'max-md:py-2' : ''}`}
       >
         <span className={`flex min-w-0 flex-1 items-center gap-2 font-medium ${selectedOption ? 'text-ozora-cream' : 'text-ozora-cream/40'}`}>
           {selectedOption?.icon ? (
@@ -494,7 +496,7 @@ export function SelectField({
               {selectedOption.icon}
             </span>
           ) : null}
-          <span className="truncate">{shown}</span>
+          <span className={wrapOnMobile ? 'min-w-0 max-md:[overflow-wrap:anywhere] md:truncate' : 'truncate'}>{shown}</span>
         </span>
         <ChevronDown size={16} aria-hidden="true" className={`shrink-0 transition-transform motion-reduce:transition-none ${open ? 'rotate-180 text-ozora-yellow' : 'text-ozora-cream/70'}`} />
       </button>
