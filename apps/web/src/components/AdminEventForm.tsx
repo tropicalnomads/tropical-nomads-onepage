@@ -30,6 +30,7 @@ import { VenueEditor } from './admin/VenueEditor';
 import { CountryMark } from './ui/CountryMark';
 import { Button, IconButton, TextLink } from './ui/Button';
 import { SelectField } from './ui/Select';
+import scheduleStyles from './AdminEventSchedule.module.css';
 
 interface LoteDraft {
   name: string;
@@ -563,10 +564,9 @@ export function AdminEventForm({
   const selectedVenue = places.find((place) => place.id === venueId);
   const zoneOptions = zones.map((zone) => ({ value: zone, label: zone }));
   const venueOptions = places.map((place) => ({ value: place.id, label: `${place.name}, ${place.city}` }));
-  const scheduleGroup = draftSetup ? 'min-w-0 gap-3 md:grid md:grid-cols-2' : 'grid min-w-0 gap-3 sm:grid-cols-2';
-  // WebKit can place a grid fieldset's legend in the first track.
-  const scheduleFields = draftSetup ? 'max-md:grid max-md:gap-3 min-[375px]:max-md:grid-cols-2 md:contents' : 'contents';
-  const scheduleInput = `${adminFieldClass} mt-2 [color-scheme:dark] ${draftSetup ? 'max-md:block max-md:min-h-11 max-md:min-w-0 max-md:px-2 max-md:py-2 max-md:[&::-webkit-date-and-time-value]:text-left' : ''}`;
+  const scheduleFields = 'grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2';
+  const scheduleControl = `${scheduleStyles.control} mt-2`;
+  const scheduleInput = `${adminFieldClass} ${scheduleStyles.input} [color-scheme:dark]`;
 
   return (
     <div className={embed ? '' : 'px-5 py-10 md:px-8 md:py-14'}>
@@ -683,32 +683,40 @@ export function AdminEventForm({
               </AdminSection>
               <AdminSection icon={<CalendarDays size={20} aria-hidden="true" />} title={detail.schedule} help={detail.scheduleHelp} compactMobile={draftSetup}>
                 <div className="space-y-4">
-                  <fieldset className={scheduleGroup}>
+                  <fieldset className="min-w-0">
                     <legend className="mb-2 text-sm font-bold text-ozora-turquoise">{detail.starts}</legend>
                     <div className={scheduleFields}>
                       <label className="block min-w-0 text-sm font-bold">
                         {detail.startDate}
-                        <input required type="date" value={startDate} onChange={(event) => chooseStartDate(event.target.value)} className={scheduleInput} />
+                        <span className={scheduleControl}>
+                          <input required type="date" value={startDate} onChange={(event) => chooseStartDate(event.target.value)} className={scheduleInput} />
+                        </span>
                       </label>
                       <label className="block min-w-0 text-sm font-bold">
                         {detail.startTime}
-                        <input required type="time" value={startTime} onChange={(event) => setStartTime(event.target.value)} className={scheduleInput} />
+                        <span className={scheduleControl}>
+                          <input required type="time" value={startTime} onChange={(event) => setStartTime(event.target.value)} className={scheduleInput} />
+                        </span>
                       </label>
                     </div>
                   </fieldset>
-                  <fieldset className={scheduleGroup}>
+                  <fieldset className="min-w-0">
                     <legend className="mb-2 text-sm font-bold text-ozora-turquoise">{detail.ends}</legend>
                     <div className={scheduleFields}>
                       <label className="block min-w-0 text-sm font-bold">
                         {detail.endDate}
-                        <input type="date" value={endDate} onChange={(event) => {
-                          setEndDate(event.target.value);
-                          if (!event.target.value) setEndTime('');
-                        }} className={scheduleInput} />
+                        <span className={scheduleControl}>
+                          <input type="date" value={endDate} onChange={(event) => {
+                            setEndDate(event.target.value);
+                            if (!event.target.value) setEndTime('');
+                          }} className={scheduleInput} />
+                        </span>
                       </label>
                       <label className="block min-w-0 text-sm font-bold">
                         {detail.endTime}
-                        <input type="time" disabled={!endDate} value={endTime} onChange={(event) => setEndTime(event.target.value)} className={`${scheduleInput} disabled:opacity-50`} />
+                        <span className={scheduleControl}>
+                          <input type="time" disabled={!endDate} value={endTime} onChange={(event) => setEndTime(event.target.value)} className={`${scheduleInput} disabled:opacity-50`} />
+                        </span>
                       </label>
                     </div>
                   </fieldset>
