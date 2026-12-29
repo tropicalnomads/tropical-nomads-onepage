@@ -209,6 +209,17 @@ describe('Frankfurt templates', () => {
     assert.equal(bastion.includes('0.0.0.0/0') && /FromPort: 5432[\s\S]{0,80}0\.0\.0\.0\/0/.test(bastion), false);
   });
 
+  it('scopes optional Amplify runtime logging to the existing admin app', () => {
+    const admin = read(join(frankfurt, 'amplify-admin-app.yaml'));
+    assert.match(admin, /IAMServiceRole: !If \[AdminRuntimeLogging, !GetAtt AdminRuntimeLogRole\.Arn, !Ref AWS::NoValue\]/);
+    assert.match(admin, /LogGroupName: !Sub "\/aws\/amplify\/\$\{AdminLoggingAppId\}"/);
+    assert.match(admin, /RetentionInDays: 30/);
+    assert.match(admin, /aws:SourceAccount: !Ref AWS::AccountId/);
+    assert.match(admin, /apps\/\$\{AdminLoggingAppId\}"\n\s+- !Sub ".*apps\/\$\{AdminLoggingAppId\}\/branches\/\*"/);
+    assert.match(admin, /logs:PutLogEvents\n\s+Resource: !Sub ".*\/aws\/amplify\/\$\{AdminLoggingAppId\}:log-stream:\*"/);
+    assert.doesNotMatch(read(join(frankfurt, 'amplify-web-app.yaml')), /AdminRuntimeLogRole/);
+  });
+
   it('never pairs port 5432 with a public address', () => {
     for (const path of templates()) {
       const lines = read(path).split('\n');

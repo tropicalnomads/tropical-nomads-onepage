@@ -10,14 +10,69 @@ Parameters:
     Type: String
     Description: Deployed app client id. The client has no secret.
     NoEcho: true
+  AdminLoggingAppId:
+    Type: String
+    Default: ""
+    AllowedPattern: "^([a-z0-9]+)?$"
+    Description: Existing admin Amplify app ID; leave empty on first creation.
+
+Conditions:
+  AdminRuntimeLogging: !Not [!Equals [!Ref AdminLoggingAppId, ""]]
 
 Resources:
+  AdminRuntimeLogGroup:
+    Type: AWS::Logs::LogGroup
+    Condition: AdminRuntimeLogging
+    Properties:
+      LogGroupName: !Sub "/aws/amplify/${AdminLoggingAppId}"
+      RetentionInDays: 30
+
+  AdminRuntimeLogRole:
+    Type: AWS::IAM::Role
+    Condition: AdminRuntimeLogging
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: amplify.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+              ArnLike:
+                aws:SourceArn:
+                  - !Sub "arn:${AWS::Partition}:amplify:${AWS::Region}:${AWS::AccountId}:apps/${AdminLoggingAppId}"
+                  - !Sub "arn:${AWS::Partition}:amplify:${AWS::Region}:${AWS::AccountId}:apps/${AdminLoggingAppId}/branches/*"
+      Policies:
+        - PolicyName: WriteAdminRuntimeLogs
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: logs:DescribeLogGroups
+                Resource: "*"
+              - Effect: Allow
+                Action:
+                  - logs:CreateLogGroup
+                  - logs:DescribeLogStreams
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/amplify/${AdminLoggingAppId}"
+                  - !GetAtt AdminRuntimeLogGroup.Arn
+              - Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/amplify/${AdminLoggingAppId}:log-stream:*"
+
   AdminApp:
     Type: AWS::Amplify::App
     Properties:
       Name: tropical-nomads-admin
       Description: Admin and portaria app. This is not the public site.
       Platform: WEB_COMPUTE
+      IAMServiceRole: !If [AdminRuntimeLogging, !GetAtt AdminRuntimeLogRole.Arn, !Ref AWS::NoValue]
       BuildSpec: |
         version: 1
         applications:
