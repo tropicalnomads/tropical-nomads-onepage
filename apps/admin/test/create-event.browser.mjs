@@ -201,6 +201,9 @@ test('create an event in the production admin with loopback-only data', async (t
           assert.ok(flyerBox.x > timeBox.x + timeBox.width, 'Desktop keeps flyer beside the fields');
         }
         if (width === 390 && process.env.CREATE_EVENT_SCREENSHOT) {
+          await form.getByLabel(labels.title, { exact: true }).fill('Encontro Tropical');
+          await form.locator('textarea').fill('Uma noite de música, arte e encontros em Lisboa.');
+          await page.evaluate(() => window.scrollTo(0, 0));
           await page.evaluate(() => document.fonts.ready);
           await page.screenshot({ path: process.env.CREATE_EVENT_SCREENSHOT, animations: 'disabled' });
         }
