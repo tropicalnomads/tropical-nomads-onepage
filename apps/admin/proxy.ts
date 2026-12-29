@@ -12,6 +12,7 @@ export function proxy(request: NextRequest): NextResponse {
     const url = request.nextUrl.clone();
     url.pathname = '/account/sign-in';
     url.search = '';
+    if (/^\/social\/reminder\/[a-f0-9-]{36}$/.test(path)) url.searchParams.set('next', path);
     const response = NextResponse.redirect(url);
     response.headers.set('Cache-Control', 'private, no-store');
     return response;

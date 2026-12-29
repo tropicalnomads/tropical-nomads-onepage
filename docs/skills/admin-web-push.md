@@ -1,0 +1,24 @@
+# Admin Web Push
+
+On iPhone or iPad with iOS/iPadOS 16.4+, open the HTTPS Admin in Safari, use **Add to Home Screen**, then open **Nomads Admin** from the icon. Sign in, open a scheduled Social post and tap **Remind me** to allow notifications. Use **Stop for this post** or **Turn off on this device** for all its posts. iOS Settings can also block notifications; the app clears the endpoint registration when it next sees that permission was revoked. Admin sign-out attempts to clear this device’s reminders; sign-out is still allowed if the API is down.
+
+The Admin worker at `/social-reminders-sw.js` handles Web Push and notification taps, without caching or intercepting any pages. It shows generic localized copy. A tap carries only an opaque ID and needs the intended admin's active session to open the post. The existing sign-in flow preserves the destination. If its opt-in was revoked or the post was removed, the link opens the Social board.
+
+The API reads `scheduledOn`, `hour` and `timezone` from the saved post. Repeated DST hours use the first occurrence, as iCalendar does; nonexistent wall times are ineligible. A 15-second sweep ignores cutoffs before the opt-in or the last schedule change, and expires a delivery at most 90 seconds after its cutoff. Near-term opt-ins only get offsets still in the future. Once a channel is marked Posted, the post is skipped, or it is deleted, all unsent reminders for that post stop. Reopening a terminal post requires a new opt-in. The OS or push provider may delay or suppress alerts (for example with Focus); an alert already accepted by the provider cannot be recalled.
+
+`database/migrations/012_social_post_reminders.sql` stores enrollment and delivery state. A unique delivery key is claimed before any push request so parallel tasks or restarts do not re-send an uncertain attempt. HTTP 429 or 5xx can retry within that same delivery window (up to three attempts, respecting `Retry-After`); 404/410 remove the device and opt-ins. Ambiguous network failures are not retried. Web Push TTL, topic and notification tag bound stale delivery and duplicate alerts.
+
+## Frankfurt activation (separate approval)
+
+The normal `dev` workflow rolls the ECS image and Amplify builds Admin; it neither runs SQL migrations nor applies CloudFormation. No VAPID secret means no worker or enrollment. Even with a secret, enrollment and the worker wait for the migration. The existing public ECS egress allows HTTPS to Apple/Google/Mozilla’s supported push endpoints.
+
+1. Apply migration 012 using the approved Frankfurt database migration procedure. A fresh local database can run `node database/migrate.mjs`.
+2. Generate **one** VAPID key pair with the pinned `web-push` CLI in an approved secure environment. Store the JSON `{ publicKey, privateKey }` as a Frankfurt Secrets Manager secret using the standard AWS-managed Secrets Manager key. Never send the JSON through chat, Git, Amplify, or CI logs. Keep the key stable across task rollouts; replacing it requires re-enrollment.
+3. Pass only the secret ARN as `SocialWebPushSecretArn` to the Frankfurt IAM and ECS task stacks (the tracked `deploy.sh` accepts `SOCIAL_WEB_PUSH_SECRET_ARN`). IAM grants `GetSecretValue` only to the API execution role for that ARN; the task receives `SOCIAL_WEB_PUSH_VAPID` from Secrets Manager. Roll the existing ECS service onto that task definition after reviewing the change sets. The next normal image roll preserves that binding. To turn the feature off, remove the binding and roll again.
+4. With separate approval for a real notification, use a synthetic post and the intended staff iPhone to check both alerts with the installed app closed, and tap to validate the deep link. No AWS resources or phone tests are needed for repository QA.
+
+## Synthetic QA
+
+Run API and Admin package tests normally. For PostgreSQL integration, create a **disposable** database named `tn_reminder_qa` on `127.0.0.1`. Set `DB_HOST=127.0.0.1`, `DB_NAME=tn_reminder_qa`, `DB_USER`, `DB_PASSWORD` and `DB_SSL=false`, run `node database/migrate.mjs`, then `SOCIAL_REMINDER_DB_QA=1 node --test apps/api/test/social-reminders.test.ts`. This suite calls a synthetic provider in process and does not start the production polling worker.
+
+The opt-in WebKit test `apps/admin/test/social-reminders.browser.mjs` uses that database, the production Admin build on `127.0.0.1:4968`, and the API's `listen(4967, '127.0.0.1')` entry point with a synthetic VAPID pair (do not run `main.ts`). Use the same synthetic `ACCOUNT_SESSION_SECRET` in each process and build with `API_BASE_URL=http://127.0.0.1:4967`. Playwright drives a real local worker registration but simulates the iOS permission and subscription. Run the file with `node --test` and `NODE_PATH` pointing to an external Playwright install.

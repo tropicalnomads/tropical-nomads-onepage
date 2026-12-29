@@ -277,6 +277,20 @@ describe('Frankfurt templates', () => {
     assert.match(task, /UserPoolId/);
   });
 
+  it('binds Social Web Push only when a Frankfurt secret ARN is supplied', () => {
+    const iam = read(join(frankfurt, 'iam-api.yaml'));
+    const task = read(join(frankfurt, 'ecs-task.yaml'));
+    const script = read(join(frankfurt, 'deploy.sh'));
+    for (const template of [iam, task]) {
+      assert.match(template, /SocialWebPushSecretArn:\n\s+Type: String\n\s+Default: ""/);
+      assert.match(template, /SocialWebPushConfigured: !Not \[!Equals \[!Ref SocialWebPushSecretArn, ""\]\]/);
+    }
+    assert.match(iam, /secretsmanager:GetSecretValue[\s\S]+!If \[SocialWebPushConfigured, !Ref SocialWebPushSecretArn, !Ref "AWS::NoValue"\]/);
+    assert.match(task, /!If\n\s+- SocialWebPushConfigured\n\s+- Name: SOCIAL_WEB_PUSH_VAPID\n\s+ValueFrom: !Ref SocialWebPushSecretArn/);
+    assert.equal(read(join(frankfurt, 'amplify-admin-app.yaml')).includes('SOCIAL_WEB_PUSH_VAPID'), false);
+    assert.match(script, /\[\[ -v SOCIAL_WEB_PUSH_SECRET_ARN \]\]/);
+  });
+
   it('deploys dev from GitHub Actions without the one-pager or an HTTP listener', () => {
     const workflow = read(join(repo, '.github/workflows/deploy-dev.yml'));
     const role = read(join(frankfurt, 'github-dev-deploy.yaml'));

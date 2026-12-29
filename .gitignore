@@ -2,7 +2,8 @@ node_modules
 dist
 .next
 **/next-env.d.ts
-apps/admin/public
+apps/admin/public/*
+!apps/admin/public/social-reminders-sw.js
 .turbo
 dist-ssr
 *.tsbuildinfo

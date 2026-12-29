@@ -24,6 +24,7 @@
     "./booking-mail": "./src/booking-mail.ts",
     "./social": "./src/social.ts",
     "./social-calendar": "./src/social-calendar.ts",
+    "./social-reminders": "./src/social-reminders.ts",
     "./artists-harvest": "./src/artists.ts"
   },
   "scripts": {
@@ -37,16 +38,19 @@
     "@aws-sdk/client-s3": "3.1164.0",
     "@aws-sdk/client-sesv2": "3.1164.0",
     "@hono/node-server": "2.1.6",
+    "@js-temporal/polyfill": "^0.5.1",
     "hono": "4.13.17",
     "pdf-lib": "1.17.1",
     "pg": "8.13.3",
     "qrcode": "1.5.4",
-    "tropical-nomads-shared": "workspace:*"
+    "tropical-nomads-shared": "workspace:*",
+    "web-push": "^4.0.0"
   },
   "devDependencies": {
     "@types/node": "24.19.2",
     "@types/pg": "8.11.11",
     "@types/qrcode": "1.5.5",
+    "@types/web-push": "^3.6.4",
     "typescript": "^6.0.3"
   }
 }

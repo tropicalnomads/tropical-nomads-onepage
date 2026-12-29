@@ -14,6 +14,7 @@ import { ArtDownload, ArtPreview, ArtUploadCard, artFormatOf, latestArt, publish
 import styles from './PostBrief.module.css';
 import { PostBriefFields } from './PostBriefFields';
 import { PostBriefTabLink, PostBriefTabs } from './PostBriefTabs';
+import { PostReminders } from './PostReminders';
 import { PostReview } from './PostReview';
 import { ReviewFeedback } from './ReviewFeedback';
 import { ShareSocialPost } from './ShareSocialPost';
@@ -220,6 +221,7 @@ export function PostBrief({
           </div>
         </div>
       </header>
+      {admin ? <PostReminders key={`${post.id}:${post.version}`} postId={post.id} /> : null}
       {!admin ? <ReviewFeedback post={post} /> : null}
       <PostBriefTabs label={text.brief} labels={text} panels={{
         caption: (

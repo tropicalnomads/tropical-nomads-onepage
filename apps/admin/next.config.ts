@@ -37,6 +37,12 @@ const nextConfig: NextConfig = {
   // Bundle S3 with the admin server: Amplify omits Turbopack's workspace symlink for the external SDK.
   transpilePackages: ['tropical-nomads-shared', 'tropical-nomads-api', 'tropical-nomads-account', '@aws-sdk/client-s3'],
   outputFileTracingRoot: repoRoot,
+  async headers() {
+    return [{
+      source: '/social-reminders-sw.js',
+      headers: [{ key: 'Cache-Control', value: 'no-store' }, { key: 'X-Content-Type-Options', value: 'nosniff' }],
+    }];
+  },
   async rewrites() {
     return adminImageRewrites(process.env.NODE_ENV);
   },

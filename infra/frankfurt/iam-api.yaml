@@ -17,10 +17,19 @@ Parameters:
     Description: Ticket QR secret ARN. Do not commit the value.
     AllowedPattern: "^arn:aws:secretsmanager:eu-central-1:[0-9]{12}:secret:.+"
     NoEcho: true
+  SocialWebPushSecretArn:
+    Type: String
+    Default: ""
+    Description: Optional Frankfurt secret ARN for the Social Web Push VAPID key pair.
+    AllowedPattern: "^$|^arn:aws:secretsmanager:eu-central-1:[0-9]{12}:secret:.+"
+    NoEcho: true
   AssetsBucketArn:
     Type: String
     Description: Private assets bucket ARN. Do not commit the value.
     AllowedPattern: "^arn:aws:s3:::tropical-nomads-assets-[0-9]{12}$"
+
+Conditions:
+  SocialWebPushConfigured: !Not [!Equals [!Ref SocialWebPushSecretArn, ""]]
 
 Resources:
   ExecutionRole:
@@ -59,6 +68,7 @@ Resources:
                   - !Ref DbSecretArn
                   - !Ref SessionSecretArn
                   - !Ref TicketQrSecretArn
+                  - !If [SocialWebPushConfigured, !Ref SocialWebPushSecretArn, !Ref "AWS::NoValue"]
 
   TaskRole:
     Type: AWS::IAM::Role

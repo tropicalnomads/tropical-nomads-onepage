@@ -25,7 +25,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-export async function callPrivate<T>(action: string, input: unknown = {}, sessionToken?: string): Promise<T> {
+export async function callPrivate<T>(action: string, input: unknown = {}, sessionToken?: string, signal?: AbortSignal): Promise<T> {
   const origin = apiOrigin();
   if (!origin) {
     throw new Error('api is not configured');
@@ -41,6 +41,7 @@ export async function callPrivate<T>(action: string, input: unknown = {}, sessio
     },
     body: JSON.stringify({ token }),
     cache: 'no-store',
+    ...(signal ? { signal } : {}),
   });
   let body: unknown;
   try {
