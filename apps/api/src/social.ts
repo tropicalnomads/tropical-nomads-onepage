@@ -11,6 +11,7 @@ import {
   generateSocialPlan,
   mergeRegeneratedPlan,
   normalizeAccountEmail,
+  parseProfiles,
   parseSocialAsset,
   parseSocialAssignment,
   parseSocialExtra,
@@ -52,12 +53,15 @@ import { usingDatabase } from './database.ts';
 import { operationalDirectory } from './operational.ts';
 import { assetsBucketName, deleteSocialObject, putSocialObject, readSocialObject } from './object-store.ts';
 import { loadAdminParties } from './parties.ts';
-import { commitProductionCommand, listProductions, readProduction } from './production.ts';
+import { commitProductionCommand, findProduction, listProductions, readProduction } from './production.ts';
 import {
   commitStoredSocialUpload,
   deleteStoredSocialPosts,
+  readStoredActiveDesignerProfiles,
   readStoredSocial,
+  readStoredSocialAsset,
   readStoredSocialAssetsForPost,
+  readStoredSocialAssignmentsForUser,
   readStoredSocialExtrasForParty,
   readStoredSocialPost,
   readStoredSocialPostsForParties,
@@ -155,17 +159,31 @@ async function readEventPosts(partyIds: readonly string[], productionId?: string
   const allowed = new Set(partyIds);
   return (await readPosts(root)).filter((post) => allowed.has(post.partyId) || (productionId && post.productionId === productionId));
 }
+
+async function writeStoredPostDiff(current: readonly SocialPost[], next: readonly SocialPost[]): Promise<void> {
+  const currentById = new Map(current.map((post) => [post.id, post]));
+  const nextIds = new Set(next.map((post) => post.id));
+  await deleteStoredSocialPosts(current.filter((post) => !nextIds.has(post.id)).map((post) => post.id));
+  await upsertStoredSocialPosts(next.filter((post) => JSON.stringify(currentById.get(post.id)) !== JSON.stringify(post)));
+}
+
 async function writePosts(root: string | undefined, records: readonly SocialPost[]): Promise<void> {
   const unique = [...new Map(records.map((post) => [post.id, post])).values()];
   if (usingDatabase(root)) {
-    const current = await readPosts(root);
-    const currentById = new Map(current.map((post) => [post.id, post]));
-    const nextIds = new Set(unique.map((post) => post.id));
-    await deleteStoredSocialPosts(current.filter((post) => !nextIds.has(post.id)).map((post) => post.id));
-    await upsertStoredSocialPosts(unique.filter((post) => JSON.stringify(currentById.get(post.id)) !== JSON.stringify(post)));
+    await writeStoredPostDiff(await readPosts(root), unique);
     return;
   }
   writeJson(rootOf(root), 'social-posts.json', unique);
+}
+
+async function writePartyPosts(root: string | undefined, partyId: string, posts: readonly SocialPost[]): Promise<void> {
+  if (usingDatabase(root)) {
+    const unique = [...new Map(posts.map((post) => [post.id, post])).values()];
+    await writeStoredPostDiff(await readEventPosts([partyId], undefined, root), unique);
+    return;
+  }
+  const latest = await readPosts(root);
+  await writePosts(root, [...latest.filter((post) => post.partyId !== partyId), ...posts]);
 }
 async function readInvites(root?: string): Promise<SocialInvite[]> {
   if (usingDatabase(root)) return (await readStoredSocial('invites')).flatMap((item) => parseInvite(item) ?? []);
@@ -226,28 +244,21 @@ function assertAdmin(caller: SocialCaller): void {
   }
 }
 
-async function assertRead(caller: SocialCaller, partyId: string, root?: string): Promise<void> {
-  const assignments = await readAssignments(root);
-  const decision = decideAccess({
-    action: 'read-social',
-    role: caller.role,
-    actorId: caller.actorId,
-    partyId,
-    assignment: assignmentScope(assignments, caller.actorId),
-  });
-  if (decision.effect !== 'allow') {
-    throw new Error(denied);
+async function readUserAssignments(actorId: string, root?: string): Promise<SocialAssignment[]> {
+  if (usingDatabase(root)) {
+    return (await readStoredSocialAssignmentsForUser(actorId)).flatMap((record) => parseAssignment(record) ?? []);
   }
+  return readAssignments(root);
 }
 
-async function assertUpload(caller: SocialCaller, partyId: string, root?: string): Promise<void> {
-  const assignments = await readAssignments(root);
+async function assertPartyAccess(action: 'read-social' | 'upload-social-art', caller: SocialCaller, partyId: string, root?: string): Promise<void> {
+  const assignment = caller.role === 'designer' ? assignmentScope(await readUserAssignments(caller.actorId, root), caller.actorId) : undefined;
   const decision = decideAccess({
-    action: 'upload-social-art',
+    action,
     role: caller.role,
     actorId: caller.actorId,
     partyId,
-    assignment: assignmentScope(assignments, caller.actorId),
+    assignment,
   });
   if (decision.effect !== 'allow') {
     throw new Error(denied);
@@ -261,7 +272,7 @@ function displayPost(post: SocialPost): SocialPost {
 
 export async function listSocialDesigners(caller: SocialCaller, root?: string): Promise<SocialDesigner[]> {
   assertAdmin(caller);
-  const profiles = (await loadAccounts(root)).profiles;
+  const profiles = await loadRosterProfiles(root);
   return socialDesignerRoster.map((person) => {
     const matches = profiles.filter((profile) => activeDesigner(profile) && matchSocialDesignerKey(profile) === person.key);
     const preferred = matches.find((profile) => profile.username.trim().toLowerCase() === person.usernames[0]) ?? matches[0];
@@ -270,19 +281,27 @@ export async function listSocialDesigners(caller: SocialCaller, root?: string): 
   });
 }
 
+async function loadRosterProfiles(root?: string) {
+  if (!usingDatabase(root)) return (await loadAccounts(root)).profiles;
+  const parsed = parseProfiles(await readStoredActiveDesignerProfiles());
+  if (!parsed.ok) throw new Error('account file is not a file');
+  return parsed.value;
+}
+
 export async function listSocialPosts(caller: SocialCaller, root?: string, partyIds?: readonly string[], productionId?: string): Promise<SocialPost[]> {
-  const posts = partyIds === undefined ? await readPosts(root) : await readEventPosts(partyIds, productionId, root);
   if (caller.role === 'admin') {
     assertAdmin(caller);
+    const posts = partyIds === undefined ? await readPosts(root) : await readEventPosts(partyIds, productionId, root);
     return posts.map(displayPost);
   }
-  const assignments = await readAssignments(root);
-  const allowed = new Set(assignmentScope(assignments, caller.actorId).partyIds);
-  const visible = posts.filter((post) => allowed.has(post.partyId));
   if (caller.role !== 'designer') {
     throw new Error(denied);
   }
-  return visible.map(displayPost);
+  const allowed = new Set(await designerPartyIds(caller.actorId, root));
+  const requested = partyIds === undefined ? undefined : new Set(partyIds);
+  const posts = await readEventPosts([...allowed], undefined, root);
+  return posts.filter((post) => allowed.has(post.partyId) &&
+    (requested === undefined || requested.has(post.partyId) || (productionId && post.productionId === productionId))).map(displayPost);
 }
 
 export async function readSocialPost(caller: SocialCaller, id: string, root?: string): Promise<{ post: SocialPost; assets: SocialAsset[] }> {
@@ -291,7 +310,7 @@ export async function readSocialPost(caller: SocialCaller, id: string, root?: st
   if (!post) {
     throw new Error(rejected);
   }
-  await assertRead(caller, post.partyId, root);
+  await assertPartyAccess('read-social', caller, post.partyId, root);
   const assets = usingDatabase(root)
     ? (await readStoredSocialAssetsForPost(id)).flatMap((item) => parseAsset(item) ?? [])
     : (await readAssets(root)).filter((asset) => asset.postId === id);
@@ -299,7 +318,7 @@ export async function readSocialPost(caller: SocialCaller, id: string, root?: st
 }
 
 export async function listSocialExtras(caller: SocialCaller, partyId: string, root?: string): Promise<SocialExtra[]> {
-  await assertRead(caller, partyId, root);
+  await assertPartyAccess('read-social', caller, partyId, root);
   if (usingDatabase(root)) {
     return (await readStoredSocialExtrasForParty(partyId)).flatMap((item) => parseExtra(item) ?? []);
   }
@@ -331,6 +350,13 @@ async function eventFromProduction(production: Production, root?: string) {
   };
 }
 
+async function readSocialProduction(caller: SocialCaller, productionId: string, root?: string): Promise<Production> {
+  assertAdmin(caller);
+  const production = await findProduction(caller, productionId, root);
+  if (!production) throw new Error(rejected);
+  return production;
+}
+
 export async function generateSocialForProduction(
   caller: SocialCaller,
   productionId: string,
@@ -338,12 +364,7 @@ export async function generateSocialForProduction(
   shellOnly: boolean,
   root?: string,
 ): Promise<SocialPost[]> {
-  assertAdmin(caller);
-  const productions = await listProductions(caller, root);
-  const production = productions.find((item) => item.id === productionId);
-  if (!production) {
-    throw new Error(rejected);
-  }
+  const production = await readSocialProduction(caller, productionId, root);
   const extras = await listSocialExtras(caller, production.partyId ?? production.id, root);
   const artists = production.stages.flatMap((stage) =>
     stage.slots
@@ -352,19 +373,16 @@ export async function generateSocialForProduction(
   );
   const input = { event: await eventFromProduction(production, root), artists, extras, today, now: new Date().toISOString() };
   const generated = shellOnly ? generateCampaignShell(input) : generateSocialPlan(input);
-  const existing = await readPosts(root);
   const partyId = production.partyId ?? production.id;
-  const current = existing.filter((post) => post.partyId === partyId);
+  const current = await readEventPosts([partyId], undefined, root);
   const refreshed = await fillCaptions(current, production, extras, root);
   if (refreshed.some((post, index) => post.caption !== current[index]?.caption)) {
-    const latest = await readPosts(root);
-    await writePosts(root, [...latest.filter((post) => post.partyId !== partyId), ...refreshed]);
+    await writePartyPosts(root, partyId, refreshed);
   }
   const merged = (await fillCaptions(mergeRegeneratedPlan(refreshed, generated), production, extras, root)).filter(
     (post) => post.type !== 'tbt' || post.imported,
   );
-  const latest = await readPosts(root);
-  await writePosts(root, [...latest.filter((post) => post.partyId !== partyId), ...merged]);
+  await writePartyPosts(root, partyId, merged);
   await syncSocialTasks(caller, production, merged, root);
   return merged;
 }
@@ -612,7 +630,7 @@ async function saveSocialPostPatch(
   if (caller.role === 'admin') {
     assertAdmin(caller);
   } else {
-    await assertUpload(caller, current.partyId, root);
+    await assertPartyAccess('upload-social-art', caller, current.partyId, root);
     const allowed = ['caption', 'captionAlt', 'track'];
     if (Object.keys(patch).some((key) => key !== 'id' && !allowed.includes(key))) {
       throw new Error(denied);
@@ -756,7 +774,7 @@ export async function uploadSocialArt(
   if (!post) {
     throw new Error(rejected);
   }
-  await assertUpload(caller, post.partyId, root);
+  await assertPartyAccess('upload-social-art', caller, post.partyId, root);
   const contentType = bytes.length <= socialAssetLimit ? detectSocialArtwork(bytes) : undefined;
   if (!contentType || contentType === 'image/heic' || !socialArtFormatAllows(format, contentType)) {
     throw new Error(rejected);
@@ -823,15 +841,16 @@ export async function uploadSocialArt(
 }
 
 export async function readSocialArt(caller: SocialCaller, assetId: string, root?: string): Promise<{ contentType: string; bytes: Uint8Array }> {
-  const asset = (await readAssets(root)).find((item) => item.id === assetId);
+  const database = usingDatabase(root);
+  const asset = database ? parseAsset(await readStoredSocialAsset(assetId)) : (await readAssets(root)).find((item) => item.id === assetId);
   if (!asset) {
     throw new Error(rejected);
   }
-  const post = (await readPosts(root)).find((item) => item.id === asset.postId);
+  const post = database ? parsePost(await readStoredSocialPost(asset.postId)) : (await readPosts(root)).find((item) => item.id === asset.postId);
   if (!post) {
     throw new Error(rejected);
   }
-  await assertRead(caller, post.partyId, root);
+  await assertPartyAccess('read-social', caller, post.partyId, root);
   const local = assetPath(rootOf(root), asset.key);
   if (existsSync(local)) {
     return { contentType: asset.contentType, bytes: new Uint8Array(readFileSync(local)) };
@@ -1191,27 +1210,25 @@ export async function listDesignerInvites(caller: SocialCaller, partyId: string,
 }
 
 export async function syncLineupSocial(caller: SocialCaller, productionId: string, today: string, root?: string): Promise<SocialPost[]> {
-  assertAdmin(caller);
-  const productions = await listProductions(caller, root);
-  const production = productions.find((item) => item.id === productionId);
-  if (!production) {
-    throw new Error(rejected);
-  }
+  const production = await readSocialProduction(caller, productionId, root);
   const partyId = production.partyId ?? production.id;
   const artists = production.stages.flatMap((stage) =>
     stage.slots.filter((slot) => slot.artistName.trim() !== '' && slot.artistName !== 'End').map((slot) => ({ name: slot.artistName, ...(slot.artistId ? { id: slot.artistId } : {}) })),
   );
-  const posts = await readPosts(root);
-  const current = posts.filter((post) => post.partyId === partyId);
+  const current = await readEventPosts([partyId], undefined, root);
   const extras = await listSocialExtras(caller, partyId, root);
   const synced = await fillCaptions(syncArtistPosts(current, { event: await eventFromProduction(production, root), artists, today }), production, extras, root);
-  const latest = await readPosts(root);
-  await writePosts(root, [...latest.filter((post) => post.partyId !== partyId), ...synced]);
+  await writePartyPosts(root, partyId, synced);
   await syncSocialTasks(caller, production, synced, root);
   return synced;
 }
 
 export async function postponeSocialForParty(partyId: string, oldDate: string, newDate: string, root?: string): Promise<void> {
+  if (usingDatabase(root)) {
+    const current = await readEventPosts([partyId], undefined, root);
+    await writeStoredPostDiff(current, current.map((post) => postponeSocialPosts([post], oldDate, newDate)[0] ?? post));
+    return;
+  }
   const posts = await readPosts(root);
   await writePosts(
     root,
@@ -1220,6 +1237,11 @@ export async function postponeSocialForParty(partyId: string, oldDate: string, n
 }
 
 export async function cancelSocialForParty(partyId: string, root?: string): Promise<void> {
+  if (usingDatabase(root)) {
+    const current = await readEventPosts([partyId], undefined, root);
+    await writeStoredPostDiff(current, cancelSocialPosts(current));
+    return;
+  }
   const posts = await readPosts(root);
   const kept = posts.filter((post) => post.partyId !== partyId).concat(cancelSocialPosts(posts.filter((post) => post.partyId === partyId)));
   await writePosts(root, kept);
@@ -1253,7 +1275,7 @@ export async function importOverviewHistory(caller: SocialCaller, csv: string, p
 }
 
 export async function designerPartyIds(userId: string, root?: string): Promise<string[]> {
-  return assignmentScope(await readAssignments(root), userId).partyIds;
+  return assignmentScope(await readUserAssignments(userId, root), userId).partyIds;
 }
 
 export async function afterProductionSocialSync(
@@ -1268,7 +1290,7 @@ export async function afterProductionSocialSync(
     await cancelSocialForParty(partyId, root);
     return;
   }
-  const posts = (await readPosts(root)).filter((post) => post.partyId === partyId || post.productionId === production.id);
+  const posts = await readEventPosts([partyId], production.id, root);
   if (posts.length === 0) {
     await generateSocialForProduction(caller, production.id, today, true, root);
   } else {

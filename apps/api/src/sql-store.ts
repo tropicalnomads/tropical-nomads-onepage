@@ -141,21 +141,25 @@ const catalogKeys = {
 
 export async function readStoredCatalog(name: StoredCatalog): Promise<unknown> {
   const table = catalogTables[name];
-  const rows = await db().query(
-    name === 'events'
-      ? `select document, headliners from party where publication = 'published' order by source_order, id`
-      : `select document from ${table} order by source_order, id`,
-  );
-  const records =
-    name === 'events' ? rows.rows.map((row) => publishedPartyDocument(row.document, row.headliners)) : documents(rows.rows);
   if (name === 'socials') {
-    return records;
+    return documents((await db().query('select document from social_link order by source_order, id')).rows);
   }
-  const envelope = await db().query('select document from catalog_envelope where name = $1', [name]);
-  const meta = envelope.rows[0]?.document;
-  if (typeof meta !== 'object' || meta === null || Array.isArray(meta)) {
+  const isEvent = name === 'events';
+  const result = await db().query(
+    `select document, null::jsonb as headliners, null::integer as source_order, null::text as id
+     from catalog_envelope where name = $1
+     union all
+     select document, ${isEvent ? 'headliners' : 'null::jsonb'}, source_order, id
+     from ${table} ${isEvent ? "where publication = 'published'" : ''}
+     order by source_order nulls first, id`,
+    [name],
+  );
+  const [envelope, ...rows] = result.rows;
+  const meta = envelope?.document;
+  if (envelope?.source_order !== null || typeof meta !== 'object' || meta === null || Array.isArray(meta)) {
     throw new Error('catalog envelope is missing');
   }
+  const records = isEvent ? rows.map((row) => publishedPartyDocument(row.document, row.headliners)) : documents(rows);
   return { ...meta, count: records.length, [catalogKeys[name]]: records };
 }
 
@@ -181,6 +185,18 @@ export async function readStoredAccounts(): Promise<StoredAccounts> {
 export async function readStoredProfile(sub: string): Promise<unknown | undefined> {
   const rows = await db().query('select document from profile where sub = $1', [sub]);
   return rows.rows[0]?.document;
+}
+
+export async function readStoredActiveDesignerProfiles(): Promise<unknown[]> {
+  const result = await db().query("select document from profile where status = 'active' and role in ('admin', 'designer') order by sub");
+  return documents(result.rows);
+}
+
+export async function readStoredActiveCrewAccounts() {
+  const result = await db().query("select sub, email, username from profile where status = 'active' order by sub");
+  return result.rows.map(({ sub, email, username }) => ({
+    sub: String(sub), email: String(email), username: String(username), status: 'active' as const,
+  }));
 }
 
 export async function writeStoredAccounts(file: StoredAccounts, existing?: Queryable): Promise<void> {
@@ -919,6 +935,16 @@ export async function readStoredSocial(name: SocialTable): Promise<unknown[]> {
 export async function readStoredSocialPost(id: string): Promise<unknown | undefined> {
   const rows = await db().query('select document from social_post where id = $1', [id]);
   return rows.rows[0]?.document;
+}
+
+export async function readStoredSocialAsset(id: string): Promise<unknown | undefined> {
+  const rows = await db().query('select document from social_asset where id = $1', [id]);
+  return rows.rows[0]?.document;
+}
+
+export async function readStoredSocialAssignmentsForUser(userId: string): Promise<unknown[]> {
+  const rows = await db().query('select document from social_assignment where user_id = $1 order by id', [userId]);
+  return documents(rows.rows);
 }
 
 export async function readStoredSocialPostsForParties(partyIds: readonly string[], productionId?: string): Promise<unknown[]> {

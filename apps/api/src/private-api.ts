@@ -103,7 +103,7 @@ import { saveVenue } from './venues.ts';
 import { loadCatalogImages, loadShopProducts } from './s3-load.ts';
 import { notifyTicketHolders } from './ticket-mail.ts';
 import { listBookingMail, sendBookingMail } from './booking-mail.ts';
-import { commitTicket, loadCheckInPartyIds, loadIssuedTickets, loadOrders, loadPartyTitles, loadPublishedParties } from './tickets.ts';
+import { commitTicket, loadCheckInPartyIds, loadIssuedTickets, loadOrders, loadPartyTitles, loadTicketCatalog } from './tickets.ts';
 
 export interface PrivateResponse {
   status: 200 | 400 | 401;
@@ -315,8 +315,8 @@ function overviewInstagramCsv(): string {
 }
 
 async function snapshot(): Promise<unknown> {
-  const titles = await loadPartyTitles();
-  const [accounts, tickets, orders, invites, guestLists, checkIns, traces, parties, eventIds] = await Promise.all([
+  const catalog = await loadTicketCatalog();
+  const [accounts, tickets, orders, invites, guestLists, checkIns, traces] = await Promise.all([
     loadAccounts(),
     loadIssuedTickets(),
     loadOrders(),
@@ -324,8 +324,6 @@ async function snapshot(): Promise<unknown> {
     loadGuestLists(),
     loadCheckIns(),
     loadTraces(),
-    loadPublishedParties(),
-    loadPublishedEventIds(),
   ]);
   return {
     accounts,
@@ -335,9 +333,7 @@ async function snapshot(): Promise<unknown> {
     guestLists,
     checkIns,
     traces,
-    parties,
-    eventIds,
-    titles: [...titles.entries()],
+    ...catalog,
   };
 }
 

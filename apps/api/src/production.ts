@@ -26,6 +26,7 @@ import {
   type LogisticsKind,
   type DebriefTone,
   type MoneyLine,
+  type Profile,
   type Production,
   type ProductionBrand,
   type ProductionCurrency,
@@ -39,7 +40,7 @@ import { loadAccounts, loadActiveDesigner } from './accounts.ts';
 import { usingDatabase } from './database.ts';
 import { operationalDirectory } from './operational.ts';
 import { sheetOverview } from './sheet-overview.ts';
-import { deleteStoredProduction, insertStoredProduction, queueDatabase, readStoredProduction, readStoredProductions, replaceStoredProductions, updateStoredProductionIfVersion } from './sql-store.ts';
+import { deleteStoredProduction, insertStoredProduction, queueDatabase, readStoredActiveCrewAccounts, readStoredProduction, readStoredProductions, replaceStoredProductions, updateStoredProductionIfVersion } from './sql-store.ts';
 
 export interface ProductionCaller {
   role: Role;
@@ -123,9 +124,10 @@ function writeJson(root: string, records: readonly Production[]): void {
 }
 
 async function linkedProductions(records: readonly Production[], root?: string): Promise<Production[]> {
-  let profiles: { sub: string; email: string; username: string; status: string }[] = [];
+  if (records.length === 0) return [];
+  let profiles: Pick<Profile, 'sub' | 'email' | 'username' | 'status'>[] = [];
   try {
-    profiles = (await loadAccounts(root)).profiles;
+    profiles = usingDatabase(root) ? await readStoredActiveCrewAccounts() : (await loadAccounts(root)).profiles;
   } catch (error) {
     if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) {
       throw error;
@@ -1092,9 +1094,13 @@ async function readOne(id: string, root?: string): Promise<Production | undefine
   return (await linkedProductions([production.value], root))[0];
 }
 
-export async function readProduction(caller: ProductionCaller, id: string, root?: string): Promise<Production> {
+export async function findProduction(caller: ProductionCaller, id: string, root?: string): Promise<Production | undefined> {
   assertAdmin(caller);
-  const found = await readOne(id, root);
+  return readOne(id, root);
+}
+
+export async function readProduction(caller: ProductionCaller, id: string, root?: string): Promise<Production> {
+  const found = await findProduction(caller, id, root);
   if (!found) {
     throw new Error(rejected);
   }
@@ -1157,7 +1163,7 @@ export async function commitProductionCommand(
   const parsed = readProductionCommand(command);
   const now = new Date().toISOString();
   const save = async (): Promise<Production> => {
-    const current = (await readAll(root)).find((item) => item.id === id);
+    const current = await readOne(id, root);
     if (!current || current.version !== expectedVersion) {
       throw new Error(changed);
     }
