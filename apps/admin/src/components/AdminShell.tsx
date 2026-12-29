@@ -104,12 +104,16 @@ function ShellAreaIcon({ area }: { area: ShellArea }) {
   }
 }
 
-export function AdminSignOut({ compact = false }: { compact?: boolean } = {}) {
+export function AdminSignOut({ compact = false, inWorkspaceChooser = false }: {
+  compact?: boolean;
+  inWorkspaceChooser?: boolean;
+} = {}) {
   const { language } = useLanguage();
+  const icon = <LogOut size={16} aria-hidden="true" />;
   return (
-    <form action={leaveAction}>
-      <button type="submit" className={`${actionClass} ${compact ? 'min-w-11 justify-center' : ''}`}>
-        <LogOut size={16} aria-hidden="true" />
+    <form action={leaveAction} className={inWorkspaceChooser ? 'md:ml-auto' : undefined}>
+      <button type="submit" className={`${actionClass} ${compact ? 'min-w-11 justify-center' : ''} ${inWorkspaceChooser ? 'admin-workspace-secondary max-md:rounded-xl max-md:border max-md:border-transparent max-md:hover:border-white/10' : ''}`}>
+        {inWorkspaceChooser ? <span className="admin-workspace-secondary-icon">{icon}</span> : icon}
         <span className={compact ? 'sr-only sm:not-sr-only' : undefined}>{copy[language].signOut}</span>
       </button>
     </form>
