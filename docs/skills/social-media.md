@@ -2,6 +2,8 @@
 
 Admin opens `/social` for the calendar and list. A post brief is `/social/<id>`. An event Social tab is `/admin/events/<id>?part=social`.
 
+On the main dashboard, [mobile controls](mobile-social-dashboard.md) put New post by the title, Calendar/List next to Filters, and Tools next to search.
+
 Posts open in a full-screen overlay. Use the top-right X or Escape to return to the same calendar or list, with its filters and scroll position intact. Closing a directly opened post takes you to the main Social board. Admins can delete a post from the post page, or right-click a post on the calendar or list to open it, change its date, or delete it.
 
 The event Social tab opens in Calendar view at the next scheduled post (or recent history for past campaigns). List starts in the selected calendar month and groups date-sorted posts by day. Use Year, Month, or Week to narrow the period, or choose All years to see the full campaign. Filter choices follow the selected year. The main Social list also has a searchable Event selector with Upcoming (soonest first) and Past (most recent first). Both views share search and post filters. Campaign settings hold the designer default, shell, lineup sync, extras, and invitations.
