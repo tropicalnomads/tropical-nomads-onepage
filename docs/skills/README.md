@@ -34,6 +34,7 @@ This folder holds short procedures for people working on Tropical Nomads.
 - [amplify-web.md](amplify-web.md) — the new web app's Amplify app. www stays the one-pager.
 - [admin-iphone-pwa.md](admin-iphone-pwa.md) — install the online admin app on iPhone.
 - [admin-home-screen-app.md](admin-home-screen-app.md) — admin manifest, icons, and Home Screen checks.
+- [admin-workspace-install.md](admin-workspace-install.md) — the mobile install control on the workspace chooser.
 - [ecs-api.md](ecs-api.md) — the private API container on Fargate.
 - [party-ops.md](party-ops.md) — how admin plans a show on the phone: money, tasks, lineup, and the sheet import.
 - [receipt-photo.md](receipt-photo.md) — photograph a receipt to fill an event expense, then review and save.
