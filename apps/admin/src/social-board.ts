@@ -13,6 +13,12 @@ export interface SocialWeek {
   end: string;
 }
 
+export function socialCalendarDate(day: string): Date | undefined {
+  if (!/^(?!0000)\d{4}-\d{2}-\d{2}$/.test(day)) return undefined;
+  const parsed = new Date(`${day}T00:00:00Z`);
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === day ? parsed : undefined;
+}
+
 export function offsetSocialDay(day: string, offset: number): string {
   const date = new Date(`${day}T00:00:00Z`);
   date.setUTCDate(date.getUTCDate() + offset);
@@ -66,18 +72,18 @@ export function socialEventChoices(posts: readonly SocialPost[], dates: EventTit
   const daysByEvent = new Map<string, string[]>();
   for (const { partyId, scheduledOn } of posts) {
     const days = daysByEvent.get(partyId) ?? [];
-    days.push(scheduledOn);
+    if (socialCalendarDate(scheduledOn)) days.push(scheduledOn);
     daysByEvent.set(partyId, days);
   }
   return [...daysByEvent].flatMap(([id, days]) => {
     days.sort();
     const known = Object.hasOwn(dates, id) ? dates[id]?.slice(0, 10) : undefined;
-    const date = known && /^\d{4}-\d{2}-\d{2}$/.test(known) && Number.isFinite(Date.parse(known))
+    const date = known && socialCalendarDate(known)
       ? known : days.find((day) => day >= today) ?? days.at(-1);
-    if (!date || (year && !date.startsWith(`${year}-`))) return [];
-    return [{ id, date, upcoming: date >= today }];
+    if (date && year && !date.startsWith(`${year}-`)) return [];
+    return [{ id, date, upcoming: date !== undefined && date >= today }];
   }).sort((a, b) => Number(b.upcoming) - Number(a.upcoming) ||
-    (a.upcoming ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date)) || a.id.localeCompare(b.id));
+    (a.upcoming ? (a.date ?? '').localeCompare(b.date ?? '') : (b.date ?? '').localeCompare(a.date ?? '')) || a.id.localeCompare(b.id));
 }
 
 export function displayPostStatus(post: SocialPost): SocialPost['status'] | 'scheduled' {
@@ -118,9 +124,10 @@ export function compareSchedule(a: SocialPost, b: SocialPost): number {
 }
 
 export function campaignFocus(posts: readonly SocialPost[], today: string, eventDate: string) {
-  const scheduled = posts.filter((post) => post.status !== 'skipped').sort(compareSchedule);
+  const dated = posts.filter((post) => socialCalendarDate(post.scheduledOn));
+  const scheduled = dated.filter((post) => post.status !== 'skipped').sort(compareSchedule);
   const next = scheduled.find((post) => post.scheduledOn >= today && post.status !== 'posted');
-  const day = next?.scheduledOn ?? scheduled.at(-1)?.scheduledOn ?? posts[0]?.scheduledOn ?? eventDate.slice(0, 10);
+  const day = next?.scheduledOn ?? scheduled.at(-1)?.scheduledOn ?? dated[0]?.scheduledOn ?? eventDate.slice(0, 10);
   return { next, month: day.slice(0, 7) };
 }
 
