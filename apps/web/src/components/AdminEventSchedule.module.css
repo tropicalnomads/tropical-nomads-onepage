@@ -1,0 +1,54 @@
+.control {
+  display: block;
+}
+
+@media (max-width: 767.98px) {
+  /* iOS WebKit can paint a date or time control at its intrinsic width.
+     Give each input its own full row and bound its paint without replacing the picker. */
+  .control {
+    overflow: hidden;
+    overflow: clip;
+    min-inline-size: 0;
+    border: 1px solid rgb(255 255 255 / 0.15);
+    border-radius: 0.75rem;
+    background: rgb(0 0 0 / 0.25);
+  }
+
+  .control:focus-within {
+    border-color: rgb(var(--tn-color-brand-turquoise-rgb));
+    box-shadow: 0 0 0 2px rgb(var(--tn-color-brand-turquoise-rgb) / 0.15);
+  }
+
+  .control .input {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    inline-size: 100%;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    min-block-size: calc(2.75rem - 2px);
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    padding: 0.5rem 0.75rem;
+  }
+
+  .input::-webkit-date-and-time-value {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    min-block-size: 1.5em;
+    margin: 0;
+    overflow: hidden;
+    text-align: start;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .input::-webkit-datetime-edit {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    padding: 0;
+    overflow: hidden;
+  }
+}
