@@ -41,8 +41,19 @@ const copy = {
 
 const fieldLabel = 'block min-w-0 space-y-1 text-sm font-semibold text-ozora-cream/85 sm:space-y-1.5';
 const briefField = `${socialField} block min-h-11 min-w-0 max-sm:px-2.5 max-sm:py-2`;
-const dateField = `${briefField} ${styles.date} [color-scheme:dark] max-sm:h-11`;
+const dateField = `${briefField} ${styles.date} [color-scheme:dark]`;
 const timezones = ['Europe/Dublin', 'Europe/London', 'Europe/Amsterdam', 'Europe/Berlin', 'Europe/Athens', 'America/Sao_Paulo'] as const;
+
+function BriefDateField({ label, name, value }: { label: string; name: string; value: string }) {
+  return (
+    <label className={`${fieldLabel} flex flex-col justify-end`}>
+      <span>{label}</span>
+      <span className={styles.dateBox}>
+        <input type="date" name={name} required defaultValue={value} className={dateField} />
+      </span>
+    </label>
+  );
+}
 
 export function PostBriefFields({ post, designers, admin, parties = [], today, children }: {
   post: SocialPost; designers: readonly SocialDesigner[]; admin: boolean;
@@ -81,10 +92,10 @@ export function PostBriefFields({ post, designers, admin, parties = [], today, c
                 })),
               ]} />
           </label>
-          <div className="grid grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)] gap-x-2 gap-y-2.5 sm:grid-cols-[minmax(0,1.15fr)_minmax(0,0.75fr)_minmax(0,1fr)] sm:gap-3">
-            <label className={`${fieldLabel} flex flex-col justify-end`}><span>{text.date}</span><input type="date" name="scheduledOn" required defaultValue={post.scheduledOn} className={dateField} /></label>
+          <div className={`${styles.scheduleFields} grid gap-2.5 sm:gap-3`}>
+            <BriefDateField label={text.date} name="scheduledOn" value={post.scheduledOn} />
             <label className={`${fieldLabel} flex flex-col justify-end`}><span>{text.hour}</span><input name="hour" required defaultValue={post.hour} className={`${briefField} max-sm:h-11`} /></label>
-            <div className="col-span-2 min-w-0 sm:col-span-1">
+            <div className="min-w-0">
               <DesignerSelect name="designerUserId" label={text.designer} selectedId={post.designerUserId} designers={designers} retainedLabel={post.designer} showRetainedHint={false} />
             </div>
           </div>
@@ -107,12 +118,12 @@ export function PostBriefFields({ post, designers, admin, parties = [], today, c
             {type === 'raffle_result' || type === 'raffle' || post.raffleWinner ? <label className={`${fieldLabel} col-span-2`}>{text.winner}<input name="raffleWinner" defaultValue={post.raffleWinner ?? ''} className={briefField} /></label> : null}
             {type === 'tbt' || post.tbtPhotoFolder ? <label className={`${fieldLabel} col-span-2`}>{text.tbt}<input name="tbtPhotoFolder" defaultValue={post.tbtPhotoFolder ?? ''} className={briefField} /></label> : null}
           </div>
-          <div className="grid grid-cols-2 gap-2 border-t border-white/10 pt-2.5 sm:grid-cols-3 sm:gap-3 sm:pt-3">
-            <label className={`${fieldLabel} col-span-2 sm:col-span-1`}>{text.timezone}
+          <div className={`${styles.deadlineFields} grid gap-2 border-t border-white/10 pt-2.5 sm:gap-3 sm:pt-3`}>
+            <label className={fieldLabel}>{text.timezone}
               <SelectField name="timezone" defaultValue={post.timezone} ariaLabel={text.timezone} options={[...new Set([post.timezone, ...timezones])].map((value) => ({ value, label: value }))} />
             </label>
-            <label className={`${fieldLabel} flex flex-col justify-end`}><span>{text.artDue}</span><input type="date" name="artDueOn" required defaultValue={post.artDueOn} className={dateField} /></label>
-            <label className={`${fieldLabel} flex flex-col justify-end`}><span>{text.reviewDue}</span><input type="date" name="reviewDueOn" required defaultValue={post.reviewDueOn} className={dateField} /></label>
+            <BriefDateField label={text.artDue} name="artDueOn" value={post.artDueOn} />
+            <BriefDateField label={text.reviewDue} name="reviewDueOn" value={post.reviewDueOn} />
           </div>
           <div className="grid gap-2 border-t border-white/10 pt-2.5 sm:grid-cols-2 sm:gap-3 sm:pt-3">
             <label className={fieldLabel}>{text.accounts}
