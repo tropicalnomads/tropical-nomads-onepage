@@ -123,16 +123,16 @@ export function ContactFillPanel({ version }: { version: number }) {
   }
 
   return (
-    <section className="mt-8 grid max-w-xl gap-4">
-      <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-5">
+    <section className="mt-8 grid max-w-xl gap-4 max-sm:mt-4 max-sm:gap-3">
+      <div className="bookings-card rounded-3xl border border-white/10 bg-white/[0.03] p-5">
         <h2 className="font-display text-xl font-bold text-ozora-cream">{text.fillTitle}</h2>
         <p className="mt-2 text-sm text-ozora-cream/70">{text.fillBody}</p>
-        <button type="button" disabled={disabled} onClick={() => void run('fill', fill)} className="mt-4 min-h-11 rounded-full bg-ozora-yellow px-4 py-2 text-sm font-bold text-ozora-ink disabled:opacity-60"><PendingLabel pending={active === 'fill'} label={text.working}>{text.fill}</PendingLabel></button>
+        <button type="button" disabled={disabled} onClick={() => void run('fill', fill)} className="mt-4 min-h-11 rounded-full bg-ozora-yellow px-4 py-2 text-sm font-bold text-ozora-ink disabled:opacity-60 max-sm:mt-3 max-sm:w-full max-sm:rounded-xl"><PendingLabel pending={active === 'fill'} label={text.working}>{text.fill}</PendingLabel></button>
       </div>
-      <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-5">
+      <div className="bookings-card rounded-3xl border border-white/10 bg-white/[0.03] p-5">
         <h2 className="font-display text-xl font-bold text-ozora-cream">{text.huntTitle}</h2>
         <p className="mt-2 text-sm text-ozora-cream/70">{text.huntBody}</p>
-        <button type="button" disabled={disabled} onClick={() => void run('hunt', hunt)} className="mt-4 min-h-11 rounded-full border border-white/20 px-4 py-2 text-sm font-bold disabled:opacity-60"><PendingLabel pending={active === 'hunt'} label={text.working}>{text.hunt}</PendingLabel></button>
+        <button type="button" disabled={disabled} onClick={() => void run('hunt', hunt)} className="mt-4 min-h-11 rounded-full border border-white/20 px-4 py-2 text-sm font-bold disabled:opacity-60 max-sm:mt-3 max-sm:w-full max-sm:rounded-xl"><PendingLabel pending={active === 'hunt'} label={text.working}>{text.hunt}</PendingLabel></button>
       </div>
       <p role="status" className={showRefresh ? 'text-sm text-ozora-cream/70' : 'sr-only'}>{showRefresh ? text.refreshing : ''}</p>
       {notice ? <p role={notice === text.failed ? 'alert' : 'status'} className={`text-sm ${notice === text.failed ? 'text-ozora-coral' : 'text-ozora-turquoise'}`}>{notice}</p> : null}
