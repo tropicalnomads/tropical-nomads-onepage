@@ -1,17 +1,15 @@
-# Share a saved social post
+# Share a saved social post link
 
-Open an admin Social post and choose **Publish → Share post**. After preparation, choose **Open share menu** to send the saved description and one artwork file through the device. Share uses the Publish tab’s approved-or-latest artwork, preferring the post’s own format. If the device can’t attach the file, use **Download artwork** alongside **Copy description**.
+Open an admin Social post and choose **Publish → Share post link**. The device receives only the direct `/social/<postId>` link. If the browser has no native share, the button copies the link. If native sharing is blocked, use **Copy link**; if clipboard access fails, select the displayed link manually.
 
-The owner asked for a Share button to send a post to other people.
+The owner asked to share the link, not the description or artwork.
 
-- Problem: A phone can drop the tap’s permission to open the native share menu while waiting for an artwork request.
-- Options: Fetch during the share tap, preload every post’s artwork, or prepare only when Share is opened and require a second tap.
-- Why: Preparation is on demand; the second tap calls Web Share immediately. Only the saved description and artwork are included, never the draft URL, export metadata, or credentials.
+The link requires sign-in and the recipient’s existing permission to view the post. If it redirects to sign-in, sign in and open the link again. Sharing never publishes anything or grants access.
 
-`ShareSocialPost.tsx` in the admin components owns the interaction; `social-post-share.ts` selects and bounds the file and builds the native payload. Run `pnpm --filter tropical-nomads-admin test` and `pnpm --filter tropical-nomads-admin lint`.
+`ShareSocialPost.tsx` handles the interaction; `social-post-share.ts` builds the canonical link and hands it off synchronously while the tap still grants activation. Run `pnpm --filter tropical-nomads-admin test` and `pnpm --filter tropical-nomads-admin lint`.
 
 ## Acceptance criteria
 
-- On a narrow WebKit viewport, opening Share prepares the existing authorized file but does not open the native menu. Tapping the ready button hands off the saved caption and artwork with user activation.
-- A browser with no native share or file support has working copy and authenticated download options. Missing and unreadable artwork do not prevent sharing a saved caption.
-- Cancel and blocked sharing give different feedback and allow retry. No route changes a draft, channel, or approval, sends to a social network, or exposes a private link.
+- On narrow WebKit, the first tap hands off only the canonical URL, even for a draft without artwork or a description.
+- When native share is unavailable or blocked, the browser can copy the same URL or display it for manual selection. Cancel does not copy anything.
+- The recipient still needs access. No share action changes post status, writes to the draft, or sends caption or artwork.

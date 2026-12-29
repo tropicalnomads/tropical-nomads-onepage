@@ -20,7 +20,7 @@ Each artwork needs a post size and a story size. Motion is an optional MP4. Choo
 
 Bookings (Agenciamento) is a Social category available when creating, editing, or filtering drafts. It does not create records in the Bookings desk or add posts to a generated event campaign.
 
-Use [Share post](social-post-share.md) in Publish to share the saved description and artwork with someone without sharing a private draft link or changing its publication status.
+Use [Share post link](social-post-share.md) in Publish to send the private admin link. Recipients must sign in and already have access to that post; sharing does not change publication status.
 
 Campaign tools on `/social` include a Google Calendar subscribe link. Anyone with that URL can add it in Google Calendar with Other calendars → From URL. Google refreshes the feed automatically. The feed lists posts from 30 days ago onward, with the post name, format, party, time, status, account, and designer. It does not include captions. Admins can reset the link; old subscriptions then stop updating until the new URL is added.
 
