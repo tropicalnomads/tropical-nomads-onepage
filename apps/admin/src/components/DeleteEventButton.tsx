@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { useFormStatus } from 'react-dom';
 import { deleteEventAction } from '@web/admin/actions';
 import { useLanguage } from '@web/i18n/provider';
+import { AdminMutationForm, MutationSubmit } from './AdminMutationForm';
 
 const copy = {
   en: {
@@ -36,6 +36,12 @@ export function DeleteEventButton({ eventId, title }: { eventId: string; title: 
   const cancelRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<'tickets' | 'failed'>();
+  const pendingRef = useRef(false);
+  const [pending, setPending] = useState(false);
+
+  function close() {
+    if (!pendingRef.current) setOpen(false);
+  }
 
   useEffect(() => {
     if (!open) {
@@ -44,7 +50,7 @@ export function DeleteEventButton({ eventId, title }: { eventId: string; title: 
     cancelRef.current?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setOpen(false);
+        close();
       }
     };
     const previousOverflow = document.body.style.overflow;
@@ -73,7 +79,7 @@ export function DeleteEventButton({ eventId, title }: { eventId: string; title: 
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
           onClick={(event) => {
             if (event.target === event.currentTarget) {
-              setOpen(false);
+              close();
             }
           }}
         >
@@ -81,30 +87,26 @@ export function DeleteEventButton({ eventId, title }: { eventId: string; title: 
             <h2 id={titleId} className="font-display text-2xl font-bold text-ozora-cream">{text.title}</h2>
             <p id={descriptionId} className="mt-3 text-sm leading-6 text-ozora-cream/75">{text.body.replace('{title}', title)}</p>
             {error ? <p role="alert" className="mt-3 text-sm text-ozora-coral">{text[error]}</p> : null}
-            <form
+            <AdminMutationForm
               className="mt-6 flex flex-wrap justify-end gap-3"
+              onPendingChange={(value) => {
+                pendingRef.current = value;
+                setPending(value);
+              }}
               action={async () => {
+                setError(undefined);
                 const result = await deleteEventAction(eventId);
                 setError(result);
               }}
             >
-              <button ref={cancelRef} type="button" onClick={() => setOpen(false)} className="min-h-11 rounded-full border border-white/15 px-4 text-sm font-bold text-ozora-cream hover:bg-white/10">
+              <button ref={cancelRef} type="button" disabled={pending} onClick={close} className="min-h-11 rounded-full border border-white/15 px-4 text-sm font-bold text-ozora-cream hover:bg-white/10 disabled:opacity-60">
                 {text.cancel}
               </button>
-              <Confirm label={text.confirm} pendingLabel={text.pending} />
-            </form>
+              <MutationSubmit pendingLabel={text.pending} className="min-h-11 rounded-full bg-ozora-coral px-4 text-sm font-bold text-ozora-ink">{text.confirm}</MutationSubmit>
+            </AdminMutationForm>
           </div>
         </div>
       ) : null}
     </>
-  );
-}
-
-function Confirm({ label, pendingLabel }: { label: string; pendingLabel: string }) {
-  const { pending } = useFormStatus();
-  return (
-    <button type="submit" disabled={pending} className="min-h-11 rounded-full bg-ozora-coral px-4 text-sm font-bold text-ozora-ink disabled:opacity-60">
-      {pending ? pendingLabel : label}
-    </button>
   );
 }

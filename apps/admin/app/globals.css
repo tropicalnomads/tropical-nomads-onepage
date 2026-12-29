@@ -4,6 +4,48 @@ html {
   background-color: var(--tn-color-brand-navy);
 }
 
+.admin-pending-reveal {
+  opacity: 0;
+  animation: admin-pending-reveal 0s 160ms forwards;
+}
+
+@keyframes admin-pending-reveal {
+  to { opacity: 1; }
+}
+
+:where(.admin-link) {
+  position: relative;
+}
+
+.admin-link > [data-admin-link-pending] {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+.admin-link > [data-admin-link-pending]::after {
+  content: '';
+  position: absolute;
+  inset-inline: 25%;
+  inset-block-end: 0;
+  height: 2px;
+  background: currentColor;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .admin-link > [data-admin-link-pending]::after {
+    animation: admin-link-progress 850ms ease-in-out infinite alternate;
+  }
+}
+
+@keyframes admin-link-progress {
+  from { transform: translateX(-45%) scaleX(0.35); }
+  to { transform: translateX(45%) scaleX(0.65); }
+}
+
 .admin-iphone-guide {
   display: none;
 }

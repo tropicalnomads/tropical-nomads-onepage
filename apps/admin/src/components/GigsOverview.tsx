@@ -7,6 +7,7 @@ import { foldName, type Locale } from 'tropical-nomads-shared';
 import type { RosterGig } from '../bookings-gigs';
 import { tourDateRange } from '../bookings-format';
 import { NativeSelect } from '@web/components/ui/NativeSelect';
+import { AdminLink } from './AdminLink';
 
 const copy = {
   en: {
@@ -87,8 +88,8 @@ export function GigsOverview({ gigs, today, initialYear, initialArtist }: { gigs
           <p className="mt-2 max-w-xl text-sm text-ozora-cream/75">{t.intro}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <a href="/bookings/tours" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/20 px-4 text-sm font-bold hover:bg-white/10">{t.tours}<ArrowUpRight size={16} aria-hidden="true" /></a>
-          <a href="/bookings/tours/new" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-ozora-yellow px-4 text-sm font-bold text-ozora-ink"><Plus size={16} aria-hidden="true" />{t.newTour}</a>
+          <AdminLink href="/bookings/tours" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/20 px-4 text-sm font-bold hover:bg-white/10">{t.tours}<ArrowUpRight size={16} aria-hidden="true" /></AdminLink>
+          <AdminLink href="/bookings/tours/new" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-ozora-yellow px-4 text-sm font-bold text-ozora-ink"><Plus size={16} aria-hidden="true" />{t.newTour}</AdminLink>
         </div>
       </header>
 
@@ -108,7 +109,7 @@ export function GigsOverview({ gigs, today, initialYear, initialArtist }: { gigs
       <section aria-labelledby="gig-agenda" className="rounded-3xl border border-white/10 bg-ozora-navy/60 p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="gig-agenda" className="font-display text-2xl font-bold">{t.agenda}</h2>
-          <a href="/bookings/artists" className="inline-flex items-center gap-1 py-2 text-sm font-semibold text-ozora-turquoise hover:underline">{t.roster}<ArrowUpRight size={16} aria-hidden="true" /></a>
+          <AdminLink href="/bookings/artists" className="inline-flex items-center gap-1 py-2 text-sm font-semibold text-ozora-turquoise hover:underline">{t.roster}<ArrowUpRight size={16} aria-hidden="true" /></AdminLink>
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
           {periods.map((item) => <button key={item} type="button" aria-pressed={period === item} onClick={() => setPeriod(item)}
@@ -167,9 +168,9 @@ function GigRow({ gig, today, language }: { gig: RosterGig; today: string; langu
       </div>
       <div>
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-          <a href={gig.href} className="inline-flex items-center gap-1.5 font-bold hover:text-ozora-turquoise hover:underline">
+          <AdminLink href={gig.href} className="inline-flex items-center gap-1.5 font-bold hover:text-ozora-turquoise hover:underline">
             {gig.title}<ArrowUpRight size={16} className="shrink-0" aria-hidden="true" />
-          </a>
+          </AdminLink>
           <span className="text-xs font-semibold text-ozora-cream/65">{hasLineup && hasBooking ? t.both : hasLineup ? t.lineup : t.booked}</span>
         </div>
         <p className="mt-1 text-xs text-ozora-cream/75">
@@ -178,7 +179,7 @@ function GigRow({ gig, today, language }: { gig: RosterGig; today: string; langu
           {gig.startsOn <= today && today <= gig.endsOn ? ` · ${t.today}` : ''}
         </p>
         <ul className="mt-2 flex flex-wrap gap-1.5">{gig.artists.map((artist) => (
-          <li key={artist.id}><a href={`/bookings/artists/${encodeURIComponent(artist.id)}`} className="inline-block rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold hover:bg-ozora-turquoise/20">{artist.name}</a></li>
+          <li key={artist.id}><AdminLink href={`/bookings/artists/${encodeURIComponent(artist.id)}`} className="inline-block rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold hover:bg-ozora-turquoise/20">{artist.name}</AdminLink></li>
         ))}</ul>
       </div>
     </li>

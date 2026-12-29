@@ -2,8 +2,9 @@
 
 import { X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useTransition, type ReactNode } from 'react';
 import { useLanguage } from '@web/i18n/provider';
+import { PendingIcon } from './AdminPending';
 import styles from './PostBrief.module.css';
 import { socialFocus } from './SocialUI';
 
@@ -12,6 +13,7 @@ export function PostBriefModal({ intercepted, children }: { intercepted: boolean
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
+  const [closing, startClosing] = useTransition();
   const pt = language === 'pt';
 
   useLayoutEffect(() => {
@@ -43,8 +45,11 @@ export function PostBriefModal({ intercepted, children }: { intercepted: boolean
   }, []);
 
   function close() {
-    if (intercepted) router.back();
-    else router.replace('/social');
+    if (closing) return;
+    startClosing(() => {
+      if (intercepted) router.back();
+      else router.replace('/social');
+    });
   }
 
   return (
@@ -53,9 +58,9 @@ export function PostBriefModal({ intercepted, children }: { intercepted: boolean
       className={`${styles.dialog} fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto overscroll-contain border-0 bg-ozora-navy p-0 text-ozora-cream`}>
       <header className={`${styles.header} sticky top-0 z-30 flex min-h-14 items-center justify-between gap-3 border-b border-white/10 bg-ozora-navy/95 px-3 backdrop-blur-md sm:px-7`}>
         <p className="text-xs font-bold uppercase tracking-[0.16em] text-ozora-turquoise">{pt ? 'Redes sociais' : 'Social Media'}</p>
-        <button ref={closeButton} type="button" aria-label={pt ? 'Fechar post' : 'Close post'} onClick={close}
-          className={`grid size-11 shrink-0 place-items-center rounded-xl border border-white/15 bg-white/5 text-ozora-cream hover:bg-white/10 ${socialFocus}`}>
-          <X size={21} aria-hidden="true" />
+        <button ref={closeButton} type="button" aria-label={pt ? 'Fechar post' : 'Close post'} disabled={closing} onClick={close}
+          className={`grid size-11 shrink-0 place-items-center rounded-xl border border-white/15 bg-white/5 text-ozora-cream hover:bg-white/10 disabled:opacity-70 ${socialFocus}`}>
+          <PendingIcon pending={closing} label={pt ? 'A fechar post…' : 'Closing post…'}><X size={21} aria-hidden="true" /></PendingIcon>
         </button>
       </header>
       {children}

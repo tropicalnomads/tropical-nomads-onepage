@@ -2,12 +2,12 @@
 
 import { CalendarRange, Search } from 'lucide-react';
 import { useState } from 'react';
-import { useFormStatus } from 'react-dom';
 import { foldName, type BoardArtist, type Tour } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
 import { artistGroupLabels, artistGroups, type ArtistGroup } from '../artist-groups';
-import { bookingsFormAction } from '../bookings-actions';
+import { BookingsMutationForm, MutationSubmit } from './AdminMutationForm';
 import { NativeSelect } from '@web/components/ui/NativeSelect';
+import { AdminLink } from './AdminLink';
 
 const copy = {
   en: { artist: 'Artist', choose: 'Select an artist', search: 'Search artist catalog', noResults: 'No artists match. Try another name.', dates: 'Europe dates', month: 'Approximate months', exact: 'Exact dates', from: 'From', to: 'To', availability: 'Booking availability', open: 'Available for offers', closed: 'Dates locked', notes: 'Logistics notes', hint: 'Base city, preferred countries, travel days or other constraints.', create: 'Create tour', save: 'Save changes', saving: 'Saving…', cancel: 'Cancel' },
@@ -33,7 +33,7 @@ export function TourForm({ tour, artists, presetArtistId, version }: {
   const dateValue = (value: string) => precision === 'month' ? value.slice(0, 7) : value.length === 7 ? `${value}-01` : value;
 
   return (
-    <form action={bookingsFormAction} className="space-y-5 rounded-3xl border border-white/10 bg-ozora-navy/60 p-5 sm:p-7">
+    <BookingsMutationForm className="space-y-5 rounded-3xl border border-white/10 bg-ozora-navy/60 p-5 sm:p-7">
       <input type="hidden" name="intent" value="save-tour" />
       <input type="hidden" name="version" value={version} />
       <input type="hidden" name="returnTo" value={tour ? `/bookings/tours/${tour.id}` : `/bookings/tours/new${presetArtistId ? `?artist=${encodeURIComponent(presetArtistId)}` : ''}`} />
@@ -65,14 +65,9 @@ export function TourForm({ tour, artists, presetArtistId, version }: {
       <label className="block text-sm font-semibold">{t.availability}<NativeSelect className={input} name="availability" defaultValue={tour?.availability ?? 'open'}><option value="open">{t.open}</option><option value="closed">{t.closed}</option></NativeSelect></label>
       <label className="block text-sm font-semibold">{t.notes}<textarea className={input} name="note" rows={3} maxLength={500} placeholder={t.hint} defaultValue={tour?.note} /></label>
       <footer className="tn-form-actions flex flex-wrap items-center justify-end gap-4">
-        <Submit label={tour ? t.save : t.create} pendingLabel={t.saving} />
-        {!tour && <a className="text-sm text-ozora-cream/70 hover:underline" href="/bookings/tours">{t.cancel}</a>}
+        <MutationSubmit pendingLabel={t.saving} className="min-h-11 rounded-full bg-ozora-yellow px-5 text-sm font-bold text-ozora-ink">{tour ? t.save : t.create}</MutationSubmit>
+        {!tour && <AdminLink className="text-sm text-ozora-cream/70 hover:underline" href="/bookings/tours">{t.cancel}</AdminLink>}
       </footer>
-    </form>
+    </BookingsMutationForm>
   );
-}
-
-function Submit({ label, pendingLabel }: { label: string; pendingLabel: string }) {
-  const { pending } = useFormStatus();
-  return <button disabled={pending} className="min-h-11 rounded-full bg-ozora-yellow px-5 text-sm font-bold text-ozora-ink disabled:opacity-60">{pending ? pendingLabel : label}</button>;
 }

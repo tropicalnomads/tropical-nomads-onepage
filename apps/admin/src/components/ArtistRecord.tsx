@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Download, ExternalLink, Globe2, Instagram, Music, Send, Youtube } from 'lucide-react';
 import { ArtistEditor } from '@web/components/admin/ArtistEditor';
@@ -9,6 +9,8 @@ import { useLanguage } from '@web/i18n/provider';
 import { CountryMark } from '@web/components/ui/CountryMark';
 import type { ArtistParty } from '../artist-history';
 import { ArtistAvatar } from './ArtistAvatar';
+import { AdminLink } from './AdminLink';
+import { PendingLabel } from './AdminPending';
 
 const copy = {
   en: {
@@ -87,6 +89,7 @@ export function ArtistRecord({ artist, parties, editing = false }: { artist: Art
   const text = copy[language];
   const router = useRouter();
   const [open, setOpen] = useState(editing);
+  const [refreshing, startRefresh] = useTransition();
   const [tab, setTab] = useState<Tab>('about');
   const today = new Date().toISOString().slice(0, 10);
   const upcoming = parties.filter((party) => day(party.date) >= today);
@@ -102,10 +105,12 @@ export function ArtistRecord({ artist, parties, editing = false }: { artist: Art
 
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-6 md:px-8">
-      <a href="/admin/artists" className="text-sm font-semibold text-ozora-turquoise hover:underline">← {text.back}</a>
+      <AdminLink href="/admin/artists" className="text-sm font-semibold text-ozora-turquoise hover:underline">← {text.back}</AdminLink>
       <div className="flex flex-wrap justify-end gap-2">
-        <a href={`/bookings/artists/${encodeURIComponent(artist.id)}`} className="rounded-full border border-white/20 px-4 py-2 text-sm font-bold hover:bg-white/10">{text.bookings}</a>
-        <button type="button" onClick={() => setOpen(true)} className="rounded-full bg-ozora-yellow px-4 py-2 text-sm font-bold text-ozora-ink">{text.edit}</button>
+        <AdminLink href={`/bookings/artists/${encodeURIComponent(artist.id)}`} className="rounded-full border border-white/20 px-4 py-2 text-sm font-bold hover:bg-white/10">{text.bookings}</AdminLink>
+        <button type="button" disabled={refreshing} onClick={() => setOpen(true)} className="rounded-full bg-ozora-yellow px-4 py-2 text-sm font-bold text-ozora-ink disabled:opacity-70">
+          <PendingLabel pending={refreshing} label={language === 'pt' ? 'A atualizar…' : 'Refreshing…'}>{text.edit}</PendingLabel>
+        </button>
       </div>
       <div className="flex flex-col gap-5 border-b border-white/10 pb-8 sm:flex-row sm:items-center">
         <ArtistAvatar name={artist.name} photo={artist.photo} className="h-24 w-24 rounded-full border border-white/15 text-3xl" />
@@ -154,7 +159,13 @@ export function ArtistRecord({ artist, parties, editing = false }: { artist: Art
         {upcoming.length ? <PartyGroup title={text.upcoming} parties={upcoming} setsLabel={text.sets} /> : null}
         {past.length ? <PartyGroup title={text.past} parties={past} setsLabel={text.sets} /> : null}
       </section>
-      <ArtistEditor artist={artist.id ? artist : { ...artist, id: '' }} open={open} onClose={() => setOpen(false)} onSaved={(saved) => { setOpen(false); if (saved.id !== artist.id) router.push(`/admin/artists/${saved.id}`); else router.refresh(); }} />
+      <ArtistEditor artist={artist.id ? artist : { ...artist, id: '' }} open={open} onClose={() => setOpen(false)} onSaved={(saved) => {
+        setOpen(false);
+        startRefresh(() => {
+          if (saved.id !== artist.id) router.push(`/admin/artists/${encodeURIComponent(saved.id)}`);
+          else router.refresh();
+        });
+      }} />
     </main>
   );
 }
@@ -250,11 +261,11 @@ function PartyGroup({ title, parties, setsLabel }: { title: string; parties: rea
       <ul className="mt-2 divide-y divide-white/10 overflow-hidden rounded-2xl border border-white/10">
         {parties.map((party) => (
           <li key={`${party.href}:${party.date}`}>
-            <a href={party.href} className="block px-4 py-3 hover:bg-white/5">
+            <AdminLink href={party.href} className="block px-4 py-3 hover:bg-white/5">
               <span className="font-semibold text-ozora-cream">{party.title}</span>
               <span className="mt-0.5 block text-sm text-ozora-cream/70">{[party.date.slice(0, 10), party.place].filter(Boolean).join(' · ')}</span>
               <span className="mt-1 block text-xs text-ozora-turquoise">{setsLabel}: {party.sets.map((set) => [set.startsAt, set.stage].filter(Boolean).join(' ')).join(' · ')}</span>
-            </a>
+            </AdminLink>
           </li>
         ))}
       </ul>

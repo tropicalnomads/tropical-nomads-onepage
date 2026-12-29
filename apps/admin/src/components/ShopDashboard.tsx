@@ -2,11 +2,12 @@
 
 import { ArrowRight, ClipboardList, CreditCard, Package, Plus, Wallet } from 'lucide-react';
 import type { shopDashboard } from '@web/admin/shop-workspace';
-import { Button } from '@web/components/ui/Button';
+import { buttonClass } from '@web/components/ui/Button';
 import { useLanguage } from '@web/i18n/provider';
 import { shopText } from '@web/i18n/shop-copy';
 import { orderWhen } from '@web/orders/format';
 import { shopAmountLabel } from '@web/shop/catalog';
+import { AdminLink } from './AdminLink';
 
 const copy = {
   en: {
@@ -44,14 +45,14 @@ export function ShopDashboard({ data }: { data: ReturnType<typeof shopDashboard>
           <h1 className="mt-2 font-display text-4xl font-bold text-ozora-cream">{text.title}</h1>
           <p className="mt-2 text-sm text-ozora-cream/70">{text.intro}</p>
         </div>
-        <Button href="/admin/shop/new" icon={<Plus size={18} aria-hidden="true" />}>{shopText(language, 'addProduct')}</Button>
+        <AdminLink href="/admin/shop/new" className={buttonClass()}><Plus size={18} aria-hidden="true" />{shopText(language, 'addProduct')}</AdminLink>
       </header>
       <dl className="mt-8 grid grid-cols-2 gap-3 xl:grid-cols-4">
         {metrics.map(({ label, values, icon: Icon, href }) => (
           <div className={panel} key={label}>
             <dt className="flex items-center gap-2 text-sm text-ozora-cream/75"><Icon size={17} className="shrink-0 text-ozora-coral" aria-hidden="true" />{label}</dt>
             <dd className="mt-3 break-words text-xl font-bold tabular-nums sm:text-2xl">
-              {href ? <a href={href} className="inline-flex items-center gap-2 hover:underline">{values[0]} <ArrowRight size={15} aria-hidden="true" /></a>
+              {href ? <AdminLink href={href} className="inline-flex items-center gap-2 hover:underline">{values[0]} <ArrowRight size={15} aria-hidden="true" /></AdminLink>
                 : values.map((value) => <span className="block" key={value}>{value}</span>)}
             </dd>
           </div>
@@ -64,15 +65,15 @@ export function ShopDashboard({ data }: { data: ReturnType<typeof shopDashboard>
             <ul className="mt-3 divide-y divide-white/10">
               {data.recent.map((order) => (
                 <li key={order.id}>
-                  <a href={`/admin/orders?type=shop&id=${encodeURIComponent(order.id)}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg py-3 hover:bg-white/5">
+                  <AdminLink href={`/admin/orders?type=shop&id=${encodeURIComponent(order.id)}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg py-3 hover:bg-white/5">
                     <span className="min-w-0 break-words"><span className="block font-semibold">{order.buyer || order.id}</span><time dateTime={order.createdAt} className="text-xs text-ozora-cream/65">{orderWhen(order.createdAt, language)}</time></span>
                     <span className="text-right text-sm">{shopAmountLabel(order.amount, order.currency)}<span className="block text-xs text-ozora-cream/70">{shopText(language, order.status === 'confirmed' ? 'paid' : 'unpaid')}</span></span>
-                  </a>
+                  </AdminLink>
                 </li>
               ))}
             </ul>
           )}
-          <Button href="/admin/orders?type=shop" tone="ghost" size="sm" className="mt-4">{text.allOrders}</Button>
+          <AdminLink href="/admin/orders?type=shop" className={buttonClass('ghost', 'sm', 'mt-4')}>{text.allOrders}</AdminLink>
         </section>
         <section className={panel}>
           <h2 className="text-xl font-bold">{text.inventory} <span className="text-ozora-coral">{data.attention.length}</span></h2>
@@ -81,15 +82,15 @@ export function ShopDashboard({ data }: { data: ReturnType<typeof shopDashboard>
             <ul className="mt-3 divide-y divide-white/10">
               {data.attention.slice(0, 5).map((product) => (
                 <li key={product.id}>
-                  <a href={`/admin/shop/${encodeURIComponent(product.id)}`} className="flex flex-wrap justify-between gap-2 rounded-lg py-3 hover:bg-white/5">
+                  <AdminLink href={`/admin/shop/${encodeURIComponent(product.id)}`} className="flex flex-wrap justify-between gap-2 rounded-lg py-3 hover:bg-white/5">
                     <span className="font-semibold">{product.name}</span>
                     <span className="text-sm text-ozora-yellow">{product.units} {text.units}</span>
-                  </a>
+                  </AdminLink>
                 </li>
               ))}
             </ul>
           )}
-          <Button href="/admin/shops" tone="ghost" size="sm" className="mt-4">{text.catalog}</Button>
+          <AdminLink href="/admin/shops" className={buttonClass('ghost', 'sm', 'mt-4')}>{text.catalog}</AdminLink>
         </section>
       </div>
     </main>

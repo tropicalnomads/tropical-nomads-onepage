@@ -2,10 +2,11 @@
 
 import { Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, useTransition } from 'react';
+import { startTransition, useEffect, useRef, useState } from 'react';
 import type { SocialPost } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
 import { deleteSocialPostAction } from '../social-actions';
+import { PendingLabel } from './AdminPending';
 
 const socialFocus = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ozora-yellow';
 const socialAction = `inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-center text-sm font-bold motion-safe:transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${socialFocus}`;
@@ -19,6 +20,7 @@ const copy = {
     confirm: 'Delete post',
     working: 'Deleting…',
     failed: 'Couldn’t delete this post. Refresh and try again.',
+    unconfirmed: 'Couldn’t confirm the deletion. Check the calendar before trying again.',
   },
   pt: {
     delete: 'Apagar post',
@@ -28,6 +30,7 @@ const copy = {
     confirm: 'Apagar post',
     working: 'A apagar…',
     failed: 'Não foi possível apagar o post. Atualiza e tenta novamente.',
+    unconfirmed: 'Não foi possível confirmar a eliminação. Verifica o calendário antes de tentar novamente.',
   },
 } as const;
 
@@ -53,28 +56,39 @@ export function DeleteSocialPostDialog({ post, afterDelete, onClose }: {
   const text = copy[language];
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
-  const [failed, setFailed] = useState(false);
-  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<'failed' | 'unconfirmed'>();
+  const [pending, setPending] = useState(false);
+  const busy = useRef(false);
 
   useEffect(() => {
     if (dialog.current && !dialog.current.open) dialog.current.showModal();
   }, []);
 
   function close() {
-    if (pending) return;
+    if (busy.current) return;
     dialog.current?.close();
     onClose();
   }
 
   function confirm() {
-    setFailed(false);
+    if (busy.current) return;
+    busy.current = true;
+    setPending(true);
+    setError(undefined);
     startTransition(async () => {
-      if (!await deleteSocialPostAction(post.id, post.version)) {
-        setFailed(true);
-        return;
+      let deleted = false;
+      try {
+        deleted = await deleteSocialPostAction(post.id, post.version);
+        if (!deleted) setError('failed');
+      } catch {
+        setError('unconfirmed');
       }
+      busy.current = false;
+      setPending(false);
+      if (!deleted) return;
       dialog.current?.close();
       onClose();
+      router.refresh();
       if (afterDelete === 'back') router.back();
       else if (afterDelete === 'social') router.replace('/social');
     });
@@ -87,11 +101,11 @@ export function DeleteSocialPostDialog({ post, afterDelete, onClose }: {
       <h2 id="delete-social-post-heading" className="font-display text-xl font-bold">{text.title}</h2>
       <p className="mt-1 break-words text-sm font-semibold text-ozora-cream">{post.name}</p>
       <p className="mt-2 text-sm text-ozora-cream/75">{text.body}</p>
-      {failed ? <p role="alert" className="mt-3 text-sm text-ozora-coral">{text.failed}</p> : null}
+      {error ? <p role="alert" className="mt-3 text-sm text-ozora-coral">{text[error]}</p> : null}
       <div className="mt-4 flex flex-wrap justify-end gap-2">
         <button type="button" disabled={pending} onClick={close} className={`${socialAction} border-white/15 hover:bg-white/10 ${socialFocus}`}>{text.cancel}</button>
         <button type="button" disabled={pending} onClick={confirm} className={`${socialAction} border-transparent bg-ozora-coral text-ozora-ink hover:bg-ozora-cream`}>
-          {pending ? text.working : text.confirm}
+          <PendingLabel pending={pending} label={text.working}>{text.confirm}</PendingLabel>
         </button>
       </div>
     </dialog>

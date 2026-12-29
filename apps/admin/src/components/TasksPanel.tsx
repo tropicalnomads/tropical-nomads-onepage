@@ -2,9 +2,10 @@
 
 import { costCategories, formatMoney, taskStatuses, type Production } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
-import { productionFormAction } from '../production-actions';
+import { ProductionMutationForm } from './AdminMutationForm';
 import { disclosure, field, heading, labelClass, muted, OperationFields, OperationNotice, OperationSubmit, surface } from './OperationsFields';
 import { NativeSelect } from '@web/components/ui/NativeSelect';
+import { AdminLink } from './AdminLink';
 
 const copy = {
   en: {
@@ -106,23 +107,23 @@ export function TasksPanel({ production, returnTo, notice }: { production: Produ
                 <div className="min-w-0 break-words"><dt className={muted}>{t.owner}</dt><dd className="mt-1">{owner ?? (task.ownerWalletId ? `${t.missing} (${task.ownerWalletId})` : t.missing)}</dd></div>
                 <div className="min-w-0 break-words"><dt className={muted}>{t.due}</dt><dd className="mt-1">{due ? <time dateTime={task.dueOn}>{dateFormat.format(due)}</time> : (task.dueOn || t.noDate)}</dd></div>
                 <div className="min-w-0 break-words"><dt className={muted}>{t.expense}</dt><dd className="mt-1">
-                  {expense ? <>{expense.description || expense.id}{expense.actualCents === undefined ? '' : ` · ${formatMoney(expense.actualCents, production.currency)}`}<br /><a className="text-ozora-turquoise underline" href={costsHref}>{t.viewExpenses}</a></> : task.lineId !== undefined ? `${t.missingExpense} (${task.lineId})` : t.noExpense}
+                  {expense ? <>{expense.description || expense.id}{expense.actualCents === undefined ? '' : ` · ${formatMoney(expense.actualCents, production.currency)}`}<br /><AdminLink className="text-ozora-turquoise underline" href={costsHref}>{t.viewExpenses}</AdminLink></> : task.lineId !== undefined ? `${t.missingExpense} (${task.lineId})` : t.noExpense}
                 </dd></div>
               </dl>
               {task.notes ? <p className={`mt-3 whitespace-pre-wrap break-words ${muted}`}>{task.notes}</p> : null}
               <details className="mt-4">
                 <summary className={disclosure}>{t.edit}</summary>
-                <form action={productionFormAction} className="mt-3 grid gap-3 border-t border-white/10 pt-3 sm:grid-cols-2">
+                <ProductionMutationForm className="mt-3 grid gap-3 border-t border-white/10 pt-3 sm:grid-cols-2">
                   <OperationFields production={production} section="tasks" intent="set-task" returnTo={returnTo} />
                   <input type="hidden" name="taskId" value={task.id} />
                   <TaskFields task={task} wallets={production.wallets} />
                   <footer className="tn-form-actions col-span-full flex justify-end"><OperationSubmit>{t.save}</OperationSubmit></footer>
-                </form>
+                </ProductionMutationForm>
               </details>
               {task.status === 'to_pay' && task.lineId === undefined && owner !== undefined ? (
                 <details className="mt-3">
                   <summary className={disclosure}>{t.pay}</summary>
-                  <form action={productionFormAction} className="mt-3 grid gap-3 border-t border-white/10 pt-3 sm:grid-cols-2">
+                  <ProductionMutationForm className="mt-3 grid gap-3 border-t border-white/10 pt-3 sm:grid-cols-2">
                     <OperationFields production={production} section="tasks" intent="launch-task" returnTo={returnTo} />
                     <input type="hidden" name="taskId" value={task.id} />
                     <p className={`${muted} sm:col-span-2`}>{t.paymentHelp}</p>
@@ -133,7 +134,7 @@ export function TasksPanel({ production, returnTo, notice }: { production: Produ
                     </label>
                     <label className={labelClass}>{t.amount} ({production.currency})<input name="actual" inputMode="decimal" required className={field} /></label>
                     <footer className="tn-form-actions col-span-full flex justify-end"><OperationSubmit>{t.pay}</OperationSubmit></footer>
-                  </form>
+                  </ProductionMutationForm>
                 </details>
               ) : null}
             </li>
@@ -143,11 +144,11 @@ export function TasksPanel({ production, returnTo, notice }: { production: Produ
       <section className={surface}>
         <h3 className={heading}>{t.add}</h3>
         {production.wallets.length ? (
-          <form action={productionFormAction} className="mt-3 grid gap-3 sm:grid-cols-2">
+          <ProductionMutationForm className="mt-3 grid gap-3 sm:grid-cols-2">
             <OperationFields production={production} section="tasks" intent="add-task" returnTo={returnTo} />
             <TaskFields wallets={production.wallets} />
             <footer className="tn-form-actions col-span-full flex justify-end"><OperationSubmit>{t.add}</OperationSubmit></footer>
-          </form>
+          </ProductionMutationForm>
         ) : <p className={`mt-2 ${muted}`}>{t.noWallets}</p>}
       </section>
     </div>

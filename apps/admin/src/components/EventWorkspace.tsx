@@ -7,6 +7,7 @@ import { adminText } from '@web/i18n/copy';
 import { useLanguage } from '@web/i18n/provider';
 import { type EventPart } from '../event-parts';
 import { startYear } from '../year-board';
+import { AdminLink } from './AdminLink';
 
 export type { EventPart };
 
@@ -120,10 +121,10 @@ export function EventWorkspace({
           <ul className="space-y-0.5">
             {group.parts.map((item) => (
               <li key={item}>
-                <a href={href(item)} aria-current={part === item ? 'page' : undefined}
+                <AdminLink href={href(item)} aria-current={part === item ? 'page' : undefined}
                   className={`block rounded-lg px-3 py-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-ozora-yellow ${part === item ? 'bg-ozora-turquoise/15 text-ozora-turquoise' : 'text-ozora-cream/80 hover:bg-white/10 hover:text-ozora-cream'}`}>
                   {text[item]}
-                </a>
+                </AdminLink>
               </li>
             ))}
           </ul>
@@ -133,9 +134,9 @@ export function EventWorkspace({
   );
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-7 lg:py-9">
-      <a href={back} className="mb-5 inline-flex items-center gap-2 rounded text-sm font-semibold text-ozora-turquoise hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-ozora-yellow">
+      <AdminLink href={back} className="mb-5 inline-flex items-center gap-2 rounded text-sm font-semibold text-ozora-turquoise hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-ozora-yellow">
         <ArrowLeft size={16} aria-hidden="true" />{language === 'pt' ? 'Visão geral de eventos' : 'Events overview'}
-      </a>
+      </AdminLink>
       <header className="mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-white/10 pb-6">
         <div>
           <h1 className="font-display text-3xl font-bold leading-tight text-ozora-cream sm:text-4xl">{title}</h1>

@@ -2,8 +2,6 @@
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { refresh } from 'next/cache';
-import { redirect } from 'next/navigation';
 import { detectSocialArtwork, facebookEventHref, generalSocialPartyId, httpsProfileUrl, socialArtFormatAllows, socialArtFormats, socialArtworkHeaderSize, socialAttachmentUploadLimit, socialImageUploadLimit, socialMediumForKind, socialPostKinds, socialReviewFeedbackLimit, type SocialArtFormat, type SocialDesigner, type SocialExtra, type SocialInvite, type SocialPost } from 'tropical-nomads-shared';
 import { apiOrigin } from '@web/api-origin';
 import { callPrivate } from '@web/remote-store';
@@ -106,7 +104,6 @@ async function addSocialPost(caller: Awaited<ReturnType<typeof staffCaller>>, fo
 
 export async function createSocialDraftAction(formData: FormData): Promise<string> {
   const saved = await addSocialPost(await staffCaller(), formData);
-  refresh();
   return saved.id;
 }
 
@@ -134,14 +131,12 @@ export async function uploadSocialArtworkAction(
     }
     return 'failed';
   }
-  refresh();
   return 'saved';
 }
 
-export async function socialFormAction(formData: FormData): Promise<void> {
+async function mutateSocial(formData: FormData): Promise<void> {
   const caller = await staffCaller();
   const intent = field(formData, 'intent');
-  const returnTo = field(formData, 'returnTo') || '/social';
   const api = apiOrigin() ? undefined : await loadSocialApi();
   switch (intent) {
     case 'generate': {
@@ -309,11 +304,11 @@ export async function socialFormAction(formData: FormData): Promise<void> {
     default:
       throw new Error('social was not saved');
   }
-  refresh();
-  // Keep the current brief and its background page mounted after a save.
-  const briefPath = `/social/${encodeURIComponent(field(formData, 'id'))}`;
-  if ([briefPath, `${briefPath}?tab=artwork`, `${briefPath}?tab=publish`].includes(returnTo)) return;
-  redirect(returnTo);
+}
+
+export async function saveSocialFormAction(formData: FormData): Promise<'saved'> {
+  await mutateSocial(formData);
+  return 'saved';
 }
 
 export async function deleteSocialPostAction(id: string, version: number): Promise<boolean> {
@@ -325,11 +320,10 @@ export async function deleteSocialPostAction(id: string, version: number): Promi
   } catch {
     return false;
   }
-  refresh();
   return true;
 }
 
-export async function moveSocialPostDate(id: string, version: number, scheduledOn: string): Promise<boolean> {
+export async function saveSocialPostDate(id: string, version: number, scheduledOn: string): Promise<boolean> {
   const caller = await readStaff();
   if (typeof caller === 'string' || caller.role !== 'admin') return false;
   try {
@@ -338,14 +332,12 @@ export async function moveSocialPostDate(id: string, version: number, scheduledO
   } catch {
     return false;
   }
-  refresh();
   return true;
 }
 
 export async function reviewSocialArtAction(
-  _previous: 'idle' | 'invalid' | 'failed',
   formData: FormData,
-): Promise<'idle' | 'invalid' | 'failed'> {
+): Promise<'saved' | 'invalid' | 'failed'> {
   const caller = await readStaff();
   if (typeof caller === 'string' || caller.role !== 'admin') return 'failed';
   const intent = field(formData, 'intent');
@@ -371,14 +363,12 @@ export async function reviewSocialArtAction(
   } catch {
     return 'failed';
   }
-  refresh();
-  return 'idle';
+  return 'saved';
 }
 
 export async function changeReviewFeedbackAction(
-  _previous: 'idle' | 'invalid' | 'failed',
   formData: FormData,
-): Promise<'idle' | 'invalid' | 'failed'> {
+): Promise<'saved' | 'invalid' | 'failed'> {
   const caller = await readStaff();
   if (typeof caller === 'string' || caller.role !== 'admin') return 'failed';
   const intent = field(formData, 'intent');
@@ -395,8 +385,7 @@ export async function changeReviewFeedbackAction(
   } catch {
     return 'failed';
   }
-  refresh();
-  return 'idle';
+  return 'saved';
 }
 
 export async function regenerateCaptionAction(input: {
@@ -434,9 +423,8 @@ export async function regenerateCaptionAction(input: {
 
 export async function saveBriefPressKitAction(
   artistId: string,
-  _previous: 'idle' | 'saved' | 'invalid' | 'failed',
   formData: FormData,
-): Promise<'idle' | 'saved' | 'invalid' | 'failed'> {
+): Promise<'saved' | 'invalid' | 'failed'> {
   const caller = await readStaff();
   if (typeof caller === 'string' || caller.role !== 'admin') return 'failed';
   const pressKit = httpsProfileUrl(field(formData, 'pressKit'));
@@ -447,11 +435,10 @@ export async function saveBriefPressKitAction(
   } catch {
     return 'failed';
   }
-  refresh();
   return 'saved';
 }
 
-export async function savePartyPromoAction(formData: FormData): Promise<void> {
+export async function savePartyPromoAction(formData: FormData): Promise<'saved' | 'invalid'> {
   const staff = await readStaff();
   if (typeof staff === 'string' || staff.role !== 'admin') {
     throw new Error('event was not saved');
@@ -463,7 +450,7 @@ export async function savePartyPromoAction(formData: FormData): Promise<void> {
   const facebookRaw = field(formData, 'facebook');
   const facebook = facebookRaw === '' ? '' : facebookEventHref(facebookRaw);
   if (facebookRaw !== '' && !facebook) {
-    throw new Error('event was not saved');
+    return 'invalid';
   }
   const links = {
     goabase: field(formData, 'goabase'),
@@ -484,8 +471,7 @@ export async function savePartyPromoAction(formData: FormData): Promise<void> {
   } else {
     await commitPartyPromo(staff, id, links);
   }
-  refresh();
-  redirect(`/admin/events/${id}?part=details`);
+  return 'saved';
 }
 
 export async function downloadSocialArt(assetId: string): Promise<{ contentType: string; base64: string }> {

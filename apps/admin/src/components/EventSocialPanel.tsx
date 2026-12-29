@@ -4,10 +4,9 @@ import { ChevronDown, CirclePlus, Settings2, UserPlus } from 'lucide-react';
 import { type Production, type SocialDesigner, type SocialExtra, type SocialExtraKind, type SocialInvite, type SocialPost } from 'tropical-nomads-shared';
 import { SelectField } from '@web/components/ui/Select';
 import { useLanguage } from '@web/i18n/provider';
-import { socialFormAction } from '../social-actions';
 import { DesignerSelect } from './DesignerSelect';
 import { ExportPartySocialButton } from './ExportSocialPost';
-import { postKindOptions, SocialSubmit, socialAction, socialField, socialPanel } from './SocialUI';
+import { postKindOptions, SocialForm, SocialFormNotice, SocialSubmit, socialAction, socialField, socialPanel } from './SocialUI';
 import { SocialWorkspace } from './SocialWorkspace';
 
 const copy = {
@@ -17,6 +16,7 @@ const copy = {
     noExtras: 'No campaign extras yet.', noInvites: 'No designer invitations yet.', revoke: 'Revoke', revoked: 'Revoked',
     name: 'Post name', date: 'Scheduled date', extraName: 'Extra name', kind: 'Extra type',
     format: 'Format',
+    generating: 'Generating…', syncing: 'Syncing…', saving: 'Saving…', adding: 'Adding…', inviting: 'Inviting…', revoking: 'Revoking…',
     defaultDesigner: 'Default designer',
     defaultHint: "Used for generated posts. Choose FLN, Júlio, Shivaion, Vinius, or Blazin'g. Names without an account stay disabled. Invite designers separately to give them event access.", saveDefault: 'Save default',
   },
@@ -26,6 +26,7 @@ const copy = {
     noExtras: 'Ainda não há extras para a campanha.', noInvites: 'Ainda não há convites para designers.', revoke: 'Revogar', revoked: 'Revogado',
     name: 'Nome do post', date: 'Data agendada', extraName: 'Nome do extra', kind: 'Tipo de extra',
     format: 'Formato',
+    generating: 'A gerar…', syncing: 'A sincronizar…', saving: 'A guardar…', adding: 'A adicionar…', inviting: 'A convidar…', revoking: 'A revogar…',
     defaultDesigner: 'Designer por defeito',
     defaultHint: "Usado nos posts gerados. Escolhe FLN, Júlio, Shivaion, Vinius ou Blazin'g. Nomes sem conta ficam desativados. Convida os designers separadamente para lhes dar acesso ao evento.", saveDefault: 'Guardar padrão',
   },
@@ -61,34 +62,33 @@ export function EventSocialPanel({
 }) {
   const { language } = useLanguage();
   const text = copy[language];
-  const returnTo = `/admin/events/${partyId}?part=social`;
   return (
     <div className="space-y-5">
       <SocialWorkspace posts={posts} admin={admin} eventTitles={{}} campaignDate={eventDate} canGenerate={Boolean(production)}
         actions={admin ? (
           <div className="flex flex-wrap gap-2">
             {production ? (
-              <form action={socialFormAction}>
+              <SocialForm>
                 <input type="hidden" name="intent" value="generate" />
                 <input type="hidden" name="productionId" value={production.id} />
-                <input type="hidden" name="returnTo" value={returnTo} />
-                <SocialSubmit tone={posts.length ? 'secondary' : 'primary'}>{text.generate}</SocialSubmit>
-              </form>
+                <SocialSubmit pendingLabel={text.generating} tone={posts.length ? 'secondary' : 'primary'}>{text.generate}</SocialSubmit>
+                <SocialFormNotice />
+              </SocialForm>
             ) : null}
             {posts.length ? <ExportPartySocialButton partyId={partyId} /> : null}
             <details className="group/add">
               <summary className={disclosure}><CirclePlus size={16} aria-hidden="true" />{text.addPost}<ChevronDown size={14} aria-hidden="true" className="group-open/add:rotate-180" /></summary>
-              <form action={socialFormAction} className={`${socialPanel} mt-2 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]`}>
+              <SocialForm resetOnSave className={`${socialPanel} mt-2 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]`}>
                 <input type="hidden" name="intent" value="add-post" />
                 <input type="hidden" name="partyId" value={partyId} />
-                <input type="hidden" name="returnTo" value={returnTo} />
                 <label className={label}>{text.name}<input name="name" required className={socialField} /></label>
                 <label className={label}>{text.date}<input type="date" name="scheduledOn" required className={`${socialField} [color-scheme:dark]`} /></label>
                 <label className={label}>{text.format}
                   <SelectField name="kind" defaultValue="feed" ariaLabel={text.format} options={postKindOptions(language)} />
                 </label>
-                <SocialSubmit tone="primary">{text.addPost}</SocialSubmit>
-              </form>
+                <SocialSubmit tone="primary" pendingLabel={text.adding}>{text.addPost}</SocialSubmit>
+                <SocialFormNotice />
+              </SocialForm>
             </details>
           </div>
         ) : null}
@@ -98,28 +98,27 @@ export function EventSocialPanel({
           <summary className={`${disclosure} w-full justify-start border-transparent bg-transparent px-0 hover:bg-transparent`}><Settings2 size={17} className="text-ozora-turquoise" aria-hidden="true" />{text.settings}<ChevronDown size={16} className="ml-auto group-open/settings:rotate-180" aria-hidden="true" /></summary>
           {production ? (
             <section className="space-y-3 py-4">
-              <form key={production.version} action={socialFormAction} className="grid items-start gap-2 sm:max-w-lg sm:grid-cols-[minmax(0,1fr)_auto]">
+              <SocialForm revision={production.version} className="grid items-start gap-2 sm:max-w-lg sm:grid-cols-[minmax(0,1fr)_auto]">
                 <input type="hidden" name="intent" value="save-default-designer" />
                 <input type="hidden" name="productionId" value={production.id} />
                 <input type="hidden" name="version" value={production.version} />
-                <input type="hidden" name="returnTo" value={returnTo} />
-                <DesignerSelect name="designer" label={text.defaultDesigner} selectedId={production.socialDefaultDesigner} designers={designers} />
-                <SocialSubmit className="sm:mt-6">{text.saveDefault}</SocialSubmit>
-              </form>
+                <DesignerSelect key={production.socialDefaultDesigner ?? ''} name="designer" label={text.defaultDesigner} selectedId={production.socialDefaultDesigner} designers={designers} />
+                <SocialSubmit className="sm:mt-6" pendingLabel={text.saving}>{text.saveDefault}</SocialSubmit>
+                <SocialFormNotice />
+              </SocialForm>
               <p className="text-xs text-ozora-cream/70">{text.defaultHint}</p>
               <div className="flex flex-wrap gap-2">
-                <form action={socialFormAction}><input type="hidden" name="intent" value="generate" /><input type="hidden" name="shellOnly" value="1" /><input type="hidden" name="productionId" value={production.id} /><input type="hidden" name="returnTo" value={returnTo} /><SocialSubmit>{text.shell}</SocialSubmit></form>
-                <form action={socialFormAction}><input type="hidden" name="intent" value="sync-lineup" /><input type="hidden" name="productionId" value={production.id} /><input type="hidden" name="returnTo" value={returnTo} /><SocialSubmit>{text.sync}</SocialSubmit></form>
+                <SocialForm><input type="hidden" name="intent" value="generate" /><input type="hidden" name="shellOnly" value="1" /><input type="hidden" name="productionId" value={production.id} /><SocialSubmit pendingLabel={text.generating}>{text.shell}</SocialSubmit><SocialFormNotice /></SocialForm>
+                <SocialForm><input type="hidden" name="intent" value="sync-lineup" /><input type="hidden" name="productionId" value={production.id} /><SocialSubmit pendingLabel={text.syncing}>{text.sync}</SocialSubmit><SocialFormNotice /></SocialForm>
               </div>
             </section>
           ) : null}
           <section className="border-t border-white/10 py-4">
             <h3 className="font-display text-lg font-bold text-ozora-cream">{text.extras}</h3>
             {extras.length ? <ul className="mt-3 flex flex-wrap gap-2 text-sm text-ozora-cream/80">{extras.map((extra) => <li key={extra.id} className="max-w-full break-words rounded-lg border border-white/10 bg-white/5 px-3 py-1.5">{extra.name}</li>)}</ul> : <p className="mt-2 text-sm text-ozora-cream/70">{text.noExtras}</p>}
-            <form action={socialFormAction} className="mt-4 grid items-end gap-3 border-t border-white/10 pt-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto]">
+            <SocialForm resetOnSave className="mt-4 grid items-end gap-3 border-t border-white/10 pt-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto]">
               <input type="hidden" name="intent" value="save-extra" />
               <input type="hidden" name="partyId" value={partyId} />
-              <input type="hidden" name="returnTo" value={returnTo} />
               <label className={label}>{text.kind}
                 <SelectField
                   name="kind"
@@ -129,18 +128,19 @@ export function EventSocialPanel({
                 />
               </label>
               <label className={label}>{text.extraName}<input name="name" className={socialField} /></label>
-              <SocialSubmit>{text.addExtra}</SocialSubmit>
-            </form>
+              <SocialSubmit pendingLabel={text.adding}>{text.addExtra}</SocialSubmit>
+              <SocialFormNotice />
+            </SocialForm>
           </section>
           <section className="border-t border-white/10 pt-4">
             <h3 className="flex items-center gap-2 font-display text-lg font-bold text-ozora-cream"><UserPlus size={18} className="text-ozora-turquoise" aria-hidden="true" />{text.invite}</h3>
-            <form action={socialFormAction} className="mt-3 grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+            <SocialForm resetOnSave className="mt-3 grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
               <input type="hidden" name="intent" value="invite" />
               <input type="hidden" name="partyId" value={partyId} />
-              <input type="hidden" name="returnTo" value={returnTo} />
               <label className={label}>{text.email}<input name="email" type="email" className={socialField} /></label>
-              <SocialSubmit tone="turquoise">{text.invite}</SocialSubmit>
-            </form>
+              <SocialSubmit tone="turquoise" pendingLabel={text.inviting}>{text.invite}</SocialSubmit>
+              <SocialFormNotice />
+            </SocialForm>
             {invites.length ? <ul className="mt-4 space-y-2 text-sm text-ozora-cream/80">
               {invites.map((invite) => (
                 <li key={invite.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/5 p-3">
@@ -149,12 +149,12 @@ export function EventSocialPanel({
                     <p className="mt-1 break-all text-xs text-ozora-cream/70">/account/register?invite={invite.token}</p>
                   </div>
                   {!invite.revoked ? (
-                    <form action={socialFormAction}>
+                    <SocialForm>
                       <input type="hidden" name="intent" value="revoke" />
                       <input type="hidden" name="inviteId" value={invite.id} />
-                      <input type="hidden" name="returnTo" value={returnTo} />
-                      <SocialSubmit>{text.revoke}</SocialSubmit>
-                    </form>
+                      <SocialSubmit pendingLabel={text.revoking}>{text.revoke}</SocialSubmit>
+                      <SocialFormNotice />
+                    </SocialForm>
                   ) : null}
                 </li>
               ))}

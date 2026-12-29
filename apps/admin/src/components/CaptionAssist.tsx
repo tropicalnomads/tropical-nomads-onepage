@@ -1,11 +1,12 @@
 'use client';
 
 import { ChevronDown, Sparkles } from 'lucide-react';
-import { useState } from 'react';
+import { startTransition, useRef, useState } from 'react';
 import { useLanguage } from '@web/i18n/provider';
 import { aiModelLabel } from '../ai-model';
 import { regenerateCaptionAction } from '../social-actions';
-import { socialAction, socialField, socialFocus } from './SocialUI';
+import { PendingLabel } from './AdminPending';
+import { socialAction, socialField, socialFocus, useSocialFormPending } from './SocialUI';
 
 const copy = {
   en: {
@@ -16,6 +17,7 @@ const copy = {
     generate: 'Generate description',
     working: 'Generating…',
     applied: 'Description updated. Save the post to keep it.',
+    outdated: 'The description changed while generating. Your edits were kept.',
     failed: 'Couldn’t generate a description. Try again.',
     unconfigured: 'Description rewrite is unavailable until the AI key is set.',
     shorter: 'Shorter',
@@ -30,6 +32,7 @@ const copy = {
     generate: 'Gerar descrição',
     working: 'A gerar…',
     applied: 'Descrição atualizada. Guarda o post para a manter.',
+    outdated: 'A descrição mudou durante a geração. As tuas alterações foram mantidas.',
     failed: 'Não foi possível gerar a descrição. Tenta novamente.',
     unconfigured: 'A reescrita da descrição fica indisponível até a chave de IA estar definida.',
     shorter: 'Mais curta',
@@ -44,29 +47,40 @@ export function CaptionAssist({ postId, caption, language, eventTitle, artistBio
   language: 'en' | 'pt';
   eventTitle?: string;
   artistBio?: string;
-  onCaption: (caption: string) => void;
+  onCaption: (caption: string, original: string) => boolean;
 }) {
   const { language: ui } = useLanguage();
   const text = copy[ui];
   const [instruction, setInstruction] = useState('');
-  const [state, setState] = useState<'idle' | 'pending' | 'applied' | 'failed' | 'unconfigured'>('idle');
+  const [state, setState] = useState<'idle' | 'applied' | 'outdated' | 'failed' | 'unconfigured'>('idle');
+  const [pending, setPending] = useState<string>();
+  const busy = useRef(false);
+  const saving = useSocialFormPending();
 
-  async function generate(nextInstruction = instruction) {
-    setState('pending');
-    const result = await regenerateCaptionAction({
-      id: postId,
-      caption,
-      instruction: nextInstruction,
-      language,
-      ...(eventTitle ? { eventTitle } : {}),
-      ...(artistBio ? { artistBio } : {}),
+  function generate(chip?: string) {
+    if (busy.current || saving) return;
+    busy.current = true;
+    setPending(chip ?? '');
+    setState('idle');
+    if (chip !== undefined) setInstruction(chip);
+    startTransition(async () => {
+      try {
+        const result = await regenerateCaptionAction({
+          id: postId,
+          caption,
+          instruction: chip ?? instruction,
+          language,
+          ...(eventTitle ? { eventTitle } : {}),
+          ...(artistBio ? { artistBio } : {}),
+        });
+        setState(result.ok ? (onCaption(result.caption, caption) ? 'applied' : 'outdated') : result.error);
+      } catch {
+        setState('failed');
+      } finally {
+        busy.current = false;
+        setPending(undefined);
+      }
     });
-    if (!result.ok) {
-      setState(result.error);
-      return;
-    }
-    onCaption(result.caption);
-    setState('applied');
   }
 
   return (
@@ -82,6 +96,7 @@ export function CaptionAssist({ postId, caption, language, eventTitle, artistBio
         <textarea
           aria-label={text.title}
           value={instruction}
+          readOnly={pending !== undefined}
           onChange={(event) => { setInstruction(event.target.value); setState('idle'); }}
           placeholder={text.placeholder}
           rows={2}
@@ -89,17 +104,17 @@ export function CaptionAssist({ postId, caption, language, eventTitle, artistBio
         />
         <div className="flex flex-wrap gap-2">
           {[text.shorter, text.energy, text.house].map((chip) => (
-            <button key={chip} type="button" onClick={() => { setInstruction(chip); void generate(chip); }} disabled={state === 'pending'}
+            <button key={chip} type="button" onClick={() => generate(chip)} disabled={saving || pending !== undefined}
               className={`${socialAction} border-white/15 bg-white/5 text-ozora-cream hover:bg-white/10`}>
-              {chip}
+              <PendingLabel pending={pending === chip} label={text.working}>{chip}</PendingLabel>
             </button>
           ))}
         </div>
-        <button type="button" onClick={() => void generate()} disabled={state === 'pending'} aria-busy={state === 'pending'}
+        <button type="button" onClick={() => generate()} disabled={saving || pending !== undefined}
           className={`${socialAction} border-transparent bg-ozora-turquoise text-ozora-ink hover:bg-ozora-cream ${socialFocus}`}>
-          <Sparkles size={16} aria-hidden="true" />{state === 'pending' ? text.working : text.generate}
+          <Sparkles size={16} aria-hidden="true" /><PendingLabel pending={pending === ''} label={text.working}>{text.generate}</PendingLabel>
         </button>
-        {state === 'applied' ? <p role="status" className="text-sm text-ozora-turquoise">{text.applied}</p> : null}
+        <p role="status" className="text-sm text-ozora-turquoise empty:sr-only">{state === 'applied' ? text.applied : state === 'outdated' ? text.outdated : ''}</p>
         {state === 'failed' || state === 'unconfigured' ? <p role="alert" className="text-sm text-ozora-coral">{state === 'unconfigured' ? text.unconfigured : text.failed}</p> : null}
       </div>
     </details>

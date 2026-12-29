@@ -6,6 +6,7 @@ import { useLanguage } from '@web/i18n/provider';
 import { workspacePaths, type WorkArea } from '../admin-navigation';
 import { AdminSignOut } from './AdminShell';
 import { WorkspaceInstall } from './WorkspaceInstall';
+import { AdminLink } from './AdminLink';
 
 const labels: Record<
   Locale,
@@ -120,7 +121,7 @@ function ChoiceCard({
   open: string;
 }) {
   return (
-    <a
+    <AdminLink
       href={workspacePaths[area]}
       className={`group flex min-h-[3.25rem] items-center justify-between gap-3 rounded-xl border border-white/10 bg-ozora-navy/55 px-3 py-1.5 transition hover:bg-ozora-navy/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-ozora-navy md:min-h-80 md:flex-col md:items-stretch md:gap-0 md:rounded-[2rem] md:bg-ozora-navy/45 md:p-8 md:shadow-[0_18px_50px_rgba(0,0,0,0.16)] md:hover:-translate-y-0.5 ${cardClass(area)}`}
     >
@@ -135,7 +136,7 @@ function ChoiceCard({
         <span className="hidden md:inline">{open}</span>
         <ArrowRight size={16} className="motion-safe:transition motion-safe:group-hover:translate-x-1" aria-hidden="true" />
       </span>
-    </a>
+    </AdminLink>
   );
 }
 

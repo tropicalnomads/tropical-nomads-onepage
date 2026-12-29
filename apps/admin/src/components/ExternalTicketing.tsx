@@ -2,7 +2,7 @@
 
 import type { TicketingSource } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
-import { productionFormAction } from '../production-actions';
+import { ProductionMutationForm } from './AdminMutationForm';
 import { field, labelClass, OperationNotice, OperationSubmit } from './OperationsFields';
 
 const copy = {
@@ -55,7 +55,7 @@ export function ExternalTicketing({
     <section className="rounded-[2rem] border border-white/10 bg-ozora-navy/55 p-5 md:p-7">
       <h2 className="font-display text-2xl font-bold text-ozora-cream">{text.title}</h2>
       <p className="mt-1 max-w-3xl text-sm leading-6 text-ozora-cream/60">{text.description}</p>
-      <form action={productionFormAction} className="mt-5 grid gap-4">
+      <ProductionMutationForm className="mt-5 grid gap-4">
         <OperationNotice notice={notice} />
         <input type="hidden" name="intent" value="crowd" />
         <input type="hidden" name="id" value={productionId} />
@@ -88,7 +88,7 @@ export function ExternalTicketing({
           </p>
         ) : null}
         <footer className="tn-form-actions flex justify-end"><OperationSubmit>{text.save}</OperationSubmit></footer>
-      </form>
+      </ProductionMutationForm>
     </section>
   );
 }

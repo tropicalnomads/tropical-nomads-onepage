@@ -1,8 +1,8 @@
 'use client';
 
-import { useFormStatus } from 'react-dom';
 import type { Production } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
+import { MutationSubmit } from './AdminMutationForm';
 
 export const surface = 'min-w-0 rounded-[1.5rem] border border-white/10 bg-ozora-navy/55 p-4 sm:p-5';
 export const heading = 'font-display text-xl font-bold text-ozora-cream';
@@ -29,11 +29,10 @@ export function OperationFields({ production, section, intent, returnTo }: {
 }
 
 export function OperationSubmit({ children, destructive = false }: { children: string; destructive?: boolean }) {
-  const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending} className={`w-fit rounded-full px-4 py-2 text-sm font-bold disabled:opacity-50 ${destructive ? 'border border-ozora-coral/25 text-ozora-coral hover:bg-ozora-coral/10' : 'bg-ozora-yellow text-ozora-ink hover:bg-ozora-yellow/90'}`}>
+    <MutationSubmit className={`w-fit rounded-full px-4 py-2 text-sm font-bold ${destructive ? 'border border-ozora-coral/25 text-ozora-coral hover:bg-ozora-coral/10' : 'bg-ozora-yellow text-ozora-ink hover:bg-ozora-yellow/90'}`}>
       {children}
-    </button>
+    </MutationSubmit>
   );
 }
 

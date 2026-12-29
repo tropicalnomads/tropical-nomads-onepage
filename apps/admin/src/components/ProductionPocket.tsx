@@ -11,8 +11,9 @@ import {
   type ShowSettlement,
 } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
-import { productionFormAction } from '../production-actions';
+import { ProductionMutationForm, MutationSubmit } from './AdminMutationForm';
 import { NativeSelect } from '@web/components/ui/NativeSelect';
+import { AdminLink } from './AdminLink';
 
 const sections = ['night', 'money', 'tasks', 'lineup', 'tickets'] as const;
 export type ProductionSection = (typeof sections)[number];
@@ -285,18 +286,18 @@ export function ProductionPocket({
         )}
         <div className="mt-4 flex flex-wrap gap-2">
           {production.partyId ? (
-            <a href={`/admin/events/${production.partyId}`} className={ghostClass}>
+            <AdminLink href={`/admin/events/${production.partyId}`} className={ghostClass}>
               {text.site}
-            </a>
+            </AdminLink>
           ) : null}
           {linkPartyId ? (
-            <form action={productionFormAction}>
+            <ProductionMutationForm>
               <Hidden production={production} section={section} intent="link-party" />
               <input type="hidden" name="partyId" value={linkPartyId} />
-              <button type="submit" className={ghostClass}>
+              <MutationSubmit className={ghostClass}>
                 {text.link}
-              </button>
-            </form>
+              </MutationSubmit>
+            </ProductionMutationForm>
           ) : null}
         </div>
         {notice === 'conflict' ? <p className="mt-4 rounded-2xl bg-ozora-yellow/15 px-4 py-3 text-sm text-ozora-yellow">{text.conflict}</p> : null}
@@ -315,13 +316,13 @@ export function ProductionPocket({
             const selected = item === section;
             return (
               <li key={item}>
-                <a
+                <AdminLink
                   href={`/production/${production.id}?section=${item}`}
                   aria-current={selected ? 'page' : undefined}
                   className={`block rounded-2xl px-1 py-2 text-center text-xs font-bold ${selected ? 'bg-ozora-yellow text-ozora-ink' : 'text-ozora-cream/75'}`}
                 >
                   {text[item]}
-                </a>
+                </AdminLink>
               </li>
             );
           })}
@@ -351,17 +352,17 @@ function Night({
               <span>
                 {run.at} {run.origin} → {run.destination}
               </span>
-              <form action={productionFormAction}>
+              <ProductionMutationForm>
                 <Hidden production={production} section="night" intent="remove-run" />
                 <input type="hidden" name="runId" value={run.id} />
-                <button type="submit" className="text-xs font-bold text-ozora-cream/60">
+                <MutationSubmit className="text-xs font-bold text-ozora-cream/60">
                   {text.remove}
-                </button>
-              </form>
+                </MutationSubmit>
+              </ProductionMutationForm>
             </li>
           ))}
         </ul>
-        <form action={productionFormAction} className="mt-3 grid gap-3">
+        <ProductionMutationForm className="mt-3 grid gap-3">
           <Hidden production={production} section="night" intent="add-run" />
           <label>
             <Label>{text.time}</Label>
@@ -375,17 +376,17 @@ function Night({
             <Label>{text.destination}</Label>
             <input name="destination" required className={fieldClass} />
           </label>
-          <button type="submit" className={buttonClass}>
+          <MutationSubmit className={buttonClass}>
             {text.addRun}
-          </button>
-        </form>
+          </MutationSubmit>
+        </ProductionMutationForm>
       </section>
       <section>
         <h2 className="font-display text-2xl font-bold text-ozora-cream">{text.door}</h2>
         <p className="mt-1 text-sm text-ozora-cream/60">
           {text.inn} {formatMoney(settled.realInCents, production.currency)}
         </p>
-        <form action={productionFormAction} className="mt-3 grid gap-3">
+        <ProductionMutationForm className="mt-3 grid gap-3">
           <Hidden production={production} section="night" intent="add-line" />
           <input type="hidden" name="kind" value="inflow" />
           <input type="hidden" name="channel" value="cash" />
@@ -401,10 +402,10 @@ function Night({
             <Label>{text.what}</Label>
             <input name="description" className={fieldClass} />
           </label>
-          <button type="submit" className={buttonClass}>
+          <MutationSubmit className={buttonClass}>
             {text.launch}
-          </button>
-        </form>
+          </MutationSubmit>
+        </ProductionMutationForm>
       </section>
       <section>
         <h2 className="font-display text-2xl font-bold text-ozora-cream">{text.openTasks}</h2>
@@ -453,7 +454,7 @@ function Money({ production, text, settled }: { production: Production; text: Po
           ))}
         </ul>
       ) : null}
-      <form action={productionFormAction} className="grid gap-3 rounded-[2rem] border border-white/10 p-4">
+      <ProductionMutationForm className="grid gap-3 rounded-[2rem] border border-white/10 p-4">
         <Hidden production={production} section="money" intent="add-line" />
         <h2 className="font-display text-2xl font-bold text-ozora-cream">{text.launch}</h2>
         <label>
@@ -512,10 +513,10 @@ function Money({ production, text, settled }: { production: Production; text: Po
           <input type="checkbox" name="hasInvoice" />
           {text.invoice}
         </label>
-        <button type="submit" className={buttonClass}>
+        <MutationSubmit className={buttonClass}>
           {text.launch}
-        </button>
-      </form>
+        </MutationSubmit>
+      </ProductionMutationForm>
       <ul className="flex flex-col gap-2">
         {production.lines.map((line) => (
           <li key={line.id} className="rounded-2xl border border-white/10 px-4 py-3 text-sm text-ozora-cream">
@@ -525,19 +526,19 @@ function Money({ production, text, settled }: { production: Production; text: Po
               {line.actualCents !== undefined ? ` · ${formatMoney(line.actualCents, production.currency)}` : ''}
               {line.forecastCents !== undefined ? ` · ${text.forecast} ${formatMoney(line.forecastCents, production.currency)}` : ''}
             </span>
-            <form action={productionFormAction} className="mt-2">
+            <ProductionMutationForm className="mt-2">
               <Hidden production={production} section="money" intent="remove-line" />
               <input type="hidden" name="lineId" value={line.id} />
-              <button type="submit" className="text-xs font-bold text-ozora-cream/60">
+              <MutationSubmit className="text-xs font-bold text-ozora-cream/60">
                 {text.remove}
-              </button>
-            </form>
+              </MutationSubmit>
+            </ProductionMutationForm>
           </li>
         ))}
       </ul>
       <details className="rounded-[2rem] border border-white/10 p-4">
         <summary className="cursor-pointer font-bold text-ozora-cream">{text.details}</summary>
-        <form action={productionFormAction} className="mt-4 grid gap-3">
+        <ProductionMutationForm className="mt-4 grid gap-3">
           <Hidden production={production} section="money" intent="header" />
           <label>
             <Label>{text.title}</Label>
@@ -603,18 +604,18 @@ function Money({ production, text, settled }: { production: Production; text: Po
             <Label>{text.note}</Label>
             <textarea name="note" defaultValue={production.note} rows={3} className={fieldClass} />
           </label>
-          <button type="submit" className={buttonClass}>
+          <MutationSubmit className={buttonClass}>
             {text.save}
-          </button>
-        </form>
+          </MutationSubmit>
+        </ProductionMutationForm>
       </details>
-      <form action={productionFormAction} className="flex gap-2">
+      <ProductionMutationForm className="flex gap-2">
         <Hidden production={production} section="money" intent="add-wallet" />
         <input name="name" placeholder={text.wallet} className={fieldClass} />
-        <button type="submit" className={buttonClass}>
+        <MutationSubmit className={buttonClass}>
           {text.save}
-        </button>
-      </form>
+        </MutationSubmit>
+      </ProductionMutationForm>
     </div>
   );
 }
@@ -625,7 +626,7 @@ function Tasks({ production, text }: { production: Production; text: PocketCopy 
       <ul className="flex flex-col gap-3">
         {production.tasks.map((task) => (
           <li key={task.id} className="rounded-[2rem] border border-white/10 p-4">
-            <form action={productionFormAction} className="grid gap-3">
+            <ProductionMutationForm className="grid gap-3">
               <Hidden production={production} section="tasks" intent="set-task" />
               <input type="hidden" name="taskId" value={task.id} />
               <input name="title" defaultValue={task.title} required className={fieldClass} />
@@ -639,12 +640,12 @@ function Tasks({ production, text }: { production: Production; text: PocketCopy 
                 ))}
               </NativeSelect>
               <input name="dueOn" type="date" defaultValue={task.dueOn ?? ''} className={fieldClass} />
-              <button type="submit" className={ghostClass}>
+              <MutationSubmit className={ghostClass}>
                 {text.save}
-              </button>
-            </form>
+              </MutationSubmit>
+            </ProductionMutationForm>
             {task.status === 'to_pay' && task.lineId === undefined ? (
-              <form action={productionFormAction} className="mt-3 grid gap-3">
+              <ProductionMutationForm className="mt-3 grid gap-3">
                 <Hidden production={production} section="tasks" intent="launch-task" />
                 <input type="hidden" name="taskId" value={task.id} />
                 <NativeSelect name="category" defaultValue="operations" className={fieldClass}>
@@ -656,15 +657,15 @@ function Tasks({ production, text }: { production: Production; text: PocketCopy 
                 </NativeSelect>
                 <input name="actual" inputMode="decimal" required placeholder={text.real} className={fieldClass} />
                 <input name="forecast" inputMode="decimal" placeholder={text.forecast} className={fieldClass} />
-                <button type="submit" className={buttonClass}>
+                <MutationSubmit className={buttonClass}>
                   {text.pay}
-                </button>
-              </form>
+                </MutationSubmit>
+              </ProductionMutationForm>
             ) : null}
           </li>
         ))}
       </ul>
-      <form action={productionFormAction} className="grid gap-3">
+      <ProductionMutationForm className="grid gap-3">
         <Hidden production={production} section="tasks" intent="add-task" />
         <h2 className="font-display text-2xl font-bold text-ozora-cream">{text.addTask}</h2>
         <input name="title" required className={fieldClass} />
@@ -678,10 +679,10 @@ function Tasks({ production, text }: { production: Production; text: PocketCopy 
           ))}
         </NativeSelect>
         <input name="dueOn" type="date" className={fieldClass} />
-        <button type="submit" className={buttonClass}>
+        <MutationSubmit className={buttonClass}>
           {text.addTask}
-        </button>
-      </form>
+        </MutationSubmit>
+      </ProductionMutationForm>
     </div>
   );
 }
@@ -689,20 +690,20 @@ function Tasks({ production, text }: { production: Production; text: PocketCopy 
 function Lineup({ production, text }: { production: Production; text: PocketCopy }) {
   return (
     <div className="flex flex-col gap-6">
-      <form action={productionFormAction}>
+      <ProductionMutationForm>
         <Hidden production={production} section="lineup" intent="duplicate" />
-        <button type="submit" className={buttonClass}>
+        <MutationSubmit className={buttonClass}>
           {text.duplicate}
-        </button>
+        </MutationSubmit>
         <p className="mt-2 text-sm text-ozora-cream/60">{text.duplicateHelp}</p>
-      </form>
+      </ProductionMutationForm>
       {production.stages.map((stage) => (
         <section key={stage.id} className="rounded-[2rem] border border-white/10 p-4">
           <h2 className="font-display text-2xl font-bold text-ozora-cream">{stage.name}</h2>
           <ul className="mt-3 flex flex-col gap-3">
             {stage.slots.map((slot) => (
               <li key={slot.id}>
-                <form action={productionFormAction} className="grid gap-2">
+                <ProductionMutationForm className="grid gap-2">
                   <Hidden production={production} section="lineup" intent="save-slot" />
                   <input type="hidden" name="stageId" value={stage.id} />
                   <input type="hidden" name="slotId" value={slot.id} />
@@ -719,41 +720,41 @@ function Lineup({ production, text }: { production: Production; text: PocketCopy
                   <label className="text-sm text-ozora-cream">
                     <input type="checkbox" name="posted" defaultChecked={slot.posted} /> {text.posted}
                   </label>
-                  <button type="submit" className={ghostClass}>
+                  <MutationSubmit className={ghostClass}>
                     {text.save}
-                  </button>
-                </form>
-                <form action={productionFormAction}>
+                  </MutationSubmit>
+                </ProductionMutationForm>
+                <ProductionMutationForm>
                   <Hidden production={production} section="lineup" intent="remove-slot" />
                   <input type="hidden" name="stageId" value={stage.id} />
                   <input type="hidden" name="slotId" value={slot.id} />
-                  <button type="submit" className="mt-2 text-xs font-bold text-ozora-cream/60">
+                  <MutationSubmit className="mt-2 text-xs font-bold text-ozora-cream/60">
                     {text.remove}
-                  </button>
-                </form>
+                  </MutationSubmit>
+                </ProductionMutationForm>
               </li>
             ))}
           </ul>
-          <form action={productionFormAction} className="mt-3 grid gap-2">
+          <ProductionMutationForm className="mt-3 grid gap-2">
             <Hidden production={production} section="lineup" intent="add-slot" />
             <input type="hidden" name="stageId" value={stage.id} />
             <input name="startsAt" placeholder={text.time} className={fieldClass} />
             <input name="artistName" placeholder={text.artist} className={fieldClass} />
             <input name="genre" placeholder={text.genre} className={fieldClass} />
             <input name="country" placeholder={text.country} className={fieldClass} />
-            <button type="submit" className={ghostClass}>
+            <MutationSubmit className={ghostClass}>
               {text.addSlot}
-            </button>
-          </form>
+            </MutationSubmit>
+          </ProductionMutationForm>
         </section>
       ))}
-      <form action={productionFormAction} className="flex gap-2">
+      <ProductionMutationForm className="flex gap-2">
         <Hidden production={production} section="lineup" intent="add-stage" />
         <input name="name" required placeholder={text.stage} className={fieldClass} />
-        <button type="submit" className={buttonClass}>
+        <MutationSubmit className={buttonClass}>
           {text.addStage}
-        </button>
-      </form>
+        </MutationSubmit>
+      </ProductionMutationForm>
       <section>
         <h2 className="font-display text-2xl font-bold text-ozora-cream">{text.travel}</h2>
         <ul className="mt-3 flex flex-col gap-2">
@@ -764,17 +765,17 @@ function Lineup({ production, text }: { production: Production; text: PocketCopy
                 {leg.arrivesAt} {leg.fromPlace} → {leg.departsAt} {leg.toPlace}
                 {leg.stay !== '' ? ` · ${leg.stay}` : ''}
               </span>
-              <form action={productionFormAction}>
+              <ProductionMutationForm>
                 <Hidden production={production} section="lineup" intent="remove-travel" />
                 <input type="hidden" name="travelId" value={leg.id} />
-                <button type="submit" className="mt-2 text-xs font-bold text-ozora-cream/60">
+                <MutationSubmit className="mt-2 text-xs font-bold text-ozora-cream/60">
                   {text.remove}
-                </button>
-              </form>
+                </MutationSubmit>
+              </ProductionMutationForm>
             </li>
           ))}
         </ul>
-        <form action={productionFormAction} className="mt-3 grid gap-2">
+        <ProductionMutationForm className="mt-3 grid gap-2">
           <Hidden production={production} section="lineup" intent="add-travel" />
           <input name="person" required placeholder={text.person} className={fieldClass} />
           <input name="arrivesAt" placeholder={text.arrives} className={fieldClass} />
@@ -782,10 +783,10 @@ function Lineup({ production, text }: { production: Production; text: PocketCopy
           <input name="fromPlace" placeholder={text.from} className={fieldClass} />
           <input name="toPlace" placeholder={text.destination} className={fieldClass} />
           <input name="stay" placeholder={text.stay} className={fieldClass} />
-          <button type="submit" className={buttonClass}>
+          <MutationSubmit className={buttonClass}>
             {text.addTravel}
-          </button>
-        </form>
+          </MutationSubmit>
+        </ProductionMutationForm>
       </section>
       <section>
         <h2 className="font-display text-2xl font-bold text-ozora-cream">{text.debrief}</h2>
@@ -797,7 +798,7 @@ function Lineup({ production, text }: { production: Production; text: PocketCopy
             </li>
           ))}
         </ul>
-        <form action={productionFormAction} className="mt-3 grid gap-2">
+        <ProductionMutationForm className="mt-3 grid gap-2">
           <Hidden production={production} section="lineup" intent="add-debrief" />
           <NativeSelect name="tone" defaultValue="note" className={fieldClass}>
             {Object.entries(text.tones).map(([value, label]) => (
@@ -807,10 +808,10 @@ function Lineup({ production, text }: { production: Production; text: PocketCopy
             ))}
           </NativeSelect>
           <textarea name="body" required rows={3} className={fieldClass} />
-          <button type="submit" className={buttonClass}>
+          <MutationSubmit className={buttonClass}>
             {text.addNote}
-          </button>
-        </form>
+          </MutationSubmit>
+        </ProductionMutationForm>
       </section>
     </div>
   );
@@ -820,12 +821,12 @@ function Tickets({ production, text }: { production: Production; text: PocketCop
   return (
     <div className="flex flex-col gap-6">
       {production.partyId ? (
-        <form action={productionFormAction}>
+        <ProductionMutationForm>
           <Hidden production={production} section="tickets" intent="prefill" />
-          <button type="submit" className={ghostClass}>
+          <MutationSubmit className={ghostClass}>
             {text.prefill}
-          </button>
-        </form>
+          </MutationSubmit>
+        </ProductionMutationForm>
       ) : null}
       {production.scenarios.map((scenario) => {
         const totals = scenarioTotals(scenario);
@@ -841,18 +842,18 @@ function Tickets({ production, text }: { production: Production; text: PocketCop
                   <span>
                     {lot.name} · {lot.free ? text.free : formatMoney(lot.priceCents, production.currency)} · {lot.quantity}
                   </span>
-                  <form action={productionFormAction}>
+                  <ProductionMutationForm>
                     <Hidden production={production} section="tickets" intent="remove-lot" />
                     <input type="hidden" name="scenarioId" value={scenario.id} />
                     <input type="hidden" name="lotId" value={lot.id} />
-                    <button type="submit" className="text-xs font-bold text-ozora-cream/60">
+                    <MutationSubmit className="text-xs font-bold text-ozora-cream/60">
                       {text.remove}
-                    </button>
-                  </form>
+                    </MutationSubmit>
+                  </ProductionMutationForm>
                 </li>
               ))}
             </ul>
-            <form action={productionFormAction} className="mt-3 grid gap-2">
+            <ProductionMutationForm className="mt-3 grid gap-2">
               <Hidden production={production} section="tickets" intent="add-lot" />
               <input type="hidden" name="scenarioId" value={scenario.id} />
               <input name="name" required placeholder={text.lots} className={fieldClass} />
@@ -862,24 +863,24 @@ function Tickets({ production, text }: { production: Production; text: PocketCop
               <label className="text-sm text-ozora-cream">
                 <input type="checkbox" name="free" /> {text.free}
               </label>
-              <button type="submit" className={ghostClass}>
+              <MutationSubmit className={ghostClass}>
                 {text.addLot}
-              </button>
-            </form>
+              </MutationSubmit>
+            </ProductionMutationForm>
           </section>
         );
       })}
-      <form action={productionFormAction} className="grid gap-2">
+      <ProductionMutationForm className="grid gap-2">
         <Hidden production={production} section="tickets" intent="add-scenario" />
         <input name="name" required placeholder={text.scenario} className={fieldClass} />
         <NativeSelect name="kind" defaultValue="projection" className={fieldClass}>
           <option value="projection">{text.forecast}</option>
           <option value="actual">{text.real}</option>
         </NativeSelect>
-        <button type="submit" className={buttonClass}>
+        <MutationSubmit className={buttonClass}>
           {text.addScenario}
-        </button>
-      </form>
+        </MutationSubmit>
+      </ProductionMutationForm>
     </div>
   );
 }

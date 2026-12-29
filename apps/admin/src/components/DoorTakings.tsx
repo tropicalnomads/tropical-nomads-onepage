@@ -1,11 +1,10 @@
 'use client';
 
 import { useId } from 'react';
-import { useFormStatus } from 'react-dom';
 import { formatMoney, type Production } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
 import { doorTakingsDescription } from '../door-revenue';
-import { productionFormAction } from '../production-actions';
+import { MutationSubmit, ProductionMutationForm } from './AdminMutationForm';
 import { NativeSelect } from '@web/components/ui/NativeSelect';
 
 const channels = ['cash', 'sumup', 'revolut'] as const;
@@ -88,16 +87,13 @@ function SubmitButton({ label, className, descriptionId }: {
   className: string;
   descriptionId?: string;
 }) {
-  const { pending } = useFormStatus();
   return (
-    <button
-      type="submit"
-      disabled={pending}
+    <MutationSubmit
       aria-describedby={descriptionId}
-      className={`${className} rounded-lg px-3 py-2 font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ozora-yellow disabled:opacity-50`}
+      className={`${className} rounded-lg px-3 py-2 font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ozora-yellow`}
     >
       {label}
-    </button>
+    </MutationSubmit>
   );
 }
 
@@ -135,7 +131,7 @@ export function DoorTakings({ production, base, notice, eventDate }: DoorTakings
       ) : null}
 
       {production.wallets.length ? (
-        <form action={productionFormAction} aria-labelledby={titleId} className="grid items-end gap-3 px-5 pb-5 sm:grid-cols-2 md:px-6 xl:grid-cols-4">
+        <ProductionMutationForm aria-labelledby={titleId} className="grid items-end gap-3 px-5 pb-5 sm:grid-cols-2 md:px-6 xl:grid-cols-4">
           <ActionFields production={production} base={base} intent="add-line" />
           <input type="hidden" name="kind" value="inflow" />
           <input type="hidden" name="description" value={doorTakingsDescription} />
@@ -163,7 +159,7 @@ export function DoorTakings({ production, base, notice, eventDate }: DoorTakings
           <footer className="tn-form-actions col-span-full flex justify-end">
             <SubmitButton label={t.add} className="bg-ozora-yellow text-sm text-ozora-navy hover:bg-ozora-yellow/90" />
           </footer>
-        </form>
+        </ProductionMutationForm>
       ) : (
         <p className="px-5 pb-5 text-sm text-ozora-cream/75 md:px-6">{t.noWallets}</p>
       )}
@@ -188,11 +184,11 @@ export function DoorTakings({ production, base, notice, eventDate }: DoorTakings
                     {' · '}{walletNames.get(line.walletId) ?? line.walletId}
                   </p>
                 </div>
-                <form action={productionFormAction} aria-label={t.removeEntry}>
+                <ProductionMutationForm aria-label={t.removeEntry}>
                   <ActionFields production={production} base={base} intent="remove-line" />
                   <input type="hidden" name="lineId" value={line.id} />
                   <SubmitButton label={t.remove} descriptionId={entryId} className="text-xs text-ozora-coral hover:bg-ozora-coral/10" />
-                </form>
+                </ProductionMutationForm>
               </li>
             );
           })}

@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowRight, CalendarPlus, Plus, Search, UsersRound } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArtistEditor } from '@web/components/admin/ArtistEditor';
 import { displayedCountryFlag } from '@web/artists/flag';
@@ -12,6 +12,8 @@ import { foldName, tourWindow, type Tour } from 'tropical-nomads-shared';
 import { artistGroupLabels, artistGroups, type ArtistGroup } from '../artist-groups';
 import { tourDateRange } from '../bookings-format';
 import { ArtistAvatar } from './ArtistAvatar';
+import { AdminLink } from './AdminLink';
+import { PendingIcon } from './AdminPending';
 
 const copy = {
   en: {
@@ -59,6 +61,7 @@ export function ArtistDirectory({ artists, workspace, startCreating = false, ini
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>(workspace === 'bookings' ? 'network' : 'all');
   const [creating, setCreating] = useState(startCreating);
+  const [openingArtist, startOpeningArtist] = useTransition();
   const groupLabels = artistGroupLabels[language];
   const tabs = { network: text.network, roster: groupLabels.roster, partner: groupLabels.partner, all: text.all };
   const counts = { network: 0, roster: 0, partner: 0, all: artists.length };
@@ -82,10 +85,12 @@ export function ArtistDirectory({ artists, workspace, startCreating = false, ini
           <p className="mt-2 text-sm text-ozora-cream/75">{text.intro}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <a href={workspace === 'bookings' ? '/admin/artists' : '/bookings/artists'} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/20 px-4 text-sm font-bold hover:bg-white/10">
+          <AdminLink href={workspace === 'bookings' ? '/admin/artists' : '/bookings/artists'} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/20 px-4 text-sm font-bold hover:bg-white/10">
             {workspace === 'bookings' ? text.events : text.bookings}<ArrowRight size={16} aria-hidden="true" />
-          </a>
-          <button type="button" onClick={() => setCreating(true)} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-ozora-yellow px-4 text-sm font-bold text-ozora-ink"><Plus size={16} aria-hidden="true" />{text.add}</button>
+          </AdminLink>
+          <button type="button" disabled={openingArtist} onClick={() => setCreating(true)} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-ozora-yellow px-4 text-sm font-bold text-ozora-ink disabled:opacity-70">
+            <PendingIcon pending={openingArtist} label={language === 'pt' ? 'A abrir perfil…' : 'Opening profile…'}><Plus size={16} aria-hidden="true" /></PendingIcon>{text.add}
+          </button>
         </div>
       </header>
       <div className="flex flex-wrap items-center gap-3">
@@ -119,19 +124,19 @@ export function ArtistDirectory({ artists, workspace, startCreating = false, ini
               const tour = artist.nextTour;
               const dates = tour && tourWindow(tour);
               return <li key={artist.id} className="flex flex-col rounded-2xl border border-white/10 bg-ozora-navy/60 p-3.5">
-                <a href={workspace === 'bookings' ? bookingHref : profileHref} className="flex items-center gap-3 rounded-lg hover:text-ozora-turquoise">
+                <AdminLink href={workspace === 'bookings' ? bookingHref : profileHref} className="flex items-center gap-3 rounded-lg hover:text-ozora-turquoise">
                   <ArtistAvatar photo={artist.photo} name={artist.name} className="size-12 rounded-xl text-lg" />
                   <span className="min-w-0">
                     <span className="flex flex-wrap items-center gap-2 font-bold">{artist.name}{flag && <CountryMark flag={flag} />}</span>
                     <span className="block truncate text-xs text-ozora-cream/70">{artist.genres.join(' · ') || artist.country || text.noGenres}</span>
                   </span>
-                </a>
-                {tour && dates && workspace === 'bookings' && <a className="mt-3 text-xs font-semibold text-ozora-turquoise hover:underline" href={`/bookings/tours/${encodeURIComponent(tour.id)}`}>
+                </AdminLink>
+                {tour && dates && workspace === 'bookings' && <AdminLink className="mt-3 text-xs font-semibold text-ozora-turquoise hover:underline" href={`/bookings/tours/${encodeURIComponent(tour.id)}`}>
                   {text.nextTour} · {tourDateRange(dates.startsOn, dates.endsOn, tour.precision, language)}
-                </a>}
+                </AdminLink>}
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-1 pt-3">
-                  <a href={workspace === 'bookings' ? profileHref : bookingHref} className="rounded-lg py-2 text-xs font-semibold text-ozora-cream/80 hover:text-ozora-turquoise hover:underline">{workspace === 'bookings' ? text.profile : text.planning}</a>
-                  {workspace === 'bookings' && <a href={`/bookings/tours/new?artist=${id}`} className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-2.5 py-2 text-xs font-bold hover:bg-white/15" aria-label={`${text.newTour} · ${artist.name}`}><CalendarPlus size={14} aria-hidden="true" />{text.newTour}</a>}
+                  <AdminLink href={workspace === 'bookings' ? profileHref : bookingHref} className="rounded-lg py-2 text-xs font-semibold text-ozora-cream/80 hover:text-ozora-turquoise hover:underline">{workspace === 'bookings' ? text.profile : text.planning}</AdminLink>
+                  {workspace === 'bookings' && <AdminLink href={`/bookings/tours/new?artist=${id}`} className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-2.5 py-2 text-xs font-bold hover:bg-white/15" aria-label={`${text.newTour} · ${artist.name}`}><CalendarPlus size={14} aria-hidden="true" />{text.newTour}</AdminLink>}
                 </div>
               </li>;
             })}
@@ -144,8 +149,7 @@ export function ArtistDirectory({ artists, workspace, startCreating = false, ini
         onClose={() => setCreating(false)}
         onSaved={(artist) => {
           setCreating(false);
-          router.push(`${workspace === 'bookings' ? '/bookings/artists' : '/admin/artists'}/${encodeURIComponent(artist.id)}`);
-          router.refresh();
+          startOpeningArtist(() => router.push(`${workspace === 'bookings' ? '/bookings/artists' : '/admin/artists'}/${encodeURIComponent(artist.id)}`));
         }}
       />
     </main>

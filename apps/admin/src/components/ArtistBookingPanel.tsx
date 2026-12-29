@@ -3,8 +3,9 @@
 import type { Production } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
 import { CountryMark } from '@web/components/ui/CountryMark';
-import { productionFormAction } from '../production-actions';
+import { ProductionMutationForm, MutationSubmit } from './AdminMutationForm';
 import { NativeSelect } from '@web/components/ui/NativeSelect';
+import { AdminLink } from './AdminLink';
 
 const copy = {
   en: {
@@ -52,21 +53,22 @@ export function ArtistBookingPanel({ production, base, artist, notice }: {
   const currency = production.currency;
   return (
     <div key={`${artist.key}:${production.version}`} className="space-y-5">
-      <a href={`${base}?part=lineup`} className="text-sm font-semibold text-ozora-turquoise hover:underline">← {t.back}</a>
+      <AdminLink href={`${base}?part=lineup`} className="text-sm font-semibold text-ozora-turquoise hover:underline">← {t.back}</AdminLink>
       <div>
         <p className="text-xs font-semibold uppercase tracking-wider text-ozora-cream/65">{t.heading}</p>
         <h2 className="break-words font-display text-3xl font-bold text-ozora-cream">{artist.name}</h2>
         {artist.profileId ? (
-          <a href={`/admin/artists/${artist.profileId}`} className="mt-1 inline-flex flex-wrap items-center gap-2 text-sm text-ozora-turquoise hover:underline">
+          <AdminLink href={`/admin/artists/${artist.profileId}`} className="mt-1 inline-flex flex-wrap items-center gap-2 text-sm text-ozora-turquoise hover:underline">
             {t.profile}
             {artist.flag || artist.country ? <CountryMark flag={artist.flag} country={artist.country} /> : null}
             {artist.genres?.length ? <span className="text-ozora-cream/70">{artist.genres.join(' · ')}</span> : null}
-          </a>
-        ) : <a href={`/admin/artists/guest?${new URLSearchParams({ name: artist.name })}`} className="mt-1 inline-block text-sm font-semibold text-ozora-yellow hover:underline">{t.profileMissing}</a>}
+          </AdminLink>
+        ) : <AdminLink href={`/admin/artists/guest?${new URLSearchParams({ name: artist.name })}`} className="mt-1 inline-block text-sm font-semibold text-ozora-yellow hover:underline">{t.profileMissing}</AdminLink>}
       </div>
       {notice === 'saved' ? <p role="status" className="text-sm text-ozora-turquoise">{t.saved}</p> : null}
       {notice === 'invalid' || notice === 'conflict' ? <p role="alert" className="text-sm text-ozora-coral">{t[notice]}</p> : null}
-      <form action={productionFormAction} className="grid gap-4 lg:grid-cols-2">
+      <ProductionMutationForm className="grid gap-4 lg:grid-cols-2">
+        <button type="submit" name="saveBooking" value="true" hidden>{t.save}</button>
         <input type="hidden" name="id" value={production.id} />
         <input type="hidden" name="version" value={production.version} />
         <input type="hidden" name="returnTo" value={base} />
@@ -116,7 +118,7 @@ export function ArtistBookingPanel({ production, base, artist, notice }: {
                   <a className="min-w-0 break-all text-ozora-turquoise hover:underline" href={`/api/artist-booking-file?${new URLSearchParams({ production: production.id, file: file.id })}`}>
                     {file.name}<span className="block text-xs text-ozora-cream/70">{file.kind === 'contract' ? t.contractFile : file.kind === 'rider' ? t.riderFile : t.otherFile}</span>
                   </a>
-                  <button type="submit" formNoValidate name="removeFile" value={file.id} aria-label={`${t.remove}: ${file.name}`} className="shrink-0 rounded-lg border border-white/15 px-2 py-1 hover:text-ozora-coral">{t.remove}</button>
+                  <MutationSubmit formNoValidate name="removeFile" value={file.id} aria-label={`${t.remove}: ${file.name}`} className="shrink-0 rounded-lg border border-white/15 px-2 py-1 hover:text-ozora-coral">{t.remove}</MutationSubmit>
                 </li>
               ))}
             </ul>
@@ -131,9 +133,9 @@ export function ArtistBookingPanel({ production, base, artist, notice }: {
           </div>
         </section>
         <footer className="tn-form-actions flex justify-end lg:col-span-2">
-          <button type="submit" className="rounded-full bg-ozora-yellow px-5 py-2.5 text-sm font-bold text-ozora-ink">{t.save}</button>
+          <MutationSubmit name="saveBooking" value="true" className="rounded-full bg-ozora-yellow px-5 py-2.5 text-sm font-bold text-ozora-ink">{t.save}</MutationSubmit>
         </footer>
-      </form>
+      </ProductionMutationForm>
     </div>
   );
 }

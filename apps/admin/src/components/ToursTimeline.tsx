@@ -1,6 +1,7 @@
 import { barSpan, type Locale, type Tour } from 'tropical-nomads-shared';
 import { monthBounds, monthNames, tourDateRange } from '../bookings-format';
 import { toursByYear } from '../tours-timeline';
+import { AdminLink } from './AdminLink';
 
 type TourRow = { tour: Tour; artist: string; talking: number; booked: number };
 
@@ -34,7 +35,7 @@ export function ToursTimeline({ rows, language, labels }: {
                 <ul>
                   {segments.map(({ row: { tour, artist, talking, booked }, startsOn, endsOn, left, width }) => (
                     <li key={tour.id} className="border-t border-white/10">
-                      <a href={`/bookings/tours/${tour.id}`} className="group grid grid-cols-[11rem_minmax(0,1fr)] hover:bg-white/5 focus-visible:outline focus-visible:-outline-offset-2 focus-visible:outline-ozora-yellow sm:grid-cols-[15rem_minmax(0,1fr)]">
+                      <AdminLink href={`/bookings/tours/${tour.id}`} className="group grid grid-cols-[11rem_minmax(0,1fr)] hover:bg-white/5 focus-visible:outline focus-visible:-outline-offset-2 focus-visible:outline-ozora-yellow sm:grid-cols-[15rem_minmax(0,1fr)]">
                         <div className="sticky left-0 z-10 border-r border-white/10 bg-ozora-navy px-3 py-3 group-hover:text-ozora-yellow">
                           <span className="block break-words font-bold">{artist}</span>
                           <span className="block text-xs text-ozora-cream/75">{tourDateRange(startsOn, endsOn, tour.precision, language)}</span>
@@ -45,7 +46,7 @@ export function ToursTimeline({ rows, language, labels }: {
                           {months.slice(1).map(({ label, left: line }) => <span key={label} style={{ left: `${line}%` }} className="absolute inset-y-0 border-l border-white/10" />)}
                           <span style={{ left: `${left}%`, width: `${width}%` }} className={`absolute top-1/2 h-3 -translate-y-1/2 rounded-sm ${tour.availability === 'open' ? 'bg-ozora-turquoise' : 'bg-ozora-yellow'} ${tour.precision === 'month' ? 'opacity-60' : ''}`} />
                         </div>
-                      </a>
+                      </AdminLink>
                     </li>
                   ))}
                 </ul>

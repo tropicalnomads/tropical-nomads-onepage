@@ -5,13 +5,12 @@ import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { generalSocialPartyId, isPostOverdue, sameDayArtistWarnings, type SocialPost } from 'tropical-nomads-shared';
 import { SelectField } from '@web/components/ui/Select';
 import { useLanguage } from '@web/i18n/provider';
-import { socialFormAction } from '../social-actions';
 import { campaignFocus, compareSchedule, displayPostStatus, eventTitle, filterSocialPeriod, filterSocialPosts, groupSocialDays, offsetSocialDay, socialCalendarDate, socialEventChoices, socialMonthWeeks, socialWeekDays, sortSocialPosts, tbtPlaceholdersForThursdays, unassignedDesignerFilter, weeklyTbtPlaceholders, type EventTitles, type PostFilters, type PostSort } from '../social-board';
 import { CampaignMonth } from './CampaignMonth';
 import { NewSocialPost, type NewSocialEvent } from './NewSocialPost';
 import { CalendarDropDay, CalendarMovePost, SocialCalendarMove } from './SocialCalendarMove';
 import { SocialCalendarWeek } from './SocialCalendarWeek';
-import { PostFormat, postFormatLabel, PostKindIcon, postKindLabel, postStatusLabel, PostCategoryIcon, postTypeLabel, SocialEmpty, SocialPostCard, SocialPostLink, SocialStatus, SocialSubmit, socialAction, socialField, socialFocus, socialHero, socialPanel } from './SocialUI';
+import { PostFormat, postFormatLabel, PostKindIcon, postKindLabel, postStatusLabel, PostCategoryIcon, postTypeLabel, SocialEmpty, SocialForm, SocialFormNotice, SocialPostCard, SocialPostLink, SocialStatus, SocialSubmit, socialAction, socialField, socialFocus, socialHero, socialPanel } from './SocialUI';
 import { SocialCalendarLink } from './SocialCalendarLink';
 import { SocialPostMenu } from './SocialPostMenu';
 
@@ -23,6 +22,7 @@ const copy = {
     subtitle: 'Plan campaigns, follow artwork, and see what’s ready to publish.',
     designer: 'Design studio', desk: 'Campaign board', tools: 'Campaign tools', shortTools: 'Tools', shortSearch: 'Search posts',
     importHistory: 'Import 2026 history', harvest: 'Harvest press kits',
+    importing: 'Importing…', harvesting: 'Collecting…',
     month: 'Month', today: 'Today', previous: 'Previous month', next: 'Next month', posts: 'Posts', clear: 'Clear filters',
     calendarView: 'Calendar view', previousWeek: 'Previous week', nextWeek: 'Next week', campaignWeek: 'Campaign week',
     year: 'Year', allYears: 'All years', allMonths: 'All months', week: 'Week', allWeeks: 'All weeks', allEvents: 'All events',
@@ -46,6 +46,7 @@ const copy = {
     subtitle: 'Planeia campanhas, acompanha a arte e vê o que está pronto para publicar.',
     designer: 'Estúdio de design', desk: 'Painel de campanhas', tools: 'Ferramentas de campanha', shortTools: 'Ferramentas', shortSearch: 'Pesquisar',
     importHistory: 'Importar histórico 2026', harvest: 'Recolher press kits',
+    importing: 'A importar…', harvesting: 'A recolher…',
     month: 'Mês', today: 'Hoje', previous: 'Mês anterior', next: 'Próximo mês', posts: 'Posts', clear: 'Limpar filtros',
     calendarView: 'Vista do calendário', previousWeek: 'Semana anterior', nextWeek: 'Próxima semana', campaignWeek: 'Semana da campanha',
     year: 'Ano', allYears: 'Todos os anos', allMonths: 'Todos os meses', week: 'Semana', allWeeks: 'Todas as semanas', allEvents: 'Todos os eventos',
@@ -359,8 +360,8 @@ export function SocialWorkspace({ posts, admin, eventTitles, eventDates, campaig
             <button type="button" aria-label={text.close} onClick={closeTools} className={`${socialAction} border-white/15 text-ozora-cream hover:bg-white/10`}><X size={16} aria-hidden="true" /></button>
           </div>
           <div className="mt-4 grid gap-2 sm:flex">
-            <form action={socialFormAction}><input type="hidden" name="intent" value="import-history" /><input type="hidden" name="returnTo" value="/social" /><SocialSubmit className="w-full">{text.importHistory}</SocialSubmit></form>
-            <form action={socialFormAction}><input type="hidden" name="intent" value="harvest" /><input type="hidden" name="returnTo" value="/social" /><SocialSubmit className="w-full">{text.harvest}</SocialSubmit></form>
+            <SocialForm><input type="hidden" name="intent" value="import-history" /><SocialSubmit pendingLabel={text.importing} className="w-full">{text.importHistory}</SocialSubmit><SocialFormNotice /></SocialForm>
+            <SocialForm><input type="hidden" name="intent" value="harvest" /><SocialSubmit pendingLabel={text.harvesting} className="w-full">{text.harvest}</SocialSubmit><SocialFormNotice /></SocialForm>
           </div>
           {calendarUrl ? <SocialCalendarLink url={calendarUrl} /> : null}
         </section>

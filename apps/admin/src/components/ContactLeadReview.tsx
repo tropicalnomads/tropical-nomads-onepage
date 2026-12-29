@@ -2,7 +2,7 @@
 
 import type { ContactLead, SceneParty } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
-import { bookingsFormAction } from '../bookings-actions';
+import { BookingsMutationForm, MutationSubmit } from './AdminMutationForm';
 
 const copy = {
   en: {
@@ -55,22 +55,13 @@ export function ContactLeadReview({
                 <p className="mt-1 text-sm text-ozora-cream/75">{[lead.email ? `${text.email}: ${lead.email}` : '', lead.instagram ? `${text.instagram}: ${lead.instagram}` : ''].filter(Boolean).join(' · ')}</p>
                 <a href={lead.sourceUrl} className="mt-1 inline-block text-sm font-semibold text-ozora-turquoise hover:underline">{text.source}</a>
               </div>
-              <div className="flex flex-wrap gap-2">
-                <form action={bookingsFormAction}>
-                  <input type="hidden" name="intent" value="approve-contact-lead" />
-                  <input type="hidden" name="version" value={version} />
-                  <input type="hidden" name="id" value={lead.id} />
-                  <input type="hidden" name="returnTo" value={`/bookings/parties?year=${year}`} />
-                  <button type="submit" className="min-h-10 rounded-full bg-ozora-yellow px-4 py-2 text-sm font-bold text-ozora-ink">{text.approve}</button>
-                </form>
-                <form action={bookingsFormAction}>
-                  <input type="hidden" name="intent" value="reject-contact-lead" />
-                  <input type="hidden" name="version" value={version} />
-                  <input type="hidden" name="id" value={lead.id} />
-                  <input type="hidden" name="returnTo" value={`/bookings/parties?year=${year}`} />
-                  <button type="submit" className="min-h-10 rounded-full border border-white/20 px-4 py-2 text-sm font-bold">{text.reject}</button>
-                </form>
-              </div>
+              <BookingsMutationForm className="flex flex-wrap gap-2">
+                <input type="hidden" name="version" value={version} />
+                <input type="hidden" name="id" value={lead.id} />
+                <input type="hidden" name="returnTo" value={`/bookings/parties?year=${year}`} />
+                <MutationSubmit name="intent" value="approve-contact-lead" className="min-h-10 rounded-full bg-ozora-yellow px-4 py-2 text-sm font-bold text-ozora-ink">{text.approve}</MutationSubmit>
+                <MutationSubmit name="intent" value="reject-contact-lead" className="min-h-10 rounded-full border border-white/20 px-4 py-2 text-sm font-bold">{text.reject}</MutationSubmit>
+              </BookingsMutationForm>
             </li>
           );
         })}

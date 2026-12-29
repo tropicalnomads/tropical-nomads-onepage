@@ -4,11 +4,12 @@ import { Facebook, Globe2, Instagram, Link2, Plus } from 'lucide-react';
 import { defaultInstagramPages, facebookEventCreateUrl, missingListingTodos } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
 import { savePartyPromoAction } from '../social-actions';
-import { SocialExternalLink, SocialSubmit, socialField, socialPanel } from './SocialUI';
+import { SocialExternalLink, SocialForm, SocialFormNotice, SocialSubmit, socialField, socialPanel } from './SocialUI';
 
 const copy = {
   en: {
     title: 'Instagram and listings', save: 'Save promotion links', instagram: 'Instagram pages', other: 'Other platform',
+    saving: 'Saving…', saved: 'Promotion links saved.', invalid: 'Enter a valid Facebook event URL.',
     missing: 'Missing listing', notNeeded: 'Not needed', listings: 'Listing platforms', open: 'Open link', url: 'Listing URL',
     subtitle: 'Keep the event’s promotion destinations in one place.',
     facebookHelp: 'Facebook does not let apps create events. Create the event on Facebook, then paste the event URL here.',
@@ -18,6 +19,7 @@ const copy = {
   },
   pt: {
     title: 'Instagram e listagens', save: 'Guardar links de promoção', instagram: 'Páginas de Instagram', other: 'Outra plataforma',
+    saving: 'A guardar…', saved: 'Links de promoção guardados.', invalid: 'Introduz um URL válido para o evento do Facebook.',
     missing: 'Listagem em falta', notNeeded: 'Não é necessário', listings: 'Plataformas de divulgação', open: 'Abrir link', url: 'URL da listagem',
     subtitle: 'Reúne num só lugar os canais de divulgação deste evento.',
     facebookHelp: 'O Facebook não deixa as apps criar eventos. Cria o evento no Facebook e cola aqui o URL.',
@@ -61,7 +63,13 @@ export function EventPromoLinks({
   const instagram = !links?.instagram ? defaults.map((page) => page.url) : typeof links.instagram === 'string' ? [links.instagram] : links.instagram;
 
   return (
-    <form action={savePartyPromoAction} className={`${socialPanel} mt-6 space-y-6`}>
+    <SocialForm action={savePartyPromoAction} className={`${socialPanel} mt-6 space-y-6`}
+      onSaved={(data, form) => {
+        const fields = ['listingName', 'listingUrl'].map((name) => form.elements.namedItem(name));
+        if (fields.every((input) => input instanceof HTMLInputElement && input.value === data.get(input.name))) {
+          fields.forEach((input) => { if (input instanceof HTMLInputElement) input.value = ''; });
+        }
+      }}>
       <input type="hidden" name="id" value={partyId} />
       <header className="flex items-start gap-3">
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-ozora-turquoise/15 text-ozora-turquoise"><Link2 size={20} aria-hidden="true" /></span>
@@ -126,7 +134,10 @@ export function EventPromoLinks({
           </section>
         </div>
       </section>
-      <footer className="tn-form-actions flex justify-end"><SocialSubmit tone="primary" className="w-full sm:w-auto">{text.save}</SocialSubmit></footer>
-    </form>
+      <footer className="tn-form-actions flex flex-wrap items-center justify-end gap-2">
+        <SocialFormNotice saved={text.saved} invalid={text.invalid} />
+        <SocialSubmit tone="primary" pendingLabel={text.saving} className="w-full sm:w-auto">{text.save}</SocialSubmit>
+      </footer>
+    </SocialForm>
   );
 }

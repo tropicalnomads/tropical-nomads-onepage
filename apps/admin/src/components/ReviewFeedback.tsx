@@ -1,17 +1,18 @@
 'use client';
 
 import { MessageSquare, Pencil, Trash2 } from 'lucide-react';
-import { useActionState, useState } from 'react';
+import { useState } from 'react';
 import { socialReviewFeedbackLimit, type SocialPost, type SocialReviewFeedback } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
 import { changeReviewFeedbackAction } from '../social-actions';
-import { SocialSubmit, socialAction, socialField } from './SocialUI';
+import { SocialForm, SocialFormNotice, SocialSubmit, socialAction, socialField, useSocialFormPending } from './SocialUI';
 
 const copy = {
   en: {
     title: 'Review feedback', empty: 'No feedback yet.', reviewer: 'Reviewer', you: 'You',
     edited: 'Edited', legacy: 'Earlier feedback · author not recorded', edit: 'Edit', delete: 'Delete',
     save: 'Save edit', cancel: 'Cancel', label: 'Edit feedback',
+    saving: 'Saving…', deleting: 'Deleting…',
     confirm: 'Delete this feedback? This won’t change the review status.',
     invalid: 'Enter feedback before saving.', failed: 'Couldn’t save the change. Reload the post and try again.',
   },
@@ -19,6 +20,7 @@ const copy = {
     title: 'Feedback da revisão', empty: 'Ainda não há feedback.', reviewer: 'Revisor', you: 'Tu',
     edited: 'Editado', legacy: 'Feedback anterior · autor não registado', edit: 'Editar', delete: 'Eliminar',
     save: 'Guardar edição', cancel: 'Cancelar', label: 'Editar feedback',
+    saving: 'A guardar…', deleting: 'A eliminar…',
     confirm: 'Eliminar este feedback? O estado da revisão não será alterado.',
     invalid: 'Escreve o feedback antes de guardar.', failed: 'Não foi possível guardar a alteração. Recarrega o post e tenta novamente.',
   },
@@ -85,22 +87,26 @@ function FeedbackEntry({ entry, post, own, text, time }: {
 function FeedbackEditor({ entry, post, mode, text, onCancel }: {
   entry: SocialReviewFeedback; post: SocialPost; mode: 'edit' | 'delete'; text: typeof copy.en | typeof copy.pt; onCancel: () => void;
 }) {
-  const [notice, action, pending] = useActionState(changeReviewFeedbackAction, 'idle');
   const [note, setNote] = useState(entry.text);
   const editing = mode === 'edit';
   return (
-    <form action={action} className="space-y-2">
+    <SocialForm action={changeReviewFeedbackAction} revision={post.version} className="space-y-2">
       <input type="hidden" name="id" value={post.id} />
       <input type="hidden" name="version" value={post.version} />
       <input type="hidden" name="feedbackId" value={entry.id} />
       <input type="hidden" name="intent" value={mode} />
       {editing ? <textarea name="note" aria-label={text.label} rows={3} maxLength={socialReviewFeedbackLimit} required value={note} onChange={(event) => setNote(event.target.value)} className={`${socialField} resize-y`} />
         : <p className="text-sm text-ozora-cream/80">{text.confirm}</p>}
-      {notice !== 'idle' ? <p role="alert" className="text-sm text-ozora-coral">{notice === 'invalid' ? text.invalid : text.failed}</p> : null}
+      <SocialFormNotice invalid={text.invalid} failed={text.failed} />
       <div className="flex flex-wrap gap-2">
-        <SocialSubmit tone={editing ? 'primary' : 'coral'} disabled={editing && (!note.trim() || note.trim() === entry.text)}>{editing ? text.save : text.delete}</SocialSubmit>
-        <button type="button" className={secondary} disabled={pending} onClick={onCancel}>{text.cancel}</button>
+        <SocialSubmit tone={editing ? 'primary' : 'coral'} pendingLabel={editing ? text.saving : text.deleting} disabled={editing && (!note.trim() || note.trim() === entry.text)}>{editing ? text.save : text.delete}</SocialSubmit>
+        <CancelFeedback label={text.cancel} onCancel={onCancel} />
       </div>
-    </form>
+    </SocialForm>
   );
+}
+
+function CancelFeedback({ label, onCancel }: { label: string; onCancel: () => void }) {
+  const pending = useSocialFormPending();
+  return <button type="button" className={secondary} disabled={pending} onClick={onCancel}>{label}</button>;
 }
