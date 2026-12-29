@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { socialPostPath } from '../social-post-share';
 import { socialFocus } from './SocialUI';
@@ -39,9 +39,21 @@ export function PostBriefTabs({ label, labels, panels }: {
 }) {
   const id = useId();
   const searchParams = useSearchParams();
+  const tabList = useRef<HTMLDivElement>(null);
   const buttons = useRef<Partial<Record<BriefTab, HTMLButtonElement | null>>>({});
   const tabs = tabIds.filter((tab) => panels[tab] != null);
   const active = tabs.find((tab) => tab === searchParams.get('tab')) ?? tabs[0] ?? 'caption';
+  const previous = useRef(active);
+
+  useLayoutEffect(() => {
+    if (previous.current === active) return;
+    previous.current = active;
+    if (!window.matchMedia('(width < 640px)').matches) return;
+    // A link in a lower part of a step can hide the element that had focus.
+    // Bring the new step into view without discarding the mounted form panels.
+    tabList.current?.scrollIntoView({ block: 'nearest' });
+    buttons.current[active]?.focus({ preventScroll: true });
+  }, [active]);
 
   function select(tab: BriefTab) {
     if (tab === active) return;
@@ -62,16 +74,16 @@ export function PostBriefTabs({ label, labels, panels }: {
   }
 
   return (
-    <div className="min-w-0 rounded-3xl border border-white/10 bg-ozora-navy/70">
-      <div role="tablist" aria-label={label} className="flex gap-1 rounded-t-3xl border-b border-white/10 bg-ozora-navy p-2 sm:gap-2 sm:p-3">
+    <div className="min-w-0 rounded-2xl border border-white/10 bg-ozora-navy/70 sm:rounded-3xl">
+      <div ref={tabList} role="tablist" aria-label={label} className="flex gap-1 rounded-t-2xl border-b border-white/10 bg-ozora-navy p-1.5 sm:gap-2 sm:rounded-t-3xl sm:p-3">
         {tabs.map((tab, index) => {
           const selected = tab === active;
           return (
             <button key={tab} ref={(button) => { buttons.current[tab] = button; }} type="button" role="tab"
               id={`${id}-${tab}-tab`} aria-controls={`${id}-${tab}-panel`} aria-selected={selected} tabIndex={selected ? 0 : -1}
               onClick={() => select(tab)} onKeyDown={(event) => onTabKey(event, index)}
-              className={`flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl border px-0.5 py-1.5 text-center text-xs font-bold leading-tight sm:min-h-12 sm:flex-row sm:gap-2 sm:px-2 sm:text-sm ${socialFocus} ${selected ? 'border-ozora-turquoise/45 bg-ozora-turquoise/15 text-ozora-cream' : 'border-transparent text-ozora-cream/75 hover:bg-white/5 hover:text-ozora-cream'}`}>
-              <span aria-hidden="true" className={`grid size-5 shrink-0 place-items-center rounded-full text-[10px] ${selected ? 'bg-ozora-turquoise text-ozora-ink' : 'bg-white/10 text-ozora-cream/75'}`}>{index + 1}</span>
+              className={`flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg border px-0.5 py-1 text-center text-xs font-bold leading-tight sm:min-h-12 sm:flex-row sm:gap-2 sm:rounded-xl sm:px-2 sm:py-1.5 sm:text-sm ${socialFocus} ${selected ? 'border-ozora-turquoise/45 bg-ozora-turquoise/15 text-ozora-cream' : 'border-transparent text-ozora-cream/75 hover:bg-white/5 hover:text-ozora-cream'}`}>
+              <span aria-hidden="true" className={`grid size-4 shrink-0 place-items-center rounded-full text-[10px] sm:size-5 ${selected ? 'bg-ozora-turquoise text-ozora-ink' : 'bg-white/10 text-ozora-cream/75'}`}>{index + 1}</span>
               <span className="max-w-full break-words">{labels[tab]}</span>
             </button>
           );
@@ -79,7 +91,7 @@ export function PostBriefTabs({ label, labels, panels }: {
       </div>
       {tabs.map((tab) => (
         <section key={tab} id={`${id}-${tab}-panel`} role="tabpanel" aria-labelledby={`${id}-${tab}-tab`}
-          tabIndex={0} hidden={tab !== active} className={`min-w-0 space-y-4 rounded-b-3xl p-4 sm:p-6 ${socialFocus}`}>
+          tabIndex={0} hidden={tab !== active} className={`min-w-0 space-y-3 rounded-b-2xl p-2.5 sm:space-y-4 sm:rounded-b-3xl sm:p-6 ${socialFocus}`}>
           {panels[tab]}
         </section>
       ))}

@@ -9,6 +9,7 @@ import { saveBriefPressKitAction, socialFormAction } from '../social-actions';
 import { socialImageAccept, socialMotionAccept } from '../social-artwork';
 import { CaptionAssist } from './CaptionAssist';
 import { ArtDownload, ArtPreview, ArtUploadCard, artFormatOf, latestArt, publishArt, type BriefAsset } from './PostArt';
+import styles from './PostBrief.module.css';
 import { PostBriefFields } from './PostBriefFields';
 import { PostBriefTabLink, PostBriefTabs, briefTabPath } from './PostBriefTabs';
 import { PostReview } from './PostReview';
@@ -20,7 +21,7 @@ import { PostFormat, SocialExternalLink, SocialStatus, SocialSubmit, socialActio
 
 const copy = {
   en: {
-    brief: 'Post', caption: 'Description', copy: 'Copy description', download: 'Download', upload: 'Upload',
+    brief: 'Post', caption: 'Description', copy: 'Copy description', copyShort: 'Copy', download: 'Download', upload: 'Upload',
     posted: 'Mark as posted', skip: 'Skip', restore: 'Restore this version',
     live: 'Live link', press: 'Press kit', missing: 'Press kit missing or private',
     channelPosted: 'Posted', channelSkipped: 'Skipped', channelPending: 'Waiting', channelUndo: 'Undo',
@@ -51,7 +52,7 @@ const copy = {
     kitFailed: 'Couldn’t save the press-kit link. Try again.', noArtist: 'No artist profile is linked to this post.',
   },
   pt: {
-    brief: 'Post', caption: 'Descrição', copy: 'Copiar descrição', download: 'Descarregar', upload: 'Enviar',
+    brief: 'Post', caption: 'Descrição', copy: 'Copiar descrição', copyShort: 'Copiar', download: 'Descarregar', upload: 'Enviar',
     posted: 'Marcar como publicado', skip: 'Saltar', restore: 'Restaurar esta versão',
     live: 'Link publicado', press: 'Press kit', missing: 'Press kit em falta ou privado',
     channelPosted: 'Publicado', channelSkipped: 'Saltado', channelPending: 'Em espera', channelUndo: 'Desfazer',
@@ -166,43 +167,48 @@ export function PostBrief({
   }
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4 sm:px-7 sm:py-6">
-      <header className={`${socialHero} !p-4 sm:!p-6`}>
-        <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-ozora-turquoise">{text.studio} / {text.brief}</p>
+    <div className="mx-auto w-full max-w-4xl space-y-3 px-3 py-3 sm:space-y-4 sm:px-7 sm:py-6">
+      <header className={`${socialHero} !p-3 sm:!p-6`}>
+        <p className="mb-2 hidden text-xs font-bold uppercase tracking-[0.18em] text-ozora-turquoise sm:block">{text.studio} / {text.brief}</p>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="min-w-0 break-words font-display text-3xl font-bold tracking-tight text-ozora-cream sm:text-4xl">{post.name}</h1>
+          <h1 className="min-w-0 break-words font-display text-2xl font-bold leading-tight tracking-tight text-ozora-cream sm:text-4xl">{post.name}</h1>
           <SocialStatus post={post} today={today} />
         </div>
-        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-white/10 pt-3 text-sm text-ozora-cream/80">
-          <span className="flex items-center gap-2"><CalendarDays size={16} className="shrink-0 text-ozora-turquoise" aria-hidden="true" />{post.scheduledOn} · {post.hour} · {post.timezone}</span>
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-white/10 pt-2 text-sm text-ozora-cream/80 sm:mt-3 sm:gap-x-4 sm:gap-y-2 sm:pt-3">
+          <span className="flex min-w-0 items-center gap-2"><CalendarDays size={16} className="shrink-0 text-ozora-turquoise" aria-hidden="true" /><span className="break-words">{post.scheduledOn} · {post.hour} · {post.timezone}</span></span>
           <span className="inline-flex rounded-lg bg-white/10 px-2 py-1 text-xs font-bold text-ozora-cream"><PostFormat post={post} /></span>
           <span className="flex min-w-0 items-center gap-2 break-all"><UserRound size={16} className="shrink-0 text-ozora-turquoise" aria-hidden="true" />{post.designer || text.unassigned}</span>
           {event ? (admin ? <a href={`/admin/events/${encodeURIComponent(event.id)}?part=social`} className={`inline-flex min-h-11 items-center gap-1 rounded-lg px-2 font-semibold text-ozora-turquoise hover:bg-white/5 ${socialFocus}`}>{event.title}<ArrowUpRight size={14} className="shrink-0" aria-hidden="true" /></a> : <span>{event.title}</span>) : <span>{language === 'pt' ? 'Geral · sem festa' : 'General · no party'}</span>}
-          <ExportSocialPostButton post={post} />
-          {admin ? <DeleteSocialPostButton post={post} afterDelete={intercepted ? 'back' : 'social'} /> : null}
+          <div className="flex w-full flex-wrap gap-2 sm:contents">
+            <ExportSocialPostButton post={post} />
+            {admin ? <DeleteSocialPostButton post={post} afterDelete={intercepted ? 'back' : 'social'} /> : null}
+          </div>
         </div>
       </header>
       {!admin ? <ReviewFeedback post={post} /> : null}
       <PostBriefTabs label={text.brief} labels={text} panels={{
         caption: (
           <>
-            <form key={post.id} action={socialFormAction} className="space-y-4" onInvalid={(event) => {
+            <form key={post.id} action={socialFormAction} className={`${styles.form} space-y-3 sm:space-y-4`} onInvalid={(event) => {
               const details = (event.target as HTMLElement).closest('details');
               if (details) details.open = true;
             }}>
               <PostActionFields post={post} returnTo={briefTabPath(post.id, 'caption')} />
               <PostBriefFields post={post} designers={designers} admin={admin} parties={parties ?? []} today={today}>
                 <section className="space-y-2" aria-label={text.caption}>
-                  <BriefSectionHeading title={text.caption} actions={
-                    <button type="button" disabled={!caption.trim()} onClick={() => void copyCaption()} className={utilityButton}>
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="font-display text-xl font-bold text-ozora-cream sm:text-2xl">{text.caption}</h2>
+                    <button type="button" aria-label={copyState === 'copied' ? text.copied : text.copy}
+                      disabled={!caption.trim()} onClick={() => void copyCaption()} className={utilityButton}>
                       {copyState === 'copied' ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
-                      <span aria-live="polite">{copyState === 'copied' ? text.copied : text.copy}</span>
+                      {copyState === 'copied' ? text.copied : <><span className="sm:hidden">{text.copyShort}</span><span className="hidden sm:inline">{text.copy}</span></>}
                     </button>
-                  } />
+                  </div>
+                  <span className="sr-only" role="status">{copyState === 'copied' ? text.copied : ''}</span>
                   {copyState === 'error' ? <p role="alert" className="text-sm text-ozora-coral">{text.copyError}</p> : null}
                   <textarea ref={captionField} aria-label={text.caption} name="caption" value={caption}
                     onChange={(event) => { setCaption(event.target.value); setCopyState('idle'); }} rows={9}
-                    placeholder={text.captionPlaceholder} className={`${socialField} resize-y py-3 leading-relaxed`} />
+                    placeholder={text.captionPlaceholder} className={`${socialField} block min-w-0 resize-y leading-relaxed max-sm:h-[clamp(9rem,26dvh,12rem)] max-sm:px-3 max-sm:py-2.5`} />
                   <CaptionAssist
                     postId={post.id}
                     caption={caption}
@@ -213,7 +219,7 @@ export function PostBrief({
                   />
                 </section>
               </PostBriefFields>
-              <footer className="tn-form-actions flex justify-end">
+              <footer className={`tn-form-actions ${styles.saveBar} flex justify-end`}>
                 <SocialSubmit name="intent" value="save-post" tone="primary" className="w-full sm:w-auto">{text.save}</SocialSubmit>
               </footer>
             </form>

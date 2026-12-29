@@ -7,6 +7,7 @@ import { SelectField } from '@web/components/ui/Select';
 import { useLanguage } from '@web/i18n/provider';
 import { DesignerSelect } from './DesignerSelect';
 import { MultiSelectField } from './MultiSelectField';
+import styles from './PostBrief.module.css';
 import { postKindOptions, postTypeOptions, socialField, socialFocus } from './SocialUI';
 
 const copy = {
@@ -38,8 +39,9 @@ const copy = {
   },
 } as const;
 
-const fieldLabel = 'block min-w-0 space-y-1.5 text-sm font-semibold text-ozora-cream/85';
-const dateField = `${socialField} [color-scheme:dark]`;
+const fieldLabel = 'block min-w-0 space-y-1 text-sm font-semibold text-ozora-cream/85 sm:space-y-1.5';
+const briefField = `${socialField} block min-h-11 min-w-0 max-sm:px-2.5 max-sm:py-2`;
+const dateField = `${briefField} ${styles.date} [color-scheme:dark] max-sm:h-11`;
 const timezones = ['Europe/Dublin', 'Europe/London', 'Europe/Amsterdam', 'Europe/Berlin', 'Europe/Athens', 'America/Sao_Paulo'] as const;
 
 export function PostBriefFields({ post, designers, admin, parties = [], today, children }: {
@@ -66,8 +68,8 @@ export function PostBriefFields({ post, designers, admin, parties = [], today, c
   return (
     <>
       {admin ? (
-        <div className="space-y-3 rounded-xl border border-white/10 bg-white/5 p-3 sm:p-4">
-          <label className={fieldLabel}>{text.title}<input name="name" required defaultValue={post.name} className={socialField} /></label>
+        <div className="space-y-2.5 rounded-xl border border-white/10 bg-white/5 p-2.5 sm:space-y-3 sm:p-4">
+          <label className={fieldLabel}>{text.title}<input name="name" required defaultValue={post.name} className={briefField} /></label>
           <label className={fieldLabel}>{text.party}
             <SelectField name="partyId" defaultValue={knownParty ? post.partyId : generalSocialPartyId} ariaLabel={text.party} searchable searchPlaceholder={text.search}
               options={[
@@ -79,38 +81,40 @@ export function PostBriefFields({ post, designers, admin, parties = [], today, c
                 })),
               ]} />
           </label>
-          <div className="grid gap-3 sm:grid-cols-[minmax(0,1.15fr)_minmax(0,0.75fr)_minmax(0,1fr)]">
-            <label className={fieldLabel}>{text.date}<input type="date" name="scheduledOn" required defaultValue={post.scheduledOn} className={dateField} /></label>
-            <label className={fieldLabel}>{text.hour}<input name="hour" required defaultValue={post.hour} className={socialField} /></label>
-            <DesignerSelect name="designerUserId" label={text.designer} selectedId={post.designerUserId} designers={designers} retainedLabel={post.designer} showRetainedHint={false} />
+          <div className="grid grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)] gap-x-2 gap-y-2.5 sm:grid-cols-[minmax(0,1.15fr)_minmax(0,0.75fr)_minmax(0,1fr)] sm:gap-3">
+            <label className={`${fieldLabel} flex flex-col justify-end`}><span>{text.date}</span><input type="date" name="scheduledOn" required defaultValue={post.scheduledOn} className={dateField} /></label>
+            <label className={`${fieldLabel} flex flex-col justify-end`}><span>{text.hour}</span><input name="hour" required defaultValue={post.hour} className={`${briefField} max-sm:h-11`} /></label>
+            <div className="col-span-2 min-w-0 sm:col-span-1">
+              <DesignerSelect name="designerUserId" label={text.designer} selectedId={post.designerUserId} designers={designers} retainedLabel={post.designer} showRetainedHint={false} />
+            </div>
           </div>
         </div>
       ) : null}
       {children}
       <BriefDisclosure title={text.extras}>
-        <label className={fieldLabel}>{text.captionAlt}<textarea name="captionAlt" defaultValue={post.captionAlt ?? ''} rows={4} className={`${socialField} resize-y leading-relaxed`} /></label>
-        <label className={fieldLabel}>{text.track}<input name="track" defaultValue={post.track ?? ''} className={socialField} /></label>
+        <label className={fieldLabel}>{text.captionAlt}<textarea name="captionAlt" defaultValue={post.captionAlt ?? ''} rows={4} className={`${briefField} resize-y leading-relaxed`} /></label>
+        <label className={fieldLabel}>{text.track}<input name="track" defaultValue={post.track ?? ''} className={briefField} /></label>
       </BriefDisclosure>
       {admin ? (
         <BriefDisclosure title={text.settings} hint={text.settingsHint} showIcon open>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-2 gap-2 sm:gap-3">
             <label className={fieldLabel}>{text.format}
               <SelectField name="kind" defaultValue={post.kind} ariaLabel={text.format} options={postKindOptions(language)} />
             </label>
             <label className={fieldLabel}>{text.type}
               <SelectField name="type" value={type} onChange={(value) => setType(socialPostTypes.find((option) => option === value) ?? post.type)} ariaLabel={text.type} options={postTypeOptions(language)} />
             </label>
-            {type === 'raffle_result' || type === 'raffle' || post.raffleWinner ? <label className={`${fieldLabel} sm:col-span-2`}>{text.winner}<input name="raffleWinner" defaultValue={post.raffleWinner ?? ''} className={socialField} /></label> : null}
-            {type === 'tbt' || post.tbtPhotoFolder ? <label className={`${fieldLabel} sm:col-span-2`}>{text.tbt}<input name="tbtPhotoFolder" defaultValue={post.tbtPhotoFolder ?? ''} className={socialField} /></label> : null}
+            {type === 'raffle_result' || type === 'raffle' || post.raffleWinner ? <label className={`${fieldLabel} col-span-2`}>{text.winner}<input name="raffleWinner" defaultValue={post.raffleWinner ?? ''} className={briefField} /></label> : null}
+            {type === 'tbt' || post.tbtPhotoFolder ? <label className={`${fieldLabel} col-span-2`}>{text.tbt}<input name="tbtPhotoFolder" defaultValue={post.tbtPhotoFolder ?? ''} className={briefField} /></label> : null}
           </div>
-          <div className="grid gap-3 border-t border-white/10 pt-3 sm:grid-cols-3">
-            <label className={fieldLabel}>{text.timezone}
+          <div className="grid grid-cols-2 gap-2 border-t border-white/10 pt-2.5 sm:grid-cols-3 sm:gap-3 sm:pt-3">
+            <label className={`${fieldLabel} col-span-2 sm:col-span-1`}>{text.timezone}
               <SelectField name="timezone" defaultValue={post.timezone} ariaLabel={text.timezone} options={[...new Set([post.timezone, ...timezones])].map((value) => ({ value, label: value }))} />
             </label>
-            <label className={fieldLabel}>{text.artDue}<input type="date" name="artDueOn" required defaultValue={post.artDueOn} className={dateField} /></label>
-            <label className={fieldLabel}>{text.reviewDue}<input type="date" name="reviewDueOn" required defaultValue={post.reviewDueOn} className={dateField} /></label>
+            <label className={`${fieldLabel} flex flex-col justify-end`}><span>{text.artDue}</span><input type="date" name="artDueOn" required defaultValue={post.artDueOn} className={dateField} /></label>
+            <label className={`${fieldLabel} flex flex-col justify-end`}><span>{text.reviewDue}</span><input type="date" name="reviewDueOn" required defaultValue={post.reviewDueOn} className={dateField} /></label>
           </div>
-          <div className="grid gap-3 border-t border-white/10 pt-3 sm:grid-cols-2">
+          <div className="grid gap-2 border-t border-white/10 pt-2.5 sm:grid-cols-2 sm:gap-3 sm:pt-3">
             <label className={fieldLabel}>{text.accounts}
               <SelectField
                 name="accounts"
@@ -153,7 +157,7 @@ export function PostBriefFields({ post, designers, admin, parties = [], today, c
 function BriefDisclosure({ title, hint, showIcon, open, children }: { title: string; hint?: string; showIcon?: boolean; open?: boolean; children: ReactNode }) {
   return (
     <details open={open} className="group rounded-xl border border-white/10 bg-white/5">
-      <summary className={`flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl px-3 py-2 text-sm text-ozora-cream hover:bg-white/5 [&::-webkit-details-marker]:hidden ${socialFocus}`}>
+      <summary className={`flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl px-2.5 py-2 text-sm text-ozora-cream hover:bg-white/5 sm:px-3 [&::-webkit-details-marker]:hidden ${socialFocus}`}>
         {showIcon ? <Settings2 size={16} className="shrink-0 text-ozora-turquoise" aria-hidden="true" /> : null}
         <span className="min-w-0 flex-1">
           <span className="font-bold">{title}</span>
@@ -161,7 +165,7 @@ function BriefDisclosure({ title, hint, showIcon, open, children }: { title: str
         </span>
         <ChevronDown size={16} className="shrink-0 group-open:rotate-180" aria-hidden="true" />
       </summary>
-      <div className="space-y-3 border-t border-white/10 p-3 sm:p-4">{children}</div>
+      <div className="space-y-2.5 border-t border-white/10 p-2.5 sm:space-y-3 sm:p-4">{children}</div>
     </details>
   );
 }
