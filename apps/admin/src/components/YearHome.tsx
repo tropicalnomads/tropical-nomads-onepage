@@ -183,7 +183,7 @@ function resultFrame(cents: number | undefined): string {
   return 'border-ozora-turquoise/35 bg-ozora-turquoise/[0.07]';
 }
 
-function EventMetrics({ row, text, locale }: { row: YearPartyRow; text: YearCopy; locale: string }) {
+function EventMetrics({ row, text, locale, className }: { row: YearPartyRow; text: YearCopy; locale: string; className: string }) {
   const metrics: { label: string; value: string; color?: string }[] = [];
   const numbers = new Intl.NumberFormat(locale);
   if (row.activity?.ticketsSold !== undefined) {
@@ -211,22 +211,22 @@ function EventMetrics({ row, text, locale }: { row: YearPartyRow; text: YearCopy
     return null;
   }
   return (
-    <span className="mt-4 flex flex-wrap gap-x-6 gap-y-3 border-t border-white/10 pt-3">
+    <dl className={`flex min-w-0 flex-wrap gap-x-4 gap-y-2 sm:gap-x-6 sm:gap-y-3 ${className}`}>
       {metrics.map(({ label, value, color }) => (
-        <span key={label} className="flex flex-col gap-0.5">
-          <span className="text-xs text-ozora-cream/60">{label}</span>
-          <span className={`text-sm font-bold tabular-nums ${color ?? 'text-ozora-cream'}`}>{value}</span>
-        </span>
+        <div key={label} className="min-w-0 max-w-full [overflow-wrap:anywhere]">
+          <dt className="text-xs text-ozora-cream/65">{label}</dt>
+          <dd className={`mt-0.5 text-sm font-bold tabular-nums ${color ?? 'text-ozora-cream'}`}>{value}</dd>
+        </div>
       ))}
-    </span>
+    </dl>
   );
 }
 
 function RecordedNet({ finance, label }: { finance: NonNullable<YearPartyRow['finance']>; label: string }) {
   return (
-    <span className={`inline-flex flex-col gap-0.5 rounded-xl border px-3 py-2 ${resultFrame(finance.resultCents)}`}>
+    <span className={`inline-flex max-w-full flex-col gap-0.5 rounded-lg border px-2.5 py-1 [overflow-wrap:anywhere] sm:rounded-xl sm:px-3 sm:py-2 ${resultFrame(finance.resultCents)}`}>
       <span className="text-xs font-medium text-ozora-cream/65">{label}</span>
-      <span className={`font-display text-lg font-bold tabular-nums ${moneyClass(finance.resultCents)}`}>
+      <span className={`font-display text-base font-bold tabular-nums sm:text-lg ${moneyClass(finance.resultCents)}`}>
         {formatMoney(finance.resultCents, finance.currency)}
       </span>
     </span>
@@ -392,27 +392,29 @@ function UpcomingFeature({
   const numeric = /^\d+$/.test(face.value);
   const body = (
     <>
-      <span>
-        <span className={`block text-ozora-yellow ${numeric ? 'font-display text-6xl font-bold leading-none tabular-nums tracking-tight sm:text-7xl' : 'font-display text-4xl font-bold leading-tight tracking-tight sm:text-5xl'}`}>{face.value}</span>
-        <span className="mt-3 flex items-center gap-2 text-sm font-semibold text-ozora-cream/75">
+      <span className="col-start-2 row-start-1 inline-flex min-w-0 flex-wrap items-baseline justify-end gap-x-1.5 gap-y-0.5 text-right md:col-start-1 md:row-span-2 md:block md:self-center md:text-left">
+        <span className={`font-display font-bold tracking-tight text-ozora-yellow [overflow-wrap:anywhere] md:block ${numeric ? 'text-2xl leading-none tabular-nums md:text-7xl' : 'text-base leading-tight md:text-5xl'}`}>{face.value}</span>
+        <span className="inline-flex min-w-0 items-center gap-1.5 text-xs font-semibold text-ozora-cream/75 [overflow-wrap:anywhere] md:mt-3 md:text-sm">
           {face.live ? <span className="h-2 w-2 shrink-0 rounded-full bg-ozora-turquoise" aria-hidden="true" /> : null}
           {face.caption}
         </span>
       </span>
-      <span className="min-w-0">
-        <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-ozora-cream/45">{text.nextShow}</span>
-        <span className="mt-2 flex items-start justify-between gap-3">
-          <span className="font-display text-2xl font-bold leading-snug text-ozora-cream transition group-hover:text-ozora-yellow sm:text-3xl">{row.title}</span>
+      <span className="col-start-1 row-start-1 self-center text-[11px] font-bold uppercase tracking-[0.12em] text-ozora-cream/65 md:col-start-2 md:row-start-1 md:self-end md:tracking-[0.16em]">{text.nextShow}</span>
+      <div className="col-span-2 row-start-2 min-w-0 [overflow-wrap:anywhere] md:col-span-1 md:col-start-2">
+        <span className="flex items-start justify-between gap-2 md:gap-3">
+          <span className="min-w-0 font-display text-xl font-bold leading-tight text-ozora-cream transition group-hover:text-ozora-yellow sm:text-2xl md:text-3xl">{row.title}</span>
           <ArrowRight size={18} className="mt-1 shrink-0 text-ozora-cream/30 transition group-hover:translate-x-0.5 group-hover:text-ozora-turquoise" aria-hidden="true" />
         </span>
-        {row.place !== '' ? <span className="mt-2 block text-sm text-ozora-cream/65">{row.place}</span> : null}
-        {when !== '' ? <time className="mt-1 block text-sm text-ozora-cream/65" dateTime={row.dateStart}>{when}</time> : null}
-        {badge ? <span className={`mt-3 inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${badgeClass(row)}`}>{badge}</span> : null}
-        <EventMetrics row={row} text={text} locale={language} />
-      </span>
+        <div className="mt-1.5 space-y-0.5 text-xs text-ozora-cream/70 md:mt-2 md:space-y-1 md:text-sm">
+          {row.place !== '' ? <span className="block">{row.place}</span> : null}
+          {when !== '' ? <time className="block" dateTime={row.dateStart}>{when}</time> : null}
+        </div>
+        {badge ? <span className={`mt-2 inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide md:mt-3 ${badgeClass(row)}`}>{badge}</span> : null}
+        <EventMetrics row={row} text={text} locale={language} className="mt-2 border-t border-white/10 pt-2 md:mt-4 md:pt-3" />
+      </div>
     </>
   );
-  const className = 'group grid gap-6 p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ozora-yellow sm:p-7 md:grid-cols-[16rem_minmax(0,1fr)] md:items-center';
+  const className = 'group grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 rounded-t-[inherit] p-3.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ozora-yellow sm:p-5 md:grid-cols-[16rem_minmax(0,1fr)] md:gap-x-6 md:p-7';
   if (href === undefined) {
     return <div className={className}>{body}</div>;
   }
@@ -436,24 +438,24 @@ function UpcomingQueue({
     return null;
   }
   return (
-    <div className="border-t border-white/10 px-5 py-4 sm:px-7">
-      <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-ozora-cream/45">{text.also}</p>
-      <ul className="mt-3 grid gap-2 sm:grid-cols-[repeat(auto-fit,minmax(16rem,1fr))]">
+    <div className="border-t border-white/10 px-3.5 py-3 sm:px-5 sm:py-4 md:px-7">
+      <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-ozora-cream/65">{text.also}</p>
+      <ul className="mt-2 grid grid-cols-1 gap-1.5 sm:mt-3 sm:grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] sm:gap-2">
         {entries.map((entry) => {
           const href = destination(entry.show, 'party');
           const stamp = chipStamp(entry.show, locale, nowYear);
           const label = (
             <>
-              <span className="min-w-0">
-                {stamp !== '' ? <span className="block text-[10px] font-bold uppercase tracking-[0.14em] text-ozora-turquoise">{stamp}</span> : null}
-                <span className="block truncate font-semibold text-ozora-cream">{entry.show.title}</span>
+              <span className="min-w-0 [overflow-wrap:anywhere]">
+                {stamp !== '' ? <span className="block text-[10px] font-bold uppercase tracking-wider text-ozora-turquoise">{stamp}</span> : null}
+                <span className="mt-0.5 block text-sm font-semibold leading-tight text-ozora-cream sm:text-base">{entry.show.title}</span>
               </span>
-              <span className="shrink-0 text-sm font-bold tabular-nums text-ozora-yellow">{relativeWhen(entry.timing, text)}</span>
+              <span className="max-w-[35%] shrink-0 text-right text-xs font-bold leading-tight tabular-nums text-ozora-yellow [overflow-wrap:anywhere] sm:text-sm">{relativeWhen(entry.timing, text)}</span>
             </>
           );
-          const className = 'flex min-h-11 items-center justify-between gap-3 rounded-2xl border border-white/10 bg-black/20 px-3 py-2 transition hover:border-ozora-turquoise/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ozora-yellow';
+          const className = 'flex min-h-11 items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/20 px-2.5 py-1.5 transition hover:border-ozora-turquoise/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ozora-yellow sm:gap-3 sm:rounded-2xl sm:px-3 sm:py-2';
           return (
-            <li key={entry.show.id}>
+            <li key={entry.show.id} className="min-w-0">
               {href === undefined ? <div className={className}>{label}</div> : <a href={href} className={className}>{label}</a>}
             </li>
           );
@@ -479,9 +481,9 @@ function UpcomingSection({
 }) {
   const preview = spotlight.after.slice(0, 3);
   return (
-    <section className="mt-10" aria-labelledby="events-upcoming">
+    <section className="mt-5 md:mt-10" aria-labelledby="events-upcoming">
       <SectionHeading id="events-upcoming" title={text.upcoming} count={spotlight.count} />
-      <div className="mt-4 overflow-hidden rounded-3xl border border-ozora-yellow/30 bg-[linear-gradient(135deg,rgba(17,94,89,0.34),rgba(4,12,24,0.72)_58%)]">
+      <div className="mt-2.5 rounded-2xl border border-ozora-yellow/30 bg-[linear-gradient(135deg,rgba(17,94,89,0.34),rgba(4,12,24,0.72)_58%)] md:mt-4 md:rounded-3xl">
         <UpcomingFeature entry={spotlight.next} language={language} text={text} />
         <UpcomingQueue entries={preview} hidden={spotlight.after.length - preview.length} locale={locale} nowYear={nowYear} text={text} />
       </div>
@@ -492,7 +494,7 @@ function UpcomingSection({
 function SectionHeading({ title, count, id }: { title: string; count: number; id?: string }) {
   return (
     <div className="flex items-center gap-3">
-      <h2 id={id} className="font-display text-xl font-bold text-ozora-cream">{title}</h2>
+      <h2 id={id} className="font-display text-lg font-bold text-ozora-cream md:text-xl">{title}</h2>
       <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-white/[0.07] px-2 text-xs font-bold text-ozora-cream/60">{count}</span>
       <div className="h-px flex-1 bg-white/10" />
     </div>
@@ -542,24 +544,24 @@ function ShowRow({
           loading="lazy"
           decoding="async"
           onError={() => setFailedFlyer(flyerSrc)}
-          className="col-start-1 row-start-1 aspect-[3/4] w-full self-center rounded-lg border border-white/10 bg-black/25 object-contain"
+          className="col-start-1 row-start-1 aspect-[3/4] w-full rounded-lg border border-white/10 bg-black/25 object-contain sm:row-span-2 sm:self-center"
         />
       ) : (
-        <time dateTime={stub ? row.dateStart : undefined} className="col-start-1 row-start-1 flex h-[4.25rem] w-full shrink-0 flex-col items-center justify-center rounded-2xl border border-ozora-turquoise/15 bg-ozora-turquoise/[0.06]">
+        <time dateTime={stub ? row.dateStart : undefined} className="col-start-1 row-start-1 flex h-12 w-full flex-col items-center justify-center rounded-xl border border-ozora-turquoise/15 bg-ozora-turquoise/[0.06] sm:row-span-2 sm:h-[4.25rem] sm:self-center sm:rounded-2xl">
           {stub ? (
             <>
               <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-ozora-turquoise">{stub.month}</span>
-              <span className="mt-1 font-display text-2xl font-bold leading-none text-ozora-cream">{stub.day}</span>
+              <span className="mt-0.5 font-display text-xl font-bold leading-none text-ozora-cream sm:mt-1 sm:text-2xl">{stub.day}</span>
             </>
           ) : (
             <span className="text-ozora-cream/35">—</span>
           )}
         </time>
       )}
-      <span className="col-start-2 row-start-1 min-w-0 self-center pl-3 pr-2">
-        {flyerSrc && when ? <time dateTime={row.dateStart} className="mb-1 block text-xs font-semibold text-ozora-turquoise">{when}</time> : null}
-        <span className="flex flex-wrap items-center gap-2">
-          <span className="font-display text-lg font-bold leading-snug text-ozora-cream transition group-hover:text-ozora-yellow">{row.title}</span>
+      <span className="col-start-2 row-start-1 min-w-0 self-center [overflow-wrap:anywhere]">
+        {flyerSrc && when ? <time dateTime={row.dateStart} className="mb-0.5 block text-xs font-semibold text-ozora-turquoise sm:mb-1">{when}</time> : null}
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="min-w-0 font-display text-base font-bold leading-tight text-ozora-cream transition group-hover:text-ozora-yellow sm:text-lg sm:leading-snug">{row.title}</span>
           {badge ? (
             <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${badgeClass(row)}`}>
               {badge}
@@ -572,23 +574,25 @@ function ShowRow({
           ) : null}
         </span>
         {placeLine !== '' ? (
-          <span className="mt-1.5 flex items-start gap-1.5 text-sm text-ozora-cream/65">
+          <span className="mt-1 flex items-start gap-1.5 text-xs text-ozora-cream/65 sm:mt-1.5 sm:text-sm">
             {row.place !== '' ? <MapPin size={14} className="mt-0.5 shrink-0" aria-hidden="true" /> : null}
-            {placeLine}
+            <span className="min-w-0">{placeLine}</span>
           </span>
         ) : null}
-        <EventMetrics row={row} text={text} locale={locale} />
       </span>
-      {row.finance ? (
-        <span className="col-start-2 row-start-2 ml-3 justify-self-start sm:col-start-3 sm:row-start-1 sm:ml-0 sm:mr-3 sm:self-center">
-          <RecordedNet finance={row.finance} label={text.net} />
-        </span>
-      ) : null}
-      {href ? <ArrowRight size={18} className="col-start-4 row-start-1 self-center text-ozora-cream/40 transition group-hover:translate-x-0.5 group-hover:text-ozora-turquoise" aria-hidden="true" /> : null}
+      {href ? <ArrowRight size={18} className="col-start-3 row-start-1 mt-1 text-ozora-cream/40 transition group-hover:translate-x-0.5 group-hover:text-ozora-turquoise sm:col-start-4 sm:row-span-2 sm:mt-0 sm:self-center" aria-hidden="true" /> : null}
+      <div className="col-span-full row-start-2 flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-white/10 pt-2 empty:hidden sm:contents">
+        <EventMetrics row={row} text={text} locale={locale} className="sm:col-start-2 sm:row-start-2 sm:border-t sm:border-white/10 sm:pt-3" />
+        {row.finance ? (
+          <span className="min-w-0 max-w-full sm:col-start-3 sm:row-span-2 sm:row-start-1 sm:self-center">
+            <RecordedNet finance={row.finance} label={text.net} />
+          </span>
+        ) : null}
+      </div>
     </>
   );
   const className =
-    `group grid grid-cols-[3.25rem_minmax(0,1fr)_0_1.125rem] items-start gap-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 transition sm:grid-cols-[4rem_minmax(0,1fr)_auto_1.125rem] sm:p-5 ${href ? 'hover:border-ozora-turquoise/35 hover:bg-ozora-navy/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ozora-turquoise' : ''}`;
+    `group grid min-h-11 grid-cols-[2.5rem_minmax(0,1fr)_auto] items-start gap-x-2.5 gap-y-2 rounded-xl border border-white/10 bg-white/[0.03] p-2.5 transition sm:grid-cols-[4rem_minmax(0,1fr)_minmax(0,auto)_auto] sm:gap-x-3 sm:rounded-2xl sm:p-5 ${href ? 'hover:border-ozora-turquoise/35 hover:bg-ozora-navy/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ozora-turquoise' : ''}`;
   if (href === undefined) {
     return <div className={className}>{body}</div>;
   }
@@ -622,10 +626,10 @@ function ShowSection({
     return null;
   }
   return (
-    <section className="mt-10">
+    <section className="mt-6 md:mt-10">
       <SectionHeading title={title} count={rows.length} />
       {help ? <p className="mt-2 max-w-2xl text-sm text-ozora-cream/55">{help}</p> : null}
-      <ul className="mt-4 flex flex-col gap-2">
+      <ul className="mt-3 flex flex-col gap-2 md:mt-4">
         {rows.map((row) => (
           <li key={row.id}>
             <ShowRow
@@ -696,51 +700,53 @@ export function YearHome({
     { label: text.averageTickets, value: performance.averageTickets === undefined ? '—' : numbers.format(performance.averageTickets), hint: performance.reportedPastEvents ? fill(text.salesCoverage, performance.reportedPastEvents) : undefined },
   ];
   const phaseLine = `${totals.draft} ${adminText(language, 'draft')} · ${totals.published} ${adminText(language, 'published')} · ${totals.ended} ${adminText(language, 'ended')}`;
-  const ghost = 'rounded-full border border-white/15 px-4 py-2 text-sm font-bold text-ozora-cream transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ozora-yellow';
+  const ghost = 'min-h-11 max-w-full rounded-full border border-white/15 px-4 py-2 text-sm font-bold text-ozora-cream transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ozora-yellow';
   return (
-    <main className="px-5 py-10 md:px-8 md:py-14">
+    <main className="px-4 pb-8 pt-5 md:px-8 md:py-14">
       <div className="mx-auto max-w-6xl">
-        <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-          <div>
-            <h1 className="font-display text-4xl font-bold tracking-tight text-ozora-cream md:text-5xl">{text.title}</h1>
-            <nav className="mt-4 flex flex-wrap gap-2" aria-label={text.years}>
-              {years.map((item) => {
-                const selected = item === year;
-                return (
-                  <a
-                    key={item}
-                    href={`/events?year=${item}`}
-                    aria-current={selected ? 'page' : undefined}
-                    className={`rounded-full px-4 py-2 text-sm font-bold transition ${selected ? 'bg-ozora-yellow text-ozora-ink' : 'text-ozora-cream/75 hover:bg-white/10'}`}
-                  >
-                    {item}
-                  </a>
-                );
-              })}
-            </nav>
-          </div>
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-2.5 md:items-end md:gap-y-4 [&>form]:justify-self-end">
+          <h1 className="col-span-full font-display text-[1.75rem] font-bold leading-tight tracking-tight text-ozora-cream md:text-5xl">{text.title}</h1>
+          <nav className="flex flex-wrap gap-0.5 sm:gap-2" aria-label={text.years}>
+            {years.map((item) => {
+              const selected = item === year;
+              return (
+                <a
+                  key={item}
+                  href={`/events?year=${item}`}
+                  aria-current={selected ? 'page' : undefined}
+                  className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-1.5 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ozora-yellow focus-visible:ring-offset-2 focus-visible:ring-offset-ozora-navy sm:px-4 ${selected ? 'bg-ozora-yellow text-ozora-ink' : 'text-ozora-cream/75 hover:bg-white/10'}`}
+                >
+                  {item}
+                </a>
+              );
+            })}
+          </nav>
           <form action={beginEventAction}>
             <button type="submit" className="inline-flex min-h-11 w-fit items-center gap-2 rounded-xl bg-ozora-yellow px-4 text-sm font-bold text-ozora-ink transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ozora-yellow">
               <Plus size={17} aria-hidden="true" />{text.production}
             </button>
           </form>
         </div>
-        <div className="mt-8 grid gap-3 lg:grid-cols-[17rem_minmax(0,1fr)]">
-          <div className={`rounded-3xl border px-6 py-6 ${resultFrame(yearResultCents)}`}>
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-ozora-cream/50">{text.result}</p>
-            <p className={`mt-2 font-display text-4xl font-bold tracking-tight tabular-nums ${moneyClass(yearResultCents)}`}>{yearResult ?? '—'}</p>
-            <p className="mt-4 text-sm text-ozora-cream/75">{numbers.format(totals.parties)} {text.shows.toLowerCase()}</p>
-            <p className="mt-1 text-sm text-ozora-cream/55">{phaseLine}</p>
+        <div className="mt-3 grid rounded-2xl border border-white/10 bg-white/[0.03] sm:gap-3 sm:rounded-none sm:border-0 sm:bg-transparent md:mt-8 lg:grid-cols-[17rem_minmax(0,1fr)]">
+          <div className={`grid grid-cols-[minmax(0,5fr)_minmax(0,4fr)] items-center gap-x-2 rounded-t-[inherit] px-3 py-2 [overflow-wrap:anywhere] sm:block sm:rounded-3xl sm:border sm:px-6 sm:py-6 ${resultFrame(yearResultCents)}`}>
+            <div>
+              <p className="text-[11px] font-bold uppercase leading-tight tracking-wider text-ozora-cream/65 sm:tracking-[0.16em]">{text.result}</p>
+              <p className={`mt-0.5 font-display text-[clamp(1.125rem,5.6vw,1.875rem)] font-bold leading-tight tracking-tight tabular-nums sm:mt-2 sm:text-4xl ${moneyClass(yearResultCents)}`}>{yearResult ?? '—'}</p>
+            </div>
+            <div className="text-right sm:mt-4 sm:text-left">
+              <p className="text-xs font-semibold text-ozora-cream/80 sm:text-sm sm:font-normal">{numbers.format(totals.parties)} {text.shows.toLowerCase()}</p>
+              <p className="mt-0.5 text-xs leading-tight text-ozora-cream/65 sm:mt-1 sm:text-sm">{phaseLine}</p>
+            </div>
           </div>
-          <dl className="grid grid-cols-2 overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] sm:grid-cols-4">
+          <dl className="grid grid-cols-2 border-t border-white/10 sm:grid-cols-4 sm:rounded-3xl sm:border sm:bg-white/[0.03]">
             {metrics.map((metric, index) => (
               <div
                 key={metric.label}
-                className={`px-5 py-5 ${index % 2 === 1 ? 'border-l border-white/10' : ''} ${index >= 2 ? 'border-t border-white/10 sm:border-t-0' : ''} ${index > 0 ? 'sm:border-l sm:border-white/10' : ''}`}
+                className={`min-w-0 px-3 py-1.5 [overflow-wrap:anywhere] sm:px-5 sm:py-5 ${index % 2 === 1 ? 'border-l border-white/10' : ''} ${index >= 2 ? 'border-t border-white/10 sm:border-t-0' : ''} ${index > 0 ? 'sm:border-l sm:border-white/10' : ''}`}
               >
-                <dt className="text-[11px] font-bold uppercase tracking-[0.14em] text-ozora-cream/45">{metric.label}</dt>
-                <dd className="mt-2 font-display text-2xl font-bold tabular-nums text-ozora-cream">{metric.value}</dd>
-                {metric.hint ? <dd className="mt-1 text-xs text-ozora-cream/65">{metric.hint}</dd> : null}
+                <dt className="text-xs font-semibold leading-tight text-ozora-cream/65 sm:text-[11px] sm:font-bold sm:uppercase sm:tracking-[0.14em]">{metric.label}</dt>
+                <dd className="mt-0.5 font-display text-lg font-bold leading-tight tabular-nums text-ozora-cream sm:mt-2 sm:text-2xl">{metric.value}</dd>
+                {metric.hint ? <dd className="mt-0.5 text-xs leading-tight text-ozora-cream/65 sm:mt-1">{metric.hint}</dd> : null}
               </div>
             ))}
           </dl>
