@@ -7,7 +7,6 @@ import { fieldClass } from '@web/components/ui/field';
 import { useLanguage } from '@web/i18n/provider';
 import { saveBriefPressKitAction, socialFormAction } from '../social-actions';
 import { socialImageAccept, socialMotionAccept } from '../social-artwork';
-import { selectShareArtwork } from '../social-post-share';
 import { CaptionAssist } from './CaptionAssist';
 import { ArtDownload, ArtPreview, ArtUploadCard, artFormatOf, latestArt, publishArt, type BriefAsset } from './PostArt';
 import { PostBriefFields } from './PostBriefFields';
@@ -290,8 +289,7 @@ export function PostBrief({
                 {(post.liveUrl || liveUrlFromChannelPosts(post.channelPosts)) ? <SocialExternalLink href={post.liveUrl || liveUrlFromChannelPosts(post.channelPosts) || ''}>{text.openPost}</SocialExternalLink> : null}
               </div>
             } />
-            <ShareSocialPost key={`${post.id}-${post.version}`} caption={post.caption}
-              artwork={selectShareArtwork(post.kind, { post: readyPost, story: readyStory, motion: readyMotion })} />
+            <ShareSocialPost key={post.id} postId={post.id} />
             <ChannelPublishList post={post} text={text} editable={admin} />
             <PublishReady
               key={post.version}

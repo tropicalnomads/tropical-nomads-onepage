@@ -3,13 +3,14 @@
 import Link from 'next/link';
 import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { socialPostPath } from '../social-post-share';
 import { socialFocus } from './SocialUI';
 
 const tabIds = ['caption', 'artwork', 'review', 'publish'] as const;
 type BriefTab = typeof tabIds[number];
 
 export function briefTabPath(postId: string, tab: BriefTab) {
-  const path = `/social/${encodeURIComponent(postId)}`;
+  const path = socialPostPath(postId);
   return tab === 'caption' ? path : `${path}?tab=${tab}`;
 }
 
