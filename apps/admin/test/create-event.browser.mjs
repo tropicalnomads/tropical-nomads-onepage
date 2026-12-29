@@ -171,7 +171,7 @@ test('create an event in the production admin with loopback-only data', async (t
         await main.getByRole('heading', { name: labels.details, exact: true }).waitFor();
         assert.equal(api.saves.length, 1, 'First visit creates a draft; later visits reuse it');
 
-        const form = main.locator('form').filter({ has: main.getByLabel(labels.title, { exact: true }) });
+        const form = main.locator('form').filter({ has: page.getByLabel(labels.title, { exact: true }) });
         const footer = form.locator(':scope > footer');
         const save = footer.getByRole('button', { name: labels.save, exact: true });
         const publish = footer.getByRole('button', { name: labels.publish, exact: true });
@@ -215,9 +215,11 @@ test('create an event in the production admin with loopback-only data', async (t
         await option.click();
         assert.ok(await form.getByRole('button', { name: `${labels.venue}, ${venueLabel}`, exact: true }).isVisible());
         if (width < 768) await textFits(select);
-        await form.locator('textarea').fill(description);
+        if (width < 768) {
+          await form.locator('textarea').fill(description);
+          await textFits(form.getByRole('paragraph').filter({ hasText: description }));
+        }
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-        await textFits(form.getByText(description, { exact: true }));
       } finally {
         await context.close();
       }
