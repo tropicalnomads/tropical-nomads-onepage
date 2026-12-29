@@ -7,7 +7,7 @@
     "predev": "node ../../scripts/link-admin-public.mjs",
     "dev": "next dev --hostname 127.0.0.1 --port 3200",
     "prebuild": "node ../../scripts/link-admin-public.mjs",
-    "build": "cross-env NEXT_TELEMETRY_DISABLED=1 next build",
+    "build": "cross-env NEXT_TELEMETRY_DISABLED=1 next build && node --test test/ssr-output.test.mjs",
     "start": "next start --hostname 127.0.0.1 --port 3200",
     "lint": "cross-env NEXT_TELEMETRY_DISABLED=1 next typegen && tsc --noEmit",
     "test": "node --test test/*.test.ts"
