@@ -100,6 +100,7 @@ export type {
   SocialReviewFeedback,
   SocialTemplate,
 } from './schema/social.ts';
+export { detectSocialArtwork, socialArtFormatAllows, socialArtworkHeaderSize, socialAssetLimit, socialAttachmentUploadLimit, socialImageSelectionLimit, socialImageUploadLimit } from './social/artwork.ts';
 export { captionLanguage, partyTimezone, suggestPostHour } from './social/hours.ts';
 export { buildCaption, isLegacyGeneratedCaption, suggestedTrack } from './social/captions.ts';
 export { defaultInstagramPages, facebookEventCreateUrl, facebookEventHref, instagramPages, missingListingTodos, socialAccountHandle, socialPostingAccounts, socialTemplateFor } from './social/promo.ts';

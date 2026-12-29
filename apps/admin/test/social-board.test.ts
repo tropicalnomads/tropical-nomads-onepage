@@ -111,6 +111,13 @@ describe('social board', () => {
     assert.deepEqual(ids(source), ['late', 'early', 'prior']);
   });
 
+  it('filters Bookings drafts separately from older categories', () => {
+    const booking = post({ id: 'booking', type: 'bookings' });
+    const custom = post({ id: 'custom', type: 'custom' });
+    assert.deepEqual(filterSocialPosts([custom, booking], { type: 'bookings' }, titles, today), [booking]);
+    assert.deepEqual(filterSocialPosts([custom, booking], { type: 'custom' }, titles, today), [custom]);
+  });
+
   it('filters scheduled posts separately from drafts and completed posts', () => {
     const scheduled = post({ channelPosts: { instagram: { status: 'scheduled' } } });
     const published = post({ id: 'published', status: 'posted', channelPosts: { instagram: { status: 'posted' } } });

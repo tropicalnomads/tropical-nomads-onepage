@@ -7,19 +7,19 @@ import { generalSocialPartyId } from 'tropical-nomads-shared';
 import { SelectField } from '@web/components/ui/Select';
 import { useLanguage } from '@web/i18n/provider';
 import { createSocialDraftAction } from '../social-actions';
-import { postKindOptions, SocialSubmit, socialAction, socialFocus } from './SocialUI';
+import { postKindOptions, postTypeOptions, SocialSubmit, socialAction, socialFocus } from './SocialUI';
 
 const copy = {
   en: {
     heading: 'New post', tbt: 'New Throwback Thursday', tbtTitle: 'Throwback Thursday', create: 'Create draft', close: 'Cancel',
     name: 'Post title', titlePlaceholder: 'e.g. Festival lineup announcement', date: 'Publish date', event: 'Event', general: 'General · no event',
-    format: 'Format', hint: 'Start a draft. You can add the description and artwork next.',
+    format: 'Format', category: 'Category', hint: 'Start a draft. You can add the description and artwork next.',
     upcoming: 'Upcoming', past: 'Past', search: 'Search events', failed: 'Couldn’t create the draft. Try again.',
   },
   pt: {
     heading: 'Novo post', tbt: 'Novo Throwback Thursday', tbtTitle: 'Throwback Thursday', create: 'Criar rascunho', close: 'Cancelar',
     name: 'Título do post', titlePlaceholder: 'Ex.: Anúncio do lineup do festival', date: 'Data de publicação', event: 'Evento', general: 'Geral · sem evento',
-    format: 'Formato', hint: 'Cria um rascunho. Podes adicionar a descrição e a arte a seguir.',
+    format: 'Formato', category: 'Categoria', hint: 'Cria um rascunho. Podes adicionar a descrição e a arte a seguir.',
     upcoming: 'Próximos', past: 'Passados', search: 'Procurar eventos', failed: 'Não foi possível criar o rascunho. Tenta novamente.',
   },
 } as const;
@@ -111,9 +111,14 @@ export function NewSocialPost({ date, tbt, events, today, eventId, onClose }: {
               </label>
             </div>
           ) : null}
-          <label className={label}>{text.format}
-            <SelectField name="kind" defaultValue="feed" ariaLabel={text.format} options={postKindOptions(language)} />
-          </label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {!tbt ? <label className={label}>{text.category}
+              <SelectField name="type" defaultValue="custom" ariaLabel={text.category} options={postTypeOptions(language).filter(({ value }) => value !== 'tbt')} />
+            </label> : null}
+            <label className={label}>{text.format}
+              <SelectField name="kind" defaultValue="feed" ariaLabel={text.format} options={postKindOptions(language)} />
+            </label>
+          </div>
           {failed ? <p role="alert" className="text-sm text-ozora-coral">{text.failed}</p> : null}
         </div>
         <div className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t border-white/10 bg-ozora-navy px-4 py-3 sm:px-6">

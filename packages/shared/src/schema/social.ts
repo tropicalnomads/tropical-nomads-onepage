@@ -30,6 +30,7 @@ export const socialPostTypes = [
   'practical',
   'countdown',
   'setup_bts',
+  'bookings',
   'custom',
 ] as const;
 export type SocialPostType = (typeof socialPostTypes)[number];

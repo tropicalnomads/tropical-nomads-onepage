@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileS
 import { dirname, join } from 'node:path';
 import {
   decideAccess,
+  detectSocialArtwork,
   canMoveSocialPost,
   generateCampaignShell,
   generalSocialPartyId,
@@ -17,6 +18,8 @@ import {
   liveUrlFromChannelPosts,
   parseSocialPost,
   socialArtFormats,
+  socialArtFormatAllows,
+  socialAssetLimit,
   socialMediumForKind,
   socialPostKinds,
   socialChannelPostsSettled,
@@ -47,9 +50,11 @@ import {
 import { activeDesigner, loadAccounts, loadActiveDesigner, loadProfile, updateAccounts, type AccountFile } from './accounts.ts';
 import { usingDatabase } from './database.ts';
 import { operationalDirectory } from './operational.ts';
+import { assetsBucketName, deleteSocialObject, putSocialObject, readSocialObject } from './object-store.ts';
 import { loadAdminParties } from './parties.ts';
 import { commitProductionCommand, listProductions, readProduction } from './production.ts';
 import {
+  commitStoredSocialUpload,
   deleteStoredSocialPosts,
   readStoredSocial,
   readStoredSocialAssetsForPost,
@@ -72,7 +77,6 @@ export interface SocialCaller {
 const denied = 'social is not allowed';
 const rejected = 'social was not saved';
 const changed = 'social was changed';
-const assetLimit = 40_000_000;
 
 function newId(prefix: string): string {
   return `${prefix}-${randomBytes(6).toString('hex')}`;
@@ -722,20 +726,6 @@ function manualSocialPost(input: Record<string, unknown>, designer?: SocialDesig
   return parsed.value;
 }
 
-function assetType(bytes: Uint8Array): SocialAsset['contentType'] | undefined {
-  if (bytes.length < 12 || bytes.length > assetLimit) {
-    return undefined;
-  }
-  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'image/jpeg';
-  if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return 'image/png';
-  if (bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) {
-    return 'image/webp';
-  }
-  if (bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46) return 'application/pdf';
-  if (bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70) return 'video/mp4';
-  return undefined;
-}
-
 function assetPath(root: string, key: string): string {
   return join(root, 'social-files', key.replace(/[\\/]/g, '_'));
 }
@@ -746,20 +736,6 @@ export function parseArtFormat(value: unknown): SocialArtFormat {
     return value as SocialArtFormat;
   }
   throw new Error(rejected);
-}
-
-function formatAllows(format: SocialArtFormat, contentType: SocialAsset['contentType']): boolean {
-  switch (format) {
-    case 'post':
-    case 'story':
-      return contentType !== 'video/mp4';
-    case 'motion':
-      return contentType === 'video/mp4';
-    default: {
-      const unexpected: never = format;
-      return unexpected;
-    }
-  }
 }
 
 function latestAsset(assets: readonly SocialAsset[], postId: string, format: SocialArtFormat): SocialAsset | undefined {
@@ -775,18 +751,20 @@ export async function uploadSocialArt(
   root?: string,
   format: SocialArtFormat = 'post',
 ): Promise<SocialAsset> {
-  const posts = await readPosts(root);
-  const post = posts.find((item) => item.id === postId);
+  const database = usingDatabase(root);
+  const post = database ? parsePost(await readStoredSocialPost(postId)) : readJson(rootOf(root), 'social-posts.json', parsePost).find((item) => item.id === postId);
   if (!post) {
     throw new Error(rejected);
   }
   await assertUpload(caller, post.partyId, root);
-  const contentType = assetType(bytes);
-  if (!contentType || !formatAllows(format, contentType)) {
+  const contentType = bytes.length <= socialAssetLimit ? detectSocialArtwork(bytes) : undefined;
+  if (!contentType || contentType === 'image/heic' || !socialArtFormatAllows(format, contentType)) {
     throw new Error(rejected);
   }
-  const assets = await readAssets(root);
-  const version = assets.filter((item) => item.postId === postId && item.format === format).reduce((max, item) => Math.max(max, item.version), 0) + 1;
+  const assets = database
+    ? (await readStoredSocialAssetsForPost(postId)).flatMap((record) => parseAsset(record) ?? [])
+    : readJson(rootOf(root), 'social-assets.json', parseAsset);
+  const version = (latestAsset(assets, postId, format)?.version ?? 0) + 1;
   const id = newId('asset');
   const key = `social/${postId}/${id}`;
   const asset: SocialAsset = {
@@ -799,23 +777,6 @@ export async function uploadSocialArt(
     uploadedBy: caller.actorId,
     uploadedAt: new Date().toISOString(),
   };
-  const directory = rootOf(root);
-  mkdirSync(join(directory, 'social-files'), { recursive: true });
-  writeFileSync(assetPath(directory, key), bytes);
-  if (!usingDatabase(root)) {
-    const bucket = process.env.ASSETS_BUCKET?.trim();
-    if (bucket) {
-      const store = await import('./object-store.ts');
-      await store.putSocialObject(key, bytes, contentType);
-    }
-  } else {
-    const bucket = process.env.ASSETS_BUCKET?.trim();
-    if (bucket) {
-      const store = await import('./object-store.ts');
-      await store.putSocialObject(key, bytes, contentType);
-    }
-  }
-  await writeAssets(root, [...assets, asset]);
   const nextPost = parseSocialPost({
     ...post,
     status: post.status === 'posted' ? post.status : 'art_uploaded',
@@ -823,8 +784,40 @@ export async function uploadSocialArt(
     uploaded: { actorId: caller.actorId, at: asset.uploadedAt },
     updatedAt: asset.uploadedAt,
   });
-  if (nextPost.ok) {
-    await writePosts(root, posts.map((item) => (item.id === post.id ? nextPost.value : item)));
+  if (!nextPost.ok) throw new Error(rejected);
+
+  // The ECS runtime user cannot write under /app. When a bucket is configured,
+  // persist directly there instead of requiring a local copy first.
+  const bucket = assetsBucketName();
+  const directory = bucket ? undefined : rootOf(root);
+  if (directory) {
+    mkdirSync(join(directory, 'social-files'), { recursive: true });
+    writeFileSync(assetPath(directory, key), bytes);
+  } else {
+    await putSocialObject(key, bytes, contentType);
+  }
+  if (database) {
+    if (!await commitStoredSocialUpload(nextPost.value, post.version, asset)) {
+      if (directory) unlinkSync(assetPath(directory, key));
+      else await deleteSocialObject(key).catch(() => undefined);
+      throw new Error(changed);
+    }
+  } else {
+    const rootDirectory = rootOf(root);
+    const posts = readJson(rootDirectory, 'social-posts.json', parsePost);
+    if (posts.find((item) => item.id === postId)?.version !== post.version) {
+      if (directory) unlinkSync(assetPath(directory, key));
+      else await deleteSocialObject(key).catch(() => undefined);
+      throw new Error(changed);
+    }
+    const currentAssets = readJson(rootDirectory, 'social-assets.json', parseAsset);
+    writeJson(rootDirectory, 'social-assets.json', [...currentAssets, asset]);
+    try {
+      writeJson(rootDirectory, 'social-posts.json', posts.map((item) => item.id === postId ? nextPost.value : item));
+    } catch (error) {
+      writeJson(rootDirectory, 'social-assets.json', currentAssets);
+      throw error;
+    }
   }
   return asset;
 }
@@ -843,8 +836,7 @@ export async function readSocialArt(caller: SocialCaller, assetId: string, root?
   if (existsSync(local)) {
     return { contentType: asset.contentType, bytes: new Uint8Array(readFileSync(local)) };
   }
-  const store = await import('./object-store.ts');
-  const remote = await store.readSocialObject(asset.key);
+  const remote = await readSocialObject(asset.key);
   if (!remote) {
     throw new Error(rejected);
   }

@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertCircle, ArrowRight, CalendarCheck, CalendarClock, CalendarDays, Clapperboard, Clock3, ExternalLink, Film, Gift, Heart, History, Image, Images, Info, ListMusic, LoaderCircle, Megaphone, Mic, Plus, Smartphone, Sparkles, Tags, Ticket, Timer, Trophy, UserPlus, UserRound, Wrench, type LucideIcon } from 'lucide-react';
+import { AlertCircle, ArrowRight, BriefcaseBusiness, CalendarCheck, CalendarClock, CalendarDays, Clapperboard, Clock3, ExternalLink, Film, Gift, Heart, History, Image, Images, Info, ListMusic, LoaderCircle, Megaphone, Mic, Plus, Smartphone, Sparkles, Tags, Ticket, Timer, Trophy, UserPlus, UserRound, Wrench, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from 'react';
 import { useFormStatus } from 'react-dom';
@@ -29,14 +29,14 @@ const categories = {
   today: ['Today', 'Hoje'], thank_you: ['Thank you', 'Agradecimento'], aftermovie: ['Aftermovie', 'Aftermovie'],
   tbt: ['TBT', 'TBT'], tickets: ['Tickets', 'Bilhetes'], lot: ['Ticket tier', 'Lote'], experience: ['Experience', 'Experiência'],
   practical: ['Practical info', 'Informações úteis'], countdown: ['Countdown', 'Contagem decrescente'],
-  setup_bts: ['Behind the scenes', 'Bastidores'], custom: ['Custom', 'Personalizado'],
+  setup_bts: ['Behind the scenes', 'Bastidores'], bookings: ['Bookings', 'Agenciamento'], custom: ['Custom', 'Personalizado'],
 } satisfies Record<SocialPostType, [string, string]>;
 
 const categoryIcons = {
   save_the_date: CalendarCheck, flyer: Megaphone, artist: Mic, extra: Plus, lineup: ListMusic,
   raffle: Gift, raffle_result: Trophy, artist_call: UserPlus, days_3: Timer, timeline: Clock3,
   tomorrow: CalendarClock, today: CalendarDays, thank_you: Heart, aftermovie: Film, tbt: History,
-  tickets: Ticket, lot: Tags, experience: Sparkles, practical: Info, countdown: Timer, setup_bts: Wrench, custom: Image,
+  tickets: Ticket, lot: Tags, experience: Sparkles, practical: Info, countdown: Timer, setup_bts: Wrench, bookings: BriefcaseBusiness, custom: Image,
 } satisfies Record<SocialPostType, LucideIcon>;
 
 export const socialPanel = 'min-w-0 rounded-3xl border border-white/10 bg-ozora-navy/70 p-4 sm:p-6';
