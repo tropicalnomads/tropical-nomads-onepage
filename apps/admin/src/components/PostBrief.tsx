@@ -7,12 +7,14 @@ import { fieldClass } from '@web/components/ui/field';
 import { useLanguage } from '@web/i18n/provider';
 import { saveBriefPressKitAction, socialFormAction } from '../social-actions';
 import { socialImageAccept, socialMotionAccept } from '../social-artwork';
+import { selectShareArtwork } from '../social-post-share';
 import { CaptionAssist } from './CaptionAssist';
 import { ArtDownload, ArtPreview, ArtUploadCard, artFormatOf, latestArt, publishArt, type BriefAsset } from './PostArt';
 import { PostBriefFields } from './PostBriefFields';
 import { PostBriefTabLink, PostBriefTabs, briefTabPath } from './PostBriefTabs';
 import { PostReview } from './PostReview';
 import { ReviewFeedback } from './ReviewFeedback';
+import { ShareSocialPost } from './ShareSocialPost';
 import { DeleteSocialPostButton } from './DeleteSocialPost';
 import { ExportSocialPostButton } from './ExportSocialPost';
 import { PostFormat, SocialExternalLink, SocialStatus, SocialSubmit, socialAction, socialField, socialFocus, socialHero } from './SocialUI';
@@ -288,6 +290,8 @@ export function PostBrief({
                 {(post.liveUrl || liveUrlFromChannelPosts(post.channelPosts)) ? <SocialExternalLink href={post.liveUrl || liveUrlFromChannelPosts(post.channelPosts) || ''}>{text.openPost}</SocialExternalLink> : null}
               </div>
             } />
+            <ShareSocialPost key={`${post.id}-${post.version}`} caption={post.caption}
+              artwork={selectShareArtwork(post.kind, { post: readyPost, story: readyStory, motion: readyMotion })} />
             <ChannelPublishList post={post} text={text} editable={admin} />
             <PublishReady
               key={post.version}
