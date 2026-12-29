@@ -104,13 +104,15 @@ function startFixtures(unexpected, privateReads) {
     accounts: { profiles: [] }, tickets: [], orders: [], invites: [], guestLists: [],
     checkIns: ['sessions', 'past-loss'].map((partyId) => ({ partyId, result: 'accepted' })), traces: [], parties: [], eventIds: [], titles: [],
   };
-  const orders = [{
-    id: 'fixture-order', status: 'confirmed', purpose: 'tickets', currency: 'EUR', amount,
-    lines: [{ kind: 'ticket', partyId: 'sessions', quantity: 1234 }],
-  }, {
-    id: 'past-order', status: 'confirmed', purpose: 'tickets', currency: 'EUR', amount: pastIncome / 100,
-    lines: [{ kind: 'ticket', partyId: 'past-loss', quantity: pastTicketCount }],
-  }];
+  const orders = [
+    { partyId: 'sessions', quantity: 1234, total: amount },
+    { partyId: 'past-loss', quantity: pastTicketCount, total: pastIncome / 100 },
+  ].map(({ partyId, quantity, total }) => ({
+    id: `${partyId}-order`, status: 'confirmed', purpose: 'tickets', currency: 'EUR', amount: total,
+    createdAt: parties.find((party) => party.id === partyId).event.dateStart,
+    city: 'Utrecht', country: 'NL', buyer: 'Fixture buyer',
+    lines: [{ kind: 'ticket', name: 'Ticket', detail: 'General admission', partyId, quantity }],
+  }));
   const server = createServer(async (req, res) => {
     function json(result) {
       res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(result));
