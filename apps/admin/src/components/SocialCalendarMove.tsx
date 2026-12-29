@@ -36,8 +36,8 @@ type MoveContext = {
 };
 const calendarMove = createContext<MoveContext | null>(null);
 
-export function SocialCalendarMove({ enabled, onMoved, children }: {
-  enabled: boolean; onMoved: (day: string) => void; children: ReactNode;
+export function SocialCalendarMove({ enabled, compactOnMobile, onMoved, children }: {
+  enabled: boolean; compactOnMobile?: boolean; onMoved: (day: string) => void; children: ReactNode;
 }) {
   const { language } = useLanguage();
   const text = copy[language];
@@ -90,13 +90,11 @@ export function SocialCalendarMove({ enabled, onMoved, children }: {
       active, target, pending, start: setActive, stop, hover: setTarget, move,
       pick: (post, button) => { trigger.current = button; setResult('idle'); setPicker(post); },
     }}>
-      <div className="space-y-1">
-        <p className="text-xs text-ozora-cream/65">
-          <span className="[@media(pointer:coarse)]:hidden">{text.hint}</span>
-          <span className="hidden [@media(pointer:coarse)]:inline">{text.touchHint}</span>
-        </p>
-        <p role="status" className={`text-sm ${result === 'failed' ? 'text-ozora-coral' : 'text-ozora-turquoise'}`}>{!picker ? message : ''}</p>
-      </div>
+      <p className={`text-xs text-ozora-cream/65 ${compactOnMobile ? 'max-sm:hidden' : ''}`}>
+        <span className="[@media(pointer:coarse)]:hidden">{text.hint}</span>
+        <span className="hidden [@media(pointer:coarse)]:inline">{text.touchHint}</span>
+      </p>
+      <p role="status" className={`empty:sr-only text-sm ${result === 'failed' ? 'text-ozora-coral' : 'text-ozora-turquoise'}`}>{!picker ? message : ''}</p>
       {children}
       {picker ? <MoveDateDialog post={picker} pending={pending} error={result === 'failed'} onClose={closePicker} onSave={(day) => move(picker, day)} /> : null}
     </calendarMove.Provider>
