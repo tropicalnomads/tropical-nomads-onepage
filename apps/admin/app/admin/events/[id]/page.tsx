@@ -251,9 +251,9 @@ export default async function EditAdminEventPage({
       place={[venueName, city].filter((item) => item !== '').join(', ')}
       partySections
       promoted={promoted}
-      status={party.publication === 'published' ? 'Published' : 'Draft'}
+      status={party.publication === 'published' ? 'published' : 'draft'}
       actions={(
-        <div className="flex flex-wrap items-center gap-2">
+        <div className={`flex flex-wrap items-center gap-2 ${part === 'dashboard' ? 'max-md:grid max-md:w-full max-md:grid-cols-2 max-md:items-stretch max-md:[&>button]:justify-center max-md:[&>button]:rounded-xl max-md:[&>button]:px-2 max-md:[&>button]:text-center' : ''}`}>
           {promoted ? null : <EventPublicationButton eventId={party.id} title={party.event.title} publication={party.publication} />}
           <DeleteEventButton eventId={party.id} title={party.event.title} />
         </div>

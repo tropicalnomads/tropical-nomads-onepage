@@ -83,12 +83,12 @@ export function DeleteEventButton({ eventId, title }: { eventId: string; title: 
             }
           }}
         >
-          <div role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId} className="w-full max-w-md rounded-3xl border border-white/10 bg-ozora-navy p-6 shadow-2xl">
+          <div role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId} className="max-h-full w-full max-w-md overflow-y-auto rounded-3xl border border-white/10 bg-ozora-navy p-4 shadow-2xl sm:p-6">
             <h2 id={titleId} className="font-display text-2xl font-bold text-ozora-cream">{text.title}</h2>
-            <p id={descriptionId} className="mt-3 text-sm leading-6 text-ozora-cream/75">{text.body.replace('{title}', title)}</p>
+            <p id={descriptionId} className="mt-3 break-words text-sm leading-6 text-ozora-cream/75">{text.body.replace('{title}', title)}</p>
             {error ? <p role="alert" className="mt-3 text-sm text-ozora-coral">{text[error]}</p> : null}
             <AdminMutationForm
-              className="mt-6 flex flex-wrap justify-end gap-3"
+              className="mt-4 grid grid-cols-2 gap-2 max-sm:[&>button]:px-2 sm:mt-6 sm:flex sm:flex-wrap sm:justify-end sm:gap-3"
               onPendingChange={(value) => {
                 pendingRef.current = value;
                 setPending(value);
