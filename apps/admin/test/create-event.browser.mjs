@@ -278,12 +278,6 @@ test('create an event in the production admin with loopback-only data', async (t
           ['2028-09-27', '22:15', '2028-09-28', '06:30']);
         await scheduleLayout(schedule, width < 768);
 
-        if (width === 390 && language === 'pt' && process.env.EVENT_SCHEDULE_SCREENSHOT) {
-          await schedule.evaluate((element) => element.scrollIntoView({ block: 'center' }));
-          await page.evaluate(() => document.fonts.ready);
-          await schedule.screenshot({ path: process.env.EVENT_SCHEDULE_SCREENSHOT, animations: 'disabled' });
-        }
-
         if (width < 768) {
           // Linux WebKit cannot reproduce the iOS picker itself. Force wide
           // native boxes and value content to exercise the paint/hit boundary.
@@ -322,6 +316,16 @@ test('create an event in the production admin with loopback-only data', async (t
         assert.equal(await zone.getAttribute('aria-expanded'), 'false');
         assert.ok(await schedule.getByRole('button', { name: `${labels.zone}, America/Sao_Paulo`, exact: true }).isVisible());
         assert.equal(await startTime.inputValue(), '22:15', 'Choosing a zone preserves the entered wall time');
+
+        if (width === 390 && language === 'pt' && process.env.EVENT_SCHEDULE_SCREENSHOT) {
+          await zone.blur();
+          await page.evaluate(() => document.fonts.ready);
+          await schedule.evaluate((element) => element.scrollIntoView({ block: 'start', behavior: 'instant' }));
+          const card = await schedule.boundingBox();
+          const bar = await footer.boundingBox();
+          assert.ok(card.y + card.height <= bar.y, 'The entire schedule card is above the sticky save bar for the capture');
+          await schedule.screenshot({ path: process.env.EVENT_SCHEDULE_SCREENSHOT, animations: 'disabled' });
+        }
 
         const select = form.getByRole('button', { name: new RegExp(`^${labels.venue},`) });
         await select.click();
