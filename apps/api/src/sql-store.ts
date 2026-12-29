@@ -1031,9 +1031,9 @@ export async function deleteStoredSocialPosts(ids: readonly string[]): Promise<v
   await db().query('delete from social_post where id = any($1::text[])', [ids]);
 }
 
-export async function updateStoredSocialPostIfVersion(document: unknown, expectedVersion: number): Promise<boolean> {
+export async function updateStoredSocialPostIfVersion(document: unknown, expectedVersion: number, store = db()): Promise<boolean> {
   const record = asRecord(document, 'social post');
-  const result = await db().query(
+  const result = await store.query(
     'update social_post set version = $1, party_id = $2, document = $3::jsonb where id = $4 and version = $5',
     [
       requiredNumber(record, 'version', 'social post'),
@@ -1044,6 +1044,19 @@ export async function updateStoredSocialPostIfVersion(document: unknown, expecte
     ],
   );
   return result.rowCount === 1;
+}
+
+export async function commitStoredSocialUpload(post: unknown, expectedVersion: number, asset: unknown): Promise<boolean> {
+  const record = asRecord(asset, 'social asset');
+  return withTransaction(async (client) => {
+    if (!await updateStoredSocialPostIfVersion(post, expectedVersion, client)) return false;
+    await client.query('insert into social_asset (id, post_id, document) values ($1, $2, $3::jsonb)', [
+      requiredText(record, 'id', 'social asset'),
+      requiredText(record, 'postId', 'social asset'),
+      JSON.stringify(record),
+    ]);
+    return true;
+  });
 }
 
 export async function readStoredSocialCalendarToken(): Promise<string | undefined> {

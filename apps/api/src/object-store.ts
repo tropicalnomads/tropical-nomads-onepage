@@ -238,6 +238,13 @@ export async function putSocialObject(key: string, bytes: Uint8Array, contentTyp
   await s3().send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: bytes, ContentType: contentType }));
 }
 
+export async function deleteSocialObject(key: string): Promise<void> {
+  const bucket = assetsBucketName();
+  if (bucket && key.startsWith('social/')) {
+    await s3().send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
+  }
+}
+
 export async function readSocialObject(key: string): Promise<{ contentType: string; bytes: Uint8Array } | undefined> {
   const bucket = assetsBucketName();
   if (!bucket || !key.startsWith('social/')) {

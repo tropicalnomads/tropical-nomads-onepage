@@ -356,6 +356,7 @@ function intro(input: CaptionInput, language: 'en' | 'pt'): string[] {
       return language === 'pt'
         ? ['📸 TBT 📸', 'Um olhar atrás para a última viagem da tribo.']
         : ['📸 TBT 📸', 'A look back at the tribe’s last journey.'];
+    case 'bookings':
     case 'custom':
       return [`✨ ${(extraName || input.party.title).toUpperCase()} ✨`];
     default: {

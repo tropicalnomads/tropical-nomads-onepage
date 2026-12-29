@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
+import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { updateAccounts } from '../src/accounts.ts';
 import { commitCreateProduction, commitProductionCommand, readProduction } from '../src/production.ts';
 import {
@@ -19,6 +20,7 @@ import {
   markSocialPosted,
   deleteSocialPost,
   moveSocialPost,
+  readSocialArt,
   readSocialPost,
   requestSocialChanges,
   saveSocialPost,
@@ -29,7 +31,7 @@ import { parseOverviewInstagram } from '../src/social-import.ts';
 const admin = { role: 'admin' as const, actorId: 'admin-1' };
 const designer = { role: 'designer' as const, actorId: 'designer-1' };
 const jpeg = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0, 0, 0, 0, 0]);
-const mp4 = Uint8Array.from([0, 0, 0, 0, 0x66, 0x74, 0x79, 0x70, 0, 0, 0, 0]);
+const mp4 = Buffer.concat([Buffer.from([0, 0, 0, 16]), Buffer.from('ftypmp42'), Buffer.alloc(4)]);
 
 function root(): string {
   const directory = mkdtempSync(join(tmpdir(), 'tn-social-'));
@@ -117,6 +119,53 @@ describe('social store', () => {
     assert.deepEqual(saved.accounts, ['@tropicalnomads.events']);
     assert.equal((await listSocialPosts(admin, directory)).length, 1);
     assert.deepEqual(await listSocialPosts(admin, directory, ['specific-party']), []);
+  });
+
+  it('creates, edits, and reloads a Bookings draft without marking any channel', async () => {
+    const directory = root();
+    const original = await addManualSocialPost(admin, { partyId: 'geral', name: 'Old draft', scheduledOn: '2027-01-07' }, directory);
+    const post = await addManualSocialPost(admin, { partyId: 'geral', type: 'bookings', name: 'Bookings draft', scheduledOn: '2027-01-07' }, directory);
+    assert.equal(post.type, 'bookings');
+    const changed = await saveSocialPost(admin, post.version, { id: post.id, type: 'custom' }, directory);
+    await saveSocialPost(admin, changed.version, { id: post.id, type: 'bookings', caption: 'Booking inquiries' }, directory);
+    const saved = (await readSocialPost(admin, post.id, directory)).post;
+    assert.equal(saved.type, 'bookings');
+    assert.equal(saved.caption, 'Booking inquiries');
+    assert.equal(saved.channelPosts, undefined);
+    assert.notEqual(saved.status, 'posted');
+    assert.equal((await readSocialPost(admin, original.id, directory)).post.type, 'custom');
+  });
+
+  it('writes to the private bucket without a local media directory and leaves the draft unchanged after failed storage', async (context) => {
+    const directory = root();
+    const post = await addManualSocialPost(admin, { partyId: 'geral', name: 'Bucket draft', scheduledOn: '2027-01-07' }, directory);
+    writeFileSync(join(directory, 'social-files'), 'local media storage is unavailable');
+    const previousBucket = process.env.ASSETS_BUCKET;
+    process.env.ASSETS_BUCKET = 'tropical-nomads-assets-000000000000';
+    context.after(() => {
+      if (previousBucket === undefined) delete process.env.ASSETS_BUCKET;
+      else process.env.ASSETS_BUCKET = previousBucket;
+    });
+    const put = context.mock.method(S3Client.prototype, 'send', async () => { throw new Error('test storage failure'); });
+    await assert.rejects(() => uploadSocialArt(admin, post.id, jpeg, directory), /test storage failure/);
+    assert.deepEqual(await readSocialPost(admin, post.id, directory), { post, assets: [] });
+    put.mock.mockImplementation(async (command: unknown) => {
+      if (command instanceof PutObjectCommand) {
+        assert.deepEqual(command.input.Body, jpeg);
+        assert.equal(command.input.ContentType, 'image/jpeg');
+        assert.match(command.input.Key ?? '', /^social\//);
+        return {};
+      }
+      assert.ok(command instanceof GetObjectCommand);
+      return { ContentType: 'image/jpeg', Body: { transformToByteArray: async () => jpeg } };
+    });
+    const asset = await uploadSocialArt(admin, post.id, jpeg, directory);
+    const saved = await readSocialPost(admin, post.id, directory);
+    assert.deepEqual(saved.assets, [asset]);
+    assert.equal(saved.post.version, post.version + 1);
+    assert.equal(saved.post.status, 'art_uploaded');
+    assert.deepEqual(await readSocialArt(admin, asset.id, directory), { contentType: 'image/jpeg', bytes: jpeg });
+    await assert.rejects(() => readSocialArt(designer, asset.id, directory), /not allowed/);
   });
 
   it('invites a designer, hides another event, and keeps upload approve post versioned', async () => {

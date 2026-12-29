@@ -79,6 +79,7 @@ function kindFor(type: SocialPostType): SocialPostKind {
     case 'experience':
     case 'practical':
     case 'countdown':
+    case 'bookings':
     case 'custom':
       return 'feed';
     default: {

@@ -1,15 +1,16 @@
 'use client';
 
 import { ArrowUpRight, CalendarDays, Check, ChevronDown, Copy, FileImage, Images, ListChecks, UserRound } from 'lucide-react';
-import { useActionState, useRef, useState, type ReactNode } from 'react';
+import { useActionState, useId, useRef, useState, type ReactNode } from 'react';
 import { liveUrlFromChannelPosts, socialAccountHandle, socialChannels, type SocialArtFormat, type SocialChannel, type SocialChannelPostStatus, type SocialDesigner, type SocialPost } from 'tropical-nomads-shared';
 import { fieldClass } from '@web/components/ui/field';
 import { useLanguage } from '@web/i18n/provider';
 import { saveBriefPressKitAction, socialFormAction } from '../social-actions';
+import { socialImageAccept, socialMotionAccept } from '../social-artwork';
 import { CaptionAssist } from './CaptionAssist';
 import { ArtDownload, ArtPreview, ArtUploadCard, artFormatOf, latestArt, publishArt, type BriefAsset } from './PostArt';
 import { PostBriefFields } from './PostBriefFields';
-import { PostBriefTabs, briefTabPath } from './PostBriefTabs';
+import { PostBriefTabLink, PostBriefTabs, briefTabPath } from './PostBriefTabs';
 import { PostReview } from './PostReview';
 import { ReviewFeedback } from './ReviewFeedback';
 import { DeleteSocialPostButton } from './DeleteSocialPost';
@@ -28,18 +29,19 @@ const copy = {
     unassigned: 'Unassigned',
     studio: 'Design studio', openPress: 'Open press kit', artwork: 'Artwork',
     postArt: 'Post size', storyArt: 'Story size', motionArt: 'Motion',
-    postHint: 'JPG, PNG, or WebP. Feed size, 4:5 or 1:1.',
-    storyHint: 'JPG, PNG, or WebP. Story size, 9:16.',
+    postHint: 'JPEG, PNG, WebP, or iPhone HEIC. Feed size, 4:5 or 1:1.',
+    storyHint: 'JPEG, PNG, WebP, or iPhone HEIC. Story size, 9:16.',
     motionHint: 'Optional MP4 for a motion post or story.',
     noArt: 'No artwork uploaded yet.', approvedArt: 'Approved version', review: 'Review', publish: 'Publish',
     captionPlaceholder: 'Write the description that will go with this post…', artworkHint: 'Upload the post and story sizes. Motion is optional.',
     publishHint: 'Copy the post content, download the artwork, and log where it went live.',
+    addArtwork: 'Add artwork', selectChannel: 'Choose a platform',
     readyCaption: 'Final description', missingArt: 'This size is not uploaded yet.',
     postingDetails: 'Posting details', postingAccount: 'Posting account', collabAccounts: 'Collab accounts', tags: 'Tags',
     copyAccount: 'Copy account', copyCollabs: 'Copy collabs', copyTags: 'Copy tags',
     noCollabs: 'No collab accounts.', noTags: 'No tags in the description.', track: 'Suggested track',
     none: 'None set', noCaption: 'No description saved yet.', copyDetailError: 'Couldn’t copy automatically. Copy the selected text manually.',
-    publishArt: 'Artwork downloads', channelHint: 'Record scheduling done elsewhere. Only Posted and Skipped count toward completion.',
+    publishArt: 'Artwork downloads', channelHint: 'These controls only record what you do on each platform. Posted and Skipped count as done.',
     channelProgress: (done: number, total: number) => `${done} of ${total} done`,
     openPost: 'Open live post', copied: 'Copied', copyError: 'Couldn’t copy the description. You can select and copy it manually.',
     captionAlt: 'Second-language description', channels: 'Publication channels',
@@ -58,18 +60,19 @@ const copy = {
     unassigned: 'Sem designer',
     studio: 'Estúdio de design', openPress: 'Abrir press kit', artwork: 'Arte',
     postArt: 'Tamanho post', storyArt: 'Tamanho story', motionArt: 'Motion',
-    postHint: 'JPG, PNG ou WebP. Tamanho de feed, 4:5 ou 1:1.',
-    storyHint: 'JPG, PNG ou WebP. Tamanho de story, 9:16.',
+    postHint: 'JPEG, PNG, WebP ou HEIC do iPhone. Tamanho de feed, 4:5 ou 1:1.',
+    storyHint: 'JPEG, PNG, WebP ou HEIC do iPhone. Tamanho de story, 9:16.',
     motionHint: 'MP4 opcional para um post ou story em movimento.',
     noArt: 'Ainda não foi enviada nenhuma arte.', approvedArt: 'Versão aprovada', review: 'Revisão', publish: 'Publicação',
     captionPlaceholder: 'Escreve a descrição que vai acompanhar este post…', artworkHint: 'Envia os tamanhos de post e story. O motion é opcional.',
     publishHint: 'Copia o conteúdo, descarrega a arte e regista onde o post foi publicado.',
+    addArtwork: 'Adicionar arte', selectChannel: 'Escolher plataforma',
     readyCaption: 'Descrição final', missingArt: 'Este tamanho ainda não foi enviado.',
     postingDetails: 'Detalhes da publicação', postingAccount: 'Conta de publicação', collabAccounts: 'Contas em colaboração', tags: 'Tags',
     copyAccount: 'Copiar conta', copyCollabs: 'Copiar colaborações', copyTags: 'Copiar tags',
     noCollabs: 'Sem contas em colaboração.', noTags: 'A descrição não tem tags.', track: 'Faixa sugerida',
     none: 'Não definida', noCaption: 'Ainda não há uma descrição guardada.', copyDetailError: 'Não foi possível copiar automaticamente. Copia o texto selecionado manualmente.',
-    publishArt: 'Descarregar arte', channelHint: 'Regista agendamentos feitos noutras plataformas. Apenas os canais publicados ou saltados contam como concluídos.',
+    publishArt: 'Descarregar arte', channelHint: 'Estes controlos só registam o que fazes em cada plataforma. Só os canais publicados ou saltados contam como concluídos.',
     channelProgress: (done: number, total: number) => `${done} de ${total} concluídos`,
     openPost: 'Abrir post publicado', copied: 'Copiado', copyError: 'Não foi possível copiar a descrição. Podes selecioná-la e copiá-la manualmente.',
     captionAlt: 'Descrição noutro idioma', channels: 'Canais de publicação',
@@ -182,7 +185,7 @@ export function PostBrief({
       <PostBriefTabs label={text.brief} labels={text} panels={{
         caption: (
           <>
-            <form key={post.version} action={socialFormAction} className="space-y-4" onInvalid={(event) => {
+            <form key={post.id} action={socialFormAction} className="space-y-4" onInvalid={(event) => {
               const details = (event.target as HTMLElement).closest('details');
               if (details) details.open = true;
             }}>
@@ -232,10 +235,10 @@ export function PostBrief({
           <>
             <BriefSectionHeading title={text.artwork} hint={text.artworkHint} />
             <div className="grid gap-3 lg:grid-cols-2">
-              <ArtUploadCard post={post} format="post" title={text.postArt} hint={text.postHint} accept="image/jpeg,image/png,image/webp,application/pdf" uploadLabel={`${text.upload} ${text.postArt}`} {...(latestPost ? { current: latestPost } : {})} />
-              <ArtUploadCard post={post} format="story" title={text.storyArt} hint={text.storyHint} accept="image/jpeg,image/png,image/webp,application/pdf" uploadLabel={`${text.upload} ${text.storyArt}`} {...(latestStory ? { current: latestStory } : {})} />
+              <ArtUploadCard post={post} format="post" title={text.postArt} hint={text.postHint} accept={socialImageAccept} uploadLabel={`${text.upload} ${text.postArt}`} {...(latestPost ? { current: latestPost } : {})} />
+              <ArtUploadCard post={post} format="story" title={text.storyArt} hint={text.storyHint} accept={socialImageAccept} uploadLabel={`${text.upload} ${text.storyArt}`} {...(latestStory ? { current: latestStory } : {})} />
             </div>
-            <ArtUploadCard post={post} format="motion" title={text.motionArt} hint={text.motionHint} accept="video/mp4" uploadLabel={`${text.upload} ${text.motionArt}`} {...(latestMotion ? { current: latestMotion } : {})} />
+            <ArtUploadCard post={post} format="motion" title={text.motionArt} hint={text.motionHint} accept={socialMotionAccept} uploadLabel={`${text.upload} ${text.motionArt}`} {...(latestMotion ? { current: latestMotion } : {})} />
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="flex items-center gap-2 text-sm font-bold text-ozora-cream"><Images size={16} className="text-ozora-turquoise" aria-hidden="true" />{text.versions}<span className="rounded-md bg-white/10 px-1.5 py-0.5 text-xs tabular-nums">{briefAssets.length}</span></h3>
             </div>
@@ -277,13 +280,15 @@ export function PostBrief({
         ),
         review: admin ? <PostReview post={post} assets={briefAssets} viewerId={viewerId} /> : null,
         publish: admin || post.liveUrl || post.status === 'posted' || Boolean(liveUrlFromChannelPosts(post.channelPosts)) ? (
-          <>
+          <div className="flex min-w-0 flex-col gap-4">
             <BriefSectionHeading title={text.publish} hint={admin ? text.publishHint : undefined} actions={
-              <div className="flex flex-wrap gap-2">
+              <div className="flex min-w-0 flex-wrap gap-2">
+                {admin && (!readyPost || !readyStory) ? <PostBriefTabLink postId={post.id} tab="artwork" className={utilityButton}><FileImage size={16} aria-hidden="true" />{text.addArtwork}</PostBriefTabLink> : null}
                 <ExportSocialPostButton post={post} />
                 {(post.liveUrl || liveUrlFromChannelPosts(post.channelPosts)) ? <SocialExternalLink href={post.liveUrl || liveUrlFromChannelPosts(post.channelPosts) || ''}>{text.openPost}</SocialExternalLink> : null}
               </div>
             } />
+            <ChannelPublishList post={post} text={text} editable={admin} />
             <PublishReady
               key={post.version}
               post={post}
@@ -293,8 +298,7 @@ export function PostBrief({
               readyMotion={readyMotion}
               formatLabel={formatLabel}
             />
-            <ChannelPublishList post={post} text={text} editable={admin} />
-          </>
+          </div>
         ) : null,
       }} />
     </div>
@@ -498,6 +502,8 @@ function channelStateLabel(status: SocialChannelPostStatus | undefined, text: ty
 }
 
 function ChannelPublishList({ post, text, editable }: { post: SocialPost; text: typeof copy.en | typeof copy.pt; editable: boolean }) {
+  const [selected, setSelected] = useState<SocialChannel>(socialChannels[0]);
+  const groupId = useId();
   const legacyUrl = post.liveUrl !== liveUrlFromChannelPosts(post.channelPosts) ? post.liveUrl : undefined;
   const completed = socialChannels.filter((channel) => {
     const status = post.channelPosts?.[channel]?.status;
@@ -506,7 +512,7 @@ function ChannelPublishList({ post, text, editable }: { post: SocialPost; text: 
   const returnTo = briefTabPath(post.id, 'publish');
   const canSchedule = editable && post.status !== 'posted' && post.status !== 'skipped';
   return (
-    <section className="space-y-2">
+    <section className="min-w-0 space-y-3 [container-type:inline-size]">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-base font-bold text-ozora-cream"><ListChecks size={17} className="text-ozora-turquoise" aria-hidden="true" />{text.channels}</h3>
         <span className="rounded-full bg-ozora-turquoise/10 px-2.5 py-1 text-xs font-semibold text-ozora-turquoise">{text.channelProgress(completed, socialChannels.length)}</span>
@@ -519,30 +525,47 @@ function ChannelPublishList({ post, text, editable }: { post: SocialPost; text: 
           <SocialSubmit>{text.undoScheduled}</SocialSubmit>
         </form>
       ) : null}
-      <div className="divide-y divide-white/10 rounded-xl border border-white/10 bg-white/[0.03] [container-type:inline-size]">
+      <div role="group" aria-label={text.selectChannel} className="grid grid-cols-2 gap-2 [@container_(min-width:36rem)]:hidden">
+        {socialChannels.map((channel) => {
+          const state = post.channelPosts?.[channel]?.status;
+          return (
+            <button key={channel} type="button" aria-pressed={selected === channel} aria-controls={`${groupId}-${channel}`}
+              className={`min-h-12 min-w-0 rounded-xl border px-2 py-1.5 text-left ${socialFocus} ${selected === channel ? 'border-ozora-turquoise/65 bg-ozora-turquoise/15' : 'border-white/15 bg-white/5 hover:bg-white/10'}`}
+              onClick={() => setSelected(channel)}>
+              <span className="block text-sm font-bold text-ozora-cream [overflow-wrap:anywhere]">{channelLabel(channel)}</span>
+              <span className={`block text-xs ${state === 'posted' ? 'text-ozora-turquoise' : state === 'scheduled' ? 'text-ozora-yellow' : 'text-ozora-cream/75'}`}>{channelStateLabel(state, text)}</span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="rounded-xl border border-white/10 bg-white/[0.03] [@container_(min-width:36rem)]:divide-y [@container_(min-width:36rem)]:divide-white/10">
         {socialChannels.map((channel) => {
           const label = channelLabel(channel);
           const entry = post.channelPosts?.[channel];
           const settled = entry?.status === 'posted' || entry?.status === 'skipped';
           const url = entry?.url ?? (!entry && channel === 'instagram' ? legacyUrl : undefined);
           return (
-            <form key={`${channel}-${post.version}`} action={socialFormAction} className={`grid items-center gap-x-3 gap-y-1.5 px-2 py-2 sm:px-3 [@container_(min-width:36rem)]:grid-cols-[10rem_minmax(0,1fr)] ${editable && settled ? 'grid-cols-[minmax(0,1fr)_auto]' : ''}`}>
+            <form key={`${channel}-${post.version}`} id={`${groupId}-${channel}`} aria-label={label} action={socialFormAction}
+              className={`${selected === channel ? 'grid' : 'hidden'} min-w-0 items-center gap-x-3 gap-y-3 p-3 [@container_(min-width:36rem)]:grid [@container_(min-width:36rem)]:grid-cols-[10rem_minmax(0,1fr)]`}>
               <PostActionFields post={post} returnTo={returnTo} />
               <input type="hidden" name="channel" value={channel} />
-              <div className="flex min-w-0 items-center gap-1.5">
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
                 <h4 className="text-sm font-bold text-ozora-cream">{label}</h4>
                 <span className={`whitespace-nowrap rounded-lg px-1.5 py-0.5 text-xs font-bold ${entry?.status === 'posted' ? 'bg-ozora-turquoise/15 text-ozora-turquoise' : entry?.status === 'scheduled' ? 'bg-ozora-yellow/15 text-ozora-yellow' : 'bg-white/10 text-ozora-cream/75'}`}>{channelStateLabel(entry?.status, text)}</span>
                 {url ? <SocialExternalLink href={url} iconOnly>{`${text.openPost}: ${label}`}</SocialExternalLink> : null}
               </div>
               {editable && settled ? (
-                <SocialSubmit name="intent" value="channel-undo" aria-label={`${text.channelUndo} ${channelStateLabel(entry.status, text)}: ${label}`} className="justify-self-end">{text.channelUndo}</SocialSubmit>
+                <SocialSubmit name="intent" value="channel-undo" aria-label={`${text.channelUndo} ${channelStateLabel(entry.status, text)}: ${label}`} className="[@container_(min-width:36rem)]:justify-self-end">{text.channelUndo}</SocialSubmit>
               ) : editable ? (
-                <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                  <input aria-label={`${text.live}: ${label}`} name="liveUrl" type="url" inputMode="url" required pattern="https://.*" defaultValue={url ?? ''} placeholder="https://" className={`${fieldClass} min-h-11 min-w-0 flex-[1_1_100%] px-2 py-2 text-base [@container_(min-width:38rem)]:flex-[1_1_8rem]`} />
-                  <SocialSubmit name="intent" value="channel-posted" tone="coral" aria-label={`${text.posted}: ${label}`}>{text.posted}</SocialSubmit>
-                  {canSchedule && !entry ? <SocialSubmit name="intent" value="channel-scheduled" formNoValidate aria-label={`${text.markScheduled}: ${label}`}>{text.markScheduled}</SocialSubmit> : null}
-                  {entry?.status === 'scheduled' ? <SocialSubmit name="intent" value="channel-undo" formNoValidate aria-label={`${text.undoScheduled}: ${label}`}>{text.undoScheduled}</SocialSubmit> : null}
-                  <SocialSubmit name="intent" value="channel-skipped" formNoValidate aria-label={`${text.skip}: ${label}`}>{text.skip}</SocialSubmit>
+                <div className="grid min-w-0 grid-cols-2 items-end gap-2 [@container_(min-width:36rem)]:flex [@container_(min-width:36rem)]:flex-wrap">
+                  <label className="col-span-2 min-w-0 space-y-1 text-sm font-semibold text-ozora-cream [@container_(min-width:36rem)]:flex-[1_1_9rem]">
+                    <span className="[@container_(min-width:36rem)]:sr-only">{text.live}</span>
+                    <input aria-label={`${text.live}: ${label}`} name="liveUrl" type="url" inputMode="url" autoCapitalize="none" spellCheck={false} required pattern="https://.*" defaultValue={url ?? ''} placeholder="https://" className={`${fieldClass} block min-h-11 w-full min-w-0 px-2 py-2 text-base`} />
+                  </label>
+                  <SocialSubmit name="intent" value="channel-posted" tone="coral" className="col-span-2 min-w-0" aria-label={`${text.posted}: ${label}`}>{text.posted}</SocialSubmit>
+                  {canSchedule && !entry ? <SocialSubmit name="intent" value="channel-scheduled" className="min-w-0" formNoValidate aria-label={`${text.markScheduled}: ${label}`}>{text.markScheduled}</SocialSubmit> : null}
+                  {entry?.status === 'scheduled' ? <SocialSubmit name="intent" value="channel-undo" className="min-w-0" formNoValidate aria-label={`${text.undoScheduled}: ${label}`}>{text.undoScheduled}</SocialSubmit> : null}
+                  <SocialSubmit name="intent" value="channel-skipped" className="min-w-0" formNoValidate aria-label={`${text.skip}: ${label}`}>{text.skip}</SocialSubmit>
                 </div>
               ) : null}
             </form>
@@ -558,7 +581,7 @@ function PostActionFields({ post, returnTo, intent }: { post: SocialPost; return
     <>
       {intent ? <input type="hidden" name="intent" value={intent} /> : null}
       <input type="hidden" name="id" value={post.id} />
-      {intent !== 'upload' ? <input type="hidden" name="version" value={post.version} /> : null}
+      <input type="hidden" name="version" value={post.version} />
       <input type="hidden" name="returnTo" value={returnTo} />
     </>
   );

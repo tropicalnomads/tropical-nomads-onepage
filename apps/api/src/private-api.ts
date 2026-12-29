@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { avatarByteLimit, normalizeAccountEmail, type VerifiedSignIn } from 'tropical-nomads-shared';
+import { avatarByteLimit, normalizeAccountEmail, socialAssetLimit, type VerifiedSignIn } from 'tropical-nomads-shared';
 import { commitAccountErasure } from './account-erasure.ts';
 import {
   loadAccounts,
@@ -956,6 +956,7 @@ async function runAction(action: string, input: unknown, sessionSub: string | un
     case 'upload-social-art': {
       const sub = requireSignedIn(sessionSub);
       if (!isRecord(input) || typeof input.base64 !== 'string') throw new Error('social was not saved');
+      if (input.base64.length > 4 * Math.ceil(socialAssetLimit / 3)) throw new Error('payload is too large');
       return uploadSocialArt(
         await socialCaller(sub),
         text(input.postId, 'social'),

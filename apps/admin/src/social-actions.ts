@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { facebookEventHref, generalSocialPartyId, httpsProfileUrl, socialArtFormats, socialMediumForKind, socialPostKinds, socialReviewFeedbackLimit, type SocialArtFormat, type SocialDesigner, type SocialExtra, type SocialInvite, type SocialPost } from 'tropical-nomads-shared';
+import { detectSocialArtwork, facebookEventHref, generalSocialPartyId, httpsProfileUrl, socialArtFormatAllows, socialArtFormats, socialArtworkHeaderSize, socialAttachmentUploadLimit, socialImageUploadLimit, socialMediumForKind, socialPostKinds, socialReviewFeedbackLimit, type SocialArtFormat, type SocialDesigner, type SocialExtra, type SocialInvite, type SocialPost } from 'tropical-nomads-shared';
 import { apiOrigin } from '@web/api-origin';
 import { callPrivate } from '@web/remote-store';
 import { saveArtistPressKit } from 'tropical-nomads-api/artists';
@@ -89,11 +89,11 @@ export async function loadDesignerInvites(partyId: string): Promise<SocialInvite
 
 async function addSocialPost(caller: Awaited<ReturnType<typeof staffCaller>>, formData: FormData) {
   if (caller.role !== 'admin') throw new Error('social is not allowed');
-  const type = field(formData, 'template') === 'tbt' ? 'tbt' : 'custom';
+  const type = field(formData, 'template') === 'tbt' ? 'tbt' : field(formData, 'type') || 'custom';
   const kindValue = field(formData, 'kind');
   const kind = isPostKind(kindValue) ? kindValue : 'feed';
   const post = {
-    partyId: type === 'tbt' ? generalSocialPartyId : field(formData, 'partyId') || generalSocialPartyId,
+    partyId: field(formData, 'template') === 'tbt' ? generalSocialPartyId : field(formData, 'partyId') || generalSocialPartyId,
     name: field(formData, 'name'),
     scheduledOn: field(formData, 'scheduledOn'),
     type,
@@ -108,6 +108,34 @@ export async function createSocialDraftAction(formData: FormData): Promise<strin
   const saved = await addSocialPost(await staffCaller(), formData);
   refresh();
   return saved.id;
+}
+
+export async function uploadSocialArtworkAction(
+  postId: string, format: string, formData: FormData,
+): Promise<'saved' | 'invalid' | 'too-large' | 'denied' | 'changed' | 'failed'> {
+  const caller = await readStaff();
+  if (typeof caller === 'string' || (caller.role !== 'admin' && caller.role !== 'designer')) return 'denied';
+  const file = formData.get('art');
+  if (!(file instanceof File) || !file.size || !isArtFormat(format) || !postId) return 'invalid';
+  if (file.size > socialAttachmentUploadLimit) return 'too-large';
+  const type = detectSocialArtwork(new Uint8Array(await file.slice(0, socialArtworkHeaderSize).arrayBuffer()));
+  if (!type || type === 'image/heic' || !socialArtFormatAllows(format, type)) return 'invalid';
+  if (type.startsWith('image/') && file.size > socialImageUploadLimit) return 'too-large';
+
+  try {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (apiOrigin()) await callPrivate('upload-social-art', { postId, base64: Buffer.from(bytes).toString('base64'), format });
+    else await (await loadSocialApi()).uploadSocialArt(caller, postId, bytes, undefined, format);
+  } catch (error) {
+    if (error instanceof Error) {
+      if (error.message === 'payload is too large') return 'too-large';
+      if (error.message === 'social is not allowed' || error.message === 'sign in is required') return 'denied';
+      if (error.message === 'social was changed') return 'changed';
+    }
+    return 'failed';
+  }
+  refresh();
+  return 'saved';
 }
 
 export async function socialFormAction(formData: FormData): Promise<void> {
@@ -204,15 +232,6 @@ export async function socialFormAction(formData: FormData): Promise<void> {
       };
       if (apiOrigin()) await callPrivate('save-social-extra', { caller, extra });
       else await api?.saveSocialExtra(caller, extra);
-      break;
-    }
-    case 'upload': {
-      const file = formData.get('art');
-      const format = field(formData, 'format');
-      if (!(file instanceof File) || !isArtFormat(format)) throw new Error('social was not saved');
-      const bytes = Buffer.from(await file.arrayBuffer()).toString('base64');
-      if (apiOrigin()) await callPrivate('upload-social-art', { postId: field(formData, 'id'), base64: bytes, format });
-      else await api?.uploadSocialArt(caller, field(formData, 'id'), new Uint8Array(Buffer.from(bytes, 'base64')), undefined, format);
       break;
     }
     case 'clear-legacy-scheduled': {
