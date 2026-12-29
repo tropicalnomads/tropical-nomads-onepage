@@ -45,7 +45,8 @@ export function MultiSelectField({ name, defaultValue, options, ariaLabel, place
       const rect = root.getBoundingClientRect();
       const gap = 8;
       const saveBar = root.closest('form')?.querySelector('.tn-form-actions');
-      const floor = Math.min(window.innerHeight, saveBar?.getBoundingClientRect().top ?? window.innerHeight);
+      const stickySaveTop = saveBar && getComputedStyle(saveBar).position === 'sticky' ? saveBar.getBoundingClientRect().top : window.innerHeight;
+      const floor = Math.min(window.innerHeight, stickySaveTop);
       const spaceBelow = floor - rect.bottom - gap;
       const spaceAbove = rect.top - gap;
       const opensUp = spaceBelow < 160 && spaceAbove > spaceBelow;
