@@ -1,1 +1,15 @@
 @import '../../one-pager/src/styles/globals.css';
+
+html {
+  background-color: var(--tn-color-brand-navy);
+}
+
+.admin-iphone-guide {
+  display: none;
+}
+
+@media (display-mode: browser) and (hover: none) and (pointer: coarse) {
+  .admin-iphone-guide {
+    display: block;
+  }
+}

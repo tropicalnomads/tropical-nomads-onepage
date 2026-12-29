@@ -1,0 +1,7 @@
+# Admin Home Screen web app
+
+The Next.js manifest is in `apps/admin/app/manifest.ts`; its identity, metadata and viewport settings are in `apps/admin/src/pwa.ts`. Keep the manifest ID, scope and start URL stable. `scripts/link-admin-public.mjs` reuses the tracked Tropical Nomads PNGs and leaves the public web manifest out of the admin build. Keep the viewport automatically inset and the legacy iOS status bar opaque unless you can test every full-screen overlay on a real device.
+
+Run `pnpm --filter tropical-nomads-admin test` and `pnpm --filter tropical-nomads-admin lint`. With a loopback admin running on port 3200, run `ADMIN_PWA_TEST_URL=http://127.0.0.1:3200 pnpm --filter tropical-nomads-admin test` to check the served sign-in, manifest and icons. For the real install check, start in Safari and add the Home Screen app. Open the installed icon, sign in, navigate, sign out, then open the icon again. Login state can differ from Safari; verify Google handoff and any share sheet on an iPhone separately.
+
+References: [Apple’s installation steps](https://support.apple.com/guide/iphone/turn-a-website-into-an-app-iph42ab2f3a7/ios), [Safari 26 Home Screen behavior](https://webkit.org/blog/17333/webkit-features-in-safari-26-0/#every-site-can-be-a-web-app-on-ios-and-ipados), [WebKit icon and manifest behavior](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/), [safe-area insets](https://webkit.org/blog/7929/designing-websites-for-iphone-x/), and [login cookies](https://webkit.org/blog/14787/webkit-features-in-safari-17-2/#login-cookies).
