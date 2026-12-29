@@ -18,12 +18,23 @@ export const dynamic = 'force-dynamic';
 export const metadata = adminMetadata;
 export const viewport = adminViewport;
 
+// WebKit can pause CSS animations while a streamed document is still parsing.
+// Reveal the initial fallback on a timer; hydrated links keep the CSS delay.
+const revealStreamedLoading = `(() => {
+  const root = document.documentElement;
+  const timer = setTimeout(() => { root.dataset.adminStreamReady = ''; }, 160);
+  document.addEventListener('DOMContentLoaded', () => {
+    clearTimeout(timer);
+    delete root.dataset.adminStreamReady;
+  }, { once: true });
+})();`;
+
 export default async function RootLayout({ children, postBrief }: { children: ReactNode; postBrief: ReactNode }) {
   const initialLanguage = selectLocale(undefined, (await headers()).get('accept-language')?.split(/[,;]/, 1)[0]);
   return (
     <html lang={initialLanguage} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: stripExtensionAttributes }} />
+        <script dangerouslySetInnerHTML={{ __html: stripExtensionAttributes + revealStreamedLoading }} />
         <style>{brandStyleText()}</style>
       </head>
       <body className="font-sans" suppressHydrationWarning>

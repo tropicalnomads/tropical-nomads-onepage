@@ -13,6 +13,21 @@ html {
   to { opacity: 1; }
 }
 
+[data-admin-route-loading] {
+  visibility: hidden;
+  animation-name: admin-route-pending-reveal;
+}
+
+@keyframes admin-route-pending-reveal {
+  to { opacity: 1; visibility: visible; }
+}
+
+html[data-admin-stream-ready] [data-admin-route-loading] {
+  animation: none;
+  opacity: 1;
+  visibility: visible;
+}
+
 :where(.admin-link) {
   position: relative;
 }
