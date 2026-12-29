@@ -6,6 +6,7 @@ import { adminActor, loadAdminEventList } from '@web/admin/actions';
 import { buildEventDashboard } from '@web/admin/event-dashboard';
 import { wallClock } from '@web/admin/event-time';
 import { eventPhase } from '@web/admin/event-board';
+import { untouchedEvent } from '@web/admin/new-event-draft';
 import { participantRows, type ParticipantRow } from '@web/admin/event-participants';
 import { eventValues, guestListFields } from '@web/admin/values';
 import { ensuredGuestLists, readGuestListsForParty } from '@web/check-in/actions';
@@ -97,6 +98,7 @@ export default async function EditAdminEventPage({
     redirect(`/admin/events/${party.id}?part=details`);
   }
   const part = readEventPart(query.part, promoted);
+  const draftSetup = part === 'details' && !promoted && party.publication === 'draft';
   const publicSlug =
     assignEventSlugs(
       parties.map((item) => {
@@ -252,8 +254,10 @@ export default async function EditAdminEventPage({
       partySections
       promoted={promoted}
       status={party.publication === 'published' ? 'published' : 'draft'}
+      draftSetup={draftSetup}
+      newDraft={draftSetup && untouchedEvent(party)}
       actions={(
-        <div className={`flex flex-wrap items-center gap-2 ${part === 'dashboard' ? 'max-md:grid max-md:w-full max-md:grid-cols-2 max-md:items-stretch max-md:[&>button]:justify-center max-md:[&>button]:rounded-xl max-md:[&>button]:px-2 max-md:[&>button]:text-center' : ''}`}>
+        <div className={`flex flex-wrap items-center gap-2 ${part === 'dashboard' || draftSetup ? 'max-md:grid max-md:w-full max-md:grid-cols-2 max-md:items-stretch max-md:[&>button]:justify-center max-md:[&>button]:rounded-xl max-md:[&>button]:px-2 max-md:[&>button]:text-center' : ''}`}>
           {promoted ? null : <EventPublicationButton eventId={party.id} title={party.event.title} publication={party.publication} />}
           <DeleteEventButton eventId={party.id} title={party.event.title} />
         </div>

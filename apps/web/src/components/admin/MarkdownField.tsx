@@ -16,6 +16,7 @@ export function MarkdownField({
   italicLabel,
   help,
   previewLabel,
+  compactMobile = false,
   onChange,
 }: {
   id: string;
@@ -28,6 +29,7 @@ export function MarkdownField({
   italicLabel: string;
   help: string;
   previewLabel: string;
+  compactMobile?: boolean;
   onChange: (value: string) => void;
 }) {
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
@@ -60,10 +62,10 @@ export function MarkdownField({
       </div>
       <div className="mt-2 overflow-hidden rounded-2xl border border-white/15 bg-black/25 focus-within:border-ozora-turquoise focus-within:ring-2 focus-within:ring-ozora-turquoise/15">
         <div className="flex items-center gap-1 border-b border-white/10 px-2 py-2">
-          <IconButton label={boldLabel} title={boldLabel} onClick={() => formatDescription('**')}>
+          <IconButton label={boldLabel} title={boldLabel} className={compactMobile ? 'max-md:size-11 max-md:shrink-0' : undefined} onClick={() => formatDescription('**')}>
             <Bold size={17} aria-hidden="true" />
           </IconButton>
-          <IconButton label={italicLabel} title={italicLabel} onClick={() => formatDescription('*')}>
+          <IconButton label={italicLabel} title={italicLabel} className={compactMobile ? 'max-md:size-11 max-md:shrink-0' : undefined} onClick={() => formatDescription('*')}>
             <Italic size={17} aria-hidden="true" />
           </IconButton>
           <span className="ml-2 text-xs text-ozora-cream/35">{help}</span>
@@ -76,19 +78,19 @@ export function MarkdownField({
           rows={rows}
           value={value}
           onChange={(event) => onChange(event.target.value)}
-          className="w-full resize-y bg-transparent px-4 py-3 text-base leading-relaxed text-ozora-cream outline-none placeholder:text-ozora-cream/30"
+          className={`w-full resize-y bg-transparent px-4 py-3 text-base leading-relaxed text-ozora-cream outline-none placeholder:text-ozora-cream/30 ${compactMobile ? 'max-md:block max-md:h-28 max-md:resize-none' : ''}`}
         />
       </div>
-      {value.trim() ? <MarkdownPreview label={previewLabel}>{value}</MarkdownPreview> : null}
+      {value.trim() ? <MarkdownPreview label={previewLabel} wrapMobile={compactMobile}>{value}</MarkdownPreview> : null}
     </div>
   );
 }
 
-function MarkdownPreview({ label, children }: { label: string; children: string }): ReactNode {
+function MarkdownPreview({ label, wrapMobile, children }: { label: string; wrapMobile: boolean; children: string }): ReactNode {
   return (
     <div className="mt-3 rounded-2xl border border-white/10 bg-black/15 p-4">
       <p className="mb-2 text-[0.65rem] font-bold uppercase tracking-[0.18em] text-ozora-cream/35">{label}</p>
-      <div className="text-sm leading-relaxed text-ozora-cream/70">
+      <div className={`text-sm leading-relaxed text-ozora-cream/70 ${wrapMobile ? 'max-md:[overflow-wrap:anywhere]' : ''}`}>
         <ShopMarkdown text={children} />
       </div>
     </div>

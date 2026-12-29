@@ -12,7 +12,9 @@ import { CountrySelect } from '../ui/CountrySelect';
 import { adminFieldClass } from './form';
 import { PendingLabel, unconfirmedRequest } from './RequestPending';
 
-export function VenueEditor({ open, onClose, onSaved }: { open: boolean; onClose: () => void; onSaved: (venue: VenueChoice) => void }) {
+export function VenueEditor({ open, onClose, onSaved, compactMobile = false }: {
+  open: boolean; onClose: () => void; onSaved: (venue: VenueChoice) => void; compactMobile?: boolean;
+}) {
   const { language } = useLanguage();
   const [name, setName] = useState('');
   const [city, setCity] = useState('');
@@ -106,12 +108,12 @@ export function VenueEditor({ open, onClose, onSaved }: { open: boolean; onClose
         }
         onClose();
       }}
-      className="m-auto max-h-[90vh] w-[min(94vw,36rem)] overflow-y-auto rounded-[2rem] border border-white/15 bg-ozora-navy p-0 text-ozora-cream shadow-[0_30px_120px_rgba(0,0,0,0.7)] backdrop:bg-black/80"
+      className={`m-auto max-h-[90vh] w-[min(94vw,36rem)] overflow-y-auto rounded-[2rem] border border-white/15 bg-ozora-navy p-0 text-ozora-cream shadow-[0_30px_120px_rgba(0,0,0,0.7)] backdrop:bg-black/80 ${compactMobile ? 'max-md:max-h-[90dvh]' : ''}`}
     >
-      <form onSubmit={onSubmit} className="space-y-4 p-5 md:p-7">
+      <form onSubmit={onSubmit} className={`space-y-4 p-5 md:p-7 ${compactMobile ? 'max-md:space-y-3 max-md:p-4' : ''}`}>
         <div className="flex items-start justify-between gap-3">
           <h2 className="font-display text-2xl font-bold">{text('venueProfile')}</h2>
-          <TextLink onClick={onClose} disabled={pending}>{text('cancel')}</TextLink>
+          <TextLink onClick={onClose} disabled={pending} className={compactMobile ? 'max-md:inline-flex max-md:min-h-11 max-md:items-center max-md:px-2' : undefined}>{text('cancel')}</TextLink>
         </div>
         <label className="block text-sm font-bold">
           {text('venue')}
@@ -144,7 +146,7 @@ export function VenueEditor({ open, onClose, onSaved }: { open: boolean; onClose
         </label>
         {error ? <p role="alert" className="text-sm font-semibold text-ozora-coral">{error}</p> : null}
         <footer className="tn-form-actions tn-form-actions--dialog flex justify-end">
-          <Button type="submit" disabled={pending || country.trim() === ''}>
+          <Button type="submit" disabled={pending || country.trim() === ''} className={compactMobile ? 'max-md:h-auto max-md:min-h-11 max-md:w-full max-md:py-2' : undefined}>
             <PendingLabel pending={pending} label={text('saving')}>{text('saveVenue')}</PendingLabel>
           </Button>
         </footer>
