@@ -382,24 +382,26 @@ export async function loadOrders(root?: string): Promise<Order[]> {
   return readOrders(root ?? operationalDirectory());
 }
 
+async function loadPublishedTicketEvents(): Promise<PublishedEvent[]> {
+  const catalog = usingDatabase() ? publishedEventsFrom(await readStoredCatalog('events')) : readPartyCatalog();
+  return catalog.events;
+}
+
 export async function loadPublishedParties(): Promise<TicketParty[]> {
-  if (!usingDatabase()) {
-    return publishedParties();
-  }
-  return publishedEventsFrom(await readStoredCatalog('events')).events.map(partyFromPublished);
+  return (await loadPublishedTicketEvents()).map(partyFromPublished);
 }
 
 export async function loadPartyTitles(): Promise<Map<string, string>> {
-  if (!usingDatabase()) {
-    return publishedPartyTitles();
-  }
-  const titles = new Map<string, string>();
-  for (const event of publishedEventsFrom(await readStoredCatalog('events')).events) {
-    if (event.id.trim() !== '' && event.title.trim() !== '') {
-      titles.set(event.id, event.title);
-    }
-  }
-  return titles;
+  return partyTitles(await loadPublishedTicketEvents());
+}
+
+export async function loadTicketCatalog() {
+  const events = await loadPublishedTicketEvents();
+  return {
+    parties: events.map(partyFromPublished),
+    eventIds: events.map((event) => event.id).filter((id) => id.trim() !== ''),
+    titles: [...partyTitles(events)],
+  };
 }
 
 function requireOwnReader(caller: PaymentCaller): string {
@@ -463,8 +465,12 @@ export function ownTicketViews(
 }
 
 export function publishedPartyTitles(): Map<string, string> {
+  return partyTitles(readPartyCatalog().events);
+}
+
+function partyTitles(events: readonly PublishedEvent[]): Map<string, string> {
   const titles = new Map<string, string>();
-  for (const event of readPartyCatalog().events) {
+  for (const event of events) {
     if (event.id.trim() !== '' && event.title.trim() !== '') {
       titles.set(event.id, event.title);
     }
