@@ -5,8 +5,15 @@ import { attachVerifiedSignIn } from 'tropical-nomads-shared';
 import { imageKind, productSlug, readShopProductDraft } from '../../api/src/shop-products.ts';
 
 const host = '127.0.0.1';
-export const apiPort = 4991;
-export const appPort = 4992;
+function port(env, fallback) {
+  const found = Number(process.env[env] ?? fallback);
+  assert.ok(Number.isInteger(found) && found >= 1024 && found <= 65_535, `Invalid ${env}`);
+  return found;
+}
+
+export const apiPort = port('SHOP_QA_API_PORT', 4991);
+export const appPort = port('SHOP_QA_APP_PORT', 4992);
+assert.notEqual(apiPort, appPort, 'Next and the fixture API need different loopback ports');
 export const apiOrigin = `http://${host}:${apiPort}`;
 export const origin = `http://${host}:${appPort}`;
 export const secret = 'synthetic-admin-shop-browser-test-key';
@@ -161,12 +168,6 @@ export async function startFixture() {
     const ok = (result) => json({ ok: true, result });
     const error = (status, error) => json({ ok: false, error }, status);
     if (req.method === 'GET') {
-      const match = /^\/product-image\/([-\w]{1,40})$/.exec(req.url);
-      if (match) {
-        calls.push({ action: 'product-image', id: match[1] });
-        const image = images.get(match[1]);
-        return image ? json(image) : error(404, 'image missing');
-      }
       if (['/catalog', '/events', '/events/past', '/events/upcoming'].includes(req.url)) return json(emptyCatalog);
       if (req.url === '/partners') return json({ partners: [] });
       if (req.url === '/ticket-sales') return json({ sales: [] });

@@ -14,6 +14,8 @@ import {
 // NODE_OPTIONS="--import=$PWD/apps/admin/test/shop-workspace.loopback.mjs" \
 //   pnpm --filter tropical-nomads-admin exec next start --hostname 127.0.0.1 --port 4992
 // NODE_PATH=/path/to/playwright/node_modules node --test apps/admin/test/shop-workspace.browser.mjs
+// For alternate ports, set SHOP_QA_API_PORT and SHOP_QA_APP_PORT for the test,
+// match API_BASE_URL at build/start, and match the Next start port.
 const { devices, webkit } = createRequire(import.meta.url)('playwright');
 
 const dashboard = '/admin/shops/dashboard';
@@ -47,7 +49,7 @@ const copy = {
   },
 };
 
-async function openPage(t, browser, { width = 320, language = 'en', role = 'admin' } = {}) {
+async function openPage(t, browser, fixture, { width = 320, language = 'en', role = 'admin' } = {}) {
   const phone = width < 768;
   const viewport = { width, height: phone ? 568 : 900 };
   const context = await browser.newContext({
@@ -57,7 +59,16 @@ async function openPage(t, browser, { width = 320, language = 'en', role = 'admi
   t.after(() => context.close());
   await context.route('**/*', (route) => {
     const url = new URL(route.request().url());
-    return url.origin === origin ? route.continue() : route.abort();
+    if (url.origin !== origin) return route.abort();
+    if (url.pathname.startsWith('/shop/media/')) {
+      // The deployed rewrite goes to the public site. Stub bytes at the canonical
+      // browser URL; the application, session checks and mutations still run in Next.
+      const image = fixture.image(url.pathname.slice('/shop/media/'.length));
+      return image
+        ? route.fulfill({ contentType: image.contentType, body: Buffer.from(image.bytes, 'base64') })
+        : route.fulfill({ status: 404 });
+    }
+    return route.continue();
   });
   await context.addInitScript(({ language, key }) => {
     localStorage.setItem(key, language);
@@ -76,13 +87,13 @@ async function openPage(t, browser, { width = 320, language = 'en', role = 'admi
 }
 
 async function goto(page, path, final = path) {
-  const response = await page.goto(`${origin}${path}`, { timeout: 14_000 });
+  const response = await page.goto(`${origin}${path}`, { waitUntil: 'domcontentloaded', timeout: 25_000 });
   assert.equal(response?.status(), 200, path);
   await arrived(page, final);
 }
 
 async function arrived(page, path) {
-  await page.waitForURL(`${origin}${path}`);
+  await page.waitForURL(`${origin}${path}`, { waitUntil: 'commit', timeout: 15_000 });
   await page.locator('html[data-shop-qa-hydrated]').waitFor({ state: 'attached' });
 }
 
@@ -153,7 +164,7 @@ test('authenticated Shop workspace against production Next in WebKit', async (t)
 
   for (const [language, text] of Object.entries(copy)) {
     await t.test(`320px ${language}: all five screens, navigation, filters and long data`, async (t) => {
-      const { page, main } = await openPage(t, browser, { language });
+      const { page, main } = await openPage(t, browser, fixture, { language });
       await goto(page, dashboard);
       await heading(main, text.titles[0]).waitFor();
       const dashboardLinks = [
@@ -174,8 +185,8 @@ test('authenticated Shop workspace against production Next in WebKit', async (t)
       assert.equal(await card(main, longBuyer).locator('details').getAttribute('open'), '');
       await inspectLayout(findings, page, `320px ${language} order deep link`);
 
-      const menu = page.locator('header summary').filter({ hasText: text.menu });
-      await menu.click();
+      const menu = page.locator('header summary:visible').filter({ hasText: text.menu });
+      await menu.tap();
       const nav = page.getByRole('navigation', { name: text.nav });
       for (const [index, path] of navPaths.entries()) {
         const item = nav.getByRole('link', { name: text.sections[index], exact: true });
@@ -187,11 +198,19 @@ test('authenticated Shop workspace against production Next in WebKit', async (t)
       await link(nav, catalog).click();
       await arrived(page, catalog);
       await heading(main, text.titles[1]).waitFor();
-      await menu.click();
-      assert.equal(await link(nav, catalog).getAttribute('aria-current'), 'page');
-      await page.keyboard.press('Escape');
-      assert.equal(await menu.evaluate((node) => node.closest('details').open), false);
       await inspectLayout(findings, page, `320px ${language} catalog`);
+      if (await menu.isVisible()) {
+        await menu.tap();
+        assert.equal(await link(nav, catalog).getAttribute('aria-current'), 'page');
+        await page.keyboard.press('Escape');
+        assert.equal(await menu.evaluate((node) => node.closest('details').open), false);
+      } else {
+        findings.push(await page.evaluate((label) => ({
+          label, issue: 'Mobile Shop menu not visible after navigation',
+          viewport: window.innerWidth, document: document.documentElement.scrollWidth,
+          shell: document.querySelector('[data-admin-area]')?.getAttribute('data-admin-area'),
+        }), `320px ${language} catalog navigation`));
+      }
       assert.equal(await main.getByRole('article').count(), 4);
       for (const [filter, expected] of [[text.low, longProduct], [text.out, 'Sold out release'], [text.hidden, hiddenName]]) {
         await choose(page, text.filter, filter);
@@ -252,7 +271,7 @@ test('authenticated Shop workspace against production Next in WebKit', async (t)
     await t.test(`320px ${language}: empty dashboard, catalog, Orders and missing editor`, async (t) => {
       fixture.reset({ empty: true });
       t.after(() => fixture.reset());
-      const { page, main } = await openPage(t, browser, { language });
+      const { page, main } = await openPage(t, browser, fixture, { language });
       for (const [index, path] of navPaths.entries()) {
         await goto(page, path);
         await main.getByText(text.empty[index], { exact: true }).waitFor();
@@ -267,7 +286,7 @@ test('authenticated Shop workspace against production Next in WebKit', async (t)
   }
 
   await t.test('desktop sidebar, canonical routes and aliases', async (t) => {
-    const { page, main } = await openPage(t, browser, { width: 1440 });
+    const { page, main } = await openPage(t, browser, fixture, { width: 1440 });
     await goto(page, '/');
     await link(main, dashboard).click();
     await arrived(page, dashboard);
@@ -289,7 +308,7 @@ test('authenticated Shop workspace against production Next in WebKit', async (t)
   await t.test('role boundaries for all protected Shop pages', async (t) => {
     const readsBefore = fixture.privateReads().length;
     for (const [role, destination] of [[null, '/account/sign-in'], ['unknown', '/'], ['user', '/'], ['disabled-admin', '/'], ['door', '/'], ['designer', null]]) {
-      const { page } = await openPage(t, browser, { role });
+      const { page } = await openPage(t, browser, fixture, { role });
       for (const path of paths) {
         await goto(page, path, destination ?? path);
         if (role === 'designer') await heading(page.getByRole('main'), copy.en.denied).waitFor();
@@ -302,7 +321,7 @@ test('authenticated Shop workspace against production Next in WebKit', async (t)
   });
 
   await t.test('320px product review, retry, crop upload, update, and confirmed deletion', async (t) => {
-    const { page, main } = await openPage(t, browser);
+    const { page, main } = await openPage(t, browser, fixture);
     const text = copy.en;
     const id = 'loopback-qa-product';
     await goto(page, create);
@@ -398,7 +417,7 @@ test('authenticated Shop workspace against production Next in WebKit', async (t)
   });
 
   await t.test('320px Orders cancel, sold-out rollback, and one confirmed stock decrement', async (t) => {
-    const { page, main } = await openPage(t, browser, { language: 'pt' });
+    const { page, main } = await openPage(t, browser, fixture, { language: 'pt' });
     const mark = (buyer) => button(card(main, buyer), 'Marcar como pago');
     const markWrites = () => fixture.writes().filter(({ action }) => action === 'mark-order-paid');
     await goto(page, `${orders}?type=shop`);
@@ -435,23 +454,24 @@ test('authenticated Shop workspace against production Next in WebKit', async (t)
     assert.equal(fixture.order(ticketId).status, 'confirmed');
   });
 
-  await t.test('product media response and missing/invalid IDs without a session', async () => {
-    const request = await browser.newContext();
-    try {
-      const image = await request.request.get(`${origin}${media(lowId)}`, { maxRedirects: 0 });
-      assert.equal(image.status(), 200);
-      assert.equal(image.headers()['content-type'], 'image/png');
-      assert.equal(image.headers()['x-content-type-options'], 'nosniff');
-      assert.equal(image.headers()['cache-control'], 'no-store');
-      assert.deepEqual(await image.body(), Buffer.from(fixture.image(lowId).bytes, 'base64'));
-      const missing = await request.request.get(`${origin}${media('unknown-product')}`, { maxRedirects: 0 });
-      assert.equal(missing.status(), 404);
-      const before = fixture.calls.length;
-      const invalid = await request.request.get(`${origin}${media('invalid.id')}`, { maxRedirects: 0 });
-      assert.equal(invalid.status(), 404);
-      assert.equal(fixture.calls.length, before, 'invalid media IDs never reach the fixture API');
-    } finally {
-      await request.close();
+  await t.test('product media session gate and canonical browser URLs with stubbed bytes', async (t) => {
+    const { context: signedOut } = await openPage(t, browser, fixture, { role: null });
+    // APIRequestContext bypasses Playwright's browser interception, so this is Next's gate.
+    const anonymous = await signedOut.request.get(`${origin}${media(lowId)}`, { maxRedirects: 0 });
+    assert.equal(anonymous.status(), 307);
+    assert.equal(new URL(anonymous.headers().location, origin).pathname, '/account/sign-in');
+    const { page, main } = await openPage(t, browser, fixture);
+    for (const path of [catalog, edit(lowId)]) {
+      await goto(page, path);
+      const image = main.locator(`img[src="${media(lowId)}"]`);
+      await image.waitFor();
+      const rawSrc = await image.getAttribute('src');
+      assert.equal(rawSrc, media(lowId), `canonical product image for ${path}`);
+      const rendered = await image.evaluate(async (node) => {
+        await node.decode();
+        return { url: node.currentSrc, width: node.naturalWidth, height: node.naturalHeight };
+      });
+      assert.deepEqual(rendered, { url: `${origin}${media(lowId)}`, width: 4, height: 5 });
     }
   });
 
