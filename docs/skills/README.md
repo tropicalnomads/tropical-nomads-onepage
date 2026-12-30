@@ -38,6 +38,8 @@ This folder holds short procedures for people working on Tropical Nomads.
 - [compact-admin-workspace.md](compact-admin-workspace.md) — one-screen mobile chooser and its viewport checks.
 - [admin-mobile-menu.md](admin-mobile-menu.md) — shared mobile workspace header and menu acceptance checks.
 - [admin-loading-feedback.md](admin-loading-feedback.md) — delayed route and write feedback, with local browser acceptance checks.
+- [admin-mobile-event-catalog.md](admin-mobile-event-catalog.md) — mobile catalog layout, states, and route acceptance checks.
+- [admin-event-catalog-filters.md](admin-event-catalog-filters.md) — catalog search and view selector.
 - [admin-mobile-create-event.md](admin-mobile-create-event.md) — iPhone draft setup and authenticated form checks.
 - [admin-mobile-event-date-time.md](admin-mobile-event-date-time.md) — narrow-screen schedule controls and native date/time acceptance checks.
 - [ecs-api.md](ecs-api.md) — the private API container on Fargate.
