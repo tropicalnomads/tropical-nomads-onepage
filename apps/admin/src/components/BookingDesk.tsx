@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState, type ReactNode } from 'react';
+import { ArrowLeft, ChevronRight } from 'lucide-react';
 import {
   artistOfferDraft,
   directContact,
@@ -230,47 +231,65 @@ type PartyOffer = {
   status?: PitchStatus;
 };
 
+const artistDeskFocus = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ozora-yellow';
+const artistDeskAction = `inline-flex min-h-11 min-w-0 items-center justify-center rounded-xl px-2 text-center text-sm font-bold leading-tight ${artistDeskFocus}`;
+
 export function ArtistDesk({ artist, profile, tours, tourId, today, notice, gigCount, nextGig }: {
   artist: BoardArtist & { group: ArtistGroup }; profile?: { photo?: string }; tours: readonly Tour[]; tourId?: string; today: string; notice?: string; gigCount: number; nextGig?: RosterGig;
 }) {
   const { language } = useLanguage();
   const text = copy[language];
   const selected = tours.find((tour) => tour.id === tourId) ?? tours.find((tour) => tourWindow(tour).endsOn >= today) ?? tours[0];
+  const profileHref = `/admin/artists/${encodeURIComponent(artist.id)}`;
   return (
-    <main className="bookings-page mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-6 max-sm:gap-3 md:px-8">
-      <AdminLink href="/bookings/artists" className="w-fit text-sm font-semibold text-ozora-turquoise hover:underline">← {text.artists}</AdminLink>
+    <main className="bookings-page mx-auto flex w-full min-w-0 max-w-4xl flex-col gap-3 px-4 py-6 sm:gap-6 md:px-8">
+      <AdminLink href="/bookings/artists" className={`inline-flex w-fit items-center gap-1.5 rounded-md text-sm font-semibold text-ozora-turquoise hover:underline max-sm:-mb-2 max-sm:min-h-11 ${artistDeskFocus}`}>
+        <ArrowLeft size={16} aria-hidden="true" />{text.artists}
+      </AdminLink>
       <Notice notice={notice} text={text} />
-      <header className="bookings-hero flex flex-wrap items-end justify-between gap-4 rounded-3xl border border-white/10 bg-gradient-to-br from-ozora-yellow/15 to-ozora-navy p-5">
-        <div className="flex min-w-0 items-center gap-4">
-          <ArtistAvatar name={artist.name} photo={profile?.photo} className="size-16 rounded-2xl text-2xl max-sm:size-12 max-sm:rounded-xl max-sm:text-lg sm:size-24" />
-          <div className="min-w-0">
+      <header className="bookings-hero grid items-end gap-x-4 gap-y-1 rounded-3xl border border-white/10 bg-gradient-to-br from-ozora-yellow/15 to-ozora-navy p-5 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
+        <div className="flex min-w-0 items-center gap-3 sm:contents">
+          <ArtistAvatar name={artist.name} photo={profile?.photo} className={`size-14 rounded-xl text-xl sm:col-start-1 sm:row-start-1 sm:size-24 sm:self-center sm:rounded-2xl sm:text-2xl ${profile ? 'sm:row-span-2' : ''}`} />
+          <div className="min-w-0 [overflow-wrap:anywhere] sm:col-start-2 sm:row-start-1">
             <p className="text-xs font-bold uppercase tracking-wider text-ozora-turquoise">{artistGroupLabels[language][artist.group]}</p>
-            <h1 className="break-words font-display text-3xl font-bold text-ozora-cream md:text-4xl">{artist.name}</h1>
-            <p className="mt-1 text-sm text-ozora-cream/75">{artist.genres.join(' · ')}</p>
-            {profile && <AdminLink href={`/admin/artists/${encodeURIComponent(artist.id)}`} className="mt-2 inline-block text-sm font-semibold text-ozora-turquoise hover:underline max-sm:mt-0">{text.profile}</AdminLink>}
+            <h1 className="font-display text-2xl font-bold leading-tight text-ozora-cream sm:text-3xl md:text-4xl">{artist.name}</h1>
+            {artist.genres.length > 0 ? <p className="mt-1 text-sm text-ozora-cream/75">{artist.genres.join(' · ')}</p> : null}
           </div>
         </div>
-        {profile && <AdminLink href={`/bookings/tours/new?artist=${encodeURIComponent(artist.id)}`} className="rounded-full bg-ozora-yellow px-4 py-2 text-sm font-bold text-ozora-ink max-sm:rounded-xl max-sm:text-center">{text.newTour}</AdminLink>}
+        {profile && <div className="bookings-actions [--bookings-actions:2] sm:contents">
+          <AdminLink href={`/bookings/tours/new?artist=${encodeURIComponent(artist.id)}`} className={`${artistDeskAction} bg-ozora-yellow text-ozora-ink sm:col-start-3 sm:row-span-2 sm:row-start-1 sm:min-h-0 sm:rounded-full sm:px-4 sm:py-2`}>{text.newTour}</AdminLink>
+          <AdminLink href={profileHref} className={`${artistDeskAction} max-sm:border max-sm:border-white/20 max-sm:hover:bg-white/10 sm:col-start-2 sm:row-start-2 sm:min-h-0 sm:justify-self-start sm:rounded-md sm:px-0 sm:font-semibold sm:text-ozora-turquoise sm:hover:underline`}>{text.profile}</AdminLink>
+        </div>}
       </header>
       <section className="bookings-card rounded-2xl border border-white/10 bg-ozora-navy/70 p-4">
         <h2 className="font-display text-xl font-bold">{text.nextGig}</h2>
         {nextGig ? <div className="mt-2">
-          <AdminLink href={nextGig.href} className="font-semibold hover:text-ozora-turquoise hover:underline">{nextGig.title}</AdminLink>
-          <p className="text-sm text-ozora-cream/75">{[tourDateRange(nextGig.startsOn, nextGig.endsOn, 'dates', language), nextGig.city, nextGig.country].filter(Boolean).join(' · ')}</p>
+          <AdminLink href={nextGig.href} className={`flex min-w-0 items-center gap-2 rounded-lg hover:text-ozora-turquoise max-sm:min-h-11 max-sm:bg-white/5 max-sm:px-2.5 max-sm:py-2 sm:block ${artistDeskFocus}`}>
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+              <span className="block font-semibold hover:underline">{nextGig.title}</span>
+              <span className="block text-sm text-ozora-cream/75">{[tourDateRange(nextGig.startsOn, nextGig.endsOn, 'dates', language), nextGig.city, nextGig.country].filter(Boolean).join(' · ')}</span>
+            </span>
+            <ChevronRight size={16} className="shrink-0 text-ozora-turquoise sm:hidden" aria-hidden="true" />
+          </AdminLink>
         </div> : <p className="mt-2 text-sm text-ozora-cream/75">{text.noNextGig}</p>}
-        {gigCount > 0 && <AdminLink href={`/bookings?artist=${encodeURIComponent(artist.id)}`} className="mt-3 inline-block text-sm font-bold text-ozora-turquoise hover:underline max-sm:mt-0">{text.viewGigs} ({gigCount})</AdminLink>}
+        {gigCount > 0 && <AdminLink href={`/bookings?artist=${encodeURIComponent(artist.id)}`} className={`inline-flex items-center rounded-md text-sm font-bold text-ozora-turquoise hover:underline max-sm:min-h-11 sm:mt-3 ${artistDeskFocus}`}>{text.viewGigs} ({gigCount})</AdminLink>}
       </section>
-      <section>
+      <section className="bookings-card max-sm:border max-sm:border-white/10 max-sm:bg-ozora-navy/70">
         <h2 className="font-display text-xl font-bold text-ozora-cream">{text.tours}</h2>
         {tours.length === 0 ? <p className="mt-2 text-sm text-ozora-cream/70">{text.noTours}</p> : (
-          <ul className="mt-3 flex flex-wrap gap-2 max-sm:mt-2 max-sm:grid">
+          <ul className="mt-2 grid gap-2 sm:mt-3 sm:flex sm:flex-wrap">
             {tours.map((tour) => {
               const window = tourWindow(tour);
               const current = tour.id === selected?.id;
               return (
-                <li key={tour.id}>
-                  <AdminLink href={`/bookings/tours/${tour.id}`} className={`inline-block rounded-full px-3 py-2 text-sm font-bold max-sm:w-full max-sm:rounded-xl ${current ? 'bg-ozora-yellow text-ozora-ink' : 'bg-white/10 text-ozora-cream'}`}>
-                    {tourDateRange(window.startsOn, window.endsOn, tour.precision, language)} · {text.manage}
+                <li key={tour.id} className="min-w-0">
+                  <AdminLink href={`/bookings/tours/${tour.id}`} className={`flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-sm font-bold sm:inline-block sm:min-h-0 sm:rounded-full ${artistDeskFocus} ${current ? 'bg-ozora-yellow text-ozora-ink max-sm:bg-ozora-yellow/15 max-sm:text-ozora-yellow' : 'bg-white/10 text-ozora-cream'}`}>
+                    <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                      {tourDateRange(window.startsOn, window.endsOn, tour.precision, language)}
+                      <span className="max-sm:hidden"> · </span>
+                      <span className="max-sm:block max-sm:text-xs max-sm:font-medium">{text.manage}</span>
+                    </span>
+                    <ChevronRight size={16} className="shrink-0 sm:hidden" aria-hidden="true" />
                   </AdminLink>
                 </li>
               );
