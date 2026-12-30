@@ -2,7 +2,7 @@
 
 Julio asked for the Events workspace’s Finances area to work better on phones. Open `/finances` for Overview, Events, Cities, and Costs by category. `FinanceHome.tsx` owns their presentation, including chart event selection, city-to-Events filtering, and expandable category-to-event amounts. The event cost links still open the existing Costs tabs in the native or spreadsheet event workspace; these are regression destinations, not additional finance report pages.
 
-On phones, Year and Which events share a row, report links form a two-by-two grid, and the Events view uses a native City picker. Desktop keeps the existing filters and event columns. Finance queries still use `financeHref`: year resets the city, scope preserves it, and filtering for one city still shows the year-wide running total. EUR and GBP stay separate. Do not recalculate balances in the UI or abbreviate the exact amounts.
+On phones, Year and Which events share a row, report links form a two-by-two grid, and the Events view uses a native City picker. While a picker reloads the report, other pickers and report tabs wait so they don't use stale filters. Desktop keeps the existing filters and event columns. Finance queries still use `financeHref`: year resets the city, scope preserves it, and filtering for one city still shows the year-wide running total. EUR and GBP stay separate. Do not recalculate balances in the UI or abbreviate the exact amounts.
 
 Run the production build and synthetic authenticated EN/PT WebKit suite as documented in `apps/admin/test/finances.browser.mjs`. Set `FINANCE_SCREENSHOT` for the synthetic mobile Events screenshot.
 

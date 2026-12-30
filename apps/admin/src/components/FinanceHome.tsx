@@ -2,7 +2,7 @@
 
 import { ArrowDownRight, ArrowRight, ArrowUpRight, ChartNoAxesCombined, ChevronDown, ChevronLeft, ChevronRight, List, MapPin, ReceiptText } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useId, useOptimistic, useRef, useState, useTransition } from 'react';
+import { createContext, useContext, useEffect, useId, useOptimistic, useRef, useState, useTransition } from 'react';
 import {
   formatMoney,
   type CostCategory,
@@ -145,9 +145,25 @@ const focus = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:rin
 const wrap = '[overflow-wrap:anywhere]';
 const partyColumns = 'md:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))] md:gap-x-4';
 const viewIcons = { overview: ChartNoAxesCombined, parties: List, cities: MapPin, costs: ReceiptText };
+type FilterChange = { id: string; href: string };
+const FilterNavigation = createContext<{
+  pending: boolean;
+  change: FilterChange | null;
+  select: (next: FilterChange) => void;
+} | null>(null);
 
 export function FinanceHome({ years, report, city, view }: { years: readonly number[]; report: FinanceYear; city: string | undefined; view: FinanceView }) {
   const { language } = useLanguage();
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [change, setChange] = useOptimistic<FilterChange | null>(null);
+  const select = (next: FilterChange) => {
+    if (pending && change?.id !== next.id) return;
+    startTransition(() => {
+      setChange(next);
+      router.push(next.href, { scroll: false });
+    });
+  };
   const text = labels[language];
   const quiet = report.euro.shows === 0 && report.others.length === 0;
   const upcomingNote = report.upcomingCount === 1 ? text.upcomingOne : text.upcomingMany.replace('{count}', String(report.upcomingCount));
@@ -157,7 +173,8 @@ export function FinanceHome({ years, report, city, view }: { years: readonly num
   ];
   const activeScope = financeHref(report.year, report.scope, city, view);
   return (
-    <main className="px-3 py-3 sm:px-7 md:py-9">
+    <FilterNavigation value={{ pending, change, select }}>
+      <main className="px-3 py-3 sm:px-7 md:py-9">
       <div className="mx-auto max-w-7xl">
         <div className="grid gap-3 md:flex md:flex-wrap md:items-end md:justify-between md:gap-5">
           <div>
@@ -202,6 +219,7 @@ export function FinanceHome({ years, report, city, view }: { years: readonly num
             const label = item === 'costs' ? text.byCategory : text[item];
             return (
               <AdminLink key={item} href={financeHref(report.year, report.scope, item === 'parties' ? city : undefined, item)} aria-current={selected ? 'page' : undefined}
+                aria-disabled={pending || undefined} onNavigate={(event) => { if (pending) event.preventDefault(); }}
                 className={`inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-lg border px-2 text-sm font-semibold leading-tight md:gap-2 md:rounded-b-none md:border-x-0 md:border-b-2 md:border-t-0 md:px-3 ${focus} ${selected ? 'border-ozora-yellow/70 bg-ozora-yellow/10 text-ozora-yellow md:border-ozora-yellow' : 'border-white/10 bg-white/[0.03] text-ozora-cream/80 hover:bg-white/10 md:border-transparent md:bg-transparent'}`}>
                 <Icon size={16} className="shrink-0" aria-hidden="true" />{label}
               </AdminLink>
@@ -219,31 +237,30 @@ export function FinanceHome({ years, report, city, view }: { years: readonly num
           </section>
         ))}
       </div>
-    </main>
+      </main>
+    </FilterNavigation>
   );
 }
 
 function FinanceSelect({ label, current, options, loading }: { label: string; current: string; options: readonly { href: string; label: string }[]; loading: string }) {
   const id = useId();
-  const router = useRouter();
-  const [pending, startTransition] = useTransition();
-  const [selected, setSelected] = useOptimistic(current);
+  const navigation = useContext(FilterNavigation);
+  if (!navigation) throw new Error('FinanceSelect requires finance filter navigation');
+  const change = navigation.change?.id === id ? navigation.change : null;
+  // Sibling URLs describe the current report until the selected filter finishes loading.
+  const blocked = navigation.pending && change === null;
   return (
     <div className="min-w-0">
       <label htmlFor={id} className="block text-xs font-semibold text-ozora-cream/75">{label}</label>
       <div className="relative mt-0.5">
-        <select id={id} value={selected} aria-busy={pending} onChange={(event) => {
+        <select id={id} value={change?.href ?? current} aria-busy={change !== null} disabled={blocked} onChange={(event) => {
           const option = options.find(({ href }) => href === event.currentTarget.value);
-          if (!option) return;
-          startTransition(() => {
-            setSelected(option.href);
-            router.push(option.href, { scroll: false });
-          });
-        }} className={`block min-h-11 w-full min-w-0 appearance-none truncate rounded-lg border border-white/20 bg-ozora-ink pl-2.5 pr-8 text-base font-semibold text-ozora-cream [color-scheme:dark] ${focus}`}>
+          if (option) navigation.select({ id, href: option.href });
+        }} className={`block min-h-11 w-full min-w-0 appearance-none truncate rounded-lg border border-white/20 bg-ozora-ink pl-2.5 pr-8 text-base font-semibold text-ozora-cream [color-scheme:dark] disabled:opacity-60 ${focus}`}>
           {options.map((option) => <option key={option.href} value={option.href}>{option.label}</option>)}
         </select>
         <span className="pointer-events-none absolute right-2.5 top-1/2 flex -translate-y-1/2 text-ozora-cream/75">
-          <PendingIcon pending={pending} label={loading}><ChevronDown size={16} aria-hidden="true" /></PendingIcon>
+          <PendingIcon pending={change !== null} label={loading}><ChevronDown size={16} aria-hidden="true" /></PendingIcon>
         </span>
       </div>
     </div>

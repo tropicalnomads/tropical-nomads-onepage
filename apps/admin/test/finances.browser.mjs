@@ -337,6 +337,7 @@ test('finance reports, filters and drilldowns in production WebKit', { timeout: 
       await page.getByText(text.noCity, { exact: true }).first().waitFor();
       const yearPicker = page.getByRole('combobox', { name: text.year });
       const scopePicker = page.getByRole('combobox', { name: text.scope });
+      const costs = page.getByRole('navigation', { name: text.reports }).getByRole('link', { name: text.tabs[3] });
       await scopePicker.selectOption(route(year, '&scope=all&city=Nowhere'));
       await page.waitForURL(origin + route(year, '&scope=all&city=Nowhere'));
       await page.getByText(text.noCity, { exact: true }).first().waitFor();
@@ -345,6 +346,10 @@ test('finance reports, filters and drilldowns in production WebKit', { timeout: 
       await held.arrived;
       await page.getByText(text.loading, { exact: true }).first().waitFor({ state: 'attached' });
       assert.equal(await yearPicker.getAttribute('aria-busy'), 'true');
+      assert.equal(await yearPicker.isEnabled(), true);
+      assert.equal(await scopePicker.isDisabled(), true);
+      assert.equal(await page.getByRole('combobox', { name: text.city }).first().isDisabled(), true);
+      assert.equal(await costs.getAttribute('aria-disabled'), 'true');
       held.release();
       await page.waitForURL(origin + route(futureYear, '&scope=all&view=parties'));
       await page.getByText(text.recordedNote, { exact: true }).waitFor();
@@ -353,7 +358,8 @@ test('finance reports, filters and drilldowns in production WebKit', { timeout: 
       await page.getByText(text.noEvents, { exact: true }).waitFor();
       await page.getByText(text.upcomingNote, { exact: true }).waitFor();
       await noOverflow(page);
-      const costs = page.getByRole('navigation', { name: text.reports }).getByRole('link', { name: text.tabs[3] });
+      assert.equal(await scopePicker.isEnabled(), true);
+      assert.equal(await costs.isEnabled(), true);
       await scopePicker.selectOption(route(futureYear, '&scope=all&view=parties'));
       await page.getByText('Not yet held', { exact: true }).waitFor();
       await costs.click();
