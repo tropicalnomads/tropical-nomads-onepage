@@ -64,7 +64,7 @@ const lineupCopy = {
     firstStage: 'Add the first stage', firstStageHelp: 'Create a stage to start building its timeline.',
     b2b: 'B2B set', b2bArtist: 'Second artist', artistHelp: 'Choose a profile to bring in its genres, or type a guest name.',
     end: 'Closing time', endMissing: 'Closing time not set', stageClose: 'Stage override', eventClose: 'Uses event closing time',
-    eventCloseHelp: 'Leave blank to use the event closing time', clearCloseHelp: 'Leave blank if the stage closing time is not yet known.', clearTime: 'Clear time',
+    eventCloseHelp: 'Without an override, this stage uses the event closing time', clearCloseHelp: 'Without an override, this stage has no closing time.', clearTime: 'Clear override',
     drag: 'Drag or use the up and down arrow keys to move', move: 'Move set', remove: 'Remove set', timeMissing: 'Time not set',
     invalid: 'Could not save this change. Check the stage, time and artist fields and try again.',
     conflict: 'The lineup changed. Reload to review the latest timeline before trying again.',
@@ -81,7 +81,7 @@ const lineupCopy = {
     firstStage: 'Adiciona o primeiro palco', firstStageHelp: 'Cria um palco para começar a definir os horários.',
     b2b: 'Set B2B', b2bArtist: 'Segundo artista', artistHelp: 'Escolhe um perfil para usar os seus estilos ou escreve o nome de um convidado.',
     end: 'Encerramento', endMissing: 'Horário de encerramento não definido', stageClose: 'Hora própria do palco', eventClose: 'Segue o encerramento do evento',
-    eventCloseHelp: 'Deixa em branco para usar o encerramento do evento', clearCloseHelp: 'Deixa em branco se ainda não souberes a hora de encerramento.', clearTime: 'Limpar hora',
+    eventCloseHelp: 'Sem hora própria, o palco segue o encerramento do evento', clearCloseHelp: 'Sem hora própria, o palco fica sem horário de encerramento.', clearTime: 'Limpar hora do palco',
     drag: 'Arrasta ou usa as setas para cima e para baixo para mover', move: 'Mover set', remove: 'Remover set', timeMissing: 'Hora por definir',
     invalid: 'Não foi possível guardar. Confirma o palco, o horário e os artistas e tenta novamente.',
     conflict: 'O lineup foi alterado. Recarrega a página para rever os horários antes de tentares novamente.',
@@ -147,20 +147,13 @@ function LineupFormActions({ submit }: { submit: string }) {
 function ClosingTimeField({ value, inherited }: { value: string; inherited: string }) {
   const { language } = useLanguage();
   const text = lineupCopy[language];
-  const input = useRef<HTMLInputElement>(null);
   const help = useId();
-  const { pending } = useAdminSubmission();
   return (
     <div>
-      <div className="flex flex-wrap items-end gap-2">
-        <label className="block min-w-0 flex-1 text-xs font-semibold text-ozora-cream/75 sm:max-w-48">
-          {text.end}
-          <input ref={input} name="endsAt" type="time" defaultValue={value} aria-describedby={help} className={`${fieldClass} [color-scheme:dark]`} />
-        </label>
-        <button type="button" className={lineupControl} disabled={pending} onClick={() => {
-          if (input.current) input.current.value = '';
-        }}>{text.clearTime}</button>
-      </div>
+      <label className="block min-w-0 text-xs font-semibold text-ozora-cream/75 sm:max-w-48">
+        {text.end}
+        <input name="endsAt" type="time" defaultValue={value} aria-describedby={help} className={`${fieldClass} [color-scheme:dark]`} />
+      </label>
       <p id={help} className="mt-1 text-xs text-ozora-cream/75">{inherited ? `${text.eventCloseHelp} (${inherited}).` : text.clearCloseHelp}</p>
     </div>
   );
@@ -482,6 +475,15 @@ export function LineupPanel({ production, returnTo, artists, closingTime = '', p
                 <ClosingTimeField value={stage.endsAt ?? ''} inherited={closingTime} />
                 <LineupFormActions submit={label.save} />
               </ProductionMutationForm>
+              {stage.endsAt ? (
+                // Submit an explicit empty value: WebKit can reject an emptied native time field.
+                <ProductionMutationForm className="mt-3 border-t border-white/10 pt-3">
+                  <Hidden production={production} part="lineup" intent="set-stage-end" returnTo={returnTo} />
+                  <input type="hidden" name="stageId" value={stage.id} />
+                  <input type="hidden" name="endsAt" value="" />
+                  <MutationSubmit className={lineupControl}>{text.clearTime}</MutationSubmit>
+                </ProductionMutationForm>
+              ) : null}
             </LineupEditor>
           </div>
           <div className="rounded-b-[1.75rem] border-t border-white/10 bg-black/10 p-3 sm:px-5 sm:py-4">

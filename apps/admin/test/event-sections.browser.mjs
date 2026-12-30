@@ -84,7 +84,7 @@ function intent(scope, name) {
 
 async function target(locator, width = 320) {
   await locator.waitFor();
-  const rect = await locator.boundingBox();
+  const rect = await locator.evaluate((element) => element.getBoundingClientRect().toJSON());
   assert.ok(rect && rect.width >= 44 && rect.height >= 44 && rect.x >= -1 && rect.x + rect.width <= width + 1,
     `Expected an on-screen 44px target for ${await locator.innerText()} (${JSON.stringify(rect)})`);
 }
@@ -344,17 +344,14 @@ test('individual event sections in production WebKit', async (t) => {
       const renamed = main.locator('section').filter({ has: page.getByRole('heading', { name: 'Forest canopy', exact: true }) }).last();
       await renamed.getByText(text.closing, { exact: true }).waitFor();
       await summary(renamed, text.close).tap();
-      const closing = intent(renamed, 'set-stage-end');
+      const closing = intent(renamed, 'set-stage-end').filter({ has: page.locator('input[type=time]') });
       await closing.locator('[name=endsAt]').fill('04:45');
       await closing.getByRole('button', { name: text.save, exact: true }).tap();
       await renamed.getByText('04:45', { exact: true }).waitFor();
       await summary(renamed, text.close).tap();
-      const clearTime = closing.getByRole('button', { name: 'Clear time', exact: true });
+      const clearTime = renamed.getByRole('button', { name: 'Clear override', exact: true });
       await target(clearTime, 390);
       await clearTime.tap();
-      assert.equal(await closing.locator('[name=endsAt]').inputValue(), '');
-      assert.ok(await closing.locator('[name=endsAt]').evaluate((control) => control.validity.valid));
-      await closing.getByRole('button', { name: text.save, exact: true }).tap();
       await renamed.getByText(text.closing, { exact: true }).waitFor();
       assert.deepEqual(fixture.calls.filter((call) => call.input?.command?.type === 'set-stage-end').map((call) => call.input.command.endsAt), ['04:45', '']);
       await summary(renamed, text.addSet).tap();
@@ -385,8 +382,18 @@ test('individual event sections in production WebKit', async (t) => {
   });
 
   await t.test('320px ticket, cost, balance, task, logistics and door actions', { timeout: 60_000 }, async () => {
-    const { context, page, main } = await openPage(browser, 320, 'en');
-    const goto = (part) => gotoReady(page, `${base}?part=${part}`);
+    const { context, page: firstPage } = await openPage(browser, 320, 'en');
+    let page = firstPage;
+    let main = page.getByRole('main');
+    const goto = async (part) => {
+      if (page.url() !== 'about:blank') {
+        await page.close();
+        page = await context.newPage();
+        page.setDefaultTimeout(6_000);
+        main = page.getByRole('main');
+      }
+      await gotoReady(page, `${base}?part=${part}`);
+    };
     const submit = (form) => form.locator('button[type=submit]:visible').tap();
     const chooseFirst = async (control) => {
       const value = await control.locator('option[value]:not([value=""])').first().getAttribute('value');
