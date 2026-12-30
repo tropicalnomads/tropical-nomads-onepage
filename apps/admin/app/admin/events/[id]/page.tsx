@@ -257,7 +257,7 @@ export default async function EditAdminEventPage({
       draftSetup={draftSetup}
       newDraft={draftSetup && untouchedEvent(party)}
       actions={(
-        <div className={`flex flex-wrap items-center gap-2 ${part === 'dashboard' || draftSetup ? 'max-md:grid max-md:w-full max-md:grid-cols-2 max-md:items-stretch max-md:[&>button]:justify-center max-md:[&>button]:rounded-xl max-md:[&>button]:px-2 max-md:[&>button]:text-center' : ''}`}>
+        <div className={`flex flex-wrap items-center gap-2 max-md:grid max-md:w-full max-md:items-stretch max-md:[&>button]:justify-center max-md:[&>button]:rounded-xl max-md:[&>button]:px-2 max-md:[&>button]:text-center ${promoted ? 'max-md:grid-cols-1' : 'max-md:grid-cols-2'}`}>
           {promoted ? null : <EventPublicationButton eventId={party.id} title={party.event.title} publication={party.publication} />}
           <DeleteEventButton eventId={party.id} title={party.event.title} />
         </div>

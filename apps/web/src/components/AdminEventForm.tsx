@@ -1,7 +1,7 @@
 'use client';
 
-import { ArrowDown, ArrowRight, ArrowUp, CalendarDays, FileText, MapPin, Music2, Pencil, Plus, Star, Ticket, Trash2, UserPlus } from 'lucide-react';
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
+import { ArrowDown, ArrowRight, ArrowUp, CalendarDays, ChevronDown, FileText, MapPin, Music2, Pencil, Plus, Star, Ticket, Trash2, UserPlus } from 'lucide-react';
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { eventFlyerByteLimit, loteOffers, loteStatuses, type LoteOffer, type LoteStatus } from 'tropical-nomads-shared';
 import { savePartyAction, setEventPublicationAction, type PartyFormResult } from '../admin/actions';
 import { eventWhenLabel, type EventPhase } from '../admin/event-board';
@@ -237,6 +237,10 @@ const phaseClass: Record<EventPhase, string> = {
   ended: 'border-white/10 bg-white/[0.04] text-ozora-cream/55',
 };
 
+const mobileAction = 'max-md:h-auto max-md:min-h-11 max-md:px-2 max-md:py-2 max-md:text-center';
+const mobileIcon = 'max-md:size-11 max-md:shrink-0';
+const mobileField = 'max-md:min-w-0 max-md:min-h-11 max-md:px-2.5 max-md:py-2';
+
 export function AdminEventForm({
   values,
   artists,
@@ -278,8 +282,9 @@ export function AdminEventForm({
     embed === 'offers' ? 'tickets' : embed === 'lists' ? 'lists' : embed === 'details' ? 'details' : initialEventTab(values.id),
   );
   const shown = embed === 'offers' ? 'tickets' : embed === 'lists' ? 'lists' : embed === 'details' ? 'details' : tab;
-  const draftSetup = embed === 'details' && phase === 'draft' && !values.external;
-  const compactDetails = draftSetup || (embed === 'details' && values.external === true);
+  const compactDetails = embed === 'details';
+  const compactOffers = embed === 'offers';
+  const compactLists = embed === 'lists';
   const [title, setTitle] = useState(values.title);
   const [description, setDescription] = useState(values.description);
   const [timezone, setTimezone] = useState(initialZone);
@@ -568,10 +573,13 @@ export function AdminEventForm({
   const scheduleFields = 'grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2';
   const scheduleControl = `${scheduleStyles.control} mt-2`;
   const scheduleInput = `${adminFieldClass} ${scheduleStyles.input} [color-scheme:dark]`;
+  const offerField = `${adminFieldClass} mt-1.5 ${compactOffers ? mobileField : ''}`;
+  const offerStat = `rounded-2xl border border-white/[0.08] bg-black/20 p-3.5 ${compactOffers ? 'max-md:min-w-0 max-md:rounded-xl max-md:p-2 max-md:[overflow-wrap:anywhere]' : ''}`;
+  const offerIcon = compactOffers ? mobileIcon : undefined;
 
   return (
-    <div className={embed ? '' : 'px-5 py-10 md:px-8 md:py-14'}>
-      <form onSubmit={onSubmit} className="mx-auto max-w-6xl">
+    <div className={embed ? 'min-w-0' : 'px-5 py-10 md:px-8 md:py-14'}>
+      <form onSubmit={onSubmit} className="mx-auto min-w-0 max-w-6xl">
         {embed ? null : (
           <>
         <Button href="/admin/events" tone="back" size="sm">
@@ -764,7 +772,7 @@ export function AdminEventForm({
                 {lineupHref ? (
                   <aside className="rounded-2xl border border-white/10 bg-ozora-navy/35 p-4 text-sm text-ozora-cream/70">
                     <p>{detail.lineupHelp}</p>
-                    <a href={lineupHref} className={`mt-2 inline-flex items-center gap-2 font-bold text-ozora-turquoise hover:underline ${draftSetup ? 'max-md:mt-1 max-md:min-h-11' : ''}`}>
+                    <a href={lineupHref} className={`mt-2 inline-flex items-center gap-2 font-bold text-ozora-turquoise hover:underline ${compactDetails ? 'max-md:mt-1 max-md:min-h-11' : ''}`}>
                       {detail.openLineup}<ArrowRight size={15} aria-hidden="true" />
                     </a>
                   </aside>
@@ -890,12 +898,12 @@ export function AdminEventForm({
             </div>
         ) : null}
         {shown === 'tickets' ? (
-          <div className="mt-8 space-y-5">
-            <header className="overflow-hidden rounded-[2rem] border border-white/10 bg-[linear-gradient(135deg,rgba(17,94,89,0.22),rgba(4,12,24,0.72)_58%)] p-5 shadow-[0_24px_70px_rgba(0,0,0,0.18)] md:p-7">
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-ozora-turquoise">{ticketCopy.eyebrow}</p>
-              <div className="mt-2 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+          <div className={`mt-8 space-y-5 ${compactOffers ? 'max-md:mt-0 max-md:space-y-3' : ''}`}>
+            <header className={`overflow-hidden rounded-[2rem] border border-white/10 bg-[linear-gradient(135deg,rgba(17,94,89,0.22),rgba(4,12,24,0.72)_58%)] p-5 shadow-[0_24px_70px_rgba(0,0,0,0.18)] md:p-7 ${compactOffers ? 'max-md:rounded-2xl max-md:p-3' : ''}`}>
+              <p className={`text-xs font-bold uppercase tracking-[0.18em] text-ozora-turquoise ${compactOffers ? 'max-md:hidden' : ''}`}>{ticketCopy.eyebrow}</p>
+              <div className={`mt-2 flex flex-col gap-3 md:flex-row md:items-end md:justify-between ${compactOffers ? 'max-md:mt-0 max-md:gap-2' : ''}`}>
                 <div className="max-w-2xl">
-                  <h2 className="font-display text-2xl font-bold tracking-tight text-ozora-cream md:text-3xl">{ticketCopy.title}</h2>
+                  <h2 className={`font-display text-2xl font-bold tracking-tight text-ozora-cream md:text-3xl ${compactOffers ? 'max-md:text-lg' : ''}`}>{ticketCopy.title}</h2>
                   <p className="mt-1 text-sm leading-6 text-ozora-cream/55">{ticketCopy.description}</p>
                 </div>
                 {onSaleCount > 0 ? (
@@ -905,39 +913,41 @@ export function AdminEventForm({
                   </span>
                 ) : null}
               </div>
-              <dl className="mt-6 grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-3">
-                <div className="rounded-2xl border border-white/[0.08] bg-black/20 p-3.5">
+              <dl className={`mt-6 grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-3 ${compactOffers ? 'max-md:mt-3' : ''}`}>
+                <div className={offerStat}>
                   <dt className="text-[0.68rem] font-bold uppercase tracking-wider text-ozora-cream/45">{ticketCopy.groups}</dt>
                   <dd className="mt-1 font-display text-2xl font-bold text-ozora-cream">{configuredTypeCount}</dd>
                 </div>
-                <div className="rounded-2xl border border-white/[0.08] bg-black/20 p-3.5">
+                <div className={offerStat}>
                   <dt className="text-[0.68rem] font-bold uppercase tracking-wider text-ozora-cream/45">{ticketCopy.tiers}</dt>
                   <dd className="mt-1 font-display text-2xl font-bold text-ozora-cream">{priced.length}</dd>
                 </div>
-                <div className="rounded-2xl border border-white/[0.08] bg-black/20 p-3.5">
+                <div className={offerStat}>
                   <dt className="text-[0.68rem] font-bold uppercase tracking-wider text-ozora-cream/45">{ticketCopy.capacity}</dt>
-                  <dd className="mt-1 font-display text-2xl font-bold text-ozora-cream">{totalCapacity}</dd>
-                  <p className="mt-0.5 text-xs text-ozora-cream/45">{availableCapacity} {ticketCopy.available}</p>
+                  <dd>
+                    <span className="mt-1 block font-display text-2xl font-bold text-ozora-cream">{totalCapacity}</span>
+                    <span className="mt-0.5 block text-xs text-ozora-cream/45">{availableCapacity} {ticketCopy.available}</span>
+                  </dd>
                 </div>
-                <div className="rounded-2xl border border-white/[0.08] bg-black/20 p-3.5">
+                <div className={offerStat}>
                   <dt className="text-[0.68rem] font-bold uppercase tracking-wider text-ozora-cream/45">{ticketCopy.sold}</dt>
                   <dd className="mt-1 font-display text-2xl font-bold text-ozora-yellow">{totalSold}</dd>
                 </div>
               </dl>
             </header>
 
-            <section aria-label={text('ticketLadder')} className="space-y-4">
+            <section aria-label={text('ticketLadder')} className={`space-y-4 ${compactOffers ? 'max-md:space-y-3' : ''}`}>
               {types.map((type, typeIndex) => {
                 const validTypeLotes = type.lotes
                   .map((lote) => priced.find((offer) => offer.name === lote.name.trim() && (offer.ticket ?? '') === type.name.trim()))
                   .filter((offer): offer is LoteOffer => offer !== undefined);
                 const typeCapacity = validTypeLotes.reduce((total, offer) => total + offer.capacity, 0);
                 return (
-                  <fieldset key={`type-${typeIndex}`} className="overflow-hidden rounded-[1.75rem] border border-white/10 bg-ozora-navy/55 shadow-[0_18px_50px_rgba(0,0,0,0.14)]">
+                  <fieldset key={`type-${typeIndex}`} className={`overflow-hidden rounded-[1.75rem] border border-white/10 bg-ozora-navy/55 shadow-[0_18px_50px_rgba(0,0,0,0.14)] ${compactOffers ? 'max-md:min-w-0 max-md:rounded-2xl' : ''}`}>
                     <legend className="sr-only">{type.name.trim() || `${ticketCopy.group} ${typeIndex + 1}`}</legend>
-                    <div className="border-b border-white/[0.08] bg-white/[0.025] p-4 md:px-5 md:py-4">
-                      <div className="flex items-start gap-3">
-                        <span className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-ozora-turquoise/10 text-xs font-bold text-ozora-turquoise">
+                    <div className={`border-b border-white/[0.08] bg-white/[0.025] p-4 md:px-5 md:py-4 ${compactOffers ? 'max-md:p-3' : ''}`}>
+                      <div className={`flex items-start gap-3 ${compactOffers ? 'max-md:items-end max-md:gap-2' : ''}`}>
+                        <span className={`mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-ozora-turquoise/10 text-xs font-bold text-ozora-turquoise ${compactOffers ? 'max-md:mb-1.5 max-md:mt-0' : ''}`}>
                           {typeIndex + 1}
                         </span>
                         <label className="min-w-0 flex-1 text-xs font-bold uppercase tracking-wide text-ozora-cream/50">
@@ -946,25 +956,25 @@ export function AdminEventForm({
                             value={type.name}
                             placeholder={ticketCopy.unnamedGroup}
                             onChange={(event) => updateType(typeIndex, { ...type, name: event.target.value })}
-                            className={`${adminFieldClass} mt-1.5 font-semibold normal-case tracking-normal`}
+                            className={`${offerField} font-semibold normal-case tracking-normal`}
                           />
                         </label>
                         <IconButton
                           label={ticketCopy.removeType}
                           title={ticketCopy.removeType}
-                          className="mt-5 text-ozora-coral hover:bg-ozora-coral/10 hover:text-ozora-coral"
+                          className={`mt-5 text-ozora-coral hover:bg-ozora-coral/10 hover:text-ozora-coral ${compactOffers ? `${mobileIcon} max-md:mt-0` : ''}`}
                           onClick={() => setTypes((current) => current.filter((_item, index) => index !== typeIndex))}
                         >
                           <Trash2 size={17} aria-hidden="true" />
                         </IconButton>
                       </div>
-                      <p className="mt-2 pl-11 text-xs text-ozora-cream/40">
+                      <p className={`mt-2 pl-11 text-xs text-ozora-cream/40 ${compactOffers ? 'max-md:pl-10 max-md:text-ozora-cream/55' : ''}`}>
                         {type.lotes.length} {ticketCopy.tiers.toLowerCase()}
                         {typeCapacity > 0 ? ` · ${typeCapacity} ${ticketCopy.inventory}` : ''}
                       </p>
                     </div>
 
-                    <div className="space-y-3 p-3 md:p-4">
+                    <div className={`space-y-3 p-3 md:p-4 ${compactOffers ? 'max-md:space-y-2 max-md:p-2' : ''}`}>
                       {type.lotes.map((lote, loteIndex) => {
                         const known = priced.findIndex(
                           (item) => item.name === lote.name.trim() && (item.ticket ?? '') === type.name.trim(),
@@ -972,20 +982,21 @@ export function AdminEventForm({
                         const status = known >= 0 ? statuses[known] : undefined;
                         const soldCount = lote.name.trim() === '' ? 0 : (sold[lote.name.trim()] ?? 0);
                         return (
-                          <article key={`lote-${typeIndex}-${loteIndex}`} className="rounded-2xl border border-white/[0.08] bg-black/20 p-3.5 md:p-4">
-                            <div className="flex items-center gap-2">
+                          <article key={`lote-${typeIndex}-${loteIndex}`} className={`rounded-2xl border border-white/[0.08] bg-black/20 p-3.5 md:p-4 ${compactOffers ? 'max-md:rounded-xl max-md:p-2' : ''}`}>
+                            <div className={`flex items-center gap-2 ${compactOffers ? 'max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-y-1' : ''}`}>
                               <p className="min-w-0 flex-1 text-xs font-bold uppercase tracking-[0.14em] text-ozora-cream/45">
                                 {ticketCopy.tier} {loteIndex + 1}
                               </p>
                               {status ? (
-                                <span className={`rounded-full border px-2.5 py-1 text-[0.65rem] font-bold uppercase tracking-wide ${statusClass(status)}`}>
+                                <span className={`rounded-full border px-2.5 py-1 text-[0.65rem] font-bold uppercase tracking-wide ${statusClass(status)} ${compactOffers ? 'max-md:col-span-full max-md:row-start-2 max-md:justify-self-start' : ''}`}>
                                   {statusLabel(status, text)}
                                 </span>
                               ) : null}
-                              <div className="flex shrink-0 items-center" aria-label={ticketCopy.actions}>
+                              <div className={`flex shrink-0 items-center ${compactOffers ? 'max-md:col-start-2 max-md:row-start-1' : ''}`} role="group" aria-label={ticketCopy.actions}>
                                 <IconButton
                                   label={text('moveUp')}
                                   title={text('moveUp')}
+                                  className={offerIcon}
                                   disabled={loteIndex === 0}
                                   onClick={() => moveLote(typeIndex, loteIndex, -1)}
                                 >
@@ -994,6 +1005,7 @@ export function AdminEventForm({
                                 <IconButton
                                   label={text('moveDown')}
                                   title={text('moveDown')}
+                                  className={offerIcon}
                                   disabled={loteIndex === type.lotes.length - 1}
                                   onClick={() => moveLote(typeIndex, loteIndex, 1)}
                                 >
@@ -1002,15 +1014,15 @@ export function AdminEventForm({
                                 <IconButton
                                   label={text('removeLote')}
                                   title={text('removeLote')}
-                                  className="text-ozora-coral hover:bg-ozora-coral/10 hover:text-ozora-coral"
+                                  className={`text-ozora-coral hover:bg-ozora-coral/10 hover:text-ozora-coral ${offerIcon ?? ''}`}
                                   onClick={() => updateType(typeIndex, { ...type, lotes: type.lotes.filter((_item, index) => index !== loteIndex) })}
                                 >
                                   <Trash2 size={16} aria-hidden="true" />
                                 </IconButton>
                               </div>
                             </div>
-                            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_7rem_7rem_10rem]">
-                              <label className="block text-xs font-bold text-ozora-cream/70">
+                            <div className={`mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_7rem_7rem_10rem] ${compactOffers ? 'max-md:mt-2 max-md:grid-cols-2 max-md:gap-2' : ''}`}>
+                              <label className={`block text-xs font-bold text-ozora-cream/70 ${compactOffers ? 'max-md:col-span-2' : ''}`}>
                                 {text('loteName')}
                                 <input value={lote.name} onChange={(event) => {
                                   const lotes = type.lotes.slice();
@@ -1018,7 +1030,7 @@ export function AdminEventForm({
                                   if (!current) return;
                                   lotes[loteIndex] = { ...current, name: event.target.value };
                                   updateType(typeIndex, { ...type, lotes });
-                                }} className={`${adminFieldClass} mt-1.5`} />
+                                }} className={offerField} />
                               </label>
                               <label className="block text-xs font-bold text-ozora-cream/70">
                                 {text('price')}
@@ -1028,7 +1040,7 @@ export function AdminEventForm({
                                   if (!current) return;
                                   lotes[loteIndex] = { ...current, amount: event.target.value };
                                   updateType(typeIndex, { ...type, lotes });
-                                }} inputMode="decimal" className={`${adminFieldClass} mt-1.5`} />
+                                }} inputMode="decimal" className={offerField} />
                               </label>
                               <label className="block text-xs font-bold text-ozora-cream/70">
                                 {text('capacity')}
@@ -1038,21 +1050,23 @@ export function AdminEventForm({
                                   if (!current) return;
                                   lotes[loteIndex] = { ...current, capacity: event.target.value };
                                   updateType(typeIndex, { ...type, lotes });
-                                }} inputMode="numeric" className={`${adminFieldClass} mt-1.5`} />
+                                }} inputMode="numeric" className={offerField} />
                               </label>
-                              <label className="block text-xs font-bold text-ozora-cream/70">
+                              <label className={`block text-xs font-bold text-ozora-cream/70 ${compactOffers ? 'max-md:col-span-2' : ''}`}>
                                 {text('loteEnds')}
-                                <input type="date" value={lote.endsOn} onChange={(event) => {
-                                  const lotes = type.lotes.slice();
-                                  const current = lotes[loteIndex];
-                                  if (!current) return;
-                                  lotes[loteIndex] = { ...current, endsOn: event.target.value };
-                                  updateType(typeIndex, { ...type, lotes });
-                                }} className={`${adminFieldClass} mt-1.5`} />
+                                <span className={compactOffers ? `${scheduleStyles.control} mt-1.5 md:mt-0` : undefined}>
+                                  <input type="date" value={lote.endsOn} onChange={(event) => {
+                                    const lotes = type.lotes.slice();
+                                    const current = lotes[loteIndex];
+                                    if (!current) return;
+                                    lotes[loteIndex] = { ...current, endsOn: event.target.value };
+                                    updateType(typeIndex, { ...type, lotes });
+                                  }} className={`${adminFieldClass} ${compactOffers ? `${scheduleStyles.input} max-md:[color-scheme:dark] md:mt-1.5` : 'mt-1.5'}`} />
+                                </span>
                               </label>
                             </div>
                             {lote.capacity.trim() !== '' ? (
-                              <p className="mt-3 text-xs text-ozora-cream/45">
+                              <p className={`mt-3 text-xs text-ozora-cream/45 ${compactOffers ? 'max-md:mt-2 max-md:[overflow-wrap:anywhere]' : ''}`}>
                                 <span className="font-bold text-ozora-cream/70">{soldCount}</span> {ticketCopy.soldOf}{' '}
                                 <span className="font-bold text-ozora-cream/70">{lote.capacity}</span>
                               </p>
@@ -1065,7 +1079,7 @@ export function AdminEventForm({
                         tone="ghost"
                         size="sm"
                         icon={<Plus size={16} aria-hidden="true" />}
-                        className="w-full border-dashed md:w-auto"
+                        className={`w-full border-dashed md:w-auto ${compactOffers ? mobileAction : ''}`}
                         onClick={() => updateType(typeIndex, { ...type, lotes: [...type.lotes, blankLote()] })}
                       >
                         {text('addLote')}
@@ -1078,7 +1092,7 @@ export function AdminEventForm({
                 type="button"
                 tone="ghost"
                 icon={<Plus size={18} aria-hidden="true" />}
-                className="w-full border-dashed"
+                className={`w-full border-dashed ${compactOffers ? mobileAction : ''}`}
                 onClick={() => setTypes((current) => [...current, { name: '', lotes: [blankLote()] }])}
               >
                 {text('addType')}
@@ -1088,10 +1102,11 @@ export function AdminEventForm({
           </div>
         ) : null}
         {shown === 'lists' ? (
-          <div className="mt-8 space-y-6">
-            <AdminSection icon={<Ticket size={20} aria-hidden="true" />} title={text('guestListsTitle')} help={text('guestListHelp')}>
+          <div className={`mt-8 space-y-6 ${compactLists ? 'max-md:mt-0' : ''}`}>
+            <AdminSection icon={<Ticket size={20} aria-hidden="true" />} title={text('guestListsTitle')} help={text('guestListHelp')} compactMobile={compactLists}>
               <GuestListRows
                 lists={guestLists}
+                compactMobile={compactLists}
                 onPatch={updateGuestList}
                 onRemove={(index) => setGuestLists((current) => current.filter((_item, itemIndex) => itemIndex !== index))}
                 onParticipants={(id, participants) =>
@@ -1104,7 +1119,7 @@ export function AdminEventForm({
                 onClick={() =>
                   setGuestLists((current) => [...current, { id: '', name: '', amount: '', channel: 'door', capacity: '', locked: false, used: false, participants: [] }])
                 }
-                className="inline-flex items-center gap-2 text-sm"
+                className={`inline-flex items-center gap-2 text-sm ${compactLists ? 'max-md:min-h-11 max-md:w-full max-md:justify-center max-md:rounded-xl max-md:border max-md:border-dashed max-md:border-white/15 max-md:px-2 max-md:py-2 max-md:text-center' : ''}`}
               >
                 <Plus size={16} aria-hidden="true" />
                 {text('addGuestList')}
@@ -1116,9 +1131,9 @@ export function AdminEventForm({
         {values.external ? <p className="mt-6 text-sm font-semibold text-ozora-coral">{text('externalNote')}</p> : null}
 
         {!values.external && embed === 'offers' ? (
-          <footer className="tn-form-actions mt-6 md:flex md:items-center md:justify-between md:gap-5">
+          <footer className="tn-form-actions mt-6 max-md:mt-4 md:flex md:items-center md:justify-between md:gap-5">
             <div className="mb-3 min-w-0 md:mb-0">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 max-md:flex-wrap">
                 <p className="font-display text-base font-bold text-ozora-cream">{ticketCopy.title}</p>
                 <span className={`inline-flex rounded-full border px-2 py-0.5 text-[0.6rem] font-bold uppercase tracking-wide ${phaseClass[phase]}`}>
                   {text(phase)}
@@ -1131,19 +1146,19 @@ export function AdminEventForm({
             <div className="grid grid-cols-2 gap-2 md:flex md:shrink-0">
               {alreadyPublished(phase) ? (
                 <>
-                  <Button type="submit" name="intent" value="save" disabled={pending} className="min-w-0 md:min-w-32">
+                  <Button type="submit" name="intent" value="save" disabled={pending} className={`min-w-0 md:min-w-32 ${mobileAction}`}>
                     <PendingLabel pending={pending && !publishOpen && !unpublishOpen} label={text('saving')}>{text('saveChanges')}</PendingLabel>
                   </Button>
-                  <Button type="button" tone="ghost" disabled={pending} className="min-w-0 md:min-w-32" onClick={() => setUnpublishOpen(true)}>
+                  <Button type="button" tone="ghost" disabled={pending} className={`min-w-0 md:min-w-32 ${mobileAction}`} onClick={() => setUnpublishOpen(true)}>
                     {text('unpublish')}
                   </Button>
                 </>
               ) : (
                 <>
-                  <Button type="submit" name="intent" value="save" tone="ghost" disabled={pending} className="min-w-0 md:min-w-32">
+                  <Button type="submit" name="intent" value="save" tone="ghost" disabled={pending} className={`min-w-0 md:min-w-32 ${mobileAction}`}>
                     <PendingLabel pending={pending && !publishOpen && !unpublishOpen} label={text('saving')}>{text('save')}</PendingLabel>
                   </Button>
-                  <Button type="button" disabled={pending} className="min-w-0 md:min-w-32" onClick={() => setPublishOpen(true)}>
+                  <Button type="button" disabled={pending} className={`min-w-0 md:min-w-32 ${mobileAction}`} onClick={() => setPublishOpen(true)}>
                     {text('publish')}
                   </Button>
                 </>
@@ -1151,28 +1166,28 @@ export function AdminEventForm({
             </div>
           </footer>
         ) : !values.external && shown !== 'dashboard' && shown !== 'participants' ? (
-          <footer className={`tn-form-actions mt-6 flex flex-wrap items-center gap-3 ${draftSetup ? 'max-md:mt-4 max-md:grid max-md:grid-cols-2 max-md:gap-2 max-md:[&>button]:h-auto max-md:[&>button]:min-h-11 max-md:[&>button]:px-2 max-md:[&>button]:py-2 max-md:[&>p]:col-span-full' : ''}`}>
+          <footer className={`tn-form-actions mt-6 flex flex-wrap items-center gap-3 ${embed ? 'max-md:mt-4 max-md:grid max-md:grid-cols-2 max-md:items-stretch max-md:gap-2 max-md:[&>p]:col-span-full' : ''}`}>
             {shown === 'details' ? (
-              <div className={`mr-auto min-w-0 ${draftSetup ? 'max-md:col-span-full' : ''}`}>
+              <div className={`mr-auto min-w-0 ${compactDetails ? 'max-md:col-span-full' : ''}`}>
                 <p className="font-display font-bold text-ozora-cream">{detail.title}</p>
                 <p className="text-xs text-ozora-cream/70">{alreadyPublished(phase) ? detail.liveHelp : detail.saveHelp}</p>
               </div>
             ) : null}
             {alreadyPublished(phase) ? (
               <>
-                  <Button type="submit" name="intent" value="save" disabled={pending} className="min-w-0 sm:min-w-40">
+                <Button type="submit" name="intent" value="save" disabled={pending} className={`min-w-0 sm:min-w-40 ${embed ? mobileAction : ''}`}>
                   <PendingLabel pending={pending && !publishOpen && !unpublishOpen} label={text('saving')}>{text('saveChanges')}</PendingLabel>
                 </Button>
-                  <Button type="button" tone="ghost" disabled={pending} className="min-w-0 sm:min-w-40" onClick={() => setUnpublishOpen(true)}>
+                <Button type="button" tone="ghost" disabled={pending} className={`min-w-0 sm:min-w-40 ${embed ? mobileAction : ''}`} onClick={() => setUnpublishOpen(true)}>
                   {text('unpublish')}
                 </Button>
               </>
             ) : (
               <>
-                  <Button type="submit" name="intent" value="save" tone="ghost" disabled={pending} className="min-w-0 sm:min-w-40">
+                <Button type="submit" name="intent" value="save" tone="ghost" disabled={pending} className={`min-w-0 sm:min-w-40 ${embed ? mobileAction : ''}`}>
                   <PendingLabel pending={pending && !publishOpen && !unpublishOpen} label={text('saving')}>{text('save')}</PendingLabel>
                 </Button>
-                  <Button type="button" disabled={pending} className="min-w-0 sm:min-w-40" onClick={() => setPublishOpen(true)}>
+                <Button type="button" disabled={pending} className={`min-w-0 sm:min-w-40 ${embed ? mobileAction : ''}`} onClick={() => setPublishOpen(true)}>
                   {text('publish')}
                 </Button>
               </>
@@ -1192,13 +1207,13 @@ export function AdminEventForm({
             }
           }}
         >
-          <div role="dialog" aria-modal="true" aria-labelledby={publishTitleId} aria-describedby={publishBodyId} className={`w-full max-w-md rounded-3xl border border-white/10 bg-ozora-navy p-6 shadow-2xl ${draftSetup ? 'max-md:max-h-full max-md:overflow-y-auto max-md:p-4' : ''}`}>
+          <div role="dialog" aria-modal="true" aria-labelledby={publishTitleId} aria-describedby={publishBodyId} className={`w-full max-w-md rounded-3xl border border-white/10 bg-ozora-navy p-6 shadow-2xl ${embed ? 'max-md:max-h-full max-md:overflow-y-auto max-md:p-4' : ''}`}>
             <h2 id={publishTitleId} className="font-display text-2xl font-bold text-ozora-cream">{unpublishOpen ? detail.unpublishTitle : detail.publishTitle}</h2>
             <p id={publishBodyId} className="mt-3 text-sm leading-6 text-ozora-cream/75">{unpublishOpen ? detail.unpublishBody : detail.publishBody}</p>
             {unconfirmed || result?.notice === 'invalid' || result?.notice === 'denied' ? (
               <p role="alert" className="mt-3 text-sm text-ozora-coral">{unconfirmed ? unconfirmedRequest(language) : detailsError ? detail[detailsError] : text('invalid')}</p>
             ) : null}
-            <div className={`mt-6 flex flex-wrap justify-end gap-3 ${draftSetup ? 'max-md:mt-4 max-md:grid max-md:grid-cols-2 max-md:gap-2 max-md:[&>button]:px-2' : ''}`}>
+            <div className={`mt-6 flex flex-wrap justify-end gap-3 ${embed ? 'max-md:mt-4 max-md:grid max-md:grid-cols-2 max-md:gap-2' : ''}`}>
               <button
                 ref={publishCancelRef}
                 type="button"
@@ -1207,7 +1222,7 @@ export function AdminEventForm({
                   setPublishOpen(false);
                   setUnpublishOpen(false);
                 }}
-                className="min-h-11 rounded-full border border-white/15 px-4 text-sm font-bold text-ozora-cream hover:bg-white/10"
+                className={`min-h-11 rounded-full border border-white/15 px-4 text-sm font-bold text-ozora-cream hover:bg-white/10 ${embed ? mobileAction : ''}`}
               >
                 {detail.publishCancel}
               </button>
@@ -1221,7 +1236,7 @@ export function AdminEventForm({
                   }
                   void saveForm('publish');
                 }}
-                className={`min-h-11 rounded-full px-4 text-sm font-bold text-ozora-ink disabled:opacity-60 ${unpublishOpen ? 'bg-ozora-coral' : 'bg-ozora-yellow'}`}
+                className={`min-h-11 rounded-full px-4 text-sm font-bold text-ozora-ink disabled:opacity-60 ${unpublishOpen ? 'bg-ozora-coral' : 'bg-ozora-yellow'} ${embed ? mobileAction : ''}`}
               >
                 <PendingLabel pending={pending} label={text('saving')}>{unpublishOpen ? detail.unpublishConfirm : detail.publishConfirm}</PendingLabel>
               </button>
@@ -1253,7 +1268,7 @@ export function AdminEventForm({
       />
       <VenueEditor
         open={venueOpen}
-        compactMobile={draftSetup}
+        compactMobile={compactDetails}
         onClose={() => setVenueOpen(false)}
         onSaved={(venue) => {
           setPlaces((current) => {
@@ -1269,11 +1284,13 @@ export function AdminEventForm({
 
 function GuestListRows({
   lists,
+  compactMobile,
   onPatch,
   onRemove,
   onParticipants,
 }: {
   lists: AdminGuestListField[];
+  compactMobile: boolean;
   onPatch: (index: number, patch: Partial<AdminGuestListField>) => void;
   onRemove: (index: number) => void;
   onParticipants: (id: string, participants: AdminGuestPersonField[]) => void;
@@ -1284,6 +1301,7 @@ function GuestListRows({
         <GuestListRow
           key={list.id === '' ? `guest-list-${index}` : list.id}
           list={list}
+          compactMobile={compactMobile}
           onPatch={(patch) => onPatch(index, patch)}
           onRemove={() => onRemove(index)}
           onParticipants={(participants) => onParticipants(list.id, participants)}
@@ -1293,13 +1311,29 @@ function GuestListRows({
   );
 }
 
+function GuestField({ label, compactMobile, className = '', children }: {
+  label: string;
+  compactMobile: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <label className={`block min-w-0 ${className}`}>
+      <span className={compactMobile ? 'mb-1 block text-xs font-bold text-ozora-cream/70 md:sr-only' : 'sr-only'}>{label}</span>
+      {children}
+    </label>
+  );
+}
+
 function GuestListRow({
   list,
+  compactMobile,
   onPatch,
   onRemove,
   onParticipants,
 }: {
   list: AdminGuestListField;
+  compactMobile: boolean;
   onPatch: (patch: Partial<AdminGuestListField>) => void;
   onRemove: () => void;
   onParticipants: (participants: AdminGuestPersonField[]) => void;
@@ -1315,6 +1349,10 @@ function GuestListRow({
   const busy = useRef(false);
   const pending = request !== undefined;
   const price = list.amount.trim() === '' || Number(list.amount) === 0 ? text('listFree') : list.amount;
+  const fieldClass = `${adminFieldClass} ${compactMobile ? mobileField : ''}`;
+  const personField = `${fieldClass} ${compactMobile ? 'max-md:placeholder:text-transparent' : ''}`;
+  const iconClass = compactMobile ? mobileIcon : undefined;
+  const expandedId = useId();
 
   async function updatePerson(next: NonNullable<typeof request>): Promise<void> {
     if (busy.current) return;
@@ -1351,63 +1389,62 @@ function GuestListRow({
   const showForm = list.id !== '' && (adding || draft.guestId !== '');
 
   return (
-    <li className="rounded-2xl border border-white/10">
-      <div className="flex items-center gap-2 px-3 py-2">
+    <li className={`rounded-2xl border border-white/10 ${compactMobile ? 'max-md:min-w-0 max-md:bg-black/15' : ''}`}>
+      <div className={`flex items-center gap-2 px-3 py-2 ${compactMobile ? 'max-md:grid max-md:grid-cols-[minmax(0,1fr)] max-md:gap-1 max-md:px-2' : ''}`}>
         {editing && !list.locked ? (
-          <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-[minmax(0,1fr)_6rem_8rem_6rem]">
-            <input
-              value={list.name}
-              readOnly={list.used}
-              aria-label={text('guestListName')}
-              onChange={(event) => onPatch({ name: event.target.value })}
-              className={`${adminFieldClass} min-w-0`}
-            />
-            <input
-              value={list.amount}
-              aria-label={text('price')}
-              inputMode="decimal"
-              onChange={(event) => onPatch({ amount: event.target.value })}
-              className={adminFieldClass}
-            />
-            <select
-              value={list.channel}
-              disabled={list.used}
-              aria-label={text('listWhere')}
-              onChange={(event) => {
+          <div className={`grid min-w-0 flex-1 gap-2 sm:grid-cols-[minmax(0,1fr)_6rem_8rem_6rem] ${compactMobile ? 'max-md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : ''}`}>
+            <GuestField label={text('guestListName')} compactMobile={compactMobile} className={compactMobile ? 'max-md:col-span-2' : ''}>
+              <input value={list.name} readOnly={list.used} onChange={(event) => onPatch({ name: event.target.value })} className={`${fieldClass} min-w-0`} />
+            </GuestField>
+            <GuestField label={text('price')} compactMobile={compactMobile}>
+              <input
+                value={list.amount}
+                inputMode="decimal"
+                onChange={(event) => onPatch({ amount: event.target.value })}
+                className={fieldClass}
+              />
+            </GuestField>
+            <GuestField label={text('listWhere')} compactMobile={compactMobile}>
+              <select value={list.channel} disabled={list.used} className={fieldClass} onChange={(event) => {
                 const channel = event.target.value === 'online' ? 'online' : 'door';
                 onPatch({ channel, capacity: channel === 'online' ? list.capacity : '' });
-              }}
-              className={adminFieldClass}
-            >
-              <option value="door">{text('listDoor')}</option>
-              <option value="online">{text('listOnline')}</option>
-            </select>
+              }}>
+                <option value="door">{text('listDoor')}</option>
+                <option value="online">{text('listOnline')}</option>
+              </select>
+            </GuestField>
             {list.channel === 'online' ? (
-              <input
-                value={list.capacity}
-                aria-label={text('capacity')}
-                inputMode="numeric"
-                onChange={(event) => onPatch({ capacity: event.target.value })}
-                className={adminFieldClass}
-              />
+              <GuestField label={text('capacity')} compactMobile={compactMobile}>
+                <input value={list.capacity} inputMode="numeric" onChange={(event) => onPatch({ capacity: event.target.value })} className={fieldClass} />
+              </GuestField>
             ) : null}
           </div>
         ) : (
-          <button type="button" className="min-w-0 flex-1 truncate px-1 py-2 text-left" onClick={() => setExpanded((current) => !current)}>
-            <span className="font-semibold text-ozora-cream">{list.name || text('guestListName')}</span>
-            <span className="ml-2 text-sm text-ozora-cream/55">{price}</span>
-            <span className="ml-2 text-xs text-ozora-cream/45">{list.channel === 'online' ? text('listOnline') : text('listDoor')}</span>
+          <button
+            type="button"
+            aria-expanded={expanded}
+            aria-controls={expanded ? expandedId : undefined}
+            className={`min-w-0 flex-1 truncate px-1 py-2 text-left ${compactMobile ? 'max-md:flex max-md:min-h-11 max-md:items-center max-md:justify-between max-md:gap-2 max-md:whitespace-normal max-md:rounded-lg max-md:[overflow-wrap:anywhere]' : ''}`}
+            onClick={() => setExpanded((current) => !current)}
+          >
+            <span className="min-w-0">
+              <span className={`font-semibold text-ozora-cream ${compactMobile ? 'max-md:block' : ''}`}>{list.name || text('guestListName')}</span>
+              <span className={`ml-2 text-sm text-ozora-cream/55 ${compactMobile ? 'max-md:ml-0' : ''}`}>{price}</span>
+              <span className="ml-2 text-xs text-ozora-cream/45">{list.channel === 'online' ? text('listOnline') : text('listDoor')}</span>
+            </span>
+            {compactMobile ? <ChevronDown size={16} className={`shrink-0 text-ozora-cream/55 md:hidden ${expanded ? 'rotate-180' : ''}`} aria-hidden="true" /> : null}
           </button>
         )}
-        <span className="flex shrink-0">
+        <span className={`flex shrink-0 ${compactMobile ? 'max-md:flex-wrap max-md:justify-end max-md:empty:hidden' : ''}`}>
           {list.locked ? null : (
-            <IconButton label={text('editPerson')} onClick={() => setEditing((current) => !current)}>
+            <IconButton label={text('editPerson')} className={iconClass} aria-pressed={editing} onClick={() => setEditing((current) => !current)}>
               <Pencil size={16} aria-hidden="true" />
             </IconButton>
           )}
           {list.id === '' ? null : (
             <IconButton
               label={text('addName')}
+              className={iconClass}
               disabled={pending}
               onClick={() => {
                 setExpanded(true);
@@ -1419,18 +1456,18 @@ function GuestListRow({
             </IconButton>
           )}
           {list.locked || list.used ? null : (
-            <IconButton label={text('removeGuestList')} onClick={onRemove}>
+            <IconButton label={text('removeGuestList')} className={iconClass} onClick={onRemove}>
               <Trash2 size={16} aria-hidden="true" />
             </IconButton>
           )}
         </span>
       </div>
       {expanded ? (
-        <div className="space-y-3 border-t border-white/10 px-4 py-3">
+        <div id={expandedId} className={`space-y-3 border-t border-white/10 px-4 py-3 ${compactMobile ? 'max-md:px-2 max-md:py-2' : ''}`}>
           <ul className="space-y-1">
             {list.participants.map((person) => (
-              <li key={person.id} className="flex items-center justify-between gap-2">
-                <span className="min-w-0">
+              <li key={person.id} className={`flex items-center justify-between gap-2 ${compactMobile ? 'max-md:border-b max-md:border-white/10 max-md:py-1 max-md:last:border-b-0' : ''}`}>
+                <span className={`min-w-0 ${compactMobile ? 'max-md:[overflow-wrap:anywhere] max-md:[&>span]:whitespace-normal' : ''}`}>
                   <span className="block truncate text-sm font-semibold text-ozora-cream">{person.name}</span>
                   {person.email !== '' ? <span className="block truncate text-xs text-ozora-cream/55">{person.email}</span> : null}
                   {person.observation !== '' ? <span className="block truncate text-xs text-ozora-cream/55">{person.observation}</span> : null}
@@ -1438,6 +1475,7 @@ function GuestListRow({
                 <span className="flex shrink-0">
                   <IconButton
                     label={text('editPerson')}
+                    className={iconClass}
                     disabled={pending}
                     onClick={() => {
                       setAdding(false);
@@ -1446,7 +1484,7 @@ function GuestListRow({
                   >
                     <Pencil size={15} aria-hidden="true" />
                   </IconButton>
-                  <IconButton label={text('removePerson')} disabled={pending} onClick={() => void updatePerson({ type: 'remove', id: person.id })}>
+                  <IconButton label={text('removePerson')} className={iconClass} disabled={pending} onClick={() => void updatePerson({ type: 'remove', id: person.id })}>
                     <PendingIcon pending={request?.type === 'remove' && request.id === person.id} label={language === 'pt' ? 'A remover…' : 'Removing…'}><Trash2 size={15} aria-hidden="true" /></PendingIcon>
                   </IconButton>
                 </span>
@@ -1455,32 +1493,16 @@ function GuestListRow({
           </ul>
           {showForm ? (
             <div className="grid gap-2 md:grid-cols-[1fr_1fr_1fr_auto] md:items-end">
-              <input
-                value={draft.name}
-                readOnly={pending}
-                aria-label={text('personName')}
-                placeholder={text('personName')}
-                onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value }))}
-                className={adminFieldClass}
-              />
-              <input
-                value={draft.email}
-                readOnly={pending}
-                aria-label={text('personEmail')}
-                placeholder={text('personEmail')}
-                onChange={(event) => setDraft((current) => ({ ...current, email: event.target.value }))}
-                className={adminFieldClass}
-              />
-              <input
-                value={draft.observation}
-                readOnly={pending}
-                aria-label={text('personNote')}
-                placeholder={text('personNote')}
-                maxLength={500}
-                onChange={(event) => setDraft((current) => ({ ...current, observation: event.target.value }))}
-                className={adminFieldClass}
-              />
-              <Button type="button" size="sm" disabled={pending} onClick={() => void updatePerson({ type: 'save' })}>
+              <GuestField label={text('personName')} compactMobile={compactMobile}>
+                <input value={draft.name} readOnly={pending} placeholder={text('personName')} onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value }))} className={personField} />
+              </GuestField>
+              <GuestField label={text('personEmail')} compactMobile={compactMobile}>
+                <input value={draft.email} readOnly={pending} inputMode="email" placeholder={text('personEmail')} onChange={(event) => setDraft((current) => ({ ...current, email: event.target.value }))} className={personField} />
+              </GuestField>
+              <GuestField label={text('personNote')} compactMobile={compactMobile}>
+                <input value={draft.observation} readOnly={pending} placeholder={text('personNote')} maxLength={500} onChange={(event) => setDraft((current) => ({ ...current, observation: event.target.value }))} className={personField} />
+              </GuestField>
+              <Button type="button" size="sm" className={compactMobile ? mobileAction : undefined} disabled={pending} onClick={() => void updatePerson({ type: 'save' })}>
                 <PendingLabel pending={request?.type === 'save'} label={text('saving')}>{text('savePerson')}</PendingLabel>
               </Button>
             </div>

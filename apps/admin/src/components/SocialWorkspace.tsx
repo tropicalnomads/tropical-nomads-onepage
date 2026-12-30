@@ -274,19 +274,19 @@ export function SocialWorkspace({ posts, admin, eventTitles, eventDates, campaig
     }} className={`${socialAction} ${className} border-transparent bg-ozora-turquoise text-ozora-ink hover:bg-ozora-cream`}><Plus size={16} className="shrink-0" aria-hidden="true" />{text.newPost}</button>;
   }
 
-  const dateField = campaign ? 'h-11 min-w-0 px-2 text-sm'
+  const dateField = campaign ? 'h-11 min-w-0 px-2 text-sm max-sm:w-full max-sm:text-center max-sm:text-base max-sm:[&::-webkit-date-and-time-value]:text-center'
     : 'h-11 w-full min-w-0 px-2 text-base max-sm:text-center max-sm:[&::-webkit-date-and-time-value]:text-center sm:w-auto sm:text-sm';
   const filtersButton = (
     <button type="button" aria-expanded={filtersOpen} aria-controls="social-filters" onClick={() => setFiltersOpen(!filtersOpen)}
-      className={`${socialAction} ${campaign ? '' : 'max-sm:gap-1.5 max-sm:px-2'} border-white/15 bg-white/5 text-ozora-cream hover:bg-white/10`}>
+      className={`${socialAction} max-sm:gap-1.5 max-sm:px-2 border-white/15 bg-white/5 text-ozora-cream hover:bg-white/10`}>
       <SlidersHorizontal size={16} className="shrink-0" aria-hidden="true" />{text.filters}{filterCount ? <span className="rounded-md bg-ozora-turquoise/15 px-1.5 text-ozora-turquoise">{filterCount}</span> : null}
     </button>
   );
 
   return (
-    <div className={campaign ? 'min-w-0 space-y-4' : 'mx-auto w-full max-w-7xl space-y-3 px-4 py-3 sm:space-y-5 sm:px-7 sm:py-8'}>
+    <div className={campaign ? 'min-w-0 space-y-4 max-md:space-y-3' : 'mx-auto w-full max-w-7xl space-y-3 px-4 py-3 sm:space-y-5 sm:px-7 sm:py-8'}>
       {campaign ? (
-        <header className={`${socialPanel} !p-4`}>
+        <header className={`${socialPanel} !p-4 max-md:!p-3`}>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="font-display text-xl font-bold text-ozora-cream">{text.campaign}</h2>
             <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold tabular-nums text-ozora-cream/75">
@@ -295,7 +295,7 @@ export function SocialWorkspace({ posts, admin, eventTitles, eventDates, campaig
               <span className="text-ozora-coral">{posts.filter((post) => isPostOverdue(post, today)).length} {text.overdue.toLowerCase()}</span>
             </p>
           </div>
-          {focus.next ? <p className="mt-2 text-sm text-ozora-cream/75">{text.nextPost}: <SocialPostLink className={`rounded font-semibold text-ozora-cream underline decoration-white/35 underline-offset-2 hover:text-ozora-turquoise ${socialFocus}`} postId={focus.next.id}>{focus.next.name}</SocialPostLink> · <time dateTime={focus.next.scheduledOn}>{dayFormat.format(new Date(`${focus.next.scheduledOn}T00:00:00Z`))}</time> · {focus.next.hour}</p> : null}
+          {focus.next ? <p className="mt-2 text-sm text-ozora-cream/75 [overflow-wrap:anywhere]">{text.nextPost}: <SocialPostLink className={`rounded font-semibold text-ozora-cream underline decoration-white/35 underline-offset-2 hover:text-ozora-turquoise ${socialFocus}`} postId={focus.next.id}>{focus.next.name}</SocialPostLink> · <time dateTime={focus.next.scheduledOn}>{dayFormat.format(new Date(`${focus.next.scheduledOn}T00:00:00Z`))}</time> · {focus.next.hour}</p> : null}
           {actions ? <div className="mt-3">{actions}</div> : null}
         </header>
       ) : <header className={`max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:justify-between max-sm:gap-2 max-sm:border-none max-sm:bg-none max-sm:bg-transparent max-sm:p-0 ${socialHero}`}>
@@ -304,19 +304,19 @@ export function SocialWorkspace({ posts, admin, eventTitles, eventDates, campaig
         {admin ? newPostButton('sm:hidden') : null}
         <p className="mt-3 hidden max-w-xl text-base leading-relaxed text-ozora-cream/75 sm:block">{text.subtitle}</p>
       </header>}
-      <div className={`flex gap-2 sm:gap-3 ${campaign ? 'flex-wrap items-center' : 'flex-col sm:flex-row sm:flex-wrap sm:items-center'}`}>
+      <div className={`flex gap-2 sm:gap-3 ${campaign ? 'flex-wrap items-center max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto]' : 'flex-col sm:flex-row sm:flex-wrap sm:items-center'}`}>
         <div className={campaign ? 'contents' : 'flex min-w-0 gap-2 sm:contents'}>
-          <div className={`grid grid-cols-2 gap-1 rounded-2xl border border-white/10 bg-ozora-navy sm:flex ${campaign ? 'p-1' : 'min-w-0 p-0.5 max-sm:flex-1 sm:p-1'}`} role="group" aria-label={campaign ? text.campaign : text.desk}>
+          <div className={`grid grid-cols-2 gap-1 rounded-2xl border border-white/10 bg-ozora-navy sm:flex ${campaign ? 'min-w-0 p-0.5 sm:p-1' : 'min-w-0 p-0.5 max-sm:flex-1 sm:p-1'}`} role="group" aria-label={campaign ? text.campaign : text.desk}>
             {modes.map(({ id, icon: Icon }) => (
-              <button type="button" key={id} onClick={() => setMode(id)} aria-pressed={mode === id} className={`${socialAction} ${campaign ? '' : 'min-w-0 max-sm:gap-1.5 max-sm:px-1.5 max-sm:[overflow-wrap:anywhere]'} ${mode === id ? 'border-transparent bg-ozora-yellow text-ozora-ink' : 'border-transparent text-ozora-cream/80 hover:bg-white/10'}`}>
-                <Icon size={16} className={campaign ? undefined : 'hidden shrink-0 min-[360px]:block'} aria-hidden="true" />{text[id]}
+              <button type="button" key={id} onClick={() => setMode(id)} aria-pressed={mode === id} className={`${socialAction} min-w-0 max-sm:gap-1.5 max-sm:px-1.5 max-sm:[overflow-wrap:anywhere] ${mode === id ? 'border-transparent bg-ozora-yellow text-ozora-ink' : 'border-transparent text-ozora-cream/80 hover:bg-white/10'}`}>
+                <Icon size={16} className="hidden shrink-0 min-[360px]:block" aria-hidden="true" />{text[id]}
               </button>
             ))}
           </div>
           {!campaign && filtersButton}
         </div>
         <div className={campaign ? 'contents' : 'flex min-w-0 gap-2 sm:contents'}>
-          <div className={`relative min-w-0 sm:w-auto sm:flex-1 ${campaign ? 'order-first w-full sm:order-none' : 'flex-1'}`}>
+          <div className={`relative min-w-0 sm:w-auto sm:flex-1 ${campaign ? 'order-first col-span-full w-full sm:order-none' : 'flex-1'}`}>
             <Search size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ozora-cream/60" aria-hidden="true" />
             <input type="search" aria-label={campaign ? text.campaignSearch : text.search} value={filters.query ?? ''} onChange={(event) => updateFilters({ query: event.target.value })}
               placeholder={campaign ? text.campaignSearch : text.shortSearch} className={`${socialField} pl-10 ${campaign ? '' : `placeholder:text-ozora-cream/65 ${socialFocus}`}`} />
@@ -340,6 +340,7 @@ export function SocialWorkspace({ posts, admin, eventTitles, eventDates, campaig
             <label key={field} className="space-y-1.5 text-sm font-semibold text-ozora-cream/85">{labels[field]}
               <SelectField
                 ariaLabel={labels[field]}
+                wrapOnMobile={campaign}
                 searchable={field === 'event'}
                 value={filters[field] ?? ''}
                 onChange={(value) => updateFilters({ [field]: value })}
@@ -408,29 +409,29 @@ export function SocialWorkspace({ posts, admin, eventTitles, eventDates, campaig
             </p>
           </div>
           {mode === 'calendar' ? (
-            <div className={`flex max-w-full flex-wrap items-center ${campaign ? 'gap-1' : 'gap-1.5 max-sm:w-full sm:gap-1'}`}>
+            <div className={`flex max-w-full flex-wrap items-center ${campaign ? 'gap-1 max-sm:w-full max-sm:gap-1.5' : 'gap-1.5 max-sm:w-full sm:gap-1'}`}>
               <div role="group" aria-label={text.calendarView} className={`inline-flex gap-0.5 rounded-xl border border-white/10 bg-ozora-navy p-0.5 ${campaign ? 'mr-1' : 'min-w-0 max-sm:flex-1 sm:mr-1'}`}>
                 {(['month', 'week'] as const).map((view) => (
                   <button type="button" key={view} aria-pressed={calendarView === view} onClick={() => setCalendarView(view)}
-                    className={`${campaign ? 'min-h-10' : 'min-h-11 max-sm:flex-1 max-sm:px-1.5 sm:min-h-10'} rounded-lg px-2.5 text-sm font-bold ${socialFocus} ${calendarView === view ? 'bg-ozora-turquoise/20 text-ozora-turquoise' : 'text-ozora-cream/75 hover:bg-white/10'}`}>
+                    className={`min-h-11 rounded-lg px-2.5 text-sm font-bold sm:min-h-10 ${campaign ? '' : 'max-sm:flex-1 max-sm:px-1.5'} ${socialFocus} ${calendarView === view ? 'bg-ozora-turquoise/20 text-ozora-turquoise' : 'text-ozora-cream/75 hover:bg-white/10'}`}>
                     {text[view]}
                   </button>
                 ))}
               </div>
               <SelectField ariaLabel={text.year} value={year} onChange={chooseYear} options={years} className={`!w-auto ${campaign ? '' : 'max-sm:[&_button]:gap-1 max-sm:[&_button]:px-2'}`} />
               {!campaign ? <button type="button" onClick={() => chooseCalendarDay(today)} className={`${socialAction} max-sm:px-2 border-transparent text-ozora-turquoise hover:bg-white/10`}>{text.today}</button> : null}
-              <div className={`flex max-w-full items-center ${campaign ? 'gap-1' : 'gap-1 max-sm:w-full max-sm:gap-1.5'}`}>
-                <button type="button" aria-label={isWeek ? text.previousWeek : text.previous} onClick={() => isWeek ? chooseCalendarDay(offsetSocialDay(anchor, -7)) : moveMonth(-1)} className={`${socialAction} shrink-0 border-white/15 text-ozora-cream hover:bg-white/10 ${campaign ? '' : 'min-w-11'}`}><ChevronLeft size={17} aria-hidden="true" /></button>
+              <div className={`flex max-w-full items-center gap-1 max-sm:w-full max-sm:gap-1.5 ${campaign ? 'max-sm:order-last' : ''}`}>
+                <button type="button" aria-label={isWeek ? text.previousWeek : text.previous} onClick={() => isWeek ? chooseCalendarDay(offsetSocialDay(anchor, -7)) : moveMonth(-1)} className={`${socialAction} shrink-0 border-white/15 text-ozora-cream hover:bg-white/10 ${campaign ? 'max-sm:min-w-11' : 'min-w-11'}`}><ChevronLeft size={17} aria-hidden="true" /></button>
                 {isWeek ? <input type="date" lang={language} aria-label={text.date} value={anchor} onChange={(event) => chooseCalendarDay(event.target.value)} className={`tn-select [color-scheme:dark] ${dateField}`} />
                   : <input type="month" lang={language} aria-label={text.month} value={monthInput ?? month} onBlur={() => setMonthInput(undefined)} onChange={(event) => chooseMonth(event.target.value)} className={`tn-select [color-scheme:dark] ${dateField}`} />}
-                <button type="button" aria-label={isWeek ? text.nextWeek : text.next} onClick={() => isWeek ? chooseCalendarDay(offsetSocialDay(anchor, 7)) : moveMonth(1)} className={`${socialAction} shrink-0 border-white/15 text-ozora-cream hover:bg-white/10 ${campaign ? '' : 'min-w-11'}`}><ChevronRight size={17} aria-hidden="true" /></button>
+                <button type="button" aria-label={isWeek ? text.nextWeek : text.next} onClick={() => isWeek ? chooseCalendarDay(offsetSocialDay(anchor, 7)) : moveMonth(1)} className={`${socialAction} shrink-0 border-white/15 text-ozora-cream hover:bg-white/10 ${campaign ? 'max-sm:min-w-11' : 'min-w-11'}`}><ChevronRight size={17} aria-hidden="true" /></button>
               </div>
               {campaign ? <button type="button" onClick={() => chooseCalendarDay(today)} className={`${socialAction} border-transparent text-ozora-turquoise hover:bg-white/10`}>{text.today}</button> : null}
               {campaign && (month !== defaultMonth || (isWeek && !!calendarAnchor)) ? <button type="button" onClick={() => chooseMonth(defaultMonth)} className={`${socialAction} border-transparent text-ozora-turquoise hover:bg-white/10`}>{isWeek ? text.campaignWeek : text.campaignMonth}</button> : null}
             </div>
           ) : (
-            <div className="flex items-end gap-2">
-              <label className="space-y-1 text-xs font-bold text-ozora-cream/75">{text.sort}
+            <div className={`flex items-end gap-2 ${campaign ? 'max-sm:w-full' : ''}`}>
+              <label className={`space-y-1 text-xs font-bold text-ozora-cream/75 ${campaign ? 'max-sm:min-w-0 max-sm:flex-1' : ''}`}>{text.sort}
                 <SelectField
                   ariaLabel={text.sort}
                   value={sort}
@@ -441,7 +442,7 @@ export function SocialWorkspace({ posts, admin, eventTitles, eventDates, campaig
                   options={sorts.map((field) => ({ value: field, label: labels[field] }))}
                 />
               </label>
-              <button type="button" aria-label={descending ? text.desc : text.asc} title={descending ? text.desc : text.asc} onClick={() => { setDescending(!descending); setListPage(0); }} className={`${socialAction} border-white/15 text-ozora-cream hover:bg-white/10`}>{descending ? <ArrowDown size={16} aria-hidden="true" /> : <ArrowUp size={16} aria-hidden="true" />}</button>
+              <button type="button" aria-label={descending ? text.desc : text.asc} title={descending ? text.desc : text.asc} onClick={() => { setDescending(!descending); setListPage(0); }} className={`${socialAction} border-white/15 text-ozora-cream hover:bg-white/10 ${campaign ? 'max-sm:min-w-11' : ''}`}>{descending ? <ArrowDown size={16} aria-hidden="true" /> : <ArrowUp size={16} aria-hidden="true" />}</button>
             </div>
           )}
         </div>
@@ -464,7 +465,7 @@ export function SocialWorkspace({ posts, admin, eventTitles, eventDates, campaig
           if (isWeek ? !weekDays.includes(day) : !day.startsWith(`${month}-`)) chooseCalendarDay(day);
         }}>
         {isWeek ? (
-          <SocialCalendarWeek days={weekDays} byDay={byDay} today={today} eventDate={campaignDate?.slice(0, 10)} admin={admin}
+          <SocialCalendarWeek days={weekDays} byDay={byDay} today={today} eventDate={campaignDate?.slice(0, 10)} admin={admin} compactMobile={campaign}
             eventLabel={campaign ? undefined : title} renderTemplate={(day) => templates.has(day) ? tbtButton(day) : null} />
         ) : campaignDate !== undefined && mode === 'calendar' ? (
           <>
@@ -566,16 +567,16 @@ function SocialAgenda({ posts, grouped, campaign, today, dayFormat, eventLabel, 
           <ul className="divide-y divide-white/10">
             {items.map((post) => (
               <li key={post.id}>
-                <SocialPostMenu post={post} admin={admin}>
-                <SocialPostLink postId={post.id} className={`grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-1 rounded-xl px-3 py-2.5 hover:bg-white/5 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center ${socialFocus}`}>
-                  <span className="min-w-[3ch] pt-0.5 text-xs tabular-nums text-ozora-cream/70">
+                <SocialPostMenu post={post} admin={admin} compactMobile={campaign}>
+                <SocialPostLink postId={post.id} className={`grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-1 rounded-xl px-3 py-2.5 hover:bg-white/5 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center ${socialFocus} ${campaign ? 'max-sm:min-h-11 max-sm:gap-x-2' : ''}`}>
+                  <span className={`min-w-[3ch] pt-0.5 text-xs tabular-nums text-ozora-cream/70 ${campaign ? 'max-sm:max-w-20 max-sm:[overflow-wrap:anywhere]' : ''}`}>
                     {!day ? socialCalendarDate(post.scheduledOn)
                       ? <time className="block" dateTime={post.scheduledOn}>{post.scheduledOn}</time>
                       : <span className="block">{text.invalidDate}</span> : null}{post.hour}
                   </span>
                   <span className="min-w-0 break-words">
                     <span className="block text-sm font-bold text-ozora-cream">{post.name}</span>
-                    <span className="flex flex-wrap items-center gap-1 text-xs text-ozora-cream/70">
+                    <span className={`flex flex-wrap items-center gap-1 text-xs text-ozora-cream/70 ${campaign ? 'max-sm:[overflow-wrap:anywhere]' : ''}`}>
                       {!campaign ? <span>{eventLabel(post.partyId)} ·</span> : null}
                       <PostFormat post={post} />
                       {post.designer ? <span>· {post.designer}</span> : null}

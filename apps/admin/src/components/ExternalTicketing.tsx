@@ -2,8 +2,8 @@
 
 import type { TicketingSource } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
-import { ProductionMutationForm } from './AdminMutationForm';
-import { field, labelClass, OperationNotice, OperationSubmit } from './OperationsFields';
+import { MutationSubmit, ProductionMutationForm } from './AdminMutationForm';
+import { field, labelClass, OperationNotice } from './OperationsFields';
 
 const copy = {
   en: {
@@ -52,7 +52,7 @@ export function ExternalTicketing({
   const { language } = useLanguage();
   const text = copy[language];
   return (
-    <section className="rounded-[2rem] border border-white/10 bg-ozora-navy/55 p-5 md:p-7">
+    <section className="min-w-0 rounded-[2rem] border border-white/10 bg-ozora-navy/55 p-3 sm:p-5 md:p-7">
       <h2 className="font-display text-2xl font-bold text-ozora-cream">{text.title}</h2>
       <p className="mt-1 max-w-3xl text-sm leading-6 text-ozora-cream/60">{text.description}</p>
       <ProductionMutationForm className="mt-5 grid gap-4">
@@ -62,11 +62,11 @@ export function ExternalTicketing({
         <input type="hidden" name="version" value={version} />
         <input type="hidden" name="section" value="sales" />
         <input type="hidden" name="returnTo" value={returnTo} />
-        <fieldset className="grid gap-2 sm:grid-cols-2">
+        <fieldset className="grid min-w-0 gap-2 sm:grid-cols-2">
           <legend className="sr-only">{text.title}</legend>
           {(['platform', 'external'] as const).map((source) => (
-            <label key={source} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl border border-white/10 bg-black/20 px-4 py-3 text-sm font-semibold text-ozora-cream has-[:checked]:border-ozora-turquoise/40 has-[:checked]:bg-ozora-turquoise/10">
-              <input type="radio" name="ticketing" value={source} defaultChecked={ticketing === source} className="accent-ozora-turquoise" />
+            <label key={source} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl border border-white/10 bg-black/20 px-4 py-2 text-sm font-semibold text-ozora-cream has-[:checked]:border-ozora-turquoise/40 has-[:checked]:bg-ozora-turquoise/10 sm:py-3">
+              <input type="radio" name="ticketing" value={source} defaultChecked={ticketing === source} className="shrink-0 accent-ozora-turquoise" />
               {text[source]}
             </label>
           ))}
@@ -74,20 +74,22 @@ export function ExternalTicketing({
         <div className="grid gap-3 sm:grid-cols-2">
           <label className={labelClass}>
             {text.tickets}
-            <input name="ticketsSold" inputMode="numeric" defaultValue={ticketsSold === undefined ? '' : String(ticketsSold)} className={field} />
+            <input name="ticketsSold" inputMode="numeric" defaultValue={ticketsSold === undefined ? '' : String(ticketsSold)} className={`${field} max-sm:min-h-11`} />
           </label>
           <label className={labelClass}>
             {text.went}
-            <input name="attendance" inputMode="numeric" defaultValue={attendance === undefined ? '' : String(attendance)} className={field} />
+            <input name="attendance" inputMode="numeric" defaultValue={attendance === undefined ? '' : String(attendance)} className={`${field} max-sm:min-h-11`} />
           </label>
         </div>
         {money ? (
-          <p className="text-sm text-ozora-cream/70">
+          <p className="text-sm text-ozora-cream/70 [overflow-wrap:anywhere]">
             <span className="font-semibold text-ozora-cream">{text.money}</span> {money}
             <span className="mt-1 block text-ozora-cream/50">{text.moneyHelp}</span>
           </p>
         ) : null}
-        <footer className="tn-form-actions flex justify-end"><OperationSubmit>{text.save}</OperationSubmit></footer>
+        <footer className="tn-form-actions grid sm:flex sm:justify-end">
+          <MutationSubmit className="rounded-full bg-ozora-yellow px-4 py-2 text-sm font-bold text-ozora-ink hover:bg-ozora-yellow/90 max-sm:min-h-11">{text.save}</MutationSubmit>
+        </footer>
       </ProductionMutationForm>
     </section>
   );

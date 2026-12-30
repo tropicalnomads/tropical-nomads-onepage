@@ -7,7 +7,7 @@ import { useLanguage } from '@web/i18n/provider';
 import { artistBookingHref, lineupScheduleNames, type LineupArtist } from '../lineup-artists';
 import { buildLogisticsAgenda, logisticsMonthDays, type AgendaEntry, type AgendaKind } from '../logistics-agenda';
 import { ProductionMutationForm } from './AdminMutationForm';
-import { disclosure, field, heading, labelClass, muted, OperationFields, OperationNotice, OperationSubmit, surface } from './OperationsFields';
+import { disclosure, operationField as field, heading, labelClass, muted, OperationFields, OperationNotice, OperationSubmit, surface } from './OperationsFields';
 import { NativeSelect } from '@web/components/ui/NativeSelect';
 import { AdminLink } from './AdminLink';
 
@@ -51,7 +51,7 @@ const kindClass: Record<AgendaKind, string> = {
   shuttle: 'text-ozora-yellow', duty: 'text-ozora-turquoise', note: 'text-ozora-cream/75',
 };
 
-const calendarControl = 'grid min-h-10 min-w-10 place-items-center rounded-xl border border-white/15 text-ozora-cream hover:bg-white/10';
+const calendarControl = 'grid min-h-10 min-w-10 shrink-0 place-items-center rounded-xl border border-white/15 text-ozora-cream hover:bg-white/10 max-md:min-h-11 max-md:min-w-11';
 
 type Props = { production: Production; returnTo: string; partyDate: string; notice?: string | undefined; artists?: readonly LineupArtist[] };
 
@@ -131,7 +131,7 @@ function ArrangementForm({ production, returnTo, intent, options, item, onPendin
         </NativeSelect>
       </label>
       <label className={`${labelClass} sm:col-span-2`}>{t.detail}<textarea name="detail" rows={2} defaultValue={item?.detail} className={field} /></label>
-      <footer className="tn-form-actions col-span-full flex justify-end"><OperationSubmit>{t.save}</OperationSubmit></footer>
+      <footer className="tn-form-actions col-span-full flex justify-end"><OperationSubmit compactMobile>{t.save}</OperationSubmit></footer>
     </ProductionMutationForm>
   );
 }
@@ -160,29 +160,29 @@ export function LogisticsPanel({ production, returnTo, partyDate, notice, artist
   const booked = (production.artistBookings ?? []).filter((booking) => booking.arrivesAt || booking.departsAt || booking.stay || booking.logistics).map((booking) => booking.name);
   const artistNames = [...new Set([...duties.map((item) => item.artistName), ...flagged, ...booked])];
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4 max-md:space-y-3">
       <header className={surface}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className={heading}>{t.title}</h2>
             <p className={`mt-1 ${muted}`}>{t.intro}</p>
           </div>
-          <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-ozora-yellow px-4 text-sm font-bold text-ozora-ink" onClick={() => dialog.current?.showModal()}>
-            <Plus size={16} aria-hidden="true" />{t.add}
+          <button type="button" aria-haspopup="dialog" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-ozora-yellow px-4 text-sm font-bold text-ozora-ink max-md:w-full max-md:justify-center max-md:rounded-xl" onClick={() => dialog.current?.showModal()}>
+            <Plus size={16} className="shrink-0" aria-hidden="true" />{t.add}
           </button>
         </div>
-        <a href="#logistics-calendar" className="mt-3 inline-block text-sm font-bold text-ozora-turquoise underline xl:hidden">{t.calendar}</a>
+        <a href="#logistics-calendar" className="mt-3 inline-block text-sm font-bold text-ozora-turquoise underline max-md:mt-1 max-md:inline-flex max-md:min-h-11 max-md:items-center xl:hidden">{t.calendar}</a>
       </header>
       <OperationNotice notice={notice} />
       <dialog ref={dialog} aria-labelledby="add-logistics-title" onCancel={(event) => {
         if (addPendingRef.current) event.preventDefault();
-      }} onReset={() => dialog.current?.close()} className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-3xl border border-white/15 bg-ozora-navy p-5 text-ozora-cream backdrop:bg-black/70">
+      }} onReset={() => dialog.current?.close()} className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-3xl border border-white/15 bg-ozora-navy p-5 text-ozora-cream backdrop:bg-black/70 max-md:p-3">
         <h3 id="add-logistics-title" className={heading}>{t.add}</h3>
         <div className="mt-4"><ArrangementForm production={production} returnTo={returnTo} intent="add-logistics" options={lineup} onPendingChange={(pending) => {
           addPendingRef.current = pending;
           setAddPending(pending);
         }} /></div>
-        <button type="button" disabled={addPending} className={`${disclosure} mt-3 disabled:opacity-60`} onClick={() => { if (!addPendingRef.current) dialog.current?.close(); }}>{t.close}</button>
+        <button type="button" disabled={addPending} className={`${disclosure} mt-3 disabled:opacity-60 max-md:w-full`} onClick={() => { if (!addPendingRef.current) dialog.current?.close(); }}>{t.close}</button>
       </dialog>
       <section className={surface} aria-labelledby="artist-logistics-title">
         <h3 id="artist-logistics-title" className={heading}>{t.arrangement}</h3>
@@ -193,10 +193,10 @@ export function LogisticsPanel({ production, returnTo, partyDate, notice, artist
             const rows = duties.filter((item) => sameName(item.artistName, name));
             return (
               <article key={name} className="rounded-2xl border border-white/10 p-3 sm:p-4">
-                <h4 className="font-display text-lg font-bold text-ozora-cream">
+                <h4 className="break-words font-display text-lg font-bold text-ozora-cream">
                   {booking ? <AdminLink href={artistBookingHref(returnTo, booking.id)} className="hover:text-ozora-turquoise">{name}</AdminLink> : name}
                 </h4>
-                {booking ? <p className={`mt-1 ${muted}`}>{[booking.arrivesAt.replace('T', ' '), booking.departsAt.replace('T', ' ')].filter(Boolean).join(' → ')}{booking.stay ? ` · ${booking.stay}` : ''}</p> : null}
+                {booking ? <p className={`mt-1 break-words ${muted}`}>{[booking.arrivesAt.replace('T', ' '), booking.departsAt.replace('T', ' ')].filter(Boolean).join(' → ')}{booking.stay ? ` · ${booking.stay}` : ''}</p> : null}
                 {!rows.length ? <p className={`mt-2 ${muted}`}>{t.none}</p> : (
                   <ul className="mt-3 divide-y divide-white/10">
                     {rows.map((item) => {
@@ -205,24 +205,24 @@ export function LogisticsPanel({ production, returnTo, partyDate, notice, artist
                       const when = item.when.replace('T', ' ') || '—';
                       return (
                         <li key={item.id} className="grid gap-2 py-3">
-                          <div className="grid min-w-0 gap-2 sm:grid-cols-[8rem_10rem_minmax(0,1fr)_8rem_6rem]">
+                          <div className="grid min-w-0 grid-cols-2 items-start gap-2 [overflow-wrap:anywhere] lg:grid-cols-[minmax(0,8rem)_minmax(0,10rem)_minmax(0,1fr)_minmax(0,8rem)_minmax(0,6rem)]">
                             <span className="font-bold text-ozora-turquoise">{t.duties[item.kind]}</span>
                             <time className="text-sm text-ozora-cream/80" dateTime={item.when}>{when}</time>
-                            <p className="min-w-0 break-words text-sm text-ozora-cream">{item.detail || '—'}</p>
-                            <span className="text-sm text-ozora-cream">{owner}</span>
-                            <AdminLink href={`${returnTo}?part=tasks`} className="text-sm font-bold text-ozora-yellow hover:underline">{task ? t.status[task.status] : t.task}</AdminLink>
+                            <p className="text-sm text-ozora-cream max-lg:col-span-full">{item.detail || '—'}</p>
+                            <span className="text-sm text-ozora-cream max-md:self-center">{owner}</span>
+                            <AdminLink href={`${returnTo}?part=tasks`} className="text-sm font-bold text-ozora-yellow hover:underline max-md:flex max-md:min-h-11 max-md:items-center">{task ? t.status[task.status] : t.task}</AdminLink>
                           </div>
-                          <div className="flex flex-wrap items-center gap-2">
-                            <details className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2 max-md:grid max-md:grid-cols-[auto_minmax(0,1fr)]">
+                            <details className="min-w-0 max-md:open:col-span-full">
                               <summary className={disclosure}>{t.edit}</summary>
                               <div className="mt-3"><ArrangementForm production={production} returnTo={returnTo} intent="set-logistics" options={lineup} item={item} /></div>
                             </details>
                             <ProductionMutationForm>
                               <OperationFields {...formProps} intent="remove-logistics" />
                               <input type="hidden" name="logisticsId" value={item.id} />
-                              <OperationSubmit destructive>{t.removeDuty}</OperationSubmit>
+                              <OperationSubmit destructive compactMobile>{t.removeDuty}</OperationSubmit>
                             </ProductionMutationForm>
-                            {task?.lineId ? <p className={muted}>{t.keptTask}</p> : null}
+                            {task?.lineId ? <p className={`${muted} max-md:col-span-full`}>{t.keptTask}</p> : null}
                           </div>
                         </li>
                       );
@@ -277,7 +277,7 @@ export function LogisticsPanel({ production, returnTo, partyDate, notice, artist
                   return (
                     <a key={day} href="#logistics-agenda" onClick={() => setPicked(day)} aria-current={picked === day ? 'date' : undefined}
                       aria-label={`${dateLabel.format(dayDate(day))} · ${t.agenda}: ${count}${eventDay ? ` · ${t.event}` : ''}`}
-                      className={`grid min-h-10 content-center rounded-lg border text-sm ${picked === day ? 'border-ozora-turquoise bg-ozora-turquoise/20 font-bold text-ozora-cream' : eventDay ? 'border-ozora-yellow/50 text-ozora-yellow' : count ? 'border-ozora-turquoise/20 text-ozora-turquoise' : 'border-transparent text-ozora-cream/70'} hover:bg-white/10`}>
+                      className={`grid min-h-10 content-center rounded-lg border text-sm ${picked === day ? 'border-ozora-turquoise bg-ozora-turquoise/20 font-bold text-ozora-cream' : eventDay ? 'border-ozora-yellow/50 text-ozora-yellow' : count ? 'border-ozora-turquoise/20 text-ozora-turquoise' : 'border-transparent text-ozora-cream/70'} hover:bg-white/10 max-md:min-h-11`}>
                       <span>{Number(day.slice(-2))}</span>
                       {count ? <span aria-hidden className="text-[0.6rem] leading-none">{count}</span> : null}
                     </a>
@@ -294,8 +294,8 @@ export function LogisticsPanel({ production, returnTo, partyDate, notice, artist
           <h3 className={heading}>{t.travel}</h3>
           {production.travel.length ? <ul className="mt-2 divide-y divide-white/10">
             {production.travel.map((leg) => (
-              <li key={leg.id} className="flex flex-wrap items-start justify-between gap-2 py-3">
-                <div className="min-w-0 break-words">
+              <li key={leg.id} className="flex flex-wrap items-start justify-between gap-2 py-3 max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-center">
+                <div className="min-w-0 [overflow-wrap:anywhere]">
                   <p className="font-bold text-ozora-cream">{leg.person}</p>
                   <p className={muted}>{[leg.arrivesAt, leg.departsAt].filter(Boolean).join(' → ')}</p>
                   <p className={muted}>{[leg.fromPlace, leg.toPlace].filter(Boolean).join(' → ')}</p>
@@ -304,13 +304,13 @@ export function LogisticsPanel({ production, returnTo, partyDate, notice, artist
                 <ProductionMutationForm aria-label={`${t.remove}: ${leg.person}`}>
                   <OperationFields {...formProps} intent="remove-travel" />
                   <input type="hidden" name="travelId" value={leg.id} />
-                  <OperationSubmit destructive>{t.remove}</OperationSubmit>
+                  <OperationSubmit destructive compactMobile>{t.remove}</OperationSubmit>
                 </ProductionMutationForm>
               </li>
             ))}
           </ul> : <p className={`mt-2 ${muted}`}>{t.noTravel}</p>}
           <details className="mt-3 border-t border-white/10 pt-3">
-            <summary className={disclosure}>{t.addTravel}</summary>
+            <summary className={`${disclosure} max-md:w-full`}>{t.addTravel}</summary>
             <ProductionMutationForm className="mt-3 grid gap-3 sm:grid-cols-2">
               <OperationFields {...formProps} intent="add-travel" />
               <label className={`${labelClass} sm:col-span-2`}>{t.person}<input name="person" required className={field} /></label>
@@ -319,7 +319,7 @@ export function LogisticsPanel({ production, returnTo, partyDate, notice, artist
               <label className={labelClass}>{t.from}<input name="fromPlace" className={field} /></label>
               <label className={labelClass}>{t.to}<input name="toPlace" className={field} /></label>
               <label className={`${labelClass} sm:col-span-2`}>{t.place}<input name="stay" className={field} /></label>
-              <footer className="tn-form-actions col-span-full flex justify-end"><OperationSubmit>{t.addTravel}</OperationSubmit></footer>
+              <footer className="tn-form-actions col-span-full flex justify-end"><OperationSubmit compactMobile>{t.addTravel}</OperationSubmit></footer>
             </ProductionMutationForm>
           </details>
         </section>
@@ -327,27 +327,27 @@ export function LogisticsPanel({ production, returnTo, partyDate, notice, artist
           <h3 className={heading}>{t.shuttle}</h3>
           {production.runs.length ? <ul className="mt-2 divide-y divide-white/10">
             {production.runs.map((run) => (
-              <li key={run.id} className="flex flex-wrap items-start justify-between gap-2 py-3">
-                <div className="min-w-0 break-words">
+              <li key={run.id} className="flex flex-wrap items-start justify-between gap-2 py-3 max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-center">
+                <div className="min-w-0 [overflow-wrap:anywhere]">
                   <p className="font-bold text-ozora-cream">{run.origin} → {run.destination}</p>
                   <p className={muted}>{run.at || t.unscheduled}</p>
                 </div>
                 <ProductionMutationForm aria-label={`${t.remove}: ${run.origin} → ${run.destination}`}>
                   <OperationFields {...formProps} intent="remove-run" />
                   <input type="hidden" name="runId" value={run.id} />
-                  <OperationSubmit destructive>{t.remove}</OperationSubmit>
+                  <OperationSubmit destructive compactMobile>{t.remove}</OperationSubmit>
                 </ProductionMutationForm>
               </li>
             ))}
           </ul> : <p className={`mt-2 ${muted}`}>{t.noRuns}</p>}
           <details className="mt-3 border-t border-white/10 pt-3">
-            <summary className={disclosure}>{t.addRun}</summary>
+            <summary className={`${disclosure} max-md:w-full`}>{t.addRun}</summary>
             <ProductionMutationForm className="mt-3 grid gap-3 sm:grid-cols-2">
               <OperationFields {...formProps} intent="add-run" />
               <label className={labelClass}>{t.from}<input name="origin" required className={field} /></label>
               <label className={labelClass}>{t.to}<input name="destination" required className={field} /></label>
               <label className={`${labelClass} sm:col-span-2`}>{t.at}<input name="at" type="datetime-local" required className={field} /></label>
-              <footer className="tn-form-actions col-span-full flex justify-end"><OperationSubmit>{t.addRun}</OperationSubmit></footer>
+              <footer className="tn-form-actions col-span-full flex justify-end"><OperationSubmit compactMobile>{t.addRun}</OperationSubmit></footer>
             </ProductionMutationForm>
           </details>
         </section>

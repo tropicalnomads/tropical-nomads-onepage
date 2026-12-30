@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowRight, ArrowRightLeft, Wallet } from 'lucide-react';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useRef, useState } from 'react';
 import { settleShow, type Production } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
 import { readTransfer, recordedTransfers, settlementTransfers, type TransferResult } from '../balance-transfers';
@@ -45,10 +45,10 @@ const copy = {
   },
 } as const;
 
-const panel = 'min-w-0 rounded-3xl border border-white/10 bg-ozora-navy/35 p-4 sm:p-5';
+const panel = 'min-w-0 rounded-3xl border border-white/10 bg-ozora-navy/35 p-3 sm:p-5';
 const heading = 'font-display text-xl font-bold text-ozora-cream';
 const muted = 'text-sm text-ozora-cream/70';
-const field = 'mt-1 block w-full min-w-0 rounded-xl border border-white/15 bg-black/25 px-3 py-2.5 text-sm text-ozora-cream [color-scheme:dark] focus-visible:outline focus-visible:outline-2 focus-visible:outline-ozora-turquoise';
+const field = 'mt-1 block w-full min-w-0 max-w-full rounded-xl border border-white/15 bg-black/25 px-3 py-2.5 text-base text-ozora-cream [color-scheme:dark] focus-visible:outline focus-visible:outline-2 focus-visible:outline-ozora-turquoise max-sm:min-h-11 max-sm:py-2 sm:text-sm';
 const initial = { from: '', to: '', amount: '' };
 
 export function BalancesPanel({ production, walletAccounts = {} }: { production: Production; walletAccounts?: Readonly<Record<string, string>> }) {
@@ -64,6 +64,7 @@ export function BalancesPanel({ production, walletAccounts = {} }: { production:
   const history = recordedTransfers(production.lines);
   const [values, setValues] = useState(initial);
   const [notice, setNotice] = useState<TransferResult>();
+  const amountInput = useRef<HTMLInputElement>(null);
   const { active, lock, run } = useMutationLock<'transfer'>();
   const pending = active !== null;
 
@@ -90,7 +91,7 @@ export function BalancesPanel({ production, walletAccounts = {} }: { production:
   }
 
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 space-y-4 sm:space-y-5">
       <header className={panel}>
         <p className="text-xs font-bold uppercase tracking-widest text-ozora-turquoise">{text.eyebrow}</p>
         <h2 className="mt-1 font-display text-2xl font-bold text-ozora-cream">{text.title}</h2>
@@ -103,14 +104,17 @@ export function BalancesPanel({ production, walletAccounts = {} }: { production:
         <ul className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {wallets.map((wallet) => (
             <li key={wallet.walletId} className={panel}>
-              <p className="flex items-start gap-2 break-words font-bold text-ozora-cream"><Wallet aria-hidden="true" size={17} className="mt-0.5 shrink-0 text-ozora-turquoise" />{wallet.name}{walletAccounts[wallet.walletId] ? ` · ${walletAccounts[wallet.walletId]}` : ''}</p>
-              <p className={`mt-2 break-words font-display text-2xl font-bold tabular-nums ${wallet.balanceCents < 0 ? 'text-ozora-yellow' : 'text-ozora-turquoise'}`}>{money(Math.abs(wallet.balanceCents))}</p>
+              <p className="flex items-start gap-2 font-bold text-ozora-cream">
+                <Wallet aria-hidden="true" size={17} className="mt-0.5 shrink-0 text-ozora-turquoise" />
+                <span className="min-w-0 [overflow-wrap:anywhere]">{wallet.name}{walletAccounts[wallet.walletId] ? ` · ${walletAccounts[wallet.walletId]}` : ''}</span>
+              </p>
+              <p className={`mt-2 font-display text-2xl font-bold tabular-nums [overflow-wrap:anywhere] ${wallet.balanceCents < 0 ? 'text-ozora-yellow' : 'text-ozora-turquoise'}`}>{money(Math.abs(wallet.balanceCents))}</p>
               <p className={muted}>{wallet.balanceCents < 0 ? text.owed : wallet.balanceCents > 0 ? text.holding : text.even}</p>
               <dl className="mt-3 grid grid-cols-2 gap-2 border-t border-white/10 pt-3">
                 {([[text.received, wallet.holdingCents], [text.paid, wallet.paidCents], [text.in, wallet.transferInCents], [text.out, wallet.transferOutCents]] as const).map(([label, amount]) => (
                   <div key={label} className="min-w-0">
                     <dt className="text-xs text-ozora-cream/70">{label}</dt>
-                    <dd className="break-words text-sm font-semibold tabular-nums text-ozora-cream">{money(amount)}</dd>
+                    <dd className="text-sm font-semibold tabular-nums text-ozora-cream [overflow-wrap:anywhere]">{money(amount)}</dd>
                   </div>
                 ))}
               </dl>
@@ -126,23 +130,23 @@ export function BalancesPanel({ production, walletAccounts = {} }: { production:
           {transfers.length === 0 ? <p className={`mt-4 ${muted}`}>{text.noSuggestions}</p> : (
             <ul className="mt-3 divide-y divide-white/10">
               {transfers.map(({ from, to, cents }) => (
-                <li key={`${from}:${to}`} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm text-ozora-cream">
-                  <p className="min-w-0 break-words"><span className="sr-only">{text.from}: </span>{names.get(from)} <span aria-hidden="true">→</span> <span className="sr-only">{text.to}: </span>{names.get(to)} <strong className="ml-1 text-ozora-turquoise">{money(cents)}</strong></p>
-                  <button type="button" disabled={pending} className="rounded-full border border-white/20 px-3 py-1.5 text-xs font-bold hover:bg-white/10 disabled:opacity-50" onClick={() => {
+                <li key={`${from}:${to}`} className="grid gap-2 py-3 text-sm text-ozora-cream sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:py-2">
+                  <p className="min-w-0 [overflow-wrap:anywhere]"><span className="sr-only">{text.from}: </span>{names.get(from)} <span aria-hidden="true">→</span> <span className="sr-only">{text.to}: </span>{names.get(to)} <strong className="text-ozora-turquoise max-sm:block sm:ml-1">{money(cents)}</strong></p>
+                  <button type="button" disabled={pending} className="rounded-full border border-white/20 px-3 py-1.5 text-xs font-bold hover:bg-white/10 disabled:opacity-50 max-sm:min-h-11" onClick={() => {
                     setValues({ from, to, amount: (cents / 100).toFixed(2) });
                     setNotice(undefined);
-                    document.getElementById('balance-transfer-amount')?.focus();
+                    amountInput.current?.focus();
                   }}>{text.use}</button>
                 </li>
               ))}
             </ul>
           )}
-          {stillHeld > 0 ? <p className={`mt-3 ${muted}`}>{text.left}: <strong className="text-ozora-cream">{money(stillHeld)}</strong></p> : null}
-          {stillUncovered > 0 ? <p className={`mt-3 ${muted}`}>{text.short}: <strong className="text-ozora-yellow">{money(stillUncovered)}</strong></p> : null}
+          {stillHeld > 0 ? <p className={`mt-3 [overflow-wrap:anywhere] ${muted}`}>{text.left}: <strong className="text-ozora-cream">{money(stillHeld)}</strong></p> : null}
+          {stillUncovered > 0 ? <p className={`mt-3 [overflow-wrap:anywhere] ${muted}`}>{text.short}: <strong className="text-ozora-yellow">{money(stillUncovered)}</strong></p> : null}
         </section>
 
         <form onSubmit={submit} className={panel} aria-labelledby="balance-transfer-heading">
-          <h3 id="balance-transfer-heading" className={`flex items-center gap-2 ${heading}`}><ArrowRightLeft size={18} aria-hidden="true" className="text-ozora-turquoise" />{text.record}</h3>
+          <h3 id="balance-transfer-heading" className={`flex items-center gap-2 ${heading}`}><ArrowRightLeft size={18} aria-hidden="true" className="shrink-0 text-ozora-turquoise" />{text.record}</h3>
           <p className={`mt-1 ${muted}`}>{text.recordHelp}</p>
           {wallets.length < 2 ? <p className={`mt-3 ${muted}`}>{text.notEnoughWallets}</p> : (
             <fieldset disabled={pending} className="mt-4 grid min-w-0 gap-3 text-sm font-semibold text-ozora-cream sm:grid-cols-2">
@@ -159,16 +163,16 @@ export function BalancesPanel({ production, walletAccounts = {} }: { production:
                 </NativeSelect>
               </label>
               <label className="min-w-0">{text.amount} ({production.currency})
-                <input id="balance-transfer-amount" aria-describedby="balance-amount-help" required name="actual" inputMode="decimal" className={field} value={values.amount} onChange={(event) => setValues({ ...values, amount: event.target.value })} />
+                <input ref={amountInput} id="balance-transfer-amount" aria-describedby="balance-amount-help" required name="actual" inputMode="decimal" className={field} value={values.amount} onChange={(event) => setValues({ ...values, amount: event.target.value })} />
                 <span id="balance-amount-help" className="mt-1 block text-xs font-normal text-ozora-cream/70">{text.amountHint}</span>
               </label>
-              <label className="min-w-0">{text.date}<input name="at" type="date" className={field} /></label>
+              <label className="min-w-0">{text.date}<input name="at" type="date" className={`${field} max-sm:appearance-none`} /></label>
               <label className="min-w-0 sm:col-span-2">{text.note}<input name="description" className={field} /></label>
             </fieldset>
           )}
           {notice ? <p role={notice === 'saved' ? 'status' : 'alert'} className={`mt-3 text-sm ${notice === 'saved' ? 'text-ozora-turquoise' : 'text-ozora-yellow'}`}>{text[notice]}</p> : null}
           {wallets.length >= 2 ? (
-            <footer className="tn-form-actions mt-4 flex justify-end">
+            <footer className="tn-form-actions mt-4 grid sm:flex sm:justify-end">
               <button type="submit" disabled={pending} className="min-h-11 rounded-full bg-ozora-yellow px-4 py-2 font-bold text-ozora-ink disabled:opacity-60"><PendingLabel pending={pending} label={text.saving}>{text.save}</PendingLabel></button>
             </footer>
           ) : null}
@@ -184,14 +188,14 @@ export function BalancesPanel({ production, walletAccounts = {} }: { production:
               return (
                 <li key={line.id} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 py-3 text-sm text-ozora-cream">
                   <div className="min-w-0">
-                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 break-words font-semibold">
-                      <span className="sr-only">{text.from}: </span>{names.get(line.walletId) ?? text.unknown}
-                      <ArrowRight size={15} aria-hidden="true" className="shrink-0 text-ozora-turquoise" />
+                    <p className="font-semibold [overflow-wrap:anywhere]">
+                      <span className="sr-only">{text.from}: </span>{names.get(line.walletId) ?? text.unknown}{' '}
+                      <ArrowRight size={15} aria-hidden="true" className="inline align-text-bottom text-ozora-turquoise" />{' '}
                       <span className="sr-only">{text.to}: </span>{names.get(line.counterWalletId ?? '') ?? text.unknown}
                     </p>
-                    <p className={`mt-1 break-words ${muted}`}>{Number.isFinite(date.getTime()) ? dateFormatter.format(date) : line.at || text.noDate}{line.description ? ` · ${line.description}` : ''}</p>
+                    <p className={`mt-1 [overflow-wrap:anywhere] ${muted}`}>{Number.isFinite(date.getTime()) ? dateFormatter.format(date) : line.at || text.noDate}{line.description ? ` · ${line.description}` : ''}</p>
                   </div>
-                  <p className="font-bold tabular-nums text-ozora-cream">{line.actualCents === undefined ? '—' : money(line.actualCents)}</p>
+                  <p className="min-w-0 font-bold tabular-nums text-ozora-cream [overflow-wrap:anywhere]">{line.actualCents === undefined ? '—' : money(line.actualCents)}</p>
                 </li>
               );
             })}

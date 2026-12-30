@@ -36,7 +36,7 @@ const copy = {
   },
 };
 
-const card = 'min-w-0 rounded-2xl border border-white/10 bg-ozora-navy/45 p-4 sm:p-5';
+const card = 'min-w-0 rounded-2xl border border-white/10 bg-ozora-navy/45 p-3 sm:p-5';
 const field = 'mt-1 block w-full min-w-0 rounded-xl border border-white/15 bg-black/20 px-3 py-2 text-sm text-ozora-cream [color-scheme:dark]';
 const label = 'block min-w-0 text-sm font-medium text-ozora-cream/85';
 const title = 'mb-4 font-display text-lg font-bold text-ozora-cream';
@@ -52,18 +52,18 @@ export function ArtistBookingPanel({ production, base, artist, notice }: {
   const booking = production.artistBookings?.find((item) => item.id === artist.key);
   const currency = production.currency;
   return (
-    <div key={`${artist.key}:${production.version}`} className="space-y-5">
-      <AdminLink href={`${base}?part=lineup`} className="text-sm font-semibold text-ozora-turquoise hover:underline">← {t.back}</AdminLink>
+    <div key={`${artist.key}:${production.version}`} className="space-y-3 sm:space-y-5">
+      <AdminLink href={`${base}?part=lineup`} className="text-sm font-semibold text-ozora-turquoise hover:underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center">← {t.back}</AdminLink>
       <div>
         <p className="text-xs font-semibold uppercase tracking-wider text-ozora-cream/65">{t.heading}</p>
-        <h2 className="break-words font-display text-3xl font-bold text-ozora-cream">{artist.name}</h2>
+        <h2 className="break-words font-display text-2xl font-bold text-ozora-cream sm:text-3xl">{artist.name}</h2>
         {artist.profileId ? (
-          <AdminLink href={`/admin/artists/${artist.profileId}`} className="mt-1 inline-flex flex-wrap items-center gap-2 text-sm text-ozora-turquoise hover:underline">
+          <AdminLink href={`/admin/artists/${artist.profileId}`} className="mt-1 inline-flex flex-wrap items-center gap-2 break-words text-sm text-ozora-turquoise hover:underline max-sm:min-h-11">
             {t.profile}
             {artist.flag || artist.country ? <CountryMark flag={artist.flag} country={artist.country} /> : null}
             {artist.genres?.length ? <span className="text-ozora-cream/70">{artist.genres.join(' · ')}</span> : null}
           </AdminLink>
-        ) : <AdminLink href={`/admin/artists/guest?${new URLSearchParams({ name: artist.name })}`} className="mt-1 inline-block text-sm font-semibold text-ozora-yellow hover:underline">{t.profileMissing}</AdminLink>}
+        ) : <AdminLink href={`/admin/artists/guest?${new URLSearchParams({ name: artist.name })}`} className="mt-1 inline-flex items-center text-sm font-semibold text-ozora-yellow hover:underline max-sm:min-h-11">{t.profileMissing}</AdminLink>}
       </div>
       {notice === 'saved' ? <p role="status" className="text-sm text-ozora-turquoise">{t.saved}</p> : null}
       {notice === 'invalid' || notice === 'conflict' ? <p role="alert" className="text-sm text-ozora-coral">{t[notice]}</p> : null}
@@ -115,10 +115,10 @@ export function ArtistBookingPanel({ production, base, artist, notice }: {
             <ul className="mb-4 divide-y divide-white/10">
               {booking.files.map((file) => (
                 <li key={file.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-                  <a className="min-w-0 break-all text-ozora-turquoise hover:underline" href={`/api/artist-booking-file?${new URLSearchParams({ production: production.id, file: file.id })}`}>
+                  <a className="min-w-0 [overflow-wrap:anywhere] text-ozora-turquoise hover:underline max-sm:grid max-sm:min-h-11 max-sm:content-center" href={`/api/artist-booking-file?${new URLSearchParams({ production: production.id, file: file.id })}`}>
                     {file.name}<span className="block text-xs text-ozora-cream/70">{file.kind === 'contract' ? t.contractFile : file.kind === 'rider' ? t.riderFile : t.otherFile}</span>
                   </a>
-                  <MutationSubmit formNoValidate name="removeFile" value={file.id} aria-label={`${t.remove}: ${file.name}`} className="shrink-0 rounded-lg border border-white/15 px-2 py-1 hover:text-ozora-coral">{t.remove}</MutationSubmit>
+                  <MutationSubmit formNoValidate name="removeFile" value={file.id} aria-label={`${t.remove}: ${file.name}`} className="shrink-0 rounded-lg border border-white/15 px-2 py-1 hover:text-ozora-coral max-sm:min-h-11">{t.remove}</MutationSubmit>
                 </li>
               ))}
             </ul>
@@ -133,7 +133,7 @@ export function ArtistBookingPanel({ production, base, artist, notice }: {
           </div>
         </section>
         <footer className="tn-form-actions flex justify-end lg:col-span-2">
-          <MutationSubmit name="saveBooking" value="true" className="rounded-full bg-ozora-yellow px-5 py-2.5 text-sm font-bold text-ozora-ink">{t.save}</MutationSubmit>
+          <MutationSubmit name="saveBooking" value="true" className="rounded-full bg-ozora-yellow px-5 py-2.5 text-sm font-bold text-ozora-ink max-sm:min-h-11 max-sm:w-full max-sm:rounded-xl">{t.save}</MutationSubmit>
         </footer>
       </ProductionMutationForm>
     </div>

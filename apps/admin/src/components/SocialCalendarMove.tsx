@@ -144,14 +144,19 @@ export function CalendarDropDay({ day, className, children, onMoved }: {
   );
 }
 
-export function CalendarMovePost({ post, children, compact }: { post: SocialPost; children: ReactNode; compact?: boolean }) {
+export function CalendarMovePost({ post, children, compact, compactMobile = false }: {
+  post: SocialPost;
+  children: ReactNode;
+  compact?: boolean;
+  compactMobile?: boolean;
+}) {
   const context = useContext(calendarMove);
   const { language } = useLanguage();
   if (!context || !canMoveSocialPost(post)) return children;
   const label = `${copy[language].move}: ${post.name}`;
   const moving = context.pendingPost === post.id;
   return (
-    <div className={`group/move relative h-full min-w-0 ${context.active?.id === post.id ? 'opacity-55' : ''}`}
+    <div className={`group/move relative h-full min-w-0 ${context.active?.id === post.id ? 'opacity-55' : ''} ${compactMobile ? 'max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-start max-sm:gap-1' : ''}`}
       draggable={!context.pendingPost}
       onDragStart={(event) => {
         if (context.pendingPost) { event.preventDefault(); return; }
@@ -161,7 +166,7 @@ export function CalendarMovePost({ post, children, compact }: { post: SocialPost
       }} onDragEnd={context.stop}>
       <div className="h-full min-w-0 [&_a]:cursor-grab [&_a:active]:cursor-grabbing">{children}</div>
       <button type="button" aria-label={label} title={label} disabled={Boolean(context.pendingPost)} onClick={(event) => context.pick(post, event.currentTarget)}
-        className={`pointer-events-none absolute right-1 top-1 z-10 grid place-items-center rounded-lg border border-white/15 bg-ozora-navy text-ozora-cream/85 shadow-md hover:border-ozora-turquoise/60 hover:text-ozora-turquoise group-focus-within/move:pointer-events-auto group-focus-within/move:opacity-100 group-hover/move:pointer-events-auto group-hover/move:opacity-100 [@media(pointer:coarse)]:pointer-events-auto [@media(pointer:coarse)]:opacity-100 ${moving ? 'opacity-100' : 'opacity-0'} ${socialFocus} ${compact ? 'size-7' : 'size-10'}`}>
+        className={`pointer-events-none absolute right-1 top-1 z-10 grid place-items-center rounded-lg border border-white/15 bg-ozora-navy text-ozora-cream/85 shadow-md hover:border-ozora-turquoise/60 hover:text-ozora-turquoise group-focus-within/move:pointer-events-auto group-focus-within/move:opacity-100 group-hover/move:pointer-events-auto group-hover/move:opacity-100 [@media(pointer:coarse)]:pointer-events-auto [@media(pointer:coarse)]:opacity-100 ${moving ? 'opacity-100' : 'opacity-0'} ${socialFocus} ${compact ? 'size-7' : 'size-10'} ${compactMobile ? 'max-sm:pointer-events-auto max-sm:static max-sm:size-11 max-sm:opacity-100' : ''}`}>
         <PendingIcon pending={moving && !context.refreshing} label={copy[language].moving}><CalendarArrowUp size={compact ? 14 : 17} aria-hidden="true" /></PendingIcon>
       </button>
     </div>

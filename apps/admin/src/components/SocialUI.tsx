@@ -229,14 +229,23 @@ export function SocialPostLink({ postId, ...props }: Omit<ComponentProps<typeof 
   return <AdminLink {...props} href={`/social/${encodeURIComponent(postId)}`} scroll={false} />;
 }
 
-export function SocialPostCard({ post, today, event, compact, stacked, showDate, admin }: { post: SocialPost; today: string; event?: string; compact?: boolean; stacked?: boolean; showDate?: boolean; admin?: boolean }) {
+export function SocialPostCard({ post, today, event, compact, stacked, showDate, admin, compactMobile = false }: {
+  post: SocialPost;
+  today: string;
+  event?: string;
+  compact?: boolean;
+  stacked?: boolean;
+  showDate?: boolean;
+  admin?: boolean;
+  compactMobile?: boolean;
+}) {
   const { language } = useLanguage();
   const designer = language === 'pt' ? 'Sem designer' : 'Unassigned';
   return (
-    <SocialPostMenu post={post} admin={admin === true}>
+    <SocialPostMenu post={post} admin={admin === true} compactMobile={compactMobile}>
     <SocialPostLink postId={post.id} draggable={false} title={compact ? post.name : undefined} className={`group block w-full min-w-0 border border-white/10 bg-ozora-navy motion-safe:transition-colors hover:border-ozora-turquoise/60 hover:bg-ozora-turquoise/10 ${socialFocus} ${compact ? 'h-full rounded-xl p-2' : 'rounded-2xl p-3 sm:px-4'} ${!stacked && !compact ? 'sm:flex sm:items-center sm:justify-between sm:gap-4' : ''}`}>
       <div className={`min-w-0 ${compact ? 'flex flex-col gap-0.5' : ''}`}>
-        <p className="flex flex-wrap items-center gap-x-1 gap-y-0.5 break-words text-xs font-medium text-ozora-cream/65">
+        <p className={`flex flex-wrap items-center gap-x-1 gap-y-0.5 break-words text-xs font-medium text-ozora-cream/65 ${compactMobile ? 'max-sm:[overflow-wrap:anywhere]' : ''}`}>
           {showDate ? <><time dateTime={post.scheduledOn}>{post.scheduledOn}</time> · </> : null}
           <span>{post.hour} ·</span><PostFormat post={post} />
           {!compact ? <span className="inline-flex items-center gap-1">· <PostCategoryIcon type={post.type} />{postTypeLabel(post.type, language)}</span> : null}

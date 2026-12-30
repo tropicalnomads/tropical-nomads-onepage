@@ -123,7 +123,7 @@ export function DoorBreakEven({
   return (
     <section
       aria-labelledby={titleId}
-      className="overflow-hidden rounded-[2rem] border border-white/10 bg-[linear-gradient(135deg,rgba(251,191,36,0.10),rgba(4,12,24,0.78)_58%)] p-5 shadow-[0_18px_50px_rgba(0,0,0,0.14)] md:p-6"
+      className="min-w-0 rounded-[2rem] border border-white/10 bg-[linear-gradient(135deg,rgba(251,191,36,0.10),rgba(4,12,24,0.78)_58%)] p-3 shadow-[0_18px_50px_rgba(0,0,0,0.14)] sm:p-5 md:p-6"
     >
       <header>
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-ozora-yellow">{text.eyebrow}</p>
@@ -134,32 +134,32 @@ export function DoorBreakEven({
       </header>
 
       <dl className="mt-5 grid gap-2 sm:grid-cols-3">
-        <div className="rounded-2xl border border-white/[0.08] bg-black/20 p-3">
+        <div className="min-w-0 rounded-2xl border border-white/[0.08] bg-black/20 p-3 [overflow-wrap:anywhere] max-sm:flex max-sm:items-baseline max-sm:justify-between max-sm:gap-2">
           <dt className="text-[0.68rem] font-bold uppercase tracking-wide text-ozora-cream/45">{text.spending}</dt>
-          <dd className="mt-1 font-display text-lg font-bold tabular-nums text-ozora-cream">
+          <dd className="min-w-0 font-display text-lg font-bold tabular-nums text-ozora-cream max-sm:text-right sm:mt-1">
             {hasRecordedSpend ? formatMoney(spentCents, currency) : text.spendingMissing}
           </dd>
         </div>
-        <div className="rounded-2xl border border-white/[0.08] bg-black/20 p-3">
+        <div className="min-w-0 rounded-2xl border border-white/[0.08] bg-black/20 p-3 [overflow-wrap:anywhere] max-sm:flex max-sm:items-baseline max-sm:justify-between max-sm:gap-2">
           <dt className="text-[0.68rem] font-bold uppercase tracking-wide text-ozora-cream/45">
             {revenueSource === 'online' ? text.received : text.ledgerRevenue}
           </dt>
-          <dd className="mt-1 font-display text-lg font-bold tabular-nums text-ozora-turquoise">
+          <dd className="min-w-0 font-display text-lg font-bold tabular-nums text-ozora-turquoise max-sm:text-right sm:mt-1">
             {formatMoney(totalRevenue, currency)}
           </dd>
         </div>
-        <div className="rounded-2xl border border-white/[0.08] bg-black/20 p-3">
+        <div className="min-w-0 rounded-2xl border border-white/[0.08] bg-black/20 p-3 [overflow-wrap:anywhere] max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-baseline max-sm:gap-x-2">
           <dt className="text-[0.68rem] font-bold uppercase tracking-wide text-ozora-cream/45">{text.uncovered}</dt>
-          <dd className="mt-1 font-display text-lg font-bold tabular-nums text-ozora-coral">
+          <dd className="min-w-0 font-display text-lg font-bold tabular-nums text-ozora-coral max-sm:text-right sm:mt-1">
             {hasRecordedSpend ? formatMoney(uncoveredCents, currency) : '—'}
           </dd>
-          {!hasRecordedSpend ? <p className="mt-1 text-xs text-ozora-cream/45">{text.cannotCalculate}</p> : null}
+          {!hasRecordedSpend ? <dd className="mt-1 text-xs text-ozora-cream/45 max-sm:col-span-2">{text.cannotCalculate}</dd> : null}
         </div>
       </dl>
       {revenueSource === 'online' ? (
-        <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-1 px-1 text-xs text-ozora-cream/70">
+        <dl className="mt-3 grid gap-2 px-1 text-xs text-ozora-cream/70 sm:flex sm:flex-wrap sm:gap-x-5 sm:gap-y-1">
           {([[text.onlineRevenue, revenueCents], [text.listRevenue, listRevenueCents], [text.doorRevenue, doorRevenueCents]] as const).map(([label, amount]) => (
-            <div key={label} className="flex flex-wrap gap-x-1.5">
+            <div key={label} className="flex min-w-0 flex-wrap gap-x-1.5 [overflow-wrap:anywhere]">
               <dt>{label}:</dt><dd className="font-semibold tabular-nums">{formatMoney(amount, currency)}</dd>
             </div>
           ))}
@@ -167,7 +167,7 @@ export function DoorBreakEven({
       ) : null}
 
       <div className="mt-4 grid items-stretch gap-3 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
-        <div className="rounded-2xl border border-white/[0.08] bg-black/20 p-4">
+        <div className="min-w-0 rounded-2xl border border-white/[0.08] bg-black/20 p-3 [overflow-wrap:anywhere] sm:p-4">
           <label htmlFor={priceId} className="block text-xs font-bold uppercase tracking-wide text-ozora-cream/60">
             {text.price}
           </label>
@@ -186,7 +186,7 @@ export function DoorBreakEven({
               onChange={(event) => setPriceInput(event.target.value)}
               aria-invalid={hasInvalidPrice}
               aria-describedby={priceHelpId}
-              className="min-w-0 flex-1 bg-transparent px-3 py-2 text-base font-bold tabular-nums text-ozora-cream outline-none"
+              className="min-w-0 flex-1 bg-transparent px-3 py-2 text-base font-bold tabular-nums text-ozora-cream outline-none max-sm:min-h-11"
             />
             <span className="pr-3 text-xs font-bold text-ozora-cream/45" aria-hidden="true">{currency}</span>
           </div>
@@ -195,10 +195,10 @@ export function DoorBreakEven({
           </p>
         </div>
 
-        <div className="flex min-h-40 flex-col justify-center rounded-2xl border border-ozora-yellow/20 bg-ozora-yellow/[0.07] p-5">
+        <div className="flex min-w-0 flex-col justify-center rounded-2xl border border-ozora-yellow/20 bg-ozora-yellow/[0.07] p-3 [overflow-wrap:anywhere] sm:min-h-40 sm:p-5">
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-ozora-yellow">{text.result}</p>
           <div aria-live="polite" aria-atomic="true">
-            <p className="mt-2 font-display text-5xl font-bold tabular-nums leading-none text-ozora-cream md:text-6xl">
+            <p className="mt-2 font-display text-4xl font-bold tabular-nums leading-none text-ozora-cream sm:text-5xl md:text-6xl">
               {ticketsNeeded ?? '—'}
             </p>
             <p className="mt-3 text-sm leading-5 text-ozora-cream/60">{resultDetail}</p>
