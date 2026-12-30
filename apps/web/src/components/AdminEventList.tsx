@@ -95,11 +95,13 @@ const catalogCopy = {
   en: {
     all: 'All events', spreadsheet: 'Spreadsheet', search: 'Search events', placeholder: 'Name, venue or artist', view: 'Show',
     clear: 'Clear search', reset: 'Reset filters', noMatches: 'No events match these filters.',
+    emptyView: 'No events in this section yet.',
     results: (count: number) => count === 1 ? '1 event' : `${count} events`,
   },
   pt: {
     all: 'Todos os eventos', spreadsheet: 'Planilha', search: 'Buscar eventos', placeholder: 'Nome, local ou artista', view: 'Mostrar',
     clear: 'Limpar busca', reset: 'Limpar filtros', noMatches: 'Nenhum evento corresponde aos filtros.',
+    emptyView: 'Ainda não há eventos nesta seção.',
     results: (count: number) => count === 1 ? '1 evento' : `${count} eventos`,
   },
 } as const;
@@ -204,6 +206,8 @@ export function AdminEventList({
   const promotions = view === 'all' || view === 'promoted' ? matchingParties(promoted) : [];
   const spreadsheet = view === 'all' || view === 'spreadsheet' ? archive.filter((show) => match(show.title, show.place, show.lineup)) : [];
   const hasEvents = parties.length + archive.length > 0;
+  const searching = query.trim() !== '';
+  const emptyLabel = hasEvents ? (searching ? text.noMatches : text.emptyView) : adminText(language, 'empty');
   const resultCount = comingUp.length + ended.length + promotions.length + spreadsheet.length;
   const clearSearch = () => {
     setQuery('');
@@ -235,7 +239,7 @@ export function AdminEventList({
             <p role="status" className="sr-only">{text.results(resultCount)}</p>
           </div>
         ) : null}
-        {view === 'all' && query.trim() === '' && own.length > 0 ? (
+        {view === 'all' && !searching && own.length > 0 ? (
           <div className="mt-3 grid grid-cols-3 gap-1.5 sm:gap-3 md:mt-6">
             {phaseOrder.map((phase) => (
               <div key={phase} className={`flex min-w-0 items-center gap-1.5 rounded-xl border p-2 sm:gap-3 sm:rounded-2xl sm:px-4 sm:py-3.5 ${phaseCountStyles[phase]}`}>
@@ -251,7 +255,7 @@ export function AdminEventList({
         {resultCount === 0 ? (
           <div className="mt-5 rounded-2xl border border-dashed border-white/15 bg-white/[0.025] px-4 py-8 text-center md:mt-10 md:rounded-3xl md:px-6 md:py-16">
             <CalendarDays className="mx-auto text-ozora-turquoise/70" size={26} aria-hidden="true" />
-            <p className="mt-3 text-sm text-ozora-cream/75">{hasEvents ? text.noMatches : adminText(language, 'empty')}</p>
+            <p className="mt-3 text-sm text-ozora-cream/75">{emptyLabel}</p>
             {hasEvents ? <Button tone="ghost" className="mt-3" onClick={() => { setView('all'); clearSearch(); }}>{text.reset}</Button> : null}
           </div>
         ) : null}

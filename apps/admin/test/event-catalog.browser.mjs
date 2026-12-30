@@ -147,7 +147,7 @@ async function fixture() {
 const copy = {
   en: {
     heading: 'Event catalog', new: 'New event', search: 'Search events', view: 'Show', clear: 'Clear search', reset: 'Reset filters',
-    noResults: 'No events match these filters.', empty: 'No events yet.', loading: 'Loading…',
+    noResults: 'No events match these filters.', empty: 'No events yet.', emptyView: 'No events in this section yet.', loading: 'Loading…',
     error: 'Couldn’t load the page', retry: 'Try again', cancelled: 'Cancelled', statuses: ['Draft', 'Published', 'Ended'],
     promotion: 'Instagram and listings', savePromo: 'Save promotion links', promoSaved: 'Promotion links saved.',
     facebookInvalid: 'Enter a valid Facebook event URL.', title: 'Title', delete: 'Delete event', cancel: 'Cancel',
@@ -155,7 +155,7 @@ const copy = {
   },
   pt: {
     heading: 'Catálogo de eventos', new: 'Novo evento', search: 'Buscar eventos', view: 'Mostrar', clear: 'Limpar busca', reset: 'Limpar filtros',
-    noResults: 'Nenhum evento corresponde aos filtros.', empty: 'Nenhum evento ainda.', loading: 'A carregar…',
+    noResults: 'Nenhum evento corresponde aos filtros.', empty: 'Nenhum evento ainda.', emptyView: 'Ainda não há eventos nesta seção.', loading: 'A carregar…',
     error: 'Não foi possível carregar a página', retry: 'Tentar novamente', cancelled: 'Cancelada', statuses: ['Rascunho', 'Publicado', 'Encerrado'],
     promotion: 'Instagram e listagens', savePromo: 'Guardar links de promoção', promoSaved: 'Links de promoção guardados.',
     facebookInvalid: 'Introduz um URL válido para o evento do Facebook.', title: 'Título', delete: 'Apagar evento', cancel: 'Cancelar',
@@ -164,7 +164,7 @@ const copy = {
 };
 
 async function openPage(browser, width, language, role = 'admin') {
-  const viewport = { width, height: width < 768 ? 844 : 950 };
+  const viewport = { width, height: width === 320 ? 568 : width === 375 ? 667 : width < 768 ? 844 : 950 };
   const context = await browser.newContext({
     ...devices[width < 768 ? 'iPhone 13' : 'Desktop Safari'],
     viewport, screen: viewport, deviceScaleFactor: 1, locale: language === 'pt' ? 'pt-PT' : 'en-GB', serviceWorkers: 'block',
@@ -346,6 +346,10 @@ test('authenticated Event Catalog in production WebKit', { timeout: 180_000 }, a
         await section(page, 'spreadsheet').waitFor();
         assert.equal(await page.getByText(text.empty, { exact: true }).count(), 0);
         await noOverflow(page, 320);
+        await page.getByRole('combobox', { name: text.view }).selectOption('coming-up');
+        await page.getByText(text.emptyView, { exact: true }).waitFor();
+        await page.getByRole('button', { name: text.reset }).click();
+        await section(page, 'spreadsheet').waitFor();
         api.setMode('error');
         await page.reload();
         await page.getByRole('heading', { name: text.error }).waitFor();
