@@ -13,13 +13,11 @@ import { base, emptyBase, looseBase, origin, promotedBase, sessions, startFixtur
 // NODE_PATH may point to an external Playwright install with WebKit available.
 // node --test apps/admin/test/event-sections.browser.mjs
 // EVENT_SECTIONS_SCREENSHOT optionally saves the verified phone-width PNG.
-// EVENT_HEADER_SCREENSHOT optionally saves the Portuguese 320px Lists header PNG.
 const { devices, webkit } = createRequire(import.meta.url)('playwright');
 
 const copy = {
   en: {
     menu: 'Event sections',
-    back: 'Events overview', workspace: 'Workspace navigation',
     links: ['Dashboard', 'Details', 'Lineup', 'Social', 'Offers', 'Sales', 'Lists', 'Door', 'Costs', 'Balances', 'Tasks', 'Logistics'],
     headings: ['At a glance', 'Event details', 'Stage timelines', 'Campaign posts', 'Offers and availability', 'Participant roster', 'Guest lists', 'Door staff & check-in', 'Event expenses', 'Balances & transfers', 'Production tasks', 'Artist logistics'],
     start: 'Start time', end: 'End time', lineup: 'Open Lineup', edit: 'Edit set', cancel: 'Cancel',
@@ -32,7 +30,6 @@ const copy = {
   },
   pt: {
     menu: 'Seções do evento',
-    back: 'Visão geral de eventos', workspace: 'Navegação da área',
     links: ['Painel', 'Detalhes', 'Lineup', 'Social', 'Ofertas', 'Vendas', 'Listas', 'Portaria', 'Custos', 'Balanços', 'Tarefas', 'Logística'],
     headings: ['Visão geral', 'Detalhes do evento', 'Horários por palco', 'Posts da campanha', 'Ofertas e disponibilidade', 'Lista de participantes', 'Listas', 'Equipe da porta e check-in', 'Despesas do evento', 'Saldos e transferências', 'Tarefas de produção', 'Logística dos artistas'],
     start: 'Hora de início', end: 'Hora de fim', lineup: 'Abrir Lineup', edit: 'Editar set', cancel: 'Cancelar',
@@ -120,22 +117,13 @@ async function fits(scope, width) {
   assert.deepEqual(overflow, [], 'Visible content must fit without horizontal scrolling');
 }
 
-function eventMenu(page, text) {
-  const header = page.getByRole('banner');
-  return {
-    menu: header.locator('summary:visible').filter({ hasText: /^Menu$/ }),
-    nav: header.getByRole('navigation', { name: text.menu, exact: true }),
-  };
-}
-
-async function selectPart(page, text, part, path = base) {
-  const { menu, nav } = eventMenu(page, text);
+async function selectPart(page, main, text, part, path = base) {
+  const menu = summary(main, text.menu);
   await menu.click();
-  const link = nav.getByRole('link', { name: text.links[eventParts.indexOf(part)], exact: true });
+  const link = main.getByRole('navigation', { name: text.menu }).getByRole('link', { name: text.links[eventParts.indexOf(part)], exact: true });
   await target(link, page.viewportSize().width);
   await link.click();
   await page.waitForURL(`${origin}${path}?part=${part}`);
-  await nav.waitFor({ state: 'hidden' });
   assert.equal(await menu.evaluate((node) => node.closest('details').open), false);
 }
 
@@ -156,20 +144,12 @@ test('individual event sections in production WebKit', async (t) => {
           await marker.waitFor();
           await page.evaluate(() => document.fonts.ready);
           await fits(main, 320);
-          const { menu, nav } = eventMenu(page, text);
-          const back = main.getByRole('link', { name: text.back, exact: true });
-          await target(back);
+          const menu = summary(main, text.menu);
           await target(menu);
-          assert.equal(await main.locator('summary').filter({ hasText: text.menu }).count(), 0);
-          assert.equal(await main.getByRole('navigation', { name: text.menu }).count(), 0);
-          assert.equal(await nav.isVisible(), false);
-          if (part === 'lists' && language === 'pt' && process.env.EVENT_HEADER_SCREENSHOT) {
-            await page.screenshot({ path: process.env.EVENT_HEADER_SCREENSHOT, animations: 'disabled' });
-          }
           await menu.press('Enter');
+          const nav = main.getByRole('navigation', { name: text.menu });
           await nav.waitFor();
           assert.deepEqual(await nav.getByRole('link').allTextContents(), text.links);
-          await fits(page.getByRole('banner'), 320);
           const current = nav.locator('[aria-current=page]');
           assert.equal(await current.getAttribute('href'), `${base}?part=${part}`);
           await target(current);
@@ -266,16 +246,12 @@ test('individual event sections in production WebKit', async (t) => {
     const { context, page, main } = await openPage(browser, 320, 'en');
     try {
       await gotoReady(page, `${base}?part=lineup`);
-      await selectPart(page, text, 'lists');
-      await main.getByRole('heading', { name: 'Guest lists' }).waitFor();
-      await selectPart(page, text, 'sales');
-      await selectPart(page, text, 'dashboard');
+      await selectPart(page, main, text, 'sales');
+      await selectPart(page, main, text, 'dashboard');
       await page.goto(`${origin}${promotedBase}?part=lineup`);
       await page.waitForURL(`${origin}${promotedBase}?part=details`);
-      const { menu, nav } = eventMenu(page, text);
-      await menu.click();
-      await nav.waitFor();
-      assert.deepEqual(await nav.getByRole('link').allTextContents(), ['Details']);
+      await summary(main, text.menu).click();
+      assert.deepEqual(await main.getByRole('navigation', { name: text.menu }).getByRole('link').allTextContents(), ['Details']);
       await fits(main, 320);
 
       const listed = ['dashboard', 'lineup', 'social', 'costs', 'balances', 'tasks', 'logistics'];
@@ -285,39 +261,11 @@ test('individual event sections in production WebKit', async (t) => {
         await main.getByRole('heading', { name: heading, exact: true }).waitFor();
         await fits(main, 320);
         if (part === 'dashboard') {
-          await menu.click();
-          await nav.waitFor();
-          const links = nav.getByRole('link');
+          await summary(main, text.menu).click();
+          const links = main.getByRole('navigation', { name: text.menu }).getByRole('link');
           assert.deepEqual(await links.allTextContents(), listed.map((part) => text.links[eventParts.indexOf(part)]));
         }
       }
-    } finally {
-      await context.close();
-    }
-  });
-
-  await t.test('320px Portuguese: Lists and workspace links through the same scrollable Menu', async () => {
-    const text = copy.pt;
-    const { context, page, main } = await openPage(browser, 320, 'pt');
-    try {
-      await gotoReady(page, `${base}?part=details`);
-      await selectPart(page, text, 'lists');
-      await main.getByRole('heading', { name: 'Listas', exact: true }).waitFor();
-      const { menu, nav } = eventMenu(page, text);
-      await menu.click();
-      await nav.waitFor();
-      const workspace = page.getByRole('banner').getByRole('navigation', { name: text.workspace });
-      const catalog = workspace.getByRole('link', { name: 'Catálogo de eventos', exact: true });
-      await catalog.scrollIntoViewIfNeeded();
-      assert.equal(await catalog.evaluate((link) => {
-        const { top, bottom } = link.getBoundingClientRect();
-        return top >= 0 && bottom <= window.innerHeight;
-      }), true);
-      await catalog.click();
-      await page.waitForURL(`${origin}/admin/events`);
-      await menu.click();
-      await workspace.waitFor();
-      assert.equal(await nav.count(), 0);
     } finally {
       await context.close();
     }
@@ -440,9 +388,9 @@ test('individual event sections in production WebKit', async (t) => {
       await booking.getByRole('button', { name: text.saveBooking, exact: true }).tap();
       await main.getByText(text.savedBooking, { exact: true }).waitFor();
       assert.equal(await booking.locator('[name=email]').inputValue(), 'stage@example.invalid');
-      await selectPart(page, text, 'lineup');
+      await selectPart(page, main, text, 'lineup');
       await main.getByRole('heading', { name: text.headings[2] }).waitFor();
-      await selectPart(page, text, 'lineup');
+      await selectPart(page, main, text, 'lineup');
       assert.equal(fixture.calls.filter((call) => call.input?.command?.type === 'add-stage').length, 1);
     } finally {
       await context.close();
@@ -624,7 +572,7 @@ test('individual event sections in production WebKit', async (t) => {
     }
   });
 
-  await t.test('desktop and tablet sidebars, and restricted roles', async () => {
+  await t.test('desktop sections and restricted roles', async () => {
     const text = copy.en;
     const { context, page, main } = await openPage(browser, 1280, 'en');
     try {
@@ -635,12 +583,6 @@ test('individual event sections in production WebKit', async (t) => {
         assert.equal(await nav.locator('[aria-current=page]').innerText(), text.links[index]);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 1280);
       }
-      await page.setViewportSize({ width: 768, height: 900 });
-      const { menu, nav } = eventMenu(page, text);
-      await menu.click();
-      await page.getByRole('banner').getByRole('navigation', { name: text.workspace }).waitFor();
-      assert.equal(await nav.isVisible(), false, 'The tablet Menu still contains only workspace links');
-      assert.ok(await main.getByRole('navigation', { name: text.menu }).isVisible(), 'The sidebar starts at 768px');
     } finally {
       await context.close();
     }

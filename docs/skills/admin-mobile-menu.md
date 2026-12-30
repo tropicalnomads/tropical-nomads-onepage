@@ -1,6 +1,6 @@
 # Mobile admin workspace menu
 
-Julio asked for a clearer mobile admin menu. `AdminShell` shows the workspace and current section side by side with a labeled menu control. The disclosure lists workspace destinations in one column, marks the active link, and separates workspace switching from sign-out. On phones the same disclosure also contains [individual event links](admin-mobile-event-header.md). Door staff see only their two destinations; designers keep direct Social and sign-out controls. Desktop navigation, route guards, event forms, and the public site stay unchanged.
+Julio asked for a clearer mobile admin menu. `AdminShell` shows the workspace and current section side by side with a labeled menu control. The disclosure lists workspace destinations in one column, marks the active link, and separates workspace switching from sign-out. Door staff see only their two destinations; designers keep direct Social and sign-out controls. Desktop navigation, route guards, the per-event section picker, event forms, and the public site are out of scope.
 
 - Problem: On narrow phones the header omitted the current section and the cramped disclosure stayed open after Escape or an outside tap.
 - Options: Widen the existing disclosure, replace it with a modal drawer, or keep a native disclosure and improve its layout and dismissal.

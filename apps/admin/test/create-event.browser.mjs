@@ -241,15 +241,7 @@ test('create an event in the production admin with loopback-only data', async (t
           assert.ok(Math.abs(saveBox.y - publishBox.y) < 1 && Math.abs(saveBox.width - publishBox.width) < 1, 'Equal-width, aligned mobile actions');
           assert.ok(saveBox.y + saveBox.height <= height, 'Sticky save is visible within the phone viewport');
           assert.ok(flyerBox.x < width / 2, 'Flyer follows the fields on mobile');
-          const menu = page.getByRole('banner').locator('summary:visible').filter({ hasText: /^Menu$/ });
-          await fits(menu, width, true);
-          assert.equal(await main.locator('summary').filter({ hasText: labels.sections }).count(), 0);
-          await menu.click();
-          const eventLinks = page.getByRole('banner').getByRole('navigation', { name: labels.sections });
-          await eventLinks.waitFor();
-          await eventLinks.locator('a[aria-current=page][href$="?part=details"]').waitFor();
-          await menu.press('Escape');
-          await eventLinks.waitFor({ state: 'hidden' });
+          await fits(main.locator('summary'), width, true);
           await fits(form.getByRole('button', { name: labels.add }), width, true);
           await fits(zone, width, true);
           for (const field of [startDate, startTime, form.getByLabel(labels.title, { exact: true }), form.locator('textarea')]) {

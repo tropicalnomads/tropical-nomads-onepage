@@ -382,7 +382,7 @@ test('Authenticated admin loading in production WebKit', async (t) => {
           const base = `/production/${productionId}`;
           await page.goto(new URL(base, origin).href);
           await page.getByRole('heading', { name: 'Loading Fixture Event', exact: true }).waitFor();
-          if (mobile) await shellHeader.locator('summary').filter({ hasText: text.menu }).click();
+          if (mobile) await page.locator('summary').filter({ hasText: text.eventSections }).click();
           const nav = page.getByRole('navigation', { name: text.eventSections });
           const tasks = nav.locator(`[href="${base}?part=tasks"]`);
           const logistics = nav.locator(`[href="${base}?part=logistics"]`);
