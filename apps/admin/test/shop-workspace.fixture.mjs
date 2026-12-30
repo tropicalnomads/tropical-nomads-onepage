@@ -13,7 +13,7 @@ export const secret = 'synthetic-admin-shop-browser-test-key';
 export const sessions = createSessionTools(() => secret);
 
 const stamp = '2026-03-01T10:00:00.000Z';
-const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jf5sAAAAASUVORK5CYII=', 'base64');
+const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAFCAIAAADtz9qMAAAAEElEQVR4nGOQSYiCIwYyOAAa4xC5SSQvvQAAAABJRU5ErkJggg==', 'base64');
 const sizes = ['P', 'M', 'G', 'GG', '2XL'];
 const media = (id) => `/shop/media/${id}`;
 const stock = (counts) => sizes.map((code) => ({ code, count: counts[code] ?? 0 }));
