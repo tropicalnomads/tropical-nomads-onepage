@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { sessionCookieName } from 'tropical-nomads-account';
 import { languageStorageKey } from 'tropical-nomads-shared';
 import { eventParts } from '../src/event-parts.ts';
-import { base, emptyBase, looseBase, origin, promotedBase, sessions, startFixture, title } from './event-sections.fixture.mjs';
+import { base, emptyBase, looseBase, origin, promotedBase, sessions, startFixture, tickets, title } from './event-sections.fixture.mjs';
 
 // From the repo root, set API_BASE_URL=http://127.0.0.1:4981 and
 // ACCOUNT_SESSION_SECRET=synthetic-admin-events-overview-test-key for build and start:
@@ -79,9 +79,10 @@ async function target(locator, width = 320) {
 async function fits(scope, width) {
   const overflow = await scope.evaluate((root, width) => {
     const messages = [];
+    const clippedForScreenReaders = '.sr-only, [class~="max-md:sr-only"], [class~="max-sm:sr-only"]';
     if (document.documentElement.scrollWidth > width) messages.push(`page width ${document.documentElement.scrollWidth}`);
     for (const element of root.querySelectorAll('button, input, select, textarea, summary, table')) {
-      if (element.closest('.sr-only, [aria-hidden=true]')) continue;
+      if (element.closest(clippedForScreenReaders)) continue;
       const { width: w, left, right } = element.getBoundingClientRect();
       if (w && element.getClientRects().length && (left < -1 || right > width + 1)) {
         messages.push(`${element.tagName}: ${element.getAttribute('aria-label') || element.name || element.textContent.trim().slice(0, 60)}`);
@@ -90,7 +91,7 @@ async function fits(scope, width) {
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     while (walker.nextNode()) {
       const node = walker.currentNode;
-      if (!node.textContent.trim() || node.parentElement.closest('.sr-only, [aria-hidden=true], script, style, select, svg')) continue;
+      if (!node.textContent.trim() || node.parentElement.closest(`${clippedForScreenReaders}, script, style, select, svg`)) continue;
       const range = document.createRange();
       range.selectNodeContents(node);
       if ([...range.getClientRects()].some((rect) => rect.width > 0 && (rect.left < -1 || rect.right > width + 1))) {
@@ -240,7 +241,7 @@ test('individual event sections in production WebKit', async (t) => {
       await rows.first().waitFor();
       const before = await rows.evaluateAll((elements) => elements.map((row) => row.dataset.slotId));
       assert.ok(before.length >= 3);
-      const firstRow = rows.filter({ has: stage.getByRole('link', { name: /^Lanterns\b/ }) });
+      const firstRow = rows.filter({ has: page.getByRole('link', { name: /^Lanterns\b/ }) });
       await target(summary(firstRow, text.edit), 390);
       await summary(firstRow, text.edit).tap();
       const edit = intent(firstRow, 'save-slot');
@@ -267,15 +268,25 @@ test('individual event sections in production WebKit', async (t) => {
       assert.equal(savedSlot?.startsAt, '21:15');
       assert.equal(savedSlot?.kit, true);
 
-      const drag = firstRow.getByRole('button', { name: /^Drag or use/ });
-      await drag.press('ArrowDown');
-      await page.waitForFunction(([expected, first]) => {
-        const slots = document.querySelectorAll('#lineup-stage-0 [data-slot-id]');
-        return slots[0]?.getAttribute('data-slot-id') === expected && slots[1]?.getAttribute('data-slot-id') === first;
-      }, [before[1], before[0]]);
+      const fixedTimes = fixture.readProduction().stages[0].slots.map(({ startsAt }) => startsAt);
+      const handle = firstRow.getByRole('button', { name: /^Drag or use/ });
+      const movedTo = async (position) => {
+        await page.waitForFunction((id) => document.activeElement?.closest('[data-slot-id]')?.getAttribute('data-slot-id') === id, before[position]);
+        assert.equal(await firstRow.getAttribute('data-slot-id'), before[position]);
+        assert.equal(await stage.locator('li[data-slot-id] details[open]').count(), 0);
+        assert.deepEqual(await rows.evaluateAll((elements) => elements.map((row) => row.dataset.slotId)), before);
+        assert.deepEqual(fixture.readProduction().stages[0].slots.map(({ startsAt }) => startsAt), fixedTimes);
+      };
+      await summary(firstRow, text.edit).tap();
+      await handle.press('ArrowDown');
+      await movedTo(1);
+      await page.keyboard.press('ArrowDown');
+      await movedTo(2);
+      await page.keyboard.press('ArrowUp');
+      await movedTo(1);
       await summary(firstRow, text.edit).tap();
       await firstRow.getByRole('button', { name: /^Up: Lanterns/ }).tap();
-      await page.waitForFunction((id) => document.querySelector('#lineup-stage-0 [data-slot-id]')?.getAttribute('data-slot-id') === id, before[0]);
+      await movedTo(0);
 
       await main.locator('header').getByRole('button', { name: text.addStage, exact: true }).tap();
       const addStage = intent(main, 'add-stage');
@@ -291,13 +302,13 @@ test('individual event sections in production WebKit', async (t) => {
       } finally {
         gate.release();
       }
-      const forest = main.locator('section').filter({ has: main.getByRole('heading', { name: 'Forest room', exact: true }) }).last();
+      const forest = main.locator('section').filter({ has: page.getByRole('heading', { name: 'Forest room', exact: true }) }).last();
       await forest.getByRole('heading', { name: 'Forest room', exact: true }).waitFor();
       await summary(forest, text.rename).tap();
       const rename = intent(forest, 'rename-stage');
       await rename.locator('[name=name]').fill('Forest canopy');
       await rename.getByRole('button', { name: text.save, exact: true }).tap();
-      const renamed = main.locator('section').filter({ has: main.getByRole('heading', { name: 'Forest canopy', exact: true }) }).last();
+      const renamed = main.locator('section').filter({ has: page.getByRole('heading', { name: 'Forest canopy', exact: true }) }).last();
       await renamed.getByText(text.closing, { exact: true }).waitFor();
       await summary(renamed, text.close).tap();
       const closing = intent(renamed, 'set-stage-end');
@@ -326,6 +337,9 @@ test('individual event sections in production WebKit', async (t) => {
       await booking.getByRole('button', { name: text.saveBooking, exact: true }).tap();
       await main.getByText(text.savedBooking, { exact: true }).waitFor();
       assert.equal(await booking.locator('[name=email]').inputValue(), 'stage@example.invalid');
+      await selectPart(page, main, text, 'lineup');
+      await main.getByRole('heading', { name: text.headings[2] }).waitFor();
+      await selectPart(page, main, text, 'lineup');
       assert.equal(fixture.calls.filter((call) => call.input?.command?.type === 'add-stage').length, 1);
     } finally {
       await context.close();
@@ -347,7 +361,7 @@ test('individual event sections in production WebKit', async (t) => {
       const addType = main.getByRole('button', { name: 'Add ticket type', exact: true });
       await target(addType);
       await addType.tap();
-      const lastType = main.locator('fieldset').filter({ has: main.getByRole('button', { name: 'Add lote', exact: true }) }).last();
+      const lastType = main.locator('fieldset').filter({ has: page.getByRole('button', { name: 'Add lote', exact: true }) }).last();
       await lastType.getByRole('button', { name: 'Add lote', exact: true }).tap();
       const lotes = lastType.getByLabel('Lote', { exact: true });
       assert.equal(await lotes.count(), 2);
@@ -434,7 +448,7 @@ test('individual event sections in production WebKit', async (t) => {
       await chooseFirst(task.locator('[name=ownerWalletId]'));
       await task.locator('[name=status]').selectOption('to_pay');
       await submit(task);
-      const taskCard = main.locator('li, article').filter({ has: main.getByRole('heading', { name: 'Fixture handover', exact: true }) }).last();
+      const taskCard = main.locator('li, article').filter({ has: page.getByRole('heading', { name: 'Fixture handover', exact: true }) }).last();
       await taskCard.getByRole('heading', { name: 'Fixture handover' }).waitFor();
       await summary(taskCard, 'Record as expense').tap();
       const pay = intent(taskCard, 'launch-task');
@@ -482,6 +496,14 @@ test('individual event sections in production WebKit', async (t) => {
       await checkIn.tap();
       await page.waitForURL(/\/check-in\?event=/);
       await main.getByRole('heading', { name: title, exact: true }).waitFor();
+      await main.getByRole('link', { name: 'Find a person', exact: true }).tap();
+      await main.getByRole('searchbox', { name: 'Name, email, or ticket ID' }).fill('Casey');
+      const admit = main.getByRole('button', { name: /^Check in: Casey/i });
+      await admit.tap();
+      await admit.waitFor({ state: 'detached' });
+      assert.equal(fixture.readCheckIns().at(-1)?.result, 'accepted');
+      assert.equal(fixture.readCheckIns().at(-1)?.ticketId, tickets[1].id);
+      assert.equal(fixture.calls.filter((call) => call.action === 'check-in-ticket').length, 1);
     } finally {
       await context.close();
     }

@@ -13,6 +13,7 @@ import {
   parseSocialExtra,
   parseSocialPost,
 } from 'tropical-nomads-shared';
+import { checkInTicket } from '../../api/src/check-in.ts';
 import { applyProductionCommand, readProductionCommand } from '../../api/src/production.ts';
 import { doorTakingsDescription } from '../src/door-revenue.ts';
 import { publicLineupFromProduction } from '../src/public-lineup.ts';
@@ -247,7 +248,7 @@ const callerReads = new Set([
   'admin-parties', 'list-productions', 'read-production', 'guest-lists', 'ensure-guest-lists', 'list-designer-invites',
 ]);
 const designerReads = new Set(['list-social', 'list-social-designers', 'read-social-calendar']);
-const writes = new Set(['change-production', 'publish-party-lineup', 'save-artist-booking', 'invite-door', 'revoke-door']);
+const writes = new Set(['change-production', 'publish-party-lineup', 'save-artist-booking', 'invite-door', 'revoke-door', 'check-in-ticket']);
 const controllable = new Set([...adminReads, ...writes, ...commandTypes]);
 
 function sessionRole(cookie) {
@@ -273,6 +274,7 @@ export async function startFixture() {
   const parties = structuredClone([show.party, empty.party, promoted]);
   const productions = new Map(structuredClone([show.production, empty.production, loose]).map((show) => [show.id, show]));
   const invites = [structuredClone(initialInvite)];
+  let checkIns = [{ id: 'fixture-check-in', partyId, actorId: 'door', at: dateStart, result: 'accepted', ticketId: tickets[0].id }];
   const calls = [];
   const unexpected = [];
   const holds = new Map();
@@ -281,8 +283,7 @@ export async function startFixture() {
   const readParty = (id) => parties.find((party) => party.id === id);
   const publicEvents = () => parties.filter((party) => party.publication === 'published').map((party) => party.event);
   const snapshot = () => ({
-    accounts, tickets, orders: [order], invites, guestLists, traces: [trace],
-    checkIns: [{ id: 'fixture-check-in', partyId, actorId: 'door', at: dateStart, result: 'accepted', ticketId: tickets[0].id }],
+    accounts, tickets, orders: [order], invites, guestLists, traces: [trace], checkIns,
     parties: parties.filter((party) => party.publication === 'published').map((party) => ({ ...party.event, publication: party.publication })),
     eventIds: [partyId],
     titles: parties.map(({ id, event }) => [id, event.title]),
@@ -368,6 +369,11 @@ export async function startFixture() {
         assert.ok(invite, 'Unknown or revoked fixture invite');
         invite.revoked = true;
         return invite;
+      }
+      case 'check-in-ticket': {
+        const next = checkInTicket(accounts, invites, tickets, [trace], checkIns, input.caller, input.partyId, input.ticketId, [partyId], now);
+        checkIns = next.checkIns;
+        return next.outcome;
       }
       default: throw new Error(`Unknown fixture write: ${action}`);
     }
@@ -456,6 +462,7 @@ export async function startFixture() {
     readProduction: (id = productionId) => structuredClone(productions.get(id)),
     readParty: (id = partyId) => structuredClone(readParty(id)),
     readInvites: () => structuredClone(invites),
+    readCheckIns: () => structuredClone(checkIns),
     hold(key) {
       assert.ok(controllable.has(key) && !holds.has(key), `Invalid or already held fixture key: ${key}`);
       const { promise: arrived, resolve: arrive } = Promise.withResolvers();

@@ -37,12 +37,14 @@ export function CampaignMonth({ month, byDay, days, firstWeekday, today, eventDa
     : postingDays.find((day) => day >= today) ?? postingDays.at(-1) ?? (eventDate.startsWith(`${month}-`) ? eventDate : `${month}-01`);
   const selectedPosts = byDay.get(selected) ?? [];
   const formatDay = (day: string) => dayFormat.format(new Date(`${day}T00:00:00Z`));
+  const narrowWeekdays = pt ? ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'] : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   return (
     <>
       <div className="grid grid-cols-7 gap-1 min-[1100px]:gap-1.5">
-        {Array.from({ length: 7 }, (_, index) => (
+        {narrowWeekdays.map((name, index) => (
           <div key={index} className="truncate py-1 text-center text-[11px] font-semibold uppercase text-ozora-cream/65">
-            {weekdayFormat.format(new Date(Date.UTC(2026, 0, index + 5)))}
+            <span className="md:hidden">{name}</span>
+            <span className="hidden md:inline">{weekdayFormat.format(new Date(Date.UTC(2026, 0, index + 5)))}</span>
           </div>
         ))}
         {Array.from({ length: firstWeekday }, (_, index) => <div key={`pad-${index}`} aria-hidden="true" />)}

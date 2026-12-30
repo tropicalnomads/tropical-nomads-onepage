@@ -127,6 +127,13 @@ export function EventWorkspace({
             {group.parts.map((item) => (
               <li key={item}>
                 <AdminLink href={href(item)} aria-current={part === item ? 'page' : undefined}
+                  onClick={(event) => {
+                    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                    const picker = event.currentTarget.closest('details');
+                    if (!picker) return;
+                    picker.open = false;
+                    picker.querySelector('summary')?.focus({ preventScroll: true });
+                  }}
                   className={`block rounded-lg px-3 py-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-ozora-yellow max-md:flex max-md:min-h-11 max-md:items-center ${part === item ? 'bg-ozora-turquoise/15 text-ozora-turquoise' : 'text-ozora-cream/80 hover:bg-white/10 hover:text-ozora-cream'}`}>
                   {text[item]}
                 </AdminLink>

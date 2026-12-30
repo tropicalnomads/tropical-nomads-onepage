@@ -2,7 +2,7 @@
 
 import { ArrowDown, ArrowUp, CalendarClock, Flag, GripVertical, Music2, Pencil, Plus } from 'lucide-react';
 import { unstable_rethrow } from 'next/navigation';
-import { type ReactNode, useRef, useState, useTransition } from 'react';
+import { type ReactNode, useEffect, useRef, useState, useTransition } from 'react';
 import type { Locale, Production } from 'tropical-nomads-shared';
 import { displayedCountryFlag } from '@web/artists/flag';
 import { CountryMark } from '@web/components/ui/CountryMark';
@@ -180,27 +180,47 @@ export function LineupPanel({ production, returnTo, artists, closingTime = '', p
   const [drag, setDrag] = useState<{ stageId: string; slotId: string; toIndex: number } | null>(null);
   const [pending, startTransition] = useTransition();
   const reordering = useRef(false);
+  const handles = useRef(new Map<string, HTMLButtonElement>());
+  const focusAfterMove = useRef<{ slotId: string; version: number } | null>(null);
   const [movingSlot, setMovingSlot] = useState<string>();
   const [moveError, setMoveError] = useState<{ slotId: string; error: MutationFailure }>();
-  function dropArtist(stageId: string, slotId: string, toIndex: number) {
+  useEffect(() => {
+    const target = focusAfterMove.current;
+    if (!target || target.version === production.version) return;
+    focusAfterMove.current = null;
+    handles.current.get(target.slotId)?.focus();
+  }, [production.version]);
+
+  function moveArtist(stage: Production['stages'][number], index: number, toIndex: number, direction?: 'up' | 'down') {
     if (reordering.current || pending) return;
+    const slotId = stage.slots[index]?.id;
+    const destinationId = stage.slots[toIndex]?.id;
+    if (!slotId || !destinationId || toIndex === index) return;
     reordering.current = true;
     setMovingSlot(slotId);
     setMoveError(undefined);
     const data = new FormData();
-    data.set('intent', 'reorder-slot');
+    data.set('intent', direction ? 'move-slot' : 'reorder-slot');
     data.set('id', production.id);
     data.set('version', String(production.version));
     data.set('section', 'lineup');
     data.set('returnTo', returnTo);
-    data.set('stageId', stageId);
+    data.set('stageId', stage.id);
     data.set('slotId', slotId);
-    data.set('toIndex', String(toIndex));
+    if (direction) data.set('direction', direction);
+    else data.set('toIndex', String(toIndex));
     startTransition(async () => {
       try {
         const reply = await productionInlineAction(data);
         if ('error' in reply) setMoveError({ slotId, error: reply.error });
-        else if (!navigate(reply.path)) setMoveError({ slotId, error: 'failed' });
+        else if (!navigate(reply.path, () => {
+          // Reordering moves artist data; the underlying time slots do not move.
+          for (const affected of stage.slots.slice(Math.min(index, toIndex), Math.max(index, toIndex) + 1)) {
+            const editor = handles.current.get(affected.id)?.closest('li')?.querySelector('details');
+            if (editor) editor.open = false;
+          }
+          focusAfterMove.current = { slotId: destinationId, version: production.version };
+        })) setMoveError({ slotId, error: 'failed' });
       } catch (reason) {
         unstable_rethrow(reason);
         setMoveError({ slotId, error: 'failed' });
@@ -322,6 +342,10 @@ export function LineupPanel({ production, returnTo, artists, closingTime = '', p
                 >
                   <div className={timelineGrid}>
                     <button
+                      ref={(node) => {
+                        if (node) handles.current.set(slot.id, node);
+                        else handles.current.delete(slot.id);
+                      }}
                       type="button"
                       className="relative inline-flex size-11 cursor-grab items-center justify-center rounded-lg border border-white/10 bg-ozora-navy text-ozora-cream/65 hover:text-ozora-yellow focus-visible:outline focus-visible:outline-ozora-yellow active:cursor-grabbing disabled:cursor-default sm:h-10 sm:w-8"
                       style={{ touchAction: 'none' }}
@@ -333,7 +357,7 @@ export function LineupPanel({ production, returnTo, artists, closingTime = '', p
                         if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
                         event.preventDefault();
                         const toIndex = index + (event.key === 'ArrowUp' ? -1 : 1);
-                        if (toIndex >= 0 && toIndex < stage.slots.length) dropArtist(stage.id, slot.id, toIndex);
+                        moveArtist(stage, index, toIndex);
                       }}
                       onPointerDown={(event) => {
                         if (event.button !== 0 || reordering.current || pending) return;
@@ -351,7 +375,7 @@ export function LineupPanel({ production, returnTo, artists, closingTime = '', p
                         event.currentTarget.releasePointerCapture(event.pointerId);
                         const toIndex = lineupDropIndex(event.clientX, event.clientY, stage.id, stage.slots);
                         setDrag(null);
-                        if (toIndex >= 0 && toIndex !== index) dropArtist(stage.id, slot.id, toIndex);
+                        moveArtist(stage, index, toIndex);
                       }}
                       onPointerCancel={() => setDrag(null)}
                       onLostPointerCapture={() => setDrag(null)}
@@ -397,24 +421,14 @@ export function LineupPanel({ production, returnTo, artists, closingTime = '', p
                   </ProductionMutationForm>
                   <div className="mt-3 grid grid-cols-[auto_auto_minmax(0,1fr)] items-stretch gap-2 border-t border-white/10 pt-3 sm:flex sm:flex-wrap sm:items-center">
                     <span className="col-span-full mr-auto self-center text-xs font-semibold text-ozora-cream/70">{text.move}</span>
-                    <ProductionMutationForm>
-                      <Hidden production={production} part="lineup" intent="move-slot" returnTo={returnTo} />
-                      <input type="hidden" name="stageId" value={stage.id} />
-                      <input type="hidden" name="slotId" value={slot.id} />
-                      <input type="hidden" name="direction" value="up" />
-                      <MutationSubmit icon disabled={index === 0} className={lineupControl} aria-label={`${label.up}: ${slot.artistName}`} title={label.up}>
-                        <ArrowUp size={16} aria-hidden="true" />
-                      </MutationSubmit>
-                    </ProductionMutationForm>
-                    <ProductionMutationForm>
-                      <Hidden production={production} part="lineup" intent="move-slot" returnTo={returnTo} />
-                      <input type="hidden" name="stageId" value={stage.id} />
-                      <input type="hidden" name="slotId" value={slot.id} />
-                      <input type="hidden" name="direction" value="down" />
-                      <MutationSubmit icon disabled={index === stage.slots.length - 1} className={lineupControl} aria-label={`${label.down}: ${slot.artistName}`} title={label.down}>
-                        <ArrowDown size={16} aria-hidden="true" />
-                      </MutationSubmit>
-                    </ProductionMutationForm>
+                    <button type="button" disabled={index === 0 || movingSlot !== undefined || pending} className={lineupControl}
+                      aria-label={`${label.up}: ${slot.artistName}`} title={label.up} onClick={() => moveArtist(stage, index, index - 1, 'up')}>
+                      <ArrowUp size={16} aria-hidden="true" />
+                    </button>
+                    <button type="button" disabled={index === stage.slots.length - 1 || movingSlot !== undefined || pending} className={lineupControl}
+                      aria-label={`${label.down}: ${slot.artistName}`} title={label.down} onClick={() => moveArtist(stage, index, index + 1, 'down')}>
+                      <ArrowDown size={16} aria-hidden="true" />
+                    </button>
                     <ProductionMutationForm>
                       <Hidden production={production} part="lineup" intent="remove-slot" returnTo={returnTo} />
                       <input type="hidden" name="stageId" value={stage.id} />
