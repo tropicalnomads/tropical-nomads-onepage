@@ -32,12 +32,13 @@ export function AdminFrame({
   children: ReactNode;
 }) {
   const { language } = useLanguage();
+  const catalog = tab === 'events';
   return (
-    <main className="relative overflow-hidden px-5 py-10 md:px-8 md:py-14">
-      <div className="pointer-events-none absolute left-1/2 top-0 h-80 w-[52rem] -translate-x-1/2 rounded-full bg-ozora-turquoise/[0.06] blur-3xl" />
+    <main className={`relative overflow-hidden px-5 py-10 md:px-8 md:py-14 ${catalog ? 'max-md:px-4 max-md:pb-8 max-md:pt-3' : ''}`}>
+      <div className="pointer-events-none absolute left-1/2 top-0 h-80 w-[52rem] -translate-x-1/2 rounded-full bg-ozora-turquoise/[0.06] blur-3xl" aria-hidden="true" />
       <div className="relative mx-auto max-w-6xl">
-        <div className="flex flex-col gap-6 border-b border-white/10 pb-8 sm:flex-row sm:items-end sm:justify-between">
-          <h1 className="font-display text-4xl font-bold tracking-tight text-ozora-cream md:text-5xl">{tabLabel(language, tab)}</h1>
+        <div className={`flex flex-col gap-6 border-b border-white/10 pb-8 sm:flex-row sm:items-end sm:justify-between ${catalog ? 'max-md:flex-row max-md:items-center max-md:justify-between max-md:gap-2.5 max-md:pb-3' : ''}`}>
+          <h1 className={`font-display text-4xl font-bold tracking-tight text-ozora-cream md:text-5xl ${catalog ? 'max-md:min-w-0 max-md:text-2xl max-md:leading-tight' : ''}`}>{tabLabel(language, tab)}</h1>
           {action}
         </div>
         {children}

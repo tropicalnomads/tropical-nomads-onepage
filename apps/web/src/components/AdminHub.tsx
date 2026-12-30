@@ -1,6 +1,7 @@
 'use client';
 
 import { Plus } from 'lucide-react';
+import { useFormStatus } from 'react-dom';
 import type { ManagedParty } from 'tropical-nomads-api/parties';
 import { beginEventAction } from '../admin/actions';
 import { adminText } from '../i18n/copy';
@@ -11,6 +12,7 @@ import type { ShopImageSources } from '../shop/images';
 import { AdminFrame, type AdminTab } from './AdminFrame';
 import { AdminEventList, type ArchiveShow } from './AdminEventList';
 import { AdminShopOrders } from './AdminShopOrders';
+import { PendingIcon } from './admin/RequestPending';
 import { Button } from './ui/Button';
 
 function addLabel(language: Parameters<typeof adminText>[0], tab: AdminTab): string {
@@ -43,6 +45,17 @@ function addHref(tab: AdminTab): string | undefined {
   }
 }
 
+function NewEventButton() {
+  const { language } = useLanguage();
+  const { pending } = useFormStatus();
+  return (
+    <Button type="submit" disabled={pending} className="max-md:gap-1.5 max-md:whitespace-nowrap max-md:px-2.5"
+      icon={<PendingIcon pending={pending}><Plus size={18} aria-hidden="true" /></PendingIcon>}>
+      {adminText(language, 'newEvent')}
+    </Button>
+  );
+}
+
 export function AdminHub({
   tab,
   parties,
@@ -64,8 +77,8 @@ export function AdminHub({
       tab={tab}
       action={
         tab === 'events' ? (
-          <form action={beginEventAction}>
-            <Button type="submit" icon={<Plus size={18} aria-hidden="true" />}>{addLabel(language, tab)}</Button>
+          <form action={beginEventAction} className="shrink-0">
+            <NewEventButton />
           </form>
         ) : href ? (
           <Button href={href} icon={<Plus size={18} aria-hidden="true" />}>

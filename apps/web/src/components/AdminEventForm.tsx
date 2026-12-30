@@ -279,6 +279,7 @@ export function AdminEventForm({
   );
   const shown = embed === 'offers' ? 'tickets' : embed === 'lists' ? 'lists' : embed === 'details' ? 'details' : tab;
   const draftSetup = embed === 'details' && phase === 'draft' && !values.external;
+  const compactDetails = draftSetup || (embed === 'details' && values.external === true);
   const [title, setTitle] = useState(values.title);
   const [description, setDescription] = useState(values.description);
   const [timezone, setTimezone] = useState(initialZone);
@@ -623,15 +624,15 @@ export function AdminEventForm({
         ) : shown === 'participants' ? (
           values.id ? <EventParticipants rows={participants} eventId={values.id} /> : null
         ) : shown === 'details' ? (
-          <fieldset disabled={values.external === true} className={`${embed ? 'mt-2' : 'mt-8'} min-w-0 space-y-5 border-0 p-0 ${draftSetup ? 'max-md:mt-0 max-md:space-y-3' : ''}`}>
-            <header className={`rounded-[2rem] border border-white/10 bg-[linear-gradient(135deg,rgba(17,94,89,0.22),rgba(4,12,24,0.72)_58%)] p-5 md:p-7 ${draftSetup ? 'max-md:rounded-2xl max-md:p-3' : ''}`}>
-              <p className={`text-xs font-bold uppercase tracking-[0.18em] text-ozora-turquoise ${draftSetup ? 'max-md:hidden' : ''}`}>{detail.eyebrow}</p>
-              <h2 className={`mt-2 font-display text-2xl font-bold tracking-tight text-ozora-cream md:text-3xl ${draftSetup ? 'max-md:mt-0 max-md:text-lg' : ''}`}>{detail.title}</h2>
+          <fieldset disabled={values.external === true} className={`${embed ? 'mt-2' : 'mt-8'} min-w-0 space-y-5 border-0 p-0 ${compactDetails ? 'max-md:mt-0 max-md:space-y-3' : ''}`}>
+            <header className={`rounded-[2rem] border border-white/10 bg-[linear-gradient(135deg,rgba(17,94,89,0.22),rgba(4,12,24,0.72)_58%)] p-5 md:p-7 ${compactDetails ? 'max-md:rounded-2xl max-md:p-3' : ''}`}>
+              <p className={`text-xs font-bold uppercase tracking-[0.18em] text-ozora-turquoise ${compactDetails ? 'max-md:hidden' : ''}`}>{detail.eyebrow}</p>
+              <h2 className={`mt-2 font-display text-2xl font-bold tracking-tight text-ozora-cream md:text-3xl ${compactDetails ? 'max-md:mt-0 max-md:text-lg' : ''}`}>{detail.title}</h2>
               <p className="mt-1 text-sm leading-6 text-ozora-cream/70">{detail.intro}</p>
             </header>
-            <div className={`grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(15rem,21rem)] lg:items-start ${draftSetup ? 'max-md:grid-cols-[minmax(0,1fr)] max-md:gap-3' : ''}`}>
-              <div className={`min-w-0 space-y-5 ${draftSetup ? 'max-md:space-y-3' : ''}`}>
-              <AdminSection icon={<FileText size={20} aria-hidden="true" />} title={detail.essentials} help={detail.essentialsHelp} compactMobile={draftSetup}>
+            <div className={`grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(15rem,21rem)] lg:items-start ${compactDetails ? 'max-md:grid-cols-[minmax(0,1fr)] max-md:gap-3' : ''}`}>
+              <div className={`min-w-0 space-y-5 ${compactDetails ? 'max-md:space-y-3' : ''}`}>
+              <AdminSection icon={<FileText size={20} aria-hidden="true" />} title={detail.essentials} help={detail.essentialsHelp} compactMobile={compactDetails}>
                 <label className="block text-sm font-bold">
                   {text('titleLabel')}
                   <input required maxLength={140} value={title} onChange={(event) => setTitle(event.target.value)} className={`${adminFieldClass} mt-2`} />
@@ -647,13 +648,13 @@ export function AdminEventForm({
                   italicLabel={text('italicText')}
                   help={text('markdownHelp')}
                   previewLabel={text('preview')}
-                  compactMobile={draftSetup}
+                  compactMobile={compactDetails}
                   onChange={setDescription}
                 />
               </AdminSection>
-              <AdminSection icon={<MapPin size={20} aria-hidden="true" />} title={text('place')} help={detail.venueHelp} compactMobile={draftSetup}>
-                <div className={`flex flex-wrap items-end gap-3 ${draftSetup ? 'max-md:grid max-md:grid-cols-[minmax(0,1fr)] max-md:gap-2' : ''}`}>
-                  <div className={`block min-w-[min(100%,14rem)] flex-1 text-sm font-bold ${draftSetup ? 'max-md:min-w-0' : ''}`}>
+              <AdminSection icon={<MapPin size={20} aria-hidden="true" />} title={text('place')} help={detail.venueHelp} compactMobile={compactDetails}>
+                <div className={`flex flex-wrap items-end gap-3 ${compactDetails ? 'max-md:grid max-md:grid-cols-[minmax(0,1fr)] max-md:gap-2' : ''}`}>
+                  <div className={`block min-w-[min(100%,14rem)] flex-1 text-sm font-bold ${compactDetails ? 'max-md:min-w-0' : ''}`}>
                     {text('venue')}
                     <div className="mt-2">
                       <SelectField
@@ -661,7 +662,7 @@ export function AdminEventForm({
                         value={venueId}
                         placeholder={text('chooseVenue')}
                         searchable
-                        wrapOnMobile={draftSetup}
+                        wrapOnMobile={compactDetails}
                         searchPlaceholder={text('searchVenue')}
                         emptyLabel={text('noVenue')}
                         onChange={chooseVenue}
@@ -669,19 +670,19 @@ export function AdminEventForm({
                       />
                     </div>
                   </div>
-                  <Button type="button" tone="ghost" className={`shrink-0 ${draftSetup ? 'max-md:h-auto max-md:min-h-11 max-md:py-2' : ''}`} onClick={() => setVenueOpen(true)}>
+                  <Button type="button" tone="ghost" className={`shrink-0 ${compactDetails ? 'max-md:h-auto max-md:min-h-11 max-md:py-2' : ''}`} onClick={() => setVenueOpen(true)}>
                     {text('addVenue')}
                   </Button>
                 </div>
                 {selectedVenue ? (
-                  <p className={`text-sm text-ozora-cream/80 ${draftSetup ? 'max-md:[overflow-wrap:anywhere]' : ''}`}>
+                  <p className={`text-sm text-ozora-cream/80 ${compactDetails ? 'max-md:[overflow-wrap:anywhere]' : ''}`}>
                     <span className="font-bold text-ozora-cream">{text('city')}</span> {selectedVenue.city}
                   </p>
                 ) : values.venueName ? (
-                  <p className={`text-sm text-ozora-cream/55 ${draftSetup ? 'max-md:[overflow-wrap:anywhere]' : ''}`}>{[values.venueName, values.venueCity].filter((part) => part !== '').join(', ')}</p>
+                  <p className={`text-sm text-ozora-cream/55 ${compactDetails ? 'max-md:[overflow-wrap:anywhere]' : ''}`}>{[values.venueName, values.venueCity].filter((part) => part !== '').join(', ')}</p>
                 ) : null}
               </AdminSection>
-              <AdminSection icon={<CalendarDays size={20} aria-hidden="true" />} title={detail.schedule} help={detail.scheduleHelp} compactMobile={draftSetup}>
+              <AdminSection icon={<CalendarDays size={20} aria-hidden="true" />} title={detail.schedule} help={detail.scheduleHelp} compactMobile={compactDetails}>
                 <div className="space-y-4">
                   <fieldset className="min-w-0">
                     <legend className="mb-2 text-sm font-bold text-ozora-turquoise">{detail.starts}</legend>
@@ -729,7 +730,7 @@ export function AdminEventForm({
                       value={timezone}
                       placeholder={text('chooseTimezone')}
                       searchable
-                      wrapOnMobile={draftSetup}
+                      wrapOnMobile={compactDetails}
                       searchPlaceholder={text('searchTimezone')}
                       emptyLabel={text('noTimezone')}
                       onChange={setTimezone}
@@ -745,7 +746,7 @@ export function AdminEventForm({
                   preview={imageRemoved ? undefined : preview || values.imageUrl || undefined}
                   aspect={3 / 4}
                   aspectClass="aspect-[3/4]"
-                  compactMobile={draftSetup}
+                  compactMobile={compactDetails}
                   output={eventCropSize}
                   fileName="flyer.webp"
                   byteLimit={eventFlyerByteLimit}
@@ -774,7 +775,7 @@ export function AdminEventForm({
         ) : null}
         {shown === 'details' && values.external ? (
           <div className="mt-5">
-            <AdminSection icon={<Music2 size={20} aria-hidden="true" />} title={text('lineup')}>
+            <AdminSection icon={<Music2 size={20} aria-hidden="true" />} title={text('lineup')} compactMobile={compactDetails}>
               {lineup.length === 0 ? <p className="text-sm text-ozora-cream/55">{text('lineupEmpty')}</p> : null}
               <div className="space-y-3">
                 {lineup.map((entry) => {
@@ -785,11 +786,11 @@ export function AdminEventForm({
                       <ArtistFace artist={artist} />
                       <div className="flex min-w-0 flex-1 items-center gap-2">
                         {entry.artistId ? (
-                          <a href={`/admin/artists/${entry.artistId}`} className="min-w-0 truncate font-bold text-ozora-cream hover:text-ozora-yellow">
-                            {entry.name}
+                          <a href={`/admin/artists/${entry.artistId}`} className="flex min-h-11 min-w-0 items-center rounded font-bold text-ozora-cream hover:text-ozora-yellow focus-visible:outline focus-visible:outline-2 focus-visible:outline-ozora-yellow md:min-h-0">
+                            <span className="min-w-0 [overflow-wrap:anywhere] md:truncate">{entry.name}</span>
                           </a>
                         ) : (
-                          <p className="min-w-0 truncate font-bold">{entry.name}</p>
+                          <p className="min-w-0 font-bold [overflow-wrap:anywhere] md:truncate">{entry.name}</p>
                         )}
                         <CountryMark
                           flag={displayedCountryFlag(artist?.isoCountry, artist?.flag)}
