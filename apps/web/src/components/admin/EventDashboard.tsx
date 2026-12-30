@@ -104,6 +104,11 @@ export function EventDashboard({
   const firstDay = model.series[0]?.day ?? '';
   const midDay = model.series[Math.floor(model.series.length / 2)]?.day ?? '';
   const lastDay = model.series[model.series.length - 1]?.day ?? '';
+  const tightPanel = embedded ? 'max-md:p-3' : '';
+  const orderCell = embedded
+    ? 'max-md:grid max-md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] max-md:gap-2 max-md:px-0 max-md:py-0 max-md:text-left max-md:[overflow-wrap:anywhere]'
+    : '';
+  const orderLabel = 'text-xs font-normal text-ozora-cream/55 md:hidden';
 
   async function copyLink() {
     try {
@@ -116,26 +121,26 @@ export function EventDashboard({
   }
 
   return (
-    <div className={`${embedded ? '' : 'mt-8'} space-y-5`} role={embedded ? undefined : 'tabpanel'}>
-      <div className="flex flex-col gap-5 rounded-[2rem] border border-white/10 bg-ozora-navy/55 p-5 shadow-[0_24px_70px_rgba(0,0,0,0.18)] md:flex-row md:items-center md:justify-between md:p-7">
+    <div className={`${embedded ? 'min-w-0 max-md:space-y-3' : 'mt-8'} space-y-5`} role={embedded ? undefined : 'tabpanel'}>
+      <div className={`flex flex-col gap-5 rounded-[2rem] border border-white/10 bg-ozora-navy/55 p-5 shadow-[0_24px_70px_rgba(0,0,0,0.18)] md:flex-row md:items-center md:justify-between md:p-7 ${tightPanel}`}>
         {when !== '' ? (
           <div className="flex min-w-0 items-center gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-ozora-turquoise/10 text-ozora-turquoise">
               <CalendarDays size={18} aria-hidden="true" />
             </span>
-            <p className="truncate font-display text-lg font-bold text-ozora-cream">{when}</p>
+            <p className={`font-display text-lg font-bold text-ozora-cream ${embedded ? 'min-w-0 [overflow-wrap:anywhere] md:truncate' : 'truncate'}`}>{when}</p>
           </div>
         ) : (
           <span />
         )}
         <div className="min-w-0 border-t border-white/10 pt-4 md:max-w-lg md:border-l md:border-t-0 md:py-1 md:pl-6">
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-ozora-cream/45">{text('eventLink')}</p>
-          <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2 sm:flex-nowrap">
+          <div className={`mt-2 flex min-w-0 flex-wrap items-center gap-2 sm:flex-nowrap ${embedded ? 'max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)]' : ''}`}>
             <Link2 size={16} className="shrink-0 text-ozora-turquoise" aria-hidden="true" />
-            <a href={href} className="min-w-0 flex-1 truncate text-sm font-semibold text-ozora-turquoise transition-colors hover:text-ozora-yellow">
+            <a href={href} className={`min-w-0 flex-1 text-sm font-semibold text-ozora-turquoise transition-colors hover:text-ozora-yellow ${embedded ? '[overflow-wrap:anywhere] md:truncate' : 'truncate'}`}>
               {href}
             </a>
-            <Button type="button" tone="ghost" size="sm" className="shrink-0 border border-white/10" onClick={() => void copyLink()}>
+            <Button type="button" tone="ghost" size="sm" className={`shrink-0 border border-white/10 ${embedded ? 'max-md:min-h-11 max-sm:col-span-2' : ''}`} onClick={() => void copyLink()}>
               {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
               {copied ? text('copiedLink') : text('copyLink')}
             </Button>
@@ -161,7 +166,7 @@ export function EventDashboard({
         </div>
       ) : null}
 
-      <section className="rounded-[2rem] border border-white/10 bg-ozora-navy/55 p-5 shadow-[0_24px_70px_rgba(0,0,0,0.18)] md:p-7">
+      <section className={`rounded-[2rem] border border-white/10 bg-ozora-navy/55 p-5 shadow-[0_24px_70px_rgba(0,0,0,0.18)] md:p-7 ${tightPanel}`}>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-display text-xl font-bold text-ozora-cream">{text('salesTrend')}</h2>
           <p className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs font-bold uppercase tracking-[0.16em] text-ozora-cream/55">{text('last30Days')}</p>
@@ -177,7 +182,7 @@ export function EventDashboard({
         {quiet ? <p className="mt-3 text-sm text-ozora-cream/55">{text('noSales')}</p> : null}
       </section>
 
-      <section className="rounded-[2rem] border border-white/10 bg-ozora-navy/55 p-5 shadow-[0_24px_70px_rgba(0,0,0,0.18)] md:p-7">
+      <section className={`rounded-[2rem] border border-white/10 bg-ozora-navy/55 p-5 shadow-[0_24px_70px_rgba(0,0,0,0.18)] md:p-7 ${tightPanel}`}>
         <h2 className="font-display text-xl font-bold text-ozora-cream">{text('ticketLadder')}</h2>
         {model.tickets.length === 0 ? <p className="mt-4 text-sm text-ozora-cream/55">{text('noTickets')}</p> : null}
         <div className="mt-3 divide-y divide-white/10">
@@ -185,15 +190,15 @@ export function EventDashboard({
             const width = ticket.capacity === 0 ? 0 : Math.min(100, (ticket.sold / ticket.capacity) * 100);
             const ends = ticket.endsAt ? wallClock(ticket.endsAt, timeZone).date : '';
             return (
-              <article key={`${ticket.ticket ?? ''}-${ticket.name}`} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-3 py-5 md:grid-cols-[minmax(0,1fr)_8rem_11rem] md:items-center md:gap-6">
+              <article key={`${ticket.ticket ?? ''}-${ticket.name}`} className={`grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-3 py-5 md:grid-cols-[minmax(0,1fr)_8rem_11rem] md:items-center md:gap-6 ${embedded ? 'max-md:grid-cols-2 max-md:gap-x-2 max-md:py-3' : ''}`}>
                 <div className="col-span-2 min-w-0 md:col-span-1">
                   <div className="flex items-baseline justify-between gap-3">
-                    <p className="truncate font-bold text-ozora-cream">{ticket.name}</p>
+                    <p className={`font-bold text-ozora-cream ${embedded ? 'min-w-0 [overflow-wrap:anywhere] md:truncate' : 'truncate'}`}>{ticket.name}</p>
                     <p className="shrink-0 text-xs font-bold tabular-nums text-ozora-cream/55">
                       {ticket.sold}/{ticket.capacity}
                     </p>
                   </div>
-                  {ticket.ticket && ticket.ticket !== ticket.name ? <p className="mt-0.5 text-xs text-ozora-cream/45">{ticket.ticket}</p> : null}
+                  {ticket.ticket && ticket.ticket !== ticket.name ? <p className={`mt-0.5 text-xs text-ozora-cream/45 ${embedded ? '[overflow-wrap:anywhere]' : ''}`}>{ticket.ticket}</p> : null}
                   <div
                     className="mt-3 h-2 overflow-hidden rounded-full bg-white/10"
                     role="meter"
@@ -205,9 +210,9 @@ export function EventDashboard({
                     <div className="h-full rounded-full bg-ozora-turquoise" style={{ width: `${width}%` }} />
                   </div>
                 </div>
-                <p className="font-display text-lg font-bold tabular-nums text-ozora-cream md:text-right">{euro(ticket.amount, language)}</p>
+                <p className={`font-display text-lg font-bold tabular-nums text-ozora-cream md:text-right ${embedded ? 'min-w-0 [overflow-wrap:anywhere]' : ''}`}>{euro(ticket.amount, language)}</p>
                 <div className="flex flex-wrap items-center justify-end gap-2">
-                  <span className={`inline-flex rounded-full border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide ${statusClass[ticket.status]}`}>
+                  <span className={`inline-flex rounded-full border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide ${statusClass[ticket.status]} ${embedded ? 'min-w-0 text-right [overflow-wrap:anywhere]' : ''}`}>
                     {statusText(ticket.status, text)}
                   </span>
                   {ends !== '' ? <p className="w-full text-right text-xs text-ozora-cream/45">{text('loteEnds')} {formatDay(ends, language)}</p> : null}
@@ -218,34 +223,44 @@ export function EventDashboard({
         </div>
       </section>
 
-      <section className="rounded-[2rem] border border-white/10 bg-ozora-navy/55 p-5 shadow-[0_24px_70px_rgba(0,0,0,0.18)] md:p-7">
+      <section className={`rounded-[2rem] border border-white/10 bg-ozora-navy/55 p-5 shadow-[0_24px_70px_rgba(0,0,0,0.18)] md:p-7 ${tightPanel}`}>
         <h2 className="font-display text-xl font-bold text-ozora-cream">{text('recentOrders')}</h2>
         {model.recentOrders.length === 0 ? (
           <p className="mt-4 text-sm text-ozora-cream/55">{text('noOrders')}</p>
         ) : (
           <div className="mt-5 overflow-x-auto rounded-3xl border border-white/10">
-            <table className="w-full min-w-[44rem] text-left text-sm">
-              <thead className="bg-ozora-ink/30">
-                <tr className="text-xs font-bold uppercase tracking-[0.14em] text-ozora-cream/45">
-                  <th className="px-4 py-3.5 font-bold">{text('orderColumn')}</th>
-                  <th className="px-4 py-3.5 font-bold">{text('buyerColumn')}</th>
-                  <th className="px-4 py-3.5 text-right font-bold">{text('quantityColumn')}</th>
-                  <th className="px-4 py-3.5 font-bold">{text('ticketColumn')}</th>
-                  <th className="px-4 py-3.5 text-right font-bold">{text('dashboardPrice')}</th>
-                  <th className="px-4 py-3.5 font-bold">{text('dashboardDate')}</th>
+            <table role="table" className={`w-full text-left text-sm ${embedded ? 'max-md:block md:min-w-[44rem]' : 'min-w-[44rem]'}`}>
+              <thead role="rowgroup" className={`bg-ozora-ink/30 ${embedded ? 'max-md:sr-only' : ''}`}>
+                <tr role="row" className="text-xs font-bold uppercase tracking-[0.14em] text-ozora-cream/45">
+                  <th scope="col" role="columnheader" className="px-4 py-3.5 font-bold">{text('orderColumn')}</th>
+                  <th scope="col" role="columnheader" className="px-4 py-3.5 font-bold">{text('buyerColumn')}</th>
+                  <th scope="col" role="columnheader" className="px-4 py-3.5 text-right font-bold">{text('quantityColumn')}</th>
+                  <th scope="col" role="columnheader" className="px-4 py-3.5 font-bold">{text('ticketColumn')}</th>
+                  <th scope="col" role="columnheader" className="px-4 py-3.5 text-right font-bold">{text('dashboardPrice')}</th>
+                  <th scope="col" role="columnheader" className="px-4 py-3.5 font-bold">{text('dashboardDate')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/10">
+              <tbody role="rowgroup" className={`divide-y divide-white/10 ${embedded ? 'max-md:block' : ''}`}>
                 {model.recentOrders.map((order) => (
-                  <tr key={order.id} className="transition-colors hover:bg-white/[0.03]">
-                    <td className="max-w-[12rem] truncate px-4 py-4 font-semibold text-ozora-cream" title={order.id}>
-                      {order.id}
+                  <tr key={order.id} role="row" className={`transition-colors hover:bg-white/[0.03] ${embedded ? 'max-md:grid max-md:gap-1.5 max-md:p-3' : ''}`}>
+                    <td role="cell" className={`px-4 py-4 font-semibold text-ozora-cream ${embedded ? `${orderCell} md:max-w-[12rem] md:truncate` : 'max-w-[12rem] truncate'}`} title={order.id}>
+                      {embedded ? <span className={orderLabel} aria-hidden="true">{text('orderColumn')}</span> : null}{order.id}
                     </td>
-                    <td className="px-4 py-4 text-ozora-cream/80">{order.buyer.trim() === '' ? '—' : order.buyer}</td>
-                    <td className="px-4 py-4 text-right tabular-nums text-ozora-cream/80">{order.quantity}</td>
-                    <td className="px-4 py-4 text-ozora-cream/80">{order.offerName}</td>
-                    <td className="px-4 py-4 text-right tabular-nums font-semibold text-ozora-cream">{euro(order.amount, language)}</td>
-                    <td className="whitespace-nowrap px-4 py-4 text-ozora-cream/70">{orderWhen(order.createdAt, language)}</td>
+                    <td role="cell" className={`px-4 py-4 text-ozora-cream/80 ${orderCell}`}>
+                      {embedded ? <span className={orderLabel} aria-hidden="true">{text('buyerColumn')}</span> : null}{order.buyer.trim() === '' ? '—' : order.buyer}
+                    </td>
+                    <td role="cell" className={`px-4 py-4 text-right tabular-nums text-ozora-cream/80 ${orderCell}`}>
+                      {embedded ? <span className={orderLabel} aria-hidden="true">{text('quantityColumn')}</span> : null}{order.quantity}
+                    </td>
+                    <td role="cell" className={`px-4 py-4 text-ozora-cream/80 ${orderCell}`}>
+                      {embedded ? <span className={orderLabel} aria-hidden="true">{text('ticketColumn')}</span> : null}{order.offerName}
+                    </td>
+                    <td role="cell" className={`px-4 py-4 text-right font-semibold tabular-nums text-ozora-cream ${orderCell}`}>
+                      {embedded ? <span className={orderLabel} aria-hidden="true">{text('dashboardPrice')}</span> : null}{euro(order.amount, language)}
+                    </td>
+                    <td role="cell" className={`px-4 py-4 text-ozora-cream/70 ${embedded ? `${orderCell} md:whitespace-nowrap` : 'whitespace-nowrap'}`}>
+                      {embedded ? <span className={orderLabel} aria-hidden="true">{text('dashboardDate')}</span> : null}{orderWhen(order.createdAt, language)}
+                    </td>
                   </tr>
                 ))}
               </tbody>
