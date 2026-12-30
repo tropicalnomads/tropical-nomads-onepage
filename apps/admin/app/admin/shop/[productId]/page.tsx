@@ -2,8 +2,7 @@ import { adminActor } from '@web/admin/actions';
 import { loadAdminShopProduct } from '@web/admin/shop-actions';
 import { shopProductValues } from '@web/admin/shop-values';
 import { AdminDenied } from '@web/components/AdminEventList';
-import { AdminShopForm } from '@web/components/AdminShopForm';
-import { ShopMissing } from '@web/components/ShopCatalog';
+import { AdminShopForm, AdminShopProductMissing } from '@web/components/AdminShopForm';
 import { productImageSrc } from '@web/shop/load-images';
 import { redirect } from 'next/navigation';
 import { readStaff } from '../../../../src/staff';
@@ -24,16 +23,9 @@ export default async function EditShopProductPage({ params }: { params: Promise<
   }
   const { productId } = await params;
   const product = await loadAdminShopProduct(productId);
-  if (!product) {
-    return (
-      <main>
-        <ShopMissing />
-      </main>
-    );
-  }
   return (
-    <main className="px-5 py-8 md:px-8">
-      <AdminShopForm values={shopProductValues(product, productImageSrc(product.image))} />
+    <main className="min-w-0 px-3 py-4 sm:px-5 sm:py-6 md:px-8 md:py-8">
+      {product ? <AdminShopForm values={shopProductValues(product, productImageSrc(product.image))} /> : <AdminShopProductMissing />}
     </main>
   );
 }

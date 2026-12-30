@@ -81,7 +81,7 @@ export function AdminHub({
             <NewEventButton />
           </form>
         ) : href ? (
-          <Button href={href} icon={<Plus size={18} aria-hidden="true" />}>
+          <Button href={href} className="max-md:gap-1.5 max-md:px-3" icon={<Plus size={18} className="shrink-0" aria-hidden="true" />}>
             {addLabel(language, tab)}
           </Button>
         ) : undefined
