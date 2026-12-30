@@ -18,7 +18,7 @@ import { AdminLink } from './AdminLink';
 export { CostsPanel } from './CostsPanel';
 export { BalancesPanel } from './BalancesPanel';
 
-const fieldClass = 'mt-1 w-full rounded-2xl border border-white/15 bg-black/20 px-3 py-2 text-sm text-ozora-cream';
+const fieldClass = 'mt-1 block w-full min-w-0 rounded-2xl border border-white/15 bg-black/20 px-3 py-2 text-sm text-ozora-cream';
 const buttonClass = 'rounded-full bg-ozora-yellow px-4 py-2 text-sm font-bold text-ozora-ink';
 
 const text = {
@@ -57,6 +57,8 @@ function Hidden({ production, part, intent, returnTo }: { production: Production
 const lineupCopy = {
   en: {
     eyebrow: 'Event programme', schedule: 'Stage timelines', intro: 'Plan each stage from the first set to closing. Drag a set to change the running order, or use the arrow controls in Edit set.',
+    mobileIntro: 'Add sets to each stage. Open Edit set to change the artist, time or running order.',
+    jumpToAddSet: 'Add a set to this stage',
     stages: 'Stages', sets: 'Sets', editStage: 'Rename stage', editSlot: 'Edit set', editEnd: 'Edit closing time',
     stageName: 'Stage name', addStage: 'Add stage', addSlot: 'Add set', cancel: 'Cancel', noSlots: 'No sets scheduled yet.',
     firstStage: 'Add the first stage', firstStageHelp: 'Create a stage to start building its timeline.',
@@ -72,6 +74,8 @@ const lineupCopy = {
   },
   pt: {
     eyebrow: 'Programa do evento', schedule: 'Horários por palco', intro: 'Planeia cada palco do primeiro set ao encerramento. Arrasta um set para mudar a ordem ou usa as setas em Editar set.',
+    mobileIntro: 'Adiciona sets a cada palco. Abre Editar set para mudar o artista, a hora ou a ordem.',
+    jumpToAddSet: 'Adicionar um set a este palco',
     stages: 'Palcos', sets: 'Sets', editStage: 'Renomear palco', editSlot: 'Editar set', editEnd: 'Editar encerramento',
     stageName: 'Nome do palco', addStage: 'Adicionar palco', addSlot: 'Adicionar set', cancel: 'Cancelar', noSlots: 'Ainda não há sets agendados.',
     firstStage: 'Adiciona o primeiro palco', firstStageHelp: 'Cria um palco para começar a definir os horários.',
@@ -87,20 +91,32 @@ const lineupCopy = {
   },
 } as const;
 
-const lineupControl = 'inline-flex min-h-10 cursor-pointer list-none items-center justify-center gap-2 rounded-xl border border-white/15 px-3 text-sm font-semibold text-ozora-cream hover:border-ozora-yellow/50 hover:text-ozora-yellow focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ozora-yellow disabled:cursor-default disabled:opacity-30 [&::-webkit-details-marker]:hidden';
-const timelineGrid = 'grid min-h-11 grid-cols-[2rem_minmax(0,1fr)] items-center gap-x-2 gap-y-1 pr-12 sm:grid-cols-[2rem_4rem_minmax(0,1fr)] sm:gap-x-3 sm:pr-32';
+const lineupControl = 'inline-flex min-h-10 min-w-0 cursor-pointer list-none items-center justify-center gap-2 rounded-xl border border-white/15 px-3 text-sm font-semibold text-ozora-cream hover:border-ozora-yellow/50 hover:text-ozora-yellow focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ozora-yellow disabled:cursor-default disabled:opacity-30 max-sm:min-h-11 max-sm:min-w-11 [&::-webkit-details-marker]:hidden';
+const timelineGrid = 'grid min-h-11 grid-cols-[2.75rem_minmax(0,1fr)] items-center gap-x-2 gap-y-1 sm:grid-cols-[2rem_4rem_minmax(0,1fr)] sm:gap-x-3 sm:pr-32';
 
-function LineupEditor({ label, context, add, compact, children }: { label: string; context?: string; add?: boolean; compact?: boolean; children: ReactNode }) {
+function openLineupEditor(id: string) {
+  const editor = document.getElementById(id);
+  if (!(editor instanceof HTMLDetailsElement)) return;
+  editor.open = true;
+  editor.querySelector('summary')?.focus({ preventScroll: true });
+  editor.scrollIntoView({ block: 'nearest' });
+}
+
+function LineupEditor({ id, label, context, add, compact, slot, children }: { id?: string; label: string; context?: string; add?: boolean; compact?: boolean; slot?: boolean; children: ReactNode }) {
   const Icon = add ? Plus : Pencil;
   return (
-    <details className="group min-w-0" onReset={(event) => {
+    <details id={id} className="group min-w-0 scroll-mt-24" onReset={(event) => {
       const editor = event.currentTarget;
       editor.open = false;
       editor.querySelector('summary')?.focus();
+    }} onKeyDown={(event) => {
+      if (event.key !== 'Escape' || !event.currentTarget.open) return;
+      event.currentTarget.open = false;
+      event.currentTarget.querySelector('summary')?.focus();
     }}>
-      <summary aria-label={context ? `${label}: ${context}` : undefined} title={label} className={`${lineupControl} w-fit group-open:border-ozora-yellow/50 group-open:text-ozora-yellow ${add ? 'border-ozora-turquoise/30 bg-ozora-turquoise/10 text-ozora-turquoise' : ''} ${compact ? 'absolute right-3 top-3 sm:right-5' : ''}`}>
-        <Icon size={16} aria-hidden="true" />
-        <span className={compact ? 'sr-only sm:not-sr-only' : undefined}>{label}</span>
+      <summary aria-label={context ? `${label}: ${context}` : undefined} title={label} className={`${lineupControl} w-fit max-w-full group-open:border-ozora-yellow/50 group-open:text-ozora-yellow ${add ? 'border-ozora-turquoise/30 bg-ozora-turquoise/10 text-ozora-turquoise max-sm:w-full' : ''} ${compact ? 'sm:absolute sm:right-5 sm:top-3' : ''} ${slot ? 'max-sm:absolute max-sm:right-3 max-sm:top-2 max-sm:max-w-[55%] max-sm:gap-1.5 max-sm:px-2 max-sm:text-xs' : ''}`}>
+        <Icon size={16} className="shrink-0" aria-hidden="true" />
+        <span>{label}</span>
       </summary>
       <div className="mt-3 rounded-xl border border-white/10 bg-black/20 p-3 sm:p-4">
         {children}
@@ -121,9 +137,9 @@ function LineupFormActions({ submit }: { submit: string }) {
   const { language } = useLanguage();
   const { pending } = useAdminSubmission();
   return (
-    <footer className="tn-form-actions col-span-full flex flex-wrap items-center justify-end gap-2">
-      <button type="reset" disabled={pending} className={`${lineupControl} min-h-9 border-transparent`}>{lineupCopy[language].cancel}</button>
-      <MutationSubmit className={`${buttonClass} min-h-9`}>{submit}</MutationSubmit>
+    <footer className="tn-form-actions col-span-full grid grid-cols-2 items-stretch gap-2 sm:flex sm:flex-wrap sm:items-center sm:justify-end">
+      <button type="reset" disabled={pending} className={`${lineupControl} min-h-9 sm:border-transparent`}>{lineupCopy[language].cancel}</button>
+      <MutationSubmit className={`${buttonClass} min-h-9 max-sm:min-h-11 max-sm:rounded-xl max-sm:px-2`}>{submit}</MutationSubmit>
     </footer>
   );
 }
@@ -140,7 +156,7 @@ function LineupArtistFields({ label, value = '', required }: { label: string; va
       </label>
       <div className="group/b2b col-span-full space-y-2">
         <p className="text-xs text-ozora-cream/70">{text.artistHelp}</p>
-        <label className="inline-flex cursor-pointer items-center gap-2 py-1 text-sm font-semibold text-ozora-cream/85">
+        <label className="inline-flex cursor-pointer items-center gap-2 py-1 text-sm font-semibold text-ozora-cream/85 max-sm:min-h-11">
           <input name="isB2b" type="checkbox" defaultChecked={partners.length > 0} className="size-4 accent-ozora-yellow" />
           {text.b2b}
         </label>
@@ -165,7 +181,7 @@ export function LineupPanel({ production, returnTo, artists, closingTime = '', p
   const [pending, startTransition] = useTransition();
   const reordering = useRef(false);
   const [movingSlot, setMovingSlot] = useState<string>();
-  const [moveError, setMoveError] = useState<MutationFailure>();
+  const [moveError, setMoveError] = useState<{ slotId: string; error: MutationFailure }>();
   function dropArtist(stageId: string, slotId: string, toIndex: number) {
     if (reordering.current || pending) return;
     reordering.current = true;
@@ -183,11 +199,11 @@ export function LineupPanel({ production, returnTo, artists, closingTime = '', p
     startTransition(async () => {
       try {
         const reply = await productionInlineAction(data);
-        if ('error' in reply) setMoveError(reply.error);
-        else if (!navigate(reply.path)) setMoveError('failed');
+        if ('error' in reply) setMoveError({ slotId, error: reply.error });
+        else if (!navigate(reply.path)) setMoveError({ slotId, error: 'failed' });
       } catch (reason) {
         unstable_rethrow(reason);
-        setMoveError('failed');
+        setMoveError({ slotId, error: 'failed' });
       } finally {
         reordering.current = false;
         setMovingSlot(undefined);
@@ -221,35 +237,39 @@ export function LineupPanel({ production, returnTo, artists, closingTime = '', p
     }} notice={notice} />;
   }
   return (
-    <div key={production.version} className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3 sm:gap-5">
       <datalist id="lineup-artists">
         {artistChoices.map((artist) => (
           <option key={artist.name} value={artist.name} />
         ))}
       </datalist>
-      <header className="rounded-[2rem] border border-white/10 bg-[linear-gradient(135deg,rgba(17,94,89,0.22),rgba(4,12,24,0.72)_58%)] p-5 sm:p-7">
+      <header className="rounded-2xl border border-white/10 bg-[linear-gradient(135deg,rgba(17,94,89,0.22),rgba(4,12,24,0.72)_58%)] p-3 sm:rounded-[2rem] sm:p-7">
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-ozora-turquoise">{text.eyebrow}</p>
-        <h2 className="mt-2 font-display text-2xl font-bold text-ozora-cream md:text-3xl">{text.schedule}</h2>
-        <p className="mt-1 max-w-prose text-sm leading-6 text-ozora-cream/75">{text.intro}</p>
+        <h2 className="mt-1 font-display text-xl font-bold text-ozora-cream sm:mt-2 sm:text-2xl md:text-3xl">{text.schedule}</h2>
+        <p className="mt-1 text-sm leading-snug text-ozora-cream/75 sm:hidden">{text.mobileIntro}</p>
+        <p className="mt-1 hidden max-w-prose text-sm leading-6 text-ozora-cream/75 sm:block">{text.intro}</p>
         {production.stages.length > 0 ? (
-          <nav aria-label={text.stages} className="mt-4 flex flex-wrap gap-2">
+          <nav aria-label={text.stages} className="mt-3 flex flex-wrap gap-2 sm:mt-4">
             {production.stages.map((stage, index) => (
               <a href={`#lineup-stage-${index}`} key={stage.id} className={`${lineupControl} min-w-0 max-w-full bg-black/20 text-xs`}>
                 <Music2 size={14} aria-hidden="true" className="shrink-0 text-ozora-turquoise" />
-                <span className="break-all">{stage.name}</span>
+                <span className="[overflow-wrap:anywhere]">{stage.name}</span>
                 <span className="shrink-0 text-ozora-cream/75">{stage.slots.length} <span className="sr-only">{text.sets}</span></span>
               </a>
             ))}
           </nav>
         ) : null}
+        {production.stages.length > 0 ? (
+          <button type="button" className={`${lineupControl} mt-2 border-ozora-turquoise/30 text-ozora-turquoise sm:hidden`} onClick={() => openLineupEditor('lineup-add-stage')}>
+            <Plus size={16} aria-hidden="true" />{text.addStage}
+          </button>
+        ) : null}
       </header>
-      {moveError ? (
-        <p role="alert" className="rounded-2xl border border-ozora-yellow/25 bg-ozora-yellow/10 px-4 py-3 text-sm text-ozora-yellow">{text[moveError]}</p>
-      ) : notice === 'invalid' || notice === 'conflict' ? (
+      {notice === 'invalid' || notice === 'conflict' ? (
         <p role="alert" className="rounded-2xl border border-ozora-yellow/25 bg-ozora-yellow/10 px-4 py-3 text-sm text-ozora-yellow">{text[notice]}</p>
       ) : null}
       {production.stages.length === 0 ? (
-        <section className="rounded-3xl border border-dashed border-white/20 bg-ozora-navy/35 p-5">
+        <section className="rounded-2xl border border-dashed border-white/20 bg-ozora-navy/35 p-3 sm:rounded-3xl sm:p-5">
           <h3 className="font-display text-lg font-bold text-ozora-cream">{text.firstStage}</h3>
           <p className="mt-1 text-sm text-ozora-cream/75">{text.firstStageHelp}</p>
         </section>
@@ -257,15 +277,22 @@ export function LineupPanel({ production, returnTo, artists, closingTime = '', p
       <div className="grid gap-4">
       {production.stages.map((stage, stageIndex) => {
         const stageEnd = stage.endsAt || closingTime;
+        const addSetId = `lineup-add-set-${stageIndex}`;
         return (
         <section key={stage.id} id={`lineup-stage-${stageIndex}`} className="min-w-0 scroll-mt-24 rounded-[1.75rem] border border-white/10 bg-ozora-navy/50">
-          <div className="relative rounded-t-[1.75rem] border-b border-white/10 bg-white/[0.03] px-4 py-3 sm:px-5">
-          <div className="flex min-h-11 items-center gap-3 pr-12 sm:pr-44">
+          <div className="relative rounded-t-[1.75rem] border-b border-white/10 bg-white/[0.03] px-3 py-2 sm:px-5 sm:py-3">
+          <div className="flex min-h-11 items-center gap-3 sm:pr-44">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-ozora-turquoise/10 text-ozora-turquoise"><Music2 size={18} aria-hidden="true" /></span>
             <h3 className="min-w-0 font-display text-lg font-bold text-ozora-cream [overflow-wrap:anywhere]">{stage.name}</h3>
           </div>
+          {stage.slots.length > 2 ? (
+            <button type="button" onClick={() => openLineupEditor(addSetId)} aria-label={text.jumpToAddSet}
+              className={`${lineupControl} mb-2 border-ozora-turquoise/30 text-ozora-turquoise sm:hidden`}>
+              <Plus size={16} aria-hidden="true" />{text.addSlot}
+            </button>
+          ) : null}
           <LineupEditor label={text.editStage} context={stage.name} compact>
-          <ProductionMutationForm className="grid gap-4">
+          <ProductionMutationForm key={production.version} className="grid gap-3 sm:gap-4">
             <Hidden production={production} part="lineup" intent="rename-stage" returnTo={returnTo} />
             <input type="hidden" name="stageId" value={stage.id} />
             <label className="min-w-0 flex-1 text-xs font-semibold text-ozora-cream/75">
@@ -290,17 +317,18 @@ export function LineupPanel({ production, returnTo, artists, closingTime = '', p
                   key={slot.id}
                   data-stage-id={stage.id}
                   data-slot-id={slot.id}
-                  className={`relative px-4 py-3 before:pointer-events-none before:absolute before:inset-y-0 before:left-8 before:w-px before:bg-white/10 sm:px-5 sm:before:left-9 ${dragged ? 'opacity-40' : ''} ${targeted ? 'bg-ozora-yellow/15 ring-inset ring-1 ring-ozora-yellow/45' : 'hover:bg-white/[0.02]'}`}
+                  className={`relative px-3 py-2 before:pointer-events-none before:absolute before:inset-y-0 before:left-[2.125rem] before:w-px before:bg-white/10 sm:px-5 sm:py-3 sm:before:left-9 ${dragged ? 'opacity-40' : ''} ${targeted ? 'bg-ozora-yellow/15 ring-inset ring-1 ring-ozora-yellow/45' : 'hover:bg-white/[0.02]'}`}
                   style={dragged ? { pointerEvents: 'none' } : undefined}
                 >
                   <div className={timelineGrid}>
                     <button
                       type="button"
-                      className="relative row-span-2 inline-flex h-10 w-8 cursor-grab items-center justify-center rounded-lg border border-white/10 bg-ozora-navy text-ozora-cream/65 hover:text-ozora-yellow focus-visible:outline focus-visible:outline-ozora-yellow active:cursor-grabbing disabled:cursor-default sm:row-span-1"
+                      className="relative inline-flex size-11 cursor-grab items-center justify-center rounded-lg border border-white/10 bg-ozora-navy text-ozora-cream/65 hover:text-ozora-yellow focus-visible:outline focus-visible:outline-ozora-yellow active:cursor-grabbing disabled:cursor-default sm:h-10 sm:w-8"
                       style={{ touchAction: 'none' }}
                       aria-label={`${text.drag}: ${slot.artistName}`}
                       title={text.drag}
-                      disabled={pending || movingSlot !== undefined || stage.slots.length < 2}
+                      disabled={stage.slots.length < 2}
+                      aria-disabled={pending || movingSlot !== undefined || undefined}
                       onKeyDown={(event) => {
                         if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
                         event.preventDefault();
@@ -330,7 +358,7 @@ export function LineupPanel({ production, returnTo, artists, closingTime = '', p
                     >
                       <PendingIcon pending={movingSlot === slot.id}><GripVertical size={16} aria-hidden="true" /></PendingIcon>
                     </button>
-                    <span className="min-w-0 break-words font-mono text-xs font-semibold tabular-nums text-ozora-yellow sm:text-sm">{slot.startsAt || text.timeMissing}</span>
+                    <span className="min-w-0 break-words font-mono text-xs font-semibold tabular-nums text-ozora-yellow max-sm:max-w-[45%] sm:text-sm">{slot.startsAt || text.timeMissing}</span>
                     <div className="col-start-2 min-w-0 sm:col-start-3">
                       <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 font-semibold text-ozora-cream">
                         {actParts.map((part, partIndex) => {
@@ -341,7 +369,7 @@ export function LineupPanel({ production, returnTo, artists, closingTime = '', p
                           const known = act.profile;
                           const flag = displayedCountryFlag(known?.isoCountry, known?.flag) ?? known?.country;
                           return act.name ? (
-                            <AdminLink key={partIndex} href={artistProfileHref(act)} className="inline-flex min-w-0 items-center gap-1.5 hover:text-ozora-turquoise hover:underline">
+                            <AdminLink key={partIndex} href={artistProfileHref(act)} className="inline-flex min-w-0 items-center gap-1.5 hover:text-ozora-turquoise hover:underline max-sm:min-h-11">
                               <span className="[overflow-wrap:anywhere]">{act.name}</span>
                               {flag ? <CountryMark flag={flag} /> : null}
                             </AdminLink>
@@ -351,8 +379,8 @@ export function LineupPanel({ production, returnTo, artists, closingTime = '', p
                       {genre && <p className="mt-0.5 break-words text-xs text-ozora-cream/70">{genre}</p>}
                     </div>
                   </div>
-                  <LineupEditor label={text.editSlot} context={slot.artistName || slot.startsAt} compact>
-                  <ProductionMutationForm className="grid items-end gap-4 sm:grid-cols-[minmax(7rem,1fr)_minmax(0,2fr)]">
+                  <LineupEditor label={text.editSlot} context={slot.artistName || slot.startsAt} compact slot>
+                  <ProductionMutationForm key={production.version} className="grid items-end gap-3 sm:grid-cols-[minmax(7rem,1fr)_minmax(0,2fr)] sm:gap-4">
                     <Hidden production={production} part="lineup" intent="save-slot" returnTo={returnTo} />
                     <input type="hidden" name="stageId" value={stage.id} />
                     <input type="hidden" name="slotId" value={slot.id} />
@@ -367,8 +395,8 @@ export function LineupPanel({ production, returnTo, artists, closingTime = '', p
                     <LineupArtistFields label={label.artist} value={slot.artistName} />
                     <LineupFormActions submit={label.save} />
                   </ProductionMutationForm>
-                  <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
-                    <span className="mr-auto text-xs font-semibold text-ozora-cream/70">{text.move}</span>
+                  <div className="mt-3 grid grid-cols-[auto_auto_minmax(0,1fr)] items-stretch gap-2 border-t border-white/10 pt-3 sm:flex sm:flex-wrap sm:items-center">
+                    <span className="col-span-full mr-auto self-center text-xs font-semibold text-ozora-cream/70">{text.move}</span>
                     <ProductionMutationForm>
                       <Hidden production={production} part="lineup" intent="move-slot" returnTo={returnTo} />
                       <input type="hidden" name="stageId" value={stage.id} />
@@ -391,17 +419,18 @@ export function LineupPanel({ production, returnTo, artists, closingTime = '', p
                       <Hidden production={production} part="lineup" intent="remove-slot" returnTo={returnTo} />
                       <input type="hidden" name="stageId" value={stage.id} />
                       <input type="hidden" name="slotId" value={slot.id} />
-                      <MutationSubmit className={lineupControl} aria-label={`${text.remove}: ${slot.artistName}`} title={text.remove}>
+                      <MutationSubmit className={`${lineupControl} max-sm:w-full max-sm:px-2 max-sm:text-xs`} aria-label={`${text.remove}: ${slot.artistName}`} title={text.remove}>
                         {text.remove}
                       </MutationSubmit>
                     </ProductionMutationForm>
                   </div>
                   </LineupEditor>
+                  {moveError?.slotId === slot.id ? <p role="alert" className="relative mt-2 rounded-xl bg-ozora-yellow/10 p-2 text-sm text-ozora-yellow">{text[moveError.error]}</p> : null}
                 </li>
               );
             })}
           </ol>
-          <div className="relative border-t border-ozora-yellow/25 bg-ozora-yellow/5 px-4 py-3 sm:px-5">
+          <div className="relative space-y-2 border-t border-ozora-yellow/25 bg-ozora-yellow/5 px-3 py-2 sm:space-y-0 sm:px-5 sm:py-3">
             <div className={`${timelineGrid} sm:pr-48`}>
               <span className="row-span-2 grid h-8 w-8 place-items-center rounded-lg bg-ozora-yellow/15 text-ozora-yellow sm:row-span-1"><Flag size={16} aria-hidden="true" /></span>
               {stageEnd ? <time className="font-mono text-sm font-semibold tabular-nums text-ozora-yellow">{stageEnd}</time> : <span aria-hidden="true" className="text-ozora-cream/55">—</span>}
@@ -411,7 +440,7 @@ export function LineupPanel({ production, returnTo, artists, closingTime = '', p
               </div>
             </div>
             <LineupEditor label={text.editEnd} context={stage.name} compact>
-              <ProductionMutationForm className="grid gap-4">
+              <ProductionMutationForm key={production.version} className="grid gap-3 sm:gap-4">
                 <Hidden production={production} part="lineup" intent="set-stage-end" returnTo={returnTo} />
                 <input type="hidden" name="stageId" value={stage.id} />
                 <label className="text-xs font-semibold text-ozora-cream/75">
@@ -423,9 +452,9 @@ export function LineupPanel({ production, returnTo, artists, closingTime = '', p
               </ProductionMutationForm>
             </LineupEditor>
           </div>
-          <div className="rounded-b-[1.75rem] border-t border-white/10 bg-black/10 p-4 sm:px-5">
-          <LineupEditor label={text.addSlot} add>
-          <ProductionMutationForm className="grid items-end gap-4 sm:grid-cols-[minmax(7rem,1fr)_minmax(0,2fr)]">
+          <div className="rounded-b-[1.75rem] border-t border-white/10 bg-black/10 p-3 sm:px-5 sm:py-4">
+          <LineupEditor id={addSetId} label={text.addSlot} add>
+          <ProductionMutationForm key={production.version} className="grid items-end gap-3 sm:grid-cols-[minmax(7rem,1fr)_minmax(0,2fr)] sm:gap-4">
             <Hidden production={production} part="lineup" intent="add-slot" returnTo={returnTo} />
             <input type="hidden" name="stageId" value={stage.id} />
             <label className="text-xs font-semibold text-ozora-cream/75">
@@ -441,8 +470,8 @@ export function LineupPanel({ production, returnTo, artists, closingTime = '', p
         );
       })}
       </div>
-      <LineupEditor label={text.addStage} add>
-      <ProductionMutationForm className="grid gap-4">
+      <LineupEditor id="lineup-add-stage" label={text.addStage} add>
+      <ProductionMutationForm key={production.version} className="grid gap-3 sm:gap-4">
         <Hidden production={production} part="lineup" intent="add-stage" returnTo={returnTo} />
         <label className="min-w-0 flex-1 text-xs font-semibold text-ozora-cream/75">
           {text.stageName}
@@ -457,8 +486,8 @@ export function LineupPanel({ production, returnTo, artists, closingTime = '', p
           <p className="mt-1 text-sm text-ozora-cream/70">{text.directoryHelp}</p>
           <ul className="mt-3 grid gap-2 sm:grid-cols-2">
             {directory.map((act) => (
-              <li key={act.key} className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/15 p-2.5">
-                <AdminLink className="min-w-0 break-words text-sm font-bold text-ozora-cream hover:text-ozora-turquoise hover:underline" href={artistProfileHref(act)}>{act.name}<span className="sr-only"> — {text.profile}</span></AdminLink>
+              <li key={act.key} className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/15 p-2.5 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto]">
+                <AdminLink className="min-w-0 [overflow-wrap:anywhere] text-sm font-bold text-ozora-cream hover:text-ozora-turquoise hover:underline max-sm:flex max-sm:min-h-11 max-sm:items-center" href={artistProfileHref(act)}>{act.name}<span className="sr-only"> — {text.profile}</span></AdminLink>
                 <AdminLink className={`${lineupControl} min-h-8 text-xs`} href={artistBookingHref(returnTo, act.key)} aria-label={`${text.booking}: ${act.name}`}>{text.booking}</AdminLink>
               </li>
             ))}

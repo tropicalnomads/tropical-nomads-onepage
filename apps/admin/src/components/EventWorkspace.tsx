@@ -103,7 +103,6 @@ export function EventWorkspace({
   const { language } = useLanguage();
   const text = labels[language];
   const compact = part === 'dashboard' || draftSetup;
-  const compactHeader = compact || promoted;
   const href = (next: EventPart) => `${base}?part=${next}`;
   const year = startYear(when);
   const back = year === undefined ? '/events' : `/events?year=${year}`;
@@ -128,7 +127,7 @@ export function EventWorkspace({
             {group.parts.map((item) => (
               <li key={item}>
                 <AdminLink href={href(item)} aria-current={part === item ? 'page' : undefined}
-                  className={`block rounded-lg px-3 py-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-ozora-yellow ${compactHeader ? 'max-md:flex max-md:min-h-11 max-md:items-center' : ''} ${part === item ? 'bg-ozora-turquoise/15 text-ozora-turquoise' : 'text-ozora-cream/80 hover:bg-white/10 hover:text-ozora-cream'}`}>
+                  className={`block rounded-lg px-3 py-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-ozora-yellow max-md:flex max-md:min-h-11 max-md:items-center ${part === item ? 'bg-ozora-turquoise/15 text-ozora-turquoise' : 'text-ozora-cream/80 hover:bg-white/10 hover:text-ozora-cream'}`}>
                   {text[item]}
                 </AdminLink>
               </li>
@@ -139,47 +138,61 @@ export function EventWorkspace({
     </nav>
   );
   const backLink = (
-    <AdminLink href={back} className={`mb-5 inline-flex items-center gap-2 rounded text-sm font-semibold text-ozora-turquoise hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-ozora-yellow ${compactHeader ? 'max-md:mb-0 max-md:min-h-11 max-md:gap-1.5 max-md:leading-tight' : ''}`}>
+    <AdminLink href={back} className="mb-5 inline-flex min-w-0 items-center gap-2 rounded text-sm font-semibold text-ozora-turquoise hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-ozora-yellow max-md:mb-0 max-md:min-h-11 max-md:gap-1.5 max-md:leading-tight">
       <ArrowLeft size={16} className="shrink-0" aria-hidden="true" />{language === 'pt' ? 'Visão geral de eventos' : 'Events overview'}
     </AdminLink>
   );
   const mobileSections = (
-    <details key={part} className={`group rounded-xl border border-white/10 bg-ozora-navy md:hidden ${compact ? 'relative' : ''}`}>
-      <summary className={`flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-ozora-cream [&::-webkit-details-marker]:hidden ${compact ? 'min-h-11 rounded-xl px-2.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ozora-yellow' : 'min-h-12 px-4'}`}>
+    <details key={part} className="group relative shrink-0 rounded-xl border border-white/10 bg-ozora-navy md:hidden" onKeyDown={(event) => {
+      if (event.key !== 'Escape' || !event.currentTarget.open) return;
+      event.preventDefault();
+      event.currentTarget.open = false;
+      event.currentTarget.querySelector('summary')?.focus();
+    }}>
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl px-2.5 text-sm font-semibold text-ozora-cream focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ozora-yellow [&::-webkit-details-marker]:hidden">
         <PanelLeft size={17} className="shrink-0" aria-hidden="true" />
-        <span><span className={compact ? 'sr-only' : undefined}>{sectionName}: </span><span className="text-ozora-turquoise">{text[part]}</span></span>
+        <span><span className={compact ? 'sr-only' : 'block text-xs leading-tight'}>{sectionName}<span className="sr-only">: </span></span><span className="text-ozora-turquoise">{text[part]}</span></span>
         <ChevronDown size={16} className="ml-auto shrink-0 group-open:rotate-180" aria-hidden="true" />
       </summary>
-      <div className={`border-t border-white/10 p-3 ${compact ? 'absolute right-0 top-full z-20 mt-1 max-h-[60dvh] w-48 overflow-y-auto rounded-xl border bg-ozora-navy shadow-xl' : ''}`}>{navigation}</div>
+      <div className={`absolute right-0 top-full z-20 mt-1 max-h-[60dvh] overflow-y-auto overscroll-contain rounded-xl border border-white/10 bg-ozora-navy p-3 shadow-xl ${compact ? 'w-48' : 'w-56'}`}>{navigation}</div>
     </details>
   );
   return (
-    <main className={`mx-auto w-full max-w-7xl px-4 py-6 sm:px-7 lg:py-9 ${compactHeader ? 'max-md:pt-1' : ''}`}>
-      {compact ? <div className="max-md:mb-2 max-md:flex max-md:items-center max-md:justify-between max-md:gap-2">{backLink}{mobileSections}</div> : backLink}
-      <header className={`mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-white/10 pb-6 ${compactHeader ? 'max-md:mb-2 max-md:gap-2 max-md:pb-2' : ''}`}>
+    <main className="mx-auto w-full max-w-7xl px-4 py-6 max-md:pt-1 sm:px-7 lg:py-9">
+      <div className="max-md:mb-2 max-md:flex max-md:items-center max-md:justify-between max-md:gap-2">{backLink}{mobileSections}</div>
+      <header className="mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-white/10 pb-6 max-md:mb-2 max-md:gap-2 max-md:pb-2">
         <div className="min-w-0">
-          <h1 className={`font-display text-3xl font-bold leading-tight text-ozora-cream sm:text-4xl ${compactHeader ? 'max-md:break-words max-md:text-2xl max-md:leading-tight' : ''}`}>
+          <h1 className="font-display text-3xl font-bold leading-tight text-ozora-cream max-md:break-words max-md:text-2xl max-md:leading-tight sm:text-4xl">
             {newDraft && language === 'pt' ? <><span className="md:hidden">{adminText(language, 'newEvent')}</span><span className="hidden md:inline">{title}</span></> : title}
           </h1>
-          <p className={`mt-2 text-sm text-ozora-cream/70 ${compactHeader ? 'max-md:mt-1 max-md:break-words' : ''} ${newDraft ? 'max-md:hidden' : ''}`}>{[place, prettyDate(when, language)].filter((item) => item !== '').join(' · ')}</p>
+          <p className={`mt-2 text-sm text-ozora-cream/70 max-md:mt-1 max-md:break-words ${newDraft ? 'max-md:hidden' : ''}`}>{[place, prettyDate(when, language)].filter((item) => item !== '').join(' · ')}</p>
           {promoted ? (
             <>
               <p className="mt-3 inline-flex rounded-full bg-ozora-turquoise/15 px-3 py-1 text-xs font-bold uppercase tracking-wide text-ozora-turquoise max-md:mt-1.5">{adminText(language, 'promotedSection')}</p>
               <p className="mt-3 max-w-2xl text-sm text-ozora-cream/70 max-md:mt-1.5">{adminText(language, 'promotedHelp')}</p>
             </>
           ) : status ? (
-            <p className={`mt-3 inline-flex rounded-full bg-ozora-yellow/15 px-3 py-1 text-xs font-bold uppercase tracking-wide text-ozora-yellow ${compact ? 'max-md:mt-1.5 max-md:px-2 max-md:py-0.5' : ''}`}>{adminText(language, status)}</p>
+            <p className="mt-3 inline-flex rounded-full bg-ozora-yellow/15 px-3 py-1 text-xs font-bold uppercase tracking-wide text-ozora-yellow max-md:mt-1.5 max-md:px-2 max-md:py-0.5">{adminText(language, status)}</p>
           ) : null}
         </div>
         {actions}
       </header>
-      <div className={`grid items-start gap-5 md:grid-cols-[12rem_minmax(0,1fr)] lg:gap-8 ${compactHeader ? 'max-md:grid-cols-[minmax(0,1fr)] max-md:gap-3' : ''}`}>
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 md:grid-cols-[12rem_minmax(0,1fr)] md:gap-5 lg:gap-8">
         <aside className="hidden rounded-2xl border border-white/10 bg-ozora-navy/70 p-3 md:block">
           <p className="mb-3 px-3 pt-1 text-sm font-bold text-ozora-cream">{sectionName}</p>
           {navigation}
         </aside>
-        {compact ? null : mobileSections}
-        <div className="min-w-0">{children}</div>
+        <div className="min-w-0" data-mobile-event-controls={!compact && part !== 'details' ? '' : undefined}>
+          {!partySections && part === 'social' ? (
+            <section className="rounded-2xl border border-white/10 bg-ozora-navy/50 p-4 sm:p-5">
+              <h2 className="font-display text-xl font-bold text-ozora-cream">{text.social}</h2>
+              <p className="mt-1 text-sm text-ozora-cream/75">{language === 'pt' ? 'Esta produção não está ligada a um evento com campanha.' : 'This production isn’t linked to an event with a campaign.'}</p>
+              <AdminLink href="/social" className="mt-2 inline-flex min-h-11 items-center rounded-lg border border-white/15 px-3 text-sm font-semibold text-ozora-turquoise">
+                {language === 'pt' ? 'Abrir área Social' : 'Open Social workspace'}
+              </AdminLink>
+            </section>
+          ) : children}
+        </div>
       </div>
     </main>
   );

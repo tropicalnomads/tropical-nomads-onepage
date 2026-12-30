@@ -73,6 +73,19 @@ html[data-admin-stream-ready] [data-admin-route-loading] {
 }
 
 @media not all and (min-width: 768px) {
+  [data-mobile-event-controls] :where(input:not([type=hidden], [type=checkbox], [type=radio], [type=range], [type=color]), select, textarea) {
+    /* Native controls can otherwise exceed their grid track, or zoom iOS when focused. */
+    min-width: 0;
+    max-width: 100%;
+    min-height: 2.75rem;
+    font-size: 1rem;
+  }
+
+  [data-mobile-event-controls] :where(a, button, summary, input, select, textarea):focus-visible {
+    outline: 2px solid rgb(var(--tn-color-brand-yellow-rgb, 250 208 46));
+    outline-offset: 2px;
+  }
+
   .admin-workspace-chooser {
     /* The shell supplies 100dvh as a minimum, so short or zoomed content can still scroll. */
     padding-block: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-bottom));
