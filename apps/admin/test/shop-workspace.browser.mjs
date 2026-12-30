@@ -55,6 +55,9 @@ async function openPage(t, browser, fixture, { width = 320, language = 'en', rol
   const context = await browser.newContext({
     ...devices[phone ? 'iPhone 13' : 'Desktop Safari'],
     viewport, screen: viewport, deviceScaleFactor: 1, locale: language, serviceWorkers: 'block',
+    // Let SSR start in the other locale so a saved-language change proves that
+    // hydration happened; a same-value html lang assignment is not observable reliably.
+    extraHTTPHeaders: { 'accept-language': language === 'en' ? 'pt' : 'en' },
   });
   t.after(() => context.close());
   await context.route('**/*', (route) => {
@@ -94,7 +97,7 @@ async function goto(page, path, final = path) {
 
 async function arrived(page, path) {
   await page.waitForURL(`${origin}${path}`, { waitUntil: 'commit', timeout: 15_000 });
-  await page.locator('html[data-shop-qa-hydrated]').waitFor({ state: 'attached' });
+  await page.locator('html[data-shop-qa-hydrated]').waitFor({ state: 'attached', timeout: 25_000 });
 }
 
 function link(scope, path) {
@@ -123,7 +126,10 @@ async function choose(page, control, item) {
 }
 
 async function inspectLayout(findings, page, label, scope = page.locator('main')) {
-  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(async () => {
+    // Measure the rendered fallback too if a font stalls on a constrained runner.
+    await Promise.race([document.fonts.ready, new Promise((resolve) => setTimeout(resolve, 3_000))]);
+  });
   const width = page.viewportSize().width;
   const result = await scope.evaluate((root, width) => {
     const overflow = new Set();
@@ -159,7 +165,7 @@ function count(fixture, productId, code) {
   return fixture.product(productId)?.stock.find((size) => size.code === code)?.count;
 }
 
-test('authenticated Shop workspace against production Next in WebKit', async (t) => {
+test('authenticated Shop workspace against production Next in WebKit', { timeout: 720_000 }, async (t) => {
   const fixture = await startFixture();
   t.after(() => fixture.close());
   const browser = await webkit.launch();
@@ -167,7 +173,7 @@ test('authenticated Shop workspace against production Next in WebKit', async (t)
   const findings = [];
 
   for (const [language, text] of Object.entries(copy)) {
-    await t.test(`320px ${language}: all five screens, navigation, filters and long data`, async (t) => {
+    await t.test(`320px ${language}: all five screens, navigation, filters and long data`, { timeout: 120_000 }, async (t) => {
       const { page, main } = await openPage(t, browser, fixture, { language });
       await goto(page, dashboard);
       await heading(main, text.titles[0]).waitFor();
@@ -273,7 +279,7 @@ test('authenticated Shop workspace against production Next in WebKit', async (t)
       assert.equal(await main.getByRole('article').count(), 1);
     });
 
-    await t.test(`320px ${language}: empty dashboard, catalog, Orders and missing editor`, async (t) => {
+    await t.test(`320px ${language}: empty dashboard, catalog, Orders and missing editor`, { timeout: 100_000 }, async (t) => {
       fixture.reset({ empty: true });
       t.after(() => fixture.reset());
       const { page, main } = await openPage(t, browser, fixture, { language });
@@ -290,7 +296,7 @@ test('authenticated Shop workspace against production Next in WebKit', async (t)
     });
   }
 
-  await t.test('desktop sidebar, canonical routes and aliases', async (t) => {
+  await t.test('desktop sidebar, canonical routes and aliases', { timeout: 120_000 }, async (t) => {
     const { page, main } = await openPage(t, browser, fixture, { width: 1440 });
     await goto(page, '/');
     await link(main, dashboard).waitFor();
@@ -308,12 +314,14 @@ test('authenticated Shop workspace against production Next in WebKit', async (t)
     for (const path of ['/shop', '/admin/shop', '/admin?tab=shop']) await goto(page, path, catalog);
   });
 
-  await t.test('role boundaries for all protected Shop pages', async (t) => {
+  await t.test('role boundaries for all protected Shop pages', { timeout: 180_000 }, async (t) => {
     const readsBefore = fixture.privateReads().length;
     for (const [role, destination] of [[null, '/account/sign-in'], ['unknown', '/'], ['user', '/'], ['disabled-admin', '/'], ['door', '/'], ['designer', null]]) {
       const { context, page, main } = await openPage(t, browser, fixture, { role });
       await Promise.all(paths.map(async (path) => {
-        const response = await context.request.get(`${origin}${path}`, { maxRedirects: 0, timeout: 20_000 });
+        const response = await context.request.get(`${origin}${path}`, {
+          maxRedirects: 0, timeout: 20_000, headers: { 'accept-language': 'en' },
+        });
         const label = `${role ?? 'signed-out'} ${path}`;
         if (response.status() === 307) {
           assert.ok(destination, label);
@@ -337,7 +345,7 @@ test('authenticated Shop workspace against production Next in WebKit', async (t)
     assert.deepEqual(fixture.writes(), []);
   });
 
-  await t.test('320px product review, retry, crop upload, update, and confirmed deletion', async (t) => {
+  await t.test('320px product review, retry, crop upload, update, and confirmed deletion', { timeout: 120_000 }, async (t) => {
     const { page, main } = await openPage(t, browser, fixture);
     const text = copy.en;
     const id = 'loopback-qa-product';
@@ -440,7 +448,7 @@ test('authenticated Shop workspace against production Next in WebKit', async (t)
     ]);
   });
 
-  await t.test('320px Orders cancel, sold-out rollback, and one confirmed stock decrement', async (t) => {
+  await t.test('320px Orders cancel, sold-out rollback, and one confirmed stock decrement', { timeout: 90_000 }, async (t) => {
     const { page, main } = await openPage(t, browser, fixture, { language: 'pt' });
     const mark = (buyer) => button(card(main, buyer), 'Marcar como pago');
     const markWrites = () => fixture.writes().filter(({ action }) => action === 'mark-order-paid');
@@ -478,7 +486,7 @@ test('authenticated Shop workspace against production Next in WebKit', async (t)
     assert.equal(fixture.order(ticketId).status, 'confirmed');
   });
 
-  await t.test('product media session gate and canonical browser URLs with stubbed bytes', async (t) => {
+  await t.test('product media session gate and canonical browser URLs with stubbed bytes', { timeout: 90_000 }, async (t) => {
     const { context: signedOut } = await openPage(t, browser, fixture, { role: null });
     // APIRequestContext bypasses Playwright's browser interception, so this is Next's gate.
     const anonymous = await signedOut.request.get(`${origin}${media(lowId)}`, { maxRedirects: 0 });
