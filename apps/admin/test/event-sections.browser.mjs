@@ -13,11 +13,13 @@ import { base, emptyBase, looseBase, origin, promotedBase, sessions, startFixtur
 // NODE_PATH may point to an external Playwright install with WebKit available.
 // node --test apps/admin/test/event-sections.browser.mjs
 // EVENT_SECTIONS_SCREENSHOT optionally saves the verified phone-width PNG.
+// EVENT_HEADER_SCREENSHOT optionally saves the Portuguese 320px Lists header PNG.
 const { devices, webkit } = createRequire(import.meta.url)('playwright');
 
 const copy = {
   en: {
     menu: 'Event sections',
+    back: 'Events overview',
     links: ['Dashboard', 'Details', 'Lineup', 'Social', 'Offers', 'Sales', 'Lists', 'Door', 'Costs', 'Balances', 'Tasks', 'Logistics'],
     headings: ['At a glance', 'Event details', 'Stage timelines', 'Campaign posts', 'Offers and availability', 'Participant roster', 'Guest lists', 'Door staff & check-in', 'Event expenses', 'Balances & transfers', 'Production tasks', 'Artist logistics'],
     start: 'Start time', end: 'End time', lineup: 'Open Lineup', edit: 'Edit set', cancel: 'Cancel',
@@ -30,6 +32,7 @@ const copy = {
   },
   pt: {
     menu: 'Seções do evento',
+    back: 'Visão geral de eventos',
     links: ['Painel', 'Detalhes', 'Lineup', 'Social', 'Ofertas', 'Vendas', 'Listas', 'Portaria', 'Custos', 'Balanços', 'Tarefas', 'Logística'],
     headings: ['Visão geral', 'Detalhes do evento', 'Horários por palco', 'Posts da campanha', 'Ofertas e disponibilidade', 'Lista de participantes', 'Listas', 'Equipe da porta e check-in', 'Despesas do evento', 'Saldos e transferências', 'Tarefas de produção', 'Logística dos artistas'],
     start: 'Hora de início', end: 'Hora de fim', lineup: 'Abrir Lineup', edit: 'Editar set', cancel: 'Cancelar',
@@ -146,6 +149,22 @@ test('individual event sections in production WebKit', async (t) => {
           await fits(main, 320);
           const menu = summary(main, text.menu);
           await target(menu);
+          const label = menu.getByText(`${text.menu}:`, { exact: true });
+          assert.ok(await label.evaluate((element) => {
+            const style = getComputedStyle(element);
+            return style.position === 'absolute' && style.clip === 'rect(0px, 0px, 0px, 0px)';
+          }), 'The generic label is available to screen readers without being shown');
+          assert.ok((await menu.ariaSnapshot()).includes(`${text.menu}: ${text.links[index]}`),
+            'The selector still exposes both pieces of its name to assistive technology');
+          assert.ok(await menu.getByText(text.links[index], { exact: true }).isVisible(), 'The current section stays visible');
+          assert.equal(await menu.locator('svg:visible').count(), 2, 'The icon and chevron remain visible');
+          const backBox = await main.getByRole('link', { name: text.back, exact: true }).boundingBox();
+          const menuBox = await menu.boundingBox();
+          assert.ok(backBox.x + backBox.width <= menuBox.x && Math.abs(backBox.y + backBox.height / 2 - menuBox.y - menuBox.height / 2) < 3,
+            'The selector stays on the right of the overview back link');
+          if (part === 'lists' && language === 'pt' && process.env.EVENT_HEADER_SCREENSHOT) {
+            await page.screenshot({ path: process.env.EVENT_HEADER_SCREENSHOT, animations: 'disabled' });
+          }
           await menu.press('Enter');
           const nav = main.getByRole('navigation', { name: text.menu });
           await nav.waitFor();
@@ -580,6 +599,8 @@ test('individual event sections in production WebKit', async (t) => {
         await page.goto(`${origin}${base}?part=${part}`);
         await main.getByRole('heading', { name: text.headings[index], exact: true }).first().waitFor();
         const nav = main.getByRole('navigation', { name: text.menu });
+        assert.ok(await main.locator('aside').getByText(text.menu, { exact: true }).isVisible(), 'The desktop heading remains visible');
+        assert.equal(await summary(main, text.menu).isVisible(), false, 'The mobile selector stays hidden on desktop');
         assert.equal(await nav.locator('[aria-current=page]').innerText(), text.links[index]);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 1280);
       }
