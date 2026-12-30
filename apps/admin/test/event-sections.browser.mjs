@@ -21,7 +21,7 @@ const copy = {
     links: ['Dashboard', 'Details', 'Lineup', 'Social', 'Offers', 'Sales', 'Lists', 'Door', 'Costs', 'Balances', 'Tasks', 'Logistics'],
     headings: ['At a glance', 'Event details', 'Stage timelines', 'Campaign posts', 'Offers and availability', 'Participant roster', 'Guest lists', 'Door staff & check-in', 'Event expenses', 'Balances & transfers', 'Production tasks', 'Artist logistics'],
     start: 'Start time', end: 'End time', lineup: 'Open Lineup', edit: 'Edit set', cancel: 'Cancel',
-    addStage: 'Add stage', noSets: 'No sets scheduled yet.', close: 'Edit closing time',
+    addStage: 'Add stage', noSets: 'No sets scheduled yet.', close: 'Edit closing time', clear: 'Clear override',
     closing: 'Uses event closing time', rename: 'Rename stage', save: 'Save', addSet: 'Add set',
     b2b: 'B2B set', remove: 'Remove set', booking: 'Booking', saveBooking: 'Save booking',
     savedBooking: 'Booking saved.', failed: /data changed|could not/i, checkIn: 'Open check-in desk',
@@ -33,7 +33,7 @@ const copy = {
     links: ['Painel', 'Detalhes', 'Lineup', 'Social', 'Ofertas', 'Vendas', 'Listas', 'Portaria', 'Custos', 'Balanços', 'Tarefas', 'Logística'],
     headings: ['Visão geral', 'Detalhes do evento', 'Horários por palco', 'Posts da campanha', 'Ofertas e disponibilidade', 'Lista de participantes', 'Listas', 'Equipe da porta e check-in', 'Despesas do evento', 'Saldos e transferências', 'Tarefas de produção', 'Logística dos artistas'],
     start: 'Hora de início', end: 'Hora de fim', lineup: 'Abrir Lineup', edit: 'Editar set', cancel: 'Cancelar',
-    addStage: 'Adicionar palco', noSets: 'Ainda não há sets agendados.',
+    addStage: 'Adicionar palco', noSets: 'Ainda não há sets agendados.', close: 'Editar encerramento', clear: 'Limpar hora do palco',
     savedBooking: 'Reserva salva.', failed: /dados mudaram|não foi possível/i, checkIn: 'Abrir mesa de check-in',
     taskEmpty: 'Ainda não há tarefas.', costAdd: 'Adicionar despesa', expenseSearch: 'Pesquisar despesas',
     socialSettings: 'Definições da campanha', addPost: 'Adicionar post', addArrangement: 'Adicionar logística',
@@ -185,6 +185,12 @@ test('individual event sections in production WebKit', async (t) => {
             }
             await main.getByRole('button', { name: text.cancel, exact: true }).click();
             assert.ok(await editor.evaluate((element) => document.activeElement === element));
+            const closing = summary(main, text.close);
+            await target(closing);
+            await closing.tap();
+            await target(main.getByRole('button', { name: text.clear, exact: true }));
+            await fits(main, 320);
+            await closing.press('Escape');
             await main.getByText(text.noSets, { exact: true }).waitFor();
           } else if (part === 'details') {
             await target(main.getByLabel(text.start, { exact: true }));
@@ -350,7 +356,7 @@ test('individual event sections in production WebKit', async (t) => {
       await closing.getByRole('button', { name: text.save, exact: true }).tap();
       await renamed.getByText('04:45', { exact: true }).waitFor();
       await summary(renamed, text.close).tap();
-      const clearTime = renamed.getByRole('button', { name: 'Clear override', exact: true });
+      const clearTime = renamed.getByRole('button', { name: text.clear, exact: true });
       await target(clearTime, 390);
       const clearGate = fixture.hold('set-stage-end');
       try {
