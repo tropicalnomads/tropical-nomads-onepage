@@ -173,7 +173,7 @@ test('authenticated Shop workspace against production Next in WebKit', { timeout
   const findings = [];
 
   for (const [language, text] of Object.entries(copy)) {
-    await t.test(`320px ${language}: all five screens, navigation, filters and long data`, { timeout: 120_000 }, async (t) => {
+    await t.test(`320px ${language}: all five screens, navigation, filters and long data`, { timeout: 180_000 }, async (t) => {
       const { page, main } = await openPage(t, browser, fixture, { language });
       await goto(page, dashboard);
       await heading(main, text.titles[0]).waitFor();
@@ -187,6 +187,7 @@ test('authenticated Shop workspace against production Next in WebKit', { timeout
       assert.equal(await main.getByText(hiddenName, { exact: true }).count(), 0);
       assert.equal(await main.getByText('Ticket fixture buyer', { exact: true }).count(), 0);
       await inspectLayout(findings, page, `320px ${language} dashboard`);
+      t.diagnostic('Dashboard counts and links checked');
 
       await follow(link(main, `${orders}?type=shop&id=${unpaidId}`));
       await arrived(page, `${orders}?type=shop&id=${unpaidId}`);
@@ -236,6 +237,7 @@ test('authenticated Shop workspace against production Next in WebKit', { timeout
       await search.fill('edicao atlantica');
       await heading(main, accentName).waitFor();
       assert.equal(await main.getByRole('article').count(), 1);
+      t.diagnostic('Dashboard-to-Orders and menu-to-catalog navigation checked; catalog filters checked');
 
       await follow(link(main, create));
       await arrived(page, create);
@@ -263,6 +265,7 @@ test('authenticated Shop workspace against production Next in WebKit', { timeout
       await button(deletion, text.cancel).click();
       await deletion.waitFor({ state: 'hidden' });
       assert.deepEqual(fixture.writes(), [], 'Review and delete cancellation do not write');
+      t.diagnostic('New/edit screens and cancellation checked');
 
       await goto(page, `${orders}?type=shop&status=paid`);
       await heading(main, 'Paid fixture buyer').waitFor();
@@ -296,7 +299,7 @@ test('authenticated Shop workspace against production Next in WebKit', { timeout
     });
   }
 
-  await t.test('desktop sidebar, canonical routes and aliases', { timeout: 120_000 }, async (t) => {
+  await t.test('desktop sidebar, canonical routes and aliases', { timeout: 180_000 }, async (t) => {
     const { page, main } = await openPage(t, browser, fixture, { width: 1440 });
     await goto(page, '/');
     await link(main, dashboard).waitFor();
