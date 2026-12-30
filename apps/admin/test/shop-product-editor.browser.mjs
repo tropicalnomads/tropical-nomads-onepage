@@ -423,13 +423,15 @@ test('admin shop editor with in-memory writes and WebKit', async (t) => {
 
   await t.test('both routes deny signed-out and restricted roles', async () => {
     const before = api.writes.length;
-    for (const role of [null, 'user', 'door', 'designer']) {
+    for (const [role, destination] of [[null, '/account/sign-in'], ['user', '/'], ['door', '/'], ['designer', null]]) {
       const context = await open(browser, png, 320, 'en', role);
       try {
         const page = await context.newPage();
         for (const path of ['/admin/shop/new', `/admin/shop/${id}`]) {
-          await page.goto(`${origin}${path}`, { waitUntil: 'domcontentloaded', timeout: 90_000 });
-          if (role === null) assert.equal(new URL(page.url()).pathname, '/account/sign-in');
+          await page.goto(`${origin}${path}`, { waitUntil: 'commit', timeout: 90_000 });
+          // A streamed redirect can finish after the editor response commits.
+          await page.waitForURL(`${origin}${destination ?? path}`, { waitUntil: 'domcontentloaded' });
+          if (!destination) await page.getByRole('heading', { name: 'Events are closed', exact: true }).waitFor();
           assert.equal(await page.getByRole('button', { name: en.review }).count(), 0);
         }
       } finally {
