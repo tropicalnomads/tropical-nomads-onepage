@@ -519,9 +519,7 @@ test('individual event sections in production WebKit', async (t) => {
       assert.equal(commands('launch-task').at(-1)?.actualCents, 3210);
 
       await goto('logistics');
-      const addArrangement = main.getByRole('button', { name: 'Add arrangement' });
-      await target(addArrangement);
-      await addArrangement.tap();
+      await main.locator('header').getByRole('button', { name: 'Add arrangement' }).click();
       const dialog = page.getByRole('dialog', { name: 'Add arrangement' });
       await dialog.waitFor();
       const arrangement = intent(dialog, 'add-logistics');
