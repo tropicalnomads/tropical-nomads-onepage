@@ -2,18 +2,16 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
-import { createSessionTools, sessionCookieName } from 'tropical-nomads-account';
+import { sessionCookieName } from 'tropical-nomads-account';
 import { attachVerifiedSignIn, languageStorageKey } from 'tropical-nomads-shared';
+import { readShopProductDraft } from '../../api/src/shop-products.ts';
+import { apiPort, origin, sessions } from './shop-workspace.fixture.mjs';
 
-// Build and start with API_BASE_URL=http://127.0.0.1:41791 and
-// ACCOUNT_SESSION_SECRET=synthetic-admin-shop-editor-test-key:
-// pnpm --filter tropical-nomads-admin build
-// pnpm --filter tropical-nomads-admin exec next start --hostname 127.0.0.1 --port 41792
+// Use the loopback production build/start configuration in shop-workspace.browser.mjs.
 // NODE_PATH may point to an external Playwright install with WebKit available.
+// Match SHOP_QA_API_PORT and SHOP_QA_APP_PORT if using alternate ports.
 // node --test apps/admin/test/shop-product-editor.browser.mjs
 const { devices, webkit } = createRequire(import.meta.url)('playwright');
-const origin = 'http://127.0.0.1:41792';
-const sessions = createSessionTools(() => 'synthetic-admin-shop-editor-test-key');
 const id = 'fixture-shirt';
 const title = 'InternationalTropicalNomadsAnniversaryEdition'.repeat(2).slice(0, 80);
 const description = `**Fixture**\n\n${'LongUnbrokenProductDetails'.repeat(32)}`;
@@ -54,17 +52,15 @@ function profile(role) {
   return { ...parsed.value.profile, role };
 }
 
-async function fixture(png) {
+async function fixture() {
   const profiles = new Map(['admin', 'designer', 'door', 'user'].map((role) => [role, profile(role)]));
   const writes = [];
+  const savedDrafts = [];
   let gate;
   const server = createServer(async (request, response) => {
     const json = (body, status = 200) =>
       response.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(body));
     const reply = (result) => json({ ok: true, result });
-    if (request.method === 'GET' && request.url === `/product-image/${id}`) {
-      return json({ contentType: 'image/png', bytes: png.toString('base64') });
-    }
     if (request.method !== 'POST' || request.url !== '/private') return json({}, 404);
     try {
       const cookie = request.headers.cookie?.split('; ').find((part) => part.startsWith(`${sessionCookieName}=`));
@@ -79,6 +75,7 @@ async function fixture(png) {
       if (action === 'admin-shop-orders') return reply([]);
       if (action !== 'save-shop-product' && action !== 'delete-shop-product') return json({}, 404);
       writes.push({ action, input });
+      const draft = action === 'save-shop-product' ? readShopProductDraft(input) : undefined;
       if (gate?.action === action) {
         const failed = gate;
         gate = undefined;
@@ -86,17 +83,18 @@ async function fixture(png) {
         await failed.wait;
         return json({}, 422);
       }
+      if (draft) savedDrafts.push(draft);
       return reply({ id: input.id ?? 'new-fixture-shirt' });
-    } catch {
-      return json({}, 400);
+    } catch (issue) {
+      return json({ ok: false, error: issue instanceof Error ? issue.message : 'request failed' }, 400);
     }
   });
   await new Promise((resolve, reject) => {
     server.once('error', reject);
-    server.listen(41791, '127.0.0.1', resolve);
+    server.listen(apiPort, '127.0.0.1', resolve);
   });
   return {
-    writes,
+    writes, savedDrafts,
     close: () => server.close(),
     failAfterHold(action) {
       assert.equal(gate, undefined);
@@ -108,14 +106,24 @@ async function fixture(png) {
   };
 }
 
-async function open(browser, width, language, role = 'admin') {
+async function open(browser, png, width, language, role = 'admin') {
   const device = devices[width === 320 ? 'iPhone 13' : 'Desktop Safari'];
   const viewport = { width, height: width === 320 ? 568 : 900 };
   const context = await browser.newContext({ ...device, viewport, screen: viewport, deviceScaleFactor: 1, locale: language, serviceWorkers: 'block' });
   await context.addInitScript(({ language, key }) => {
     localStorage.setItem(key, language);
   }, { language, key: languageStorageKey });
-  await context.route('**/*', (route) => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+  await context.route('**/*', (route) => {
+    const url = new URL(route.request().url());
+    if (url.origin !== origin) return route.abort();
+    // Intercept the canonical URL before Next can proxy it to the public site.
+    if (url.pathname.startsWith('/shop/media/')) {
+      return url.pathname === product.image
+        ? route.fulfill({ contentType: 'image/png', body: png })
+        : route.fulfill({ status: 404 });
+    }
+    return route.continue();
+  });
   if (role) await context.addCookies([{ name: sessionCookieName, value: sessions.createSessionToken(role), url: origin }]);
   return context;
 }
@@ -198,18 +206,19 @@ test('admin shop editor with in-memory writes and WebKit', async (t) => {
     return canvas.toDataURL('image/png').split(',')[1];
   }), 'base64');
   await imagePage.close();
-  const api = await fixture(png);
+  const api = await fixture();
   t.after(() => api.close());
   const imageFile = { name: 'fixture.png', mimeType: 'image/png', buffer: png };
 
-  for (const [language, text] of [['en', en], ['pt', pt]]) {
-    await t.test(`320px ${language}: new, empty, formatting, crop and create confirmation`, async () => {
-      const context = await open(browser, 320, language);
+  for (const [language, text, validAmount] of [['en', en, '53.25'], ['pt', pt, '53']]) {
+    await t.test(`320px ${language}: new, crop, price rejection and create confirmation`, async () => {
+      const context = await open(browser, png, 320, language);
       try {
         const page = await context.newPage();
         const main = page.getByRole('main');
         await gotoReady(page, '/admin/shop/new', text.new);
         const firstWrite = api.writes.length;
+        const firstSave = api.savedDrafts.length;
         const review = main.getByRole('button', { name: text.review });
         const upload = main.getByRole('button', { name: text.upload });
         const file = main.locator('input[type=file]');
@@ -258,7 +267,8 @@ test('admin shop editor with in-memory writes and WebKit', async (t) => {
         await bold.tap();
         assert.equal(await desc.inputValue(), '**Nomad**');
         await desc.fill(description);
-        await main.getByRole('textbox', { name: text.amount }).fill('53,25');
+        const amount = main.getByRole('textbox', { name: text.amount });
+        await amount.fill('53,25');
         await main.getByRole('switch', { name: text.visibility }).press('Space');
         await fits(main);
         await review.tap();
@@ -272,16 +282,31 @@ test('admin shop editor with in-memory writes and WebKit', async (t) => {
         await check.waitFor({ state: 'hidden' });
         await focused(review);
         await review.tap();
-        await check.getByRole('button', { name: text.save }).tap();
+        const save = check.getByRole('button', { name: text.save });
+        await save.tap();
+        await check.getByRole('alert').filter({ hasText: text.retry }).waitFor();
+        assert.deepEqual(api.writes.slice(firstWrite).map(({ action, input }) => [action, input.amount]), [
+          ['save-shop-product', '53,25'],
+        ]);
+        assert.equal(api.savedDrafts.length, firstSave);
+
+        await check.getByRole('button', { name: text.editAgain }).tap();
+        await check.waitFor({ state: 'hidden' });
+        assert.equal(await amount.inputValue(), '53,25');
+        await amount.fill(validAmount);
+        await review.tap();
+        await save.tap();
         const success = page.getByRole('dialog', { name: text.created });
         await success.waitFor();
         await fits(success);
-        const [{ action, input }] = api.writes.slice(firstWrite);
+        assert.equal(api.writes.length, firstWrite + 2);
+        const { action, input } = api.writes[firstWrite + 1];
         assert.equal(action, 'save-shop-product');
         assert.deepEqual({ ...input, imageBase64: Boolean(input.imageBase64) }, {
-          name: title, description: submittedDescription, amount: '53,25', stock: { P: 0, M: 0, G: 0, GG: 0, '2XL': 0 },
+          name: title, description: submittedDescription, amount: validAmount, stock: { P: 0, M: 0, G: 0, GG: 0, '2XL': 0 },
           imageAction: 'keep', hidden: true, imageBase64: true,
         });
+        assert.deepEqual(api.savedDrafts.slice(firstSave).map((draft) => draft.amount), [Number(validAmount)]);
         await gotoReady(page, '/admin/shop/unknown-shirt', text.missing, false);
         const back = main.getByRole('link', { name: text.backShop });
         assert.equal(await back.getAttribute('href'), '/admin/shops');
@@ -294,7 +319,7 @@ test('admin shop editor with in-memory writes and WebKit', async (t) => {
 
   for (const [width, language, text] of [[320, 'pt', pt], [1280, 'en', en]]) {
     await t.test(`${width}px ${language}: edit, image removal, save and delete pending/error`, async () => {
-      const context = await open(browser, width, language);
+      const context = await open(browser, png, width, language);
       try {
         const page = await context.newPage();
         const main = page.getByRole('main');
@@ -302,6 +327,7 @@ test('admin shop editor with in-memory writes and WebKit', async (t) => {
         const firstWrite = api.writes.length;
         const image = main.getByRole('img', { name: text.productImage });
         await image.evaluate((img) => img.decode());
+        assert.deepEqual(await image.evaluate(({ naturalWidth, naturalHeight }) => [naturalWidth, naturalHeight]), [240, 300]);
         assert.equal(await main.getByRole('textbox', { name: text.title }).inputValue(), title);
         assert.equal(await main.getByRole('textbox', { name: text.description }).inputValue(), description);
         assert.equal(await main.getByRole('textbox', { name: text.amount }).inputValue(), '49.95');
@@ -398,7 +424,7 @@ test('admin shop editor with in-memory writes and WebKit', async (t) => {
   await t.test('both routes deny signed-out and restricted roles', async () => {
     const before = api.writes.length;
     for (const role of [null, 'user', 'door', 'designer']) {
-      const context = await open(browser, 320, 'en', role);
+      const context = await open(browser, png, 320, 'en', role);
       try {
         const page = await context.newPage();
         for (const path of ['/admin/shop/new', `/admin/shop/${id}`]) {
