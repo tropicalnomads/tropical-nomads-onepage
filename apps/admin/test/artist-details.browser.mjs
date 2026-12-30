@@ -48,6 +48,7 @@ const copy = {
   en: {
     profileBack: 'All artists', edit: 'Edit profile', bookings: 'View bookings', links: 'Public links & press kit',
     pressKit: 'Download press kit', sections: 'Profile sections', tabs: ['About', 'Mixes', 'Music & projects'],
+    openProfile: 'Open profile',
     upcoming: 'Upcoming', past: 'Past', emptyBio: 'No biography yet.', emptyHistory: 'No Tropical Nomads events yet.',
     emptyMixes: 'Mixes and sets will be linked here soon.', emptyPress: 'No releases or projects yet.',
     bookingBack: 'Artists', profile: 'Artist profile', tour: 'New tour', agenda: 'View gig agenda (1)',
@@ -57,6 +58,7 @@ const copy = {
   pt: {
     profileBack: 'Todos os artistas', edit: 'Editar perfil', bookings: 'Ver bookings', links: 'Links públicos e press kit',
     pressKit: 'Baixar press kit', sections: 'Seções do perfil', tabs: ['Sobre', 'Mixes', 'Música e projetos'],
+    openProfile: 'Abrir perfil',
     upcoming: 'Próximas', past: 'Anteriores', emptyBio: 'Ainda não há biografia.', emptyHistory: 'Ainda não há eventos da Tropical Nomads.',
     emptyMixes: 'Ainda não há mixes ou sets.', emptyPress: 'Ainda não há lançamentos ou projetos.',
     bookingBack: 'Artistas', profile: 'Perfil do artista', tour: 'Nova tour', agenda: 'Ver agenda de gigs (1)',
@@ -336,6 +338,14 @@ test('authenticated individual Artists pages in production WebKit', async (t) =>
         await page.goBack();
         await profile.click();
         await page.waitForURL(`${origin}${catalog}/${demo.id}`);
+
+        await page.goto(`${origin}${bookings}`);
+        const catalogProfile = main.getByRole('listitem').filter({ hasText: demo.name })
+          .getByRole('link', { name: text.openProfile, exact: true });
+        if (mobile) await fits(catalogProfile, width, true);
+        await catalogProfile.click();
+        await page.waitForURL(`${origin}${catalog}/${demo.id}`);
+        await name.waitFor();
         await event.click();
         await page.waitForURL(`${origin}/production/next-show?part=lineup&artist=artist%3Amarea-fixture`);
         await main.getByText(text.eventBooking, { exact: true }).waitFor();
