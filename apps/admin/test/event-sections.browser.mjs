@@ -265,7 +265,7 @@ test('individual event sections in production WebKit', async (t) => {
     }
   });
 
-  await t.test('390px Lineup touch edits, pending lock, rejection, order and booking', { timeout: 45_000 }, async () => {
+  await t.test('390px Lineup touch edits, pending lock, rejection, order and booking', { timeout: 75_000 }, async () => {
     const text = copy.en;
     const { context, page, main } = await openPage(browser, 390, 'en');
     try {
@@ -352,7 +352,16 @@ test('individual event sections in production WebKit', async (t) => {
       await summary(renamed, text.close).tap();
       const clearTime = renamed.getByRole('button', { name: 'Clear override', exact: true });
       await target(clearTime, 390);
-      await clearTime.tap();
+      const clearGate = fixture.hold('set-stage-end');
+      try {
+        await clearTime.tap();
+        await clearTime.getByRole('status').filter({ hasText: /working/i }).waitFor();
+        await clearGate.arrived;
+        assert.ok(await closing.getByRole('button', { name: text.save, exact: true }).isDisabled());
+        assert.ok(await closing.getByRole('button', { name: text.cancel, exact: true }).isDisabled());
+      } finally {
+        clearGate.release();
+      }
       await renamed.getByText(text.closing, { exact: true }).waitFor();
       assert.deepEqual(fixture.calls.filter((call) => call.input?.command?.type === 'set-stage-end').map((call) => call.input.command.endsAt), ['04:45', '']);
       await summary(renamed, text.addSet).tap();

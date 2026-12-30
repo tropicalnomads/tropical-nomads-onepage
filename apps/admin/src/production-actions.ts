@@ -386,7 +386,7 @@ async function runProductionForm(formData: FormData, inline: boolean): Promise<M
         next = showPath(formData, id, 'lineup');
         break;
       case 'set-stage-end':
-        await change(current, id, version, { type: 'set-stage-end', stageId: field(formData, 'stageId'), endsAt: field(formData, 'endsAt') });
+        await change(current, id, version, { type: 'set-stage-end', stageId: field(formData, 'stageId'), endsAt: field(formData, 'closingMode') === 'inherit' ? '' : field(formData, 'endsAt') });
         next = showPath(formData, id, 'lineup');
         break;
       case 'add-slot': {

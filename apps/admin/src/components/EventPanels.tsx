@@ -133,13 +133,13 @@ function lineupDropIndex(x: number, y: number, stageId: string, slots: readonly 
   return slotId ? slots.findIndex((slot) => slot.id === slotId) : -1;
 }
 
-function LineupFormActions({ submit }: { submit: string }) {
+function LineupFormActions({ submit, closing = false }: { submit: string; closing?: boolean }) {
   const { language } = useLanguage();
   const { pending } = useAdminSubmission();
   return (
     <footer className="tn-form-actions col-span-full grid grid-cols-2 items-stretch gap-2 sm:flex sm:flex-wrap sm:items-center sm:justify-end">
       <button type="reset" disabled={pending} className={`${lineupControl} min-h-9 sm:border-transparent`}>{lineupCopy[language].cancel}</button>
-      <MutationSubmit className={`${buttonClass} min-h-9 max-sm:min-h-11 max-sm:rounded-xl max-sm:px-2`}>{submit}</MutationSubmit>
+      <MutationSubmit {...(closing ? { name: 'closingMode', value: 'set' } : {})} className={`${buttonClass} min-h-9 max-sm:min-h-11 max-sm:rounded-xl max-sm:px-2`}>{submit}</MutationSubmit>
     </footer>
   );
 }
@@ -211,6 +211,7 @@ export function LineupPanel({ production, returnTo, artists, closingTime = '', p
     const slotId = stage.slots[index]?.id;
     const destinationId = stage.slots[toIndex]?.id;
     if (!slotId || !destinationId || toIndex === index) return;
+    const locationAtSubmit = window.location.pathname + window.location.search;
     reordering.current = true;
     setMovingSlot(slotId);
     setMoveError(undefined);
@@ -227,6 +228,7 @@ export function LineupPanel({ production, returnTo, artists, closingTime = '', p
     startTransition(async () => {
       try {
         const reply = await productionInlineAction(data);
+        if (!handles.current.has(slotId) || window.location.pathname + window.location.search !== locationAtSubmit) return;
         if ('error' in reply) setMoveError({ slotId, error: reply.error });
         else if (!navigate(reply.path, () => {
           // Reordering moves artist data; the underlying time slots do not move.
@@ -473,17 +475,14 @@ export function LineupPanel({ production, returnTo, artists, closingTime = '', p
                 <Hidden production={production} part="lineup" intent="set-stage-end" returnTo={returnTo} />
                 <input type="hidden" name="stageId" value={stage.id} />
                 <ClosingTimeField value={stage.endsAt ?? ''} inherited={closingTime} />
-                <LineupFormActions submit={label.save} />
+                <LineupFormActions submit={label.save} closing />
+                {stage.endsAt ? (
+                  // Bypass the native time field for this explicit clear action.
+                  <div className="border-t border-white/10 pt-3">
+                    <MutationSubmit name="closingMode" value="inherit" formNoValidate className={lineupControl}>{text.clearTime}</MutationSubmit>
+                  </div>
+                ) : null}
               </ProductionMutationForm>
-              {stage.endsAt ? (
-                // Submit an explicit empty value: WebKit can reject an emptied native time field.
-                <ProductionMutationForm className="mt-3 border-t border-white/10 pt-3">
-                  <Hidden production={production} part="lineup" intent="set-stage-end" returnTo={returnTo} />
-                  <input type="hidden" name="stageId" value={stage.id} />
-                  <input type="hidden" name="endsAt" value="" />
-                  <MutationSubmit className={lineupControl}>{text.clearTime}</MutationSubmit>
-                </ProductionMutationForm>
-              ) : null}
             </LineupEditor>
           </div>
           <div className="rounded-b-[1.75rem] border-t border-white/10 bg-black/10 p-3 sm:px-5 sm:py-4">
