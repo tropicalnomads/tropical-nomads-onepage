@@ -5,7 +5,7 @@ import {
   LayoutGrid, LogOut, Mail, Menu, MessagesSquare, Package, Palette, QrCode, ShoppingBag, UsersRound, Wallet,
 } from 'lucide-react';
 import { useSearchParams, useSelectedLayoutSegments } from 'next/navigation';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { createContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useFormStatus } from 'react-dom';
 import type { Locale } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
@@ -58,6 +58,9 @@ const doorLinks = [
 const actionClass = 'inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-ozora-cream/75 transition hover:bg-white/10 hover:text-ozora-cream focus-visible:outline focus-visible:outline-2 focus-visible:outline-ozora-yellow';
 const mobileFocus = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ozora-yellow';
 const mobileControl = `inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-center text-sm font-semibold leading-tight text-ozora-cream hover:bg-white/10 ${mobileFocus}`;
+
+// Event pages supply their own filtered links to the existing mobile disclosure.
+export const MobileEventMenuTarget = createContext<HTMLDivElement | null>(null);
 
 type ShellArea = WorkArea | 'door';
 type ShellSection = AdminSection | 'assigned';
@@ -146,12 +149,13 @@ function SignOutSubmit({ compact, inWorkspaceChooser, inMobileMenu }: { compact:
   );
 }
 
-function MobileWorkspaceMenu({ area, current, pathname, text, tint }: {
+function MobileWorkspaceMenu({ area, current, pathname, text, tint, eventMenuRef }: {
   area: ShellArea;
   current: ShellSection;
   pathname: string;
   text: ShellCopy;
   tint: string;
+  eventMenuRef?: (element: HTMLDivElement | null) => void;
 }) {
   const search = useSearchParams();
   const disclosure = useRef<HTMLDetailsElement>(null);
@@ -206,6 +210,7 @@ function MobileWorkspaceMenu({ area, current, pathname, text, tint }: {
         <ChevronDown size={14} className="group-open:rotate-180" aria-hidden="true" />
       </summary>
       <div className="absolute inset-x-4 top-full z-30 ml-auto mt-2 max-h-[calc(100dvh-5rem-env(safe-area-inset-bottom))] max-w-sm overflow-y-auto overscroll-contain rounded-2xl border border-white/20 bg-ozora-navy p-2.5 shadow-2xl sm:left-7 sm:right-7">
+        {eventMenuRef && <div ref={eventMenuRef} className="mb-2 border-b border-white/15 pb-2 empty:hidden md:hidden" />}
         <p aria-hidden="true" className="px-3 pb-1 pt-1.5 text-xs font-bold uppercase tracking-widest text-ozora-cream/75">{text.sections}</p>
         <nav aria-label={text.workspace}>
           <ul className="space-y-0.5">
@@ -237,6 +242,7 @@ function MobileWorkspaceMenu({ area, current, pathname, text, tint }: {
 export function AdminShell({ role, children }: { role: StaffRole | 'denied' | 'signed-out'; children: ReactNode }) {
   // An intercepted modal changes the URL, but the shell still surrounds the original page.
   const pathname = `/${useSelectedLayoutSegments().join('/')}`;
+  const [eventMenuTarget, setEventMenuTarget] = useState<HTMLDivElement | null>(null);
   const { language } = useLanguage();
   const text = copy[language];
   const location = adminLocation(pathname);
@@ -311,7 +317,8 @@ export function AdminShell({ role, children }: { role: StaffRole | 'denied' | 's
             )}
           </div>
           <div className="hidden items-center gap-2 lg:flex">{switchLink}<AdminSignOut /></div>
-          <MobileWorkspaceMenu area={area} current={current} pathname={pathname} text={text} tint={tint} />
+          <MobileWorkspaceMenu area={area} current={current} pathname={pathname} text={text} tint={tint}
+            eventMenuRef={compact ? setEventMenuTarget : undefined} />
           {compact && <details key={pathname} className="group hidden lg:block">
             <summary className={`${actionClass} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
               <Menu size={18} aria-hidden="true" />{text.menu}<ChevronDown size={14} className="group-open:rotate-180" aria-hidden="true" />
@@ -324,7 +331,9 @@ export function AdminShell({ role, children }: { role: StaffRole | 'denied' | 's
       </header>
       <div className={`mx-auto w-full max-w-[100rem] ${compact ? '' : 'lg:grid lg:grid-cols-[14rem_minmax(0,1fr)]'}`}>
         {!compact && <aside className="hidden min-h-[calc(100dvh-4rem)] border-r border-white/10 bg-ozora-navy/55 p-4 lg:block">{nav}</aside>}
-        <div className="min-w-0">{children}</div>
+        <div className="min-w-0">
+          <MobileEventMenuTarget.Provider value={compact ? eventMenuTarget : null}>{children}</MobileEventMenuTarget.Provider>
+        </div>
       </div>
     </div>
   );

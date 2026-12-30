@@ -37,6 +37,7 @@ This folder holds short procedures for people working on Tropical Nomads.
 - [admin-workspace-install.md](admin-workspace-install.md) — the mobile install control on the workspace chooser.
 - [compact-admin-workspace.md](compact-admin-workspace.md) — one-screen mobile chooser and its viewport checks.
 - [admin-mobile-menu.md](admin-mobile-menu.md) — shared mobile workspace header and menu acceptance checks.
+- [admin-mobile-event-header.md](admin-mobile-event-header.md) — individual event links in Menu and the simplified phone header.
 - [admin-loading-feedback.md](admin-loading-feedback.md) — delayed route and write feedback, with local browser acceptance checks.
 - [admin-mobile-event-catalog.md](admin-mobile-event-catalog.md) — mobile catalog layout, states, and route acceptance checks.
 - [admin-event-catalog-filters.md](admin-event-catalog-filters.md) — catalog search and view selector.

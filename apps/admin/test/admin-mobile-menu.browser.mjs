@@ -242,24 +242,24 @@ test('shared workspace header with synthetic sessions and API', { timeout: 100_0
 
   await t.test('booking and shop menus retain routes with short-height scrolling and nested current state', async (t) => {
     const { context, page, header, trigger } = await openPage(browser, { height: 300, lang: 'pt' });
+    const workspaceNav = header.getByRole('navigation', { name: labels.pt.nav });
     t.after(() => context.close());
     for (const [area, url, current] of [['bookings', '/bookings', 'Visão geral'], ['shop', '/admin/shops/dashboard', 'Painel']]) {
       await page.goto(origin + url);
       await trigger.tap();
-      const nav = header.getByRole('navigation');
-      assert.deepEqual(await hrefs(nav), paths[area]);
-      await activeLink(nav, current, 'page');
+      assert.deepEqual(await hrefs(workspaceNav), paths[area]);
+      await activeLink(workspaceNav, current, 'page');
       await header.getByRole('button', { name: 'Sair' }).scrollIntoViewIfNeeded();
       await target(header.getByRole('button', { name: 'Sair' }), 320, 300);
     }
     await header.getByRole('link', { name: 'Produtos', exact: true }).tap();
     await page.waitForURL(`${origin}/admin/shops`);
     await trigger.tap();
-    await activeLink(header.getByRole('navigation'), 'Produtos', 'page');
+    await activeLink(workspaceNav, 'Produtos', 'page');
     await page.goto(origin + eventPath);
     await page.getByRole('main').getByRole('heading', { name: party.event.title, exact: true }).waitFor();
     await trigger.tap();
-    await activeLink(header.getByRole('navigation'), 'Catálogo de eventos', 'location');
+    await activeLink(workspaceNav, 'Catálogo de eventos', 'location');
   });
 
   for (const [lang, role] of [['pt', 'door'], ['en', 'designer'], ['en', 'user'], ['en', null]]) {

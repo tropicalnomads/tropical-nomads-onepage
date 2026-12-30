@@ -196,7 +196,8 @@ test('individual event dashboard in the production admin', async (t) => {
 
   const phones = [[320, 568], [375, 667], [390, 844]];
   const layouts = phones.flatMap(([width, height]) => ['en', 'pt'].flatMap((lang) => [false, true].map((installed) => [width, height, lang, installed])));
-  for (const [width, height, lang, installed] of [...layouts, [1280, 900, 'en', false]]) {
+  const desktops = ['en', 'pt'].map((lang) => [1280, 900, lang, false]);
+  for (const [width, height, lang, installed] of [...layouts, ...desktops]) {
     await t.test(`${width}x${height} ${lang}${installed ? ' simulated standalone' : ''}`, async () => {
       const { page, context } = await openPage(browser, width, height, lang, installed);
       const text = copy[lang];
@@ -240,12 +241,15 @@ test('individual event dashboard in the production admin', async (t) => {
         await target(main.getByRole('link', { name: text.logistics, exact: true }));
         await fits(main, width);
 
-        const nav = main.getByRole('navigation', { name: text.sections });
         if (width < 640) {
-          const summary = main.locator('summary').filter({ hasText: text.sections });
+          const banner = page.getByRole('banner');
+          const summary = banner.locator('summary:visible').filter({ hasText: /^Menu$/ });
+          const nav = banner.getByRole('navigation', { name: text.sections });
           const backBox = await target(back);
           const summaryBox = await target(summary);
-          assert.ok(Math.abs(backBox.y - summaryBox.y) < 3, 'Back and section chooser share the top row');
+          assert.ok(backBox.y >= summaryBox.y + summaryBox.height, 'Menu stays on the row above the back link');
+          assert.equal(await main.locator('summary').filter({ hasText: text.sections }).count(), 0);
+          assert.equal(await nav.isVisible(), false);
           const publicationBox = await target(unpublish);
           const deleteBox = await target(remove);
           assert.equal(publicationBox.y, deleteBox.y, 'Header actions align');
@@ -274,7 +278,7 @@ test('individual event dashboard in the production admin', async (t) => {
           await summary.click();
           await nav.waitFor({ state: 'hidden' });
         } else {
-          assert.ok(await nav.isVisible());
+          assert.ok(await main.getByRole('navigation', { name: text.sections }).isVisible());
           assert.equal(finances[0].y, finances[2].y, 'Desktop finance cards remain side by side');
           assert.ok(finances[2].x > finances[0].x);
         }
@@ -303,7 +307,7 @@ test('individual event dashboard in the production admin', async (t) => {
     });
   }
 
-  await t.test('shortcuts, section chooser and pending actions keep their flows', { timeout: 55_000 }, async () => {
+  await t.test('shortcuts, event links in Menu and pending actions keep their flows', { timeout: 55_000 }, async () => {
     const { page, context } = await openPage(browser, 390, 844, 'en', true);
     try {
       await page.goto(`${origin}${base}`);
@@ -321,7 +325,7 @@ test('individual event dashboard in the production admin', async (t) => {
       }
       await page.waitForURL(`${origin}${base}?part=sales`);
       await page.locator('[data-admin-link-pending]').first().waitFor({ state: 'detached' });
-      const summary = page.getByRole('main').locator('summary').filter({ hasText: 'Event sections' });
+      const summary = page.getByRole('banner').locator('summary:visible').filter({ hasText: /^Menu$/ });
       await summary.click();
       await page.getByRole('navigation', { name: 'Event sections' }).getByRole('link', { name: 'Dashboard', exact: true }).click();
       await page.waitForURL(`${origin}${base}?part=dashboard`);
