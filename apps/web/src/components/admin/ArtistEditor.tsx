@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { saveArtistAction } from '../../admin/artist-actions';
 import { artistGenreLimit, genreChoices, toggleArtistGenre } from '../../artists/genres';
@@ -58,6 +58,7 @@ export function ArtistEditor({
   const [mounted, setMounted] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
+  const headingId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const saving = useRef(false);
 
@@ -96,15 +97,19 @@ export function ArtistEditor({
     setMounted(true);
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    if (!mounted || !open) return;
     const dialog = dialogRef.current;
-    if (open && dialog && !dialog.open) {
-      dialog.showModal();
-    }
-    if (!open && dialog?.open) {
+    if (!dialog) return;
+    const previousFocus = document.activeElement;
+    dialog.showModal();
+    return () => {
       dialog.close();
-    }
-  }, [open]);
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) {
+        previousFocus.focus({ preventScroll: true });
+      }
+    };
+  }, [mounted, open]);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
@@ -184,6 +189,7 @@ export function ArtistEditor({
   return createPortal(
     <dialog
       ref={dialogRef}
+      aria-labelledby={headingId}
       onCancel={(event) => {
         event.preventDefault();
         if (saving.current || document.querySelector(':popover-open')) {
@@ -197,9 +203,9 @@ export function ArtistEditor({
         <header className="flex shrink-0 items-start justify-between gap-3 border-b border-white/10 px-5 py-4 md:px-7">
           <div className="min-w-0">
             <p className="text-xs font-bold uppercase tracking-wider text-ozora-yellow">{adminText(language, 'artistProfile')}</p>
-            <h2 className="mt-1 break-words font-display text-2xl font-bold">{artist?.name || adminText(language, 'artistName')}</h2>
+            <h2 id={headingId} className="mt-1 break-words font-display text-2xl font-bold">{artist?.name || adminText(language, 'artistName')}</h2>
           </div>
-          <TextLink onClick={onClose} disabled={pending}>{adminText(language, 'cancel')}</TextLink>
+          <TextLink onClick={onClose} disabled={pending} className="max-sm:min-h-11 max-sm:min-w-11">{adminText(language, 'cancel')}</TextLink>
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto">
           <div className="mx-auto grid max-w-6xl items-start gap-6 p-5 md:grid-cols-[16rem_minmax(0,1fr)] md:p-7">

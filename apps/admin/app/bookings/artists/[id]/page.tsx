@@ -20,7 +20,8 @@ export default async function BookingArtistPage({ params, searchParams }: { para
     notFound();
   }
   const today = todayIso();
-  const gigs = rosterGigs(scene.desk, scene.parties, [artist], scene.outsideEurope);
+  const gigs = rosterGigs(scene.desk, scene.parties, [artist], scene.outsideEurope)
+    .filter((gig) => gig.artists.some((billed) => billed.id === artist.id));
   return <ArtistDesk artist={artist} tours={scene.desk.tours.filter((tour) => tour.artistId === id)} tourId={query.tour} today={today} notice={query.notice}
     profile={profile && { photo: profile.photo }} gigCount={artist.group === 'guest' ? 0 : gigs.length} nextGig={gigs.find((gig) => gig.endsOn >= today)} />;
 }
