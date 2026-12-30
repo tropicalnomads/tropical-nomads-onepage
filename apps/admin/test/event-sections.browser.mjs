@@ -11,6 +11,7 @@ import { base, emptyBase, looseBase, origin, promotedBase, sessions, startFixtur
 // pnpm --filter tropical-nomads-admin build
 // pnpm --filter tropical-nomads-admin exec next start --hostname 127.0.0.1 --port 4982
 // NODE_PATH may point to an external Playwright install with WebKit available.
+// node --test apps/admin/test/event-sections.browser.mjs
 // EVENT_SECTIONS_SCREENSHOT optionally saves the verified phone-width PNG.
 const { devices, webkit } = createRequire(import.meta.url)('playwright');
 
@@ -120,7 +121,7 @@ async function selectPart(page, main, text, part, path = base) {
   const menu = summary(main, text.menu);
   await menu.click();
   const link = main.getByRole('navigation', { name: text.menu }).getByRole('link', { name: text.links[eventParts.indexOf(part)], exact: true });
-  await target(link);
+  await target(link, page.viewportSize().width);
   await link.click();
   await page.waitForURL(`${origin}${path}?part=${part}`);
   assert.equal(await menu.evaluate((node) => node.closest('details').open), false);
