@@ -367,6 +367,19 @@ test('finance reports, filters and drilldowns in production WebKit', { timeout: 
       await noOverflow(page);
       await page.locator('header summary:visible').click();
       assert.equal(await page.getByRole('navigation', { name: text.shell }).getByRole('link', { name: text.title }).getAttribute('aria-current'), 'page');
+
+      await page.goto(origin + route(year, '&view=cities'));
+      const porto = page.getByRole('link', { name: /Porto/ });
+      await porto.waitFor();
+      const pendingCities = api.hold('list-productions', sub);
+      await yearPicker.selectOption(route(futureYear, '&view=cities'));
+      await pendingCities.arrived;
+      assert.equal(await porto.getAttribute('aria-disabled'), 'true');
+      await porto.click({ force: true });
+      assert.equal(new URL(page.url()).searchParams.get('view'), 'cities');
+      pendingCities.release();
+      await page.waitForURL(origin + route(futureYear, '&view=cities'));
+      await page.getByText(text.noEvents, { exact: true }).waitFor();
     });
   }
 
