@@ -250,10 +250,10 @@ test('authenticated Shop workspace against production Next in WebKit', { timeout
       await main.getByText(text.noImage, { exact: true }).waitFor();
       assert.equal(await main.locator('input[name=name]').inputValue(), '');
       await inspectLayout(findings, page, `320px ${language} new product`);
-      await follow(link(main, catalog));
+      await follow(main.getByRole('link', { name: text.back, exact: true }));
       await arrived(page, catalog);
-      await follow(link(main, edit(lowId)));
-      await arrived(page, edit(lowId));
+      const editLink = link(card(main, longProduct), edit(lowId));
+      await Promise.all([arrived(page, edit(lowId)), editLink.tap()]);
       await heading(main, text.titles[4]).waitFor();
       assert.equal(await main.locator('input[name=name]').inputValue(), longProduct);
       assert.equal(await main.locator('textarea[name=description]').inputValue(), longDescription);
