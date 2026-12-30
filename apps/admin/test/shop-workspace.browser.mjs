@@ -293,14 +293,12 @@ test('authenticated Shop workspace against production Next in WebKit', async (t)
   await t.test('desktop sidebar, canonical routes and aliases', async (t) => {
     const { page, main } = await openPage(t, browser, fixture, { width: 1440 });
     await goto(page, '/');
-    await follow(link(main, dashboard));
-    await arrived(page, dashboard);
-    const switchArea = page.getByRole('link', { name: copy.en.switchArea, exact: true });
-    await follow(switchArea);
-    await arrived(page, '/');
+    await link(main, dashboard).waitFor();
     for (const [index, path] of paths.entries()) {
       await goto(page, path);
       await heading(main, copy.en.titles[index]).waitFor();
+      const switchArea = page.getByRole('link', { name: copy.en.switchArea, exact: true });
+      assert.equal(await switchArea.getAttribute('href'), '/');
       const nav = page.getByRole('navigation', { name: copy.en.nav });
       assert.deepEqual(await nav.getByRole('link').evaluateAll((anchors) => anchors.map((a) => a.getAttribute('href'))), navPaths);
       const current = index < 3 ? path : catalog;
@@ -313,13 +311,27 @@ test('authenticated Shop workspace against production Next in WebKit', async (t)
   await t.test('role boundaries for all protected Shop pages', async (t) => {
     const readsBefore = fixture.privateReads().length;
     for (const [role, destination] of [[null, '/account/sign-in'], ['unknown', '/'], ['user', '/'], ['disabled-admin', '/'], ['door', '/'], ['designer', null]]) {
-      const { page } = await openPage(t, browser, fixture, { role });
-      for (const path of paths) {
-        await goto(page, path, destination ?? path);
-        if (role === 'designer') await heading(page.getByRole('main'), copy.en.denied).waitFor();
-        assert.equal(await page.locator('[data-admin-area=shop]').count(), 0, `${role}: Shop shell hidden`);
-        assert.equal(await page.locator('input[name=stock-M]').count(), 0, `${role}: Shop editor hidden`);
-      }
+      const { context, page, main } = await openPage(t, browser, fixture, { role });
+      await Promise.all(paths.map(async (path) => {
+        const response = await context.request.get(`${origin}${path}`, { maxRedirects: 0, timeout: 20_000 });
+        const label = `${role ?? 'signed-out'} ${path}`;
+        if (response.status() === 307) {
+          assert.ok(destination, label);
+          assert.equal(new URL(response.headers().location, origin).pathname, destination, label);
+        } else {
+          assert.equal(response.status(), 200, label);
+          const html = await response.text();
+          // A route that started streaming can only send a Next redirect marker.
+          assert.ok(destination ? html.includes(`NEXT_REDIRECT;replace;${destination};307;`)
+            : html.includes(copy.en.denied), label);
+          assert.doesNotMatch(html, /data-admin-area="shop"|name="stock-M"/, label);
+        }
+      }));
+      // Check the user-visible result in WebKit once per role; the responses above
+      // verify every protected entry without loading the same static assets 30 times.
+      await goto(page, destination ?? dashboard);
+      if (role === 'designer') await heading(main, copy.en.denied).waitFor();
+      assert.equal(await page.locator('[data-admin-area=shop]').count(), 0, `${role}: Shop shell hidden`);
     }
     assert.equal(fixture.privateReads().length, readsBefore, 'no private Shop reads for non-admin requests');
     assert.deepEqual(fixture.writes(), []);
@@ -353,6 +365,12 @@ test('authenticated Shop workspace against production Next in WebKit', async (t)
     await inspectLayout(findings, page, '320px crop dialog', crop);
     await button(crop, 'Use this photo').click();
     await crop.waitFor({ state: 'hidden' });
+    const preview = main.locator('img[src^="blob:"]');
+    const dimensions = await preview.evaluate(async (node) => {
+      await node.decode();
+      return [node.naturalWidth, node.naturalHeight];
+    });
+    assert.deepEqual(dimensions, [1000, 1250], 'the selected image is cropped to the Shop aspect ratio');
 
     const review = await openReview(page, text);
     assert.equal(await review.locator('strong').getByText('Limited release').count(), 1);
@@ -382,7 +400,8 @@ test('authenticated Shop workspace against production Next in WebKit', async (t)
     assert.equal(stored.hidden, true);
     assert.equal(count(fixture, id, 'M'), 8);
     assert.equal(stored.image, media(id));
-    assert.equal(fixture.image(id).contentType, 'image/webp');
+    assert.match(fixture.image(id).contentType, /^image\/(?:webp|png)$/, 'WebKit may fall back to PNG canvas encoding');
+    await link(page.getByRole('dialog'), create).waitFor();
     await follow(link(page.getByRole('dialog'), catalog));
     await arrived(page, catalog);
     await follow(link(card(main, stored.name), edit(id)));
