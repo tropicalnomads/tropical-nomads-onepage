@@ -16,6 +16,7 @@ import {
 // NODE_PATH=/path/to/playwright/node_modules node --test apps/admin/test/shop-workspace.browser.mjs
 // For alternate ports, set SHOP_QA_API_PORT and SHOP_QA_APP_PORT for the test,
 // match API_BASE_URL at build/start, and match the Next start port.
+// Set SHOP_QA_SCREENSHOT to an output PNG path to capture the populated 320px dashboard.
 const { devices, webkit } = createRequire(import.meta.url)('playwright');
 
 const dashboard = '/admin/shops/dashboard';
@@ -187,6 +188,9 @@ test('authenticated Shop workspace against production Next in WebKit', { timeout
       assert.equal(await main.getByText(hiddenName, { exact: true }).count(), 0);
       assert.equal(await main.getByText('Ticket fixture buyer', { exact: true }).count(), 0);
       await inspectLayout(findings, page, `320px ${language} dashboard`);
+      if (language === 'en' && process.env.SHOP_QA_SCREENSHOT) {
+        await page.screenshot({ path: process.env.SHOP_QA_SCREENSHOT, fullPage: true, animations: 'disabled' });
+      }
       t.diagnostic('Dashboard counts and links checked');
 
       await follow(link(main, `${orders}?type=shop&id=${unpaidId}`));
