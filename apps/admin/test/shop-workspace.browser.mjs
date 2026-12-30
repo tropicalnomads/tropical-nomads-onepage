@@ -29,22 +29,22 @@ const navPaths = [dashboard, catalog, orders];
 const copy = {
   en: {
     nav: 'Workspace navigation', menu: 'Menu', sections: ['Dashboard', 'Products', 'Orders'], switchArea: 'Switch workspace', signOut: 'Sign out',
-    titles: ['Shop dashboard', 'Shop', 'Orders', 'Add product', 'Edit'],
+    titles: ['Shop dashboard', 'Shop', 'Orders', 'Add product', 'Edit product'],
     empty: ['No shop orders yet.', 'No products yet.', 'No orders yet.'], noStock: 'No visible products need restocking.',
-    filter: 'Filter products', low: 'Low stock (1–5)', out: 'Out of stock', hidden: 'Hidden', search: 'Search products',
+    filter: 'Filter products', search: 'Search products',
     clear: 'Clear filters', nothing: 'No products match these filters.', orderType: 'Order type', orderStatus: 'Payment status',
-    paid: 'Paid', unpaid: 'Unpaid', missing: 'That shirt is not in the shop.', noImage: 'No image yet', denied: 'Events are closed',
-    save: 'Save product', review: 'Check before saving', cancelReview: 'Back to edit', commit: 'Save changes',
+    paid: 'Paid', unpaid: 'Unpaid', missing: 'Product not found', back: 'Back to shop', noImage: 'No image yet', denied: 'Events are closed',
+    reviewProduct: 'Review product', review: 'Check before saving', cancelReview: 'Back to edit', commit: 'Save changes',
     remove: 'Remove image', removeProduct: 'Delete product', cancel: 'Cancel',
   },
   pt: {
     nav: 'Navegação da área', menu: 'Menu', sections: ['Painel', 'Produtos', 'Pedidos'], switchArea: 'Trocar de área', signOut: 'Sair',
-    titles: ['Painel da loja', 'Loja', 'Pedidos', 'Adicionar produto', 'Editar'],
+    titles: ['Painel da loja', 'Loja', 'Pedidos', 'Adicionar produto', 'Editar produto'],
     empty: ['Ainda não há pedidos da loja.', 'Ainda não há produtos.', 'Ainda não há pedidos.'], noStock: 'Nenhum produto visível precisa de reposição.',
-    filter: 'Filtrar produtos', low: 'Estoque baixo (1–5)', out: 'Sem estoque', hidden: 'Ocultos', search: 'Buscar produtos',
+    filter: 'Filtrar produtos', search: 'Buscar produtos',
     clear: 'Limpar filtros', nothing: 'Nenhum produto corresponde aos filtros.', orderType: 'Tipo de pedido', orderStatus: 'Status do pagamento',
-    paid: 'Pago', unpaid: 'Não pago', missing: 'Essa camiseta não está na loja.', noImage: 'Ainda sem imagem', denied: 'Eventos fechados',
-    save: 'Salvar produto', review: 'Confira antes de salvar', cancelReview: 'Voltar para editar', commit: 'Salvar alterações',
+    paid: 'Pago', unpaid: 'Não pago', missing: 'Produto não encontrado', back: 'Voltar à loja', noImage: 'Ainda sem imagem', denied: 'Eventos fechados',
+    reviewProduct: 'Revisar produto', review: 'Confira antes de salvar', cancelReview: 'Voltar para editar', commit: 'Salvar alterações',
     remove: 'Remover imagem', removeProduct: 'Excluir produto', cancel: 'Cancelar',
   },
 };
@@ -155,7 +155,7 @@ async function inspectLayout(findings, page, label, scope = page.locator('main')
 }
 
 async function openReview(page, text) {
-  await button(page.getByRole('main'), text.save).click();
+  await button(page.getByRole('main'), text.reviewProduct).click();
   const review = page.getByRole('dialog').filter({ has: heading(page, text.review) });
   await review.waitFor();
   return review;
@@ -182,8 +182,8 @@ test('authenticated Shop workspace against production Next in WebKit', { timeout
         `${orders}?type=shop&status=paid`, ...[unpaidId, soldOutId, paidId].map((id) => `${orders}?type=shop&id=${id}`),
       ];
       for (const path of dashboardLinks) await link(main, path).first().waitFor();
-      assert.equal((await link(main, `${orders}?type=shop&status=unpaid`).innerText()).trim(), '2');
-      assert.equal((await link(main, `${orders}?type=shop&status=paid`).innerText()).trim(), '1');
+      await link(main, `${orders}?type=shop&status=unpaid`).getByText('2', { exact: true }).waitFor();
+      await link(main, `${orders}?type=shop&status=paid`).getByText('1', { exact: true }).waitFor();
       assert.equal(await main.getByText(hiddenName, { exact: true }).count(), 0);
       assert.equal(await main.getByText('Ticket fixture buyer', { exact: true }).count(), 0);
       await inspectLayout(findings, page, `320px ${language} dashboard`);
@@ -223,11 +223,12 @@ test('authenticated Shop workspace against production Next in WebKit', { timeout
         }), `320px ${language} catalog navigation`));
       }
       assert.equal(await main.getByRole('article').count(), 4);
-      for (const [filter, expected] of [[text.low, longProduct], [text.out, 'Sold out release'], [text.hidden, hiddenName]]) {
-        await choose(page, text.filter, filter);
+      const filter = main.getByRole('combobox', { name: text.filter, exact: true });
+      for (const [value, expected, count] of [['low', longProduct, 2], ['out', 'Sold out release', 1], ['hidden', hiddenName, 1], ['all', accentName, 4]]) {
+        await filter.selectOption(value);
         await heading(main, expected).waitFor();
-        await heading(main, accentName).waitFor({ state: 'hidden' });
-        if (filter !== text.low) assert.equal(await main.getByRole('article').count(), 1);
+        if (value !== 'all') await heading(main, accentName).waitFor({ state: 'hidden' });
+        assert.equal(await main.getByRole('article').count(), count, `catalog filter: ${value}`);
       }
       const search = main.getByRole('searchbox', { name: text.search });
       await search.fill('no-fixture-match');
@@ -294,7 +295,9 @@ test('authenticated Shop workspace against production Next in WebKit', { timeout
       }
       await goto(page, edit('missing-fixture-product'));
       await heading(main, text.missing).waitFor();
-      await follow(main.getByRole('link', { name: language === 'en' ? 'Back to shop' : 'Voltar à loja' }));
+      const back = main.getByRole('link', { name: text.back, exact: true });
+      assert.equal(await back.getAttribute('href'), catalog);
+      await follow(back);
       await arrived(page, catalog);
     });
   }
@@ -353,7 +356,7 @@ test('authenticated Shop workspace against production Next in WebKit', { timeout
     const text = copy.en;
     const id = 'loopback-qa-product';
     await goto(page, create);
-    await button(main, text.save).click();
+    await button(main, text.reviewProduct).click();
     assert.equal(await page.getByRole('dialog').count(), 0, 'required fields stop an empty form');
     await main.locator('input[name=name]').fill('Loopback QA Product');
     await main.locator('textarea[name=description]').fill('**Limited release**\n\nFixture only.');
