@@ -20,7 +20,7 @@ export default async function NewShopProductPage() {
     return <AdminDenied />;
   }
   return (
-    <main className="px-5 py-8 md:px-8">
+    <main className="min-w-0 px-3 py-4 sm:px-5 sm:py-6 md:px-8 md:py-8">
       <AdminShopForm values={emptyShopProduct} />
     </main>
   );

@@ -27,13 +27,16 @@ export interface ShopCopy {
   orderFailed: string;
   addProduct: string;
   editProduct: string;
+  editProductTitle: string;
+  adminProductMissing: string;
+  adminProductMissingHelp: string;
   admin: string;
   orders: string;
   orderReady: string;
   openWhatsapp: string;
   orderNumber: string;
   missingOrder: string;
-  saveProduct: string;
+  reviewProduct: string;
   productSaved: string;
   productInvalid: string;
   titleLabel: string;
@@ -65,8 +68,6 @@ export interface ShopCopy {
   visibility: string;
   visibleHelp: string;
   hiddenHelp: string;
-  showProduct: string;
-  hideProduct: string;
   visibleProduct: string;
   hiddenProduct: string;
   deleteProduct: string;
@@ -166,15 +167,18 @@ export const shopCopy: Record<Locale, ShopCopy> = {
     orderFailed: 'The order was not saved. Your cart is unchanged.',
     addProduct: 'Add product',
     editProduct: 'Edit',
+    editProductTitle: 'Edit product',
+    adminProductMissing: 'Product not found',
+    adminProductMissingHelp: 'It may have been deleted. Return to the admin shop to see the available products.',
     admin: 'Admin',
     orders: 'Orders',
     orderReady: 'Your order is saved.',
     openWhatsapp: 'Open WhatsApp',
     orderNumber: 'Order',
     missingOrder: 'This browser does not have an order to show.',
-    saveProduct: 'Save product',
+    reviewProduct: 'Review product',
     productSaved: 'The product is saved.',
-    productInvalid: 'The product was not saved. Check the title, the description, and the price.',
+    productInvalid: 'The product wasn’t saved. Check the details and stock, or try again.',
     titleLabel: 'Title',
     descriptionLabel: 'Description',
     removeImage: 'Remove image',
@@ -204,8 +208,6 @@ export const shopCopy: Record<Locale, ShopCopy> = {
     visibility: 'Shop visibility',
     visibleHelp: 'This product is visible and available in the public shop.',
     hiddenHelp: 'This product is hidden from customers but remains available here.',
-    showProduct: 'Show product in shop',
-    hideProduct: 'Hide product from shop',
     visibleProduct: 'Visible',
     hiddenProduct: 'Hidden',
     deleteProduct: 'Delete product',
@@ -303,15 +305,18 @@ export const shopCopy: Record<Locale, ShopCopy> = {
     orderFailed: 'O pedido não foi gravado. O carrinho continua igual.',
     addProduct: 'Adicionar produto',
     editProduct: 'Editar',
+    editProductTitle: 'Editar produto',
+    adminProductMissing: 'Produto não encontrado',
+    adminProductMissingHelp: 'Ele pode ter sido excluído. Volte à administração da loja para ver os produtos disponíveis.',
     admin: 'Admin',
     orders: 'Pedidos',
     orderReady: 'O pedido foi gravado.',
     openWhatsapp: 'Abrir WhatsApp',
     orderNumber: 'Pedido',
     missingOrder: 'Este navegador não tem um pedido para mostrar.',
-    saveProduct: 'Salvar produto',
+    reviewProduct: 'Revisar produto',
     productSaved: 'O produto foi salvo.',
-    productInvalid: 'O produto não foi salvo. Confira o título, a descrição e o preço.',
+    productInvalid: 'O produto não foi salvo. Confira os detalhes e o estoque ou tente novamente.',
     titleLabel: 'Título',
     descriptionLabel: 'Descrição',
     removeImage: 'Remover imagem',
@@ -341,8 +346,6 @@ export const shopCopy: Record<Locale, ShopCopy> = {
     visibility: 'Visibilidade na loja',
     visibleHelp: 'Este produto está visível e disponível na loja pública.',
     hiddenHelp: 'Este produto está oculto para clientes, mas continua disponível aqui.',
-    showProduct: 'Mostrar produto na loja',
-    hideProduct: 'Ocultar produto da loja',
     visibleProduct: 'Visível',
     hiddenProduct: 'Oculto',
     deleteProduct: 'Excluir produto',
