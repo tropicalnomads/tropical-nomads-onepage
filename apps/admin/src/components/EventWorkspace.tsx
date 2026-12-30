@@ -158,7 +158,7 @@ export function EventWorkspace({
     }}>
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl px-2.5 text-sm font-semibold text-ozora-cream focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ozora-yellow [&::-webkit-details-marker]:hidden">
         <PanelLeft size={17} className="shrink-0" aria-hidden="true" />
-        <span><span className={compact ? 'sr-only' : 'block text-xs leading-tight'}>{sectionName}<span className="sr-only">: </span></span><span className="text-ozora-turquoise">{text[part]}</span></span>
+        <span><span className="sr-only">{sectionName}: </span><span className="text-ozora-turquoise">{text[part]}</span></span>
         <ChevronDown size={16} className="ml-auto shrink-0 group-open:rotate-180" aria-hidden="true" />
       </summary>
       <div className={`absolute right-0 top-full z-20 mt-1 max-h-[60dvh] overflow-y-auto overscroll-contain rounded-xl border border-white/10 bg-ozora-navy p-3 shadow-xl ${compact ? 'w-48' : 'w-56'}`}>{navigation}</div>
