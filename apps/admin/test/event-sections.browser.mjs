@@ -49,6 +49,14 @@ async function openPage(browser, width, language, role = 'admin', standalone = f
   await context.addInitScript(({ language, key, standalone }) => {
     Object.defineProperty(navigator, 'standalone', { value: standalone });
     localStorage.setItem(key, language);
+    // LanguageProvider applies this attribute in its first client effect.
+    // A rendered form alone isn't ready for WebKit input and pointer events.
+    const observer = new MutationObserver((records) => {
+      if (!records.some(({ target }) => target === document.documentElement && target.lang === language)) return;
+      document.documentElement.dataset.fixtureHydrated = '';
+      observer.disconnect();
+    });
+    observer.observe(document, { subtree: true, attributeFilter: ['lang'] });
   }, { language, key: languageStorageKey, standalone });
   await context.route('**/*', (route) => {
     const url = new URL(route.request().url());
@@ -59,6 +67,11 @@ async function openPage(browser, width, language, role = 'admin', standalone = f
   const page = await context.newPage();
   page.setDefaultTimeout(6_000);
   return { context, page, main: page.getByRole('main') };
+}
+
+async function gotoReady(page, path) {
+  await page.goto(`${origin}${path}`);
+  await page.locator('html[data-fixture-hydrated]').waitFor({ state: 'attached' });
 }
 
 function summary(scope, name) {
@@ -126,7 +139,7 @@ test('individual event sections in production WebKit', async (t) => {
         const { context, page, main } = await openPage(browser, 320, language, 'admin', language === 'pt');
         const marker = main.getByRole('heading', { name: text.headings[index], exact: true }).first();
         try {
-          await page.goto(`${origin}${base}?part=${part}`);
+          await gotoReady(page, `${base}?part=${part}`);
           await marker.waitFor();
           await page.evaluate(() => document.fonts.ready);
           await fits(main, 320);
@@ -147,8 +160,28 @@ test('individual event sections in production WebKit', async (t) => {
             const editor = summary(main, text.edit);
             await target(editor);
             await editor.tap();
-            await target(main.locator('input[name=startsAt]:visible').first());
+            const time = main.locator('input[name=startsAt]:visible').first();
+            await target(time);
             await fits(main, 320);
+            if (language === 'pt') {
+              const edit = intent(main, 'save-slot').filter({ has: page.locator('input[name=startsAt]:visible') });
+              const save = edit.locator('button[type=submit]');
+              const gate = fixture.hold('save-slot');
+              fixture.failNext('save-slot');
+              try {
+                await time.fill('22:15');
+                await save.tap();
+                await edit.getByRole('status').filter({ hasText: 'A processar…' }).waitFor();
+                await gate.arrived;
+                assert.ok(await save.isDisabled());
+                await fits(main, 320);
+              } finally {
+                gate.release();
+              }
+              await edit.getByRole('alert').filter({ hasText: text.failed }).waitFor();
+              assert.equal(await time.inputValue(), '22:15');
+              await fits(main, 320);
+            }
             await main.getByRole('button', { name: text.cancel, exact: true }).click();
             assert.ok(await editor.evaluate((element) => document.activeElement === element));
             await main.getByText(text.noSets, { exact: true }).waitFor();
@@ -188,7 +221,7 @@ test('individual event sections in production WebKit', async (t) => {
             await dialog.waitFor({ state: 'hidden' });
           }
 
-          await page.goto(`${origin}${emptyBase}?part=${part}`);
+          await gotoReady(page, `${emptyBase}?part=${part}`);
           await marker.waitFor();
           await fits(main, 320);
           if (part === 'lineup') await target(summary(main, text.addStage));
@@ -205,7 +238,7 @@ test('individual event sections in production WebKit', async (t) => {
     const text = copy.en;
     const { context, page, main } = await openPage(browser, 320, 'en');
     try {
-      await page.goto(`${origin}${base}?part=lineup`);
+      await gotoReady(page, `${base}?part=lineup`);
       await selectPart(page, main, text, 'sales');
       await selectPart(page, main, text, 'dashboard');
       await page.goto(`${origin}${promotedBase}?part=lineup`);
@@ -235,7 +268,7 @@ test('individual event sections in production WebKit', async (t) => {
     const text = copy.en;
     const { context, page, main } = await openPage(browser, 390, 'en');
     try {
-      await page.goto(`${origin}${base}?part=lineup`);
+      await gotoReady(page, `${base}?part=lineup`);
       const stage = main.locator('#lineup-stage-0');
       const rows = stage.locator('[data-slot-id]');
       await rows.first().waitFor();
@@ -252,7 +285,7 @@ test('individual event sections in production WebKit', async (t) => {
       const screenshot = process.env.EVENT_SECTIONS_SCREENSHOT;
       if (screenshot) {
         // Keep the stage name, set and expanded editing controls in the frame.
-        await stage.evaluate((element) => element.scrollIntoView({ block: 'start' }));
+        await stage.evaluate((element) => window.scrollBy({ top: element.getBoundingClientRect().top - 8, behavior: 'instant' }));
         await page.screenshot({ path: screenshot, animations: 'disabled' });
       }
 
@@ -295,8 +328,8 @@ test('individual event sections in production WebKit', async (t) => {
       const gate = fixture.hold('add-stage');
       try {
         await addButton.tap();
-        await gate.arrived;
         await addStage.getByRole('status').filter({ hasText: /working/i }).waitFor();
+        await gate.arrived;
         assert.ok(await addStage.locator('button[type=submit]').isDisabled());
         assert.ok(await addStage.getByRole('button', { name: text.cancel }).isDisabled());
       } finally {
@@ -316,9 +349,14 @@ test('individual event sections in production WebKit', async (t) => {
       await closing.getByRole('button', { name: text.save, exact: true }).tap();
       await renamed.getByText('04:45', { exact: true }).waitFor();
       await summary(renamed, text.close).tap();
-      await closing.locator('[name=endsAt]').fill('');
+      const clearTime = closing.getByRole('button', { name: 'Clear time', exact: true });
+      await target(clearTime, 390);
+      await clearTime.tap();
+      assert.equal(await closing.locator('[name=endsAt]').inputValue(), '');
+      assert.ok(await closing.locator('[name=endsAt]').evaluate((control) => control.validity.valid));
       await closing.getByRole('button', { name: text.save, exact: true }).tap();
       await renamed.getByText(text.closing, { exact: true }).waitFor();
+      assert.deepEqual(fixture.calls.filter((call) => call.input?.command?.type === 'set-stage-end').map((call) => call.input.command.endsAt), ['04:45', '']);
       await summary(renamed, text.addSet).tap();
       const addSet = intent(renamed, 'add-slot');
       await addSet.locator('[name=startsAt]').fill('23:50');
@@ -348,7 +386,7 @@ test('individual event sections in production WebKit', async (t) => {
 
   await t.test('320px ticket, cost, balance, task, logistics and door actions', { timeout: 60_000 }, async () => {
     const { context, page, main } = await openPage(browser, 320, 'en');
-    const goto = (part) => page.goto(`${origin}${base}?part=${part}`);
+    const goto = (part) => gotoReady(page, `${base}?part=${part}`);
     const submit = (form) => form.locator('button[type=submit]:visible').tap();
     const chooseFirst = async (control) => {
       const value = await control.locator('option[value]:not([value=""])').first().getAttribute('value');
@@ -458,8 +496,12 @@ test('individual event sections in production WebKit', async (t) => {
       assert.equal(commands('launch-task').at(-1)?.actualCents, 3210);
 
       await goto('logistics');
-      await main.getByRole('button', { name: 'Add arrangement' }).tap();
-      const arrangement = intent(page.locator('dialog[open]'), 'add-logistics');
+      const addArrangement = main.getByRole('button', { name: 'Add arrangement' });
+      await target(addArrangement);
+      await addArrangement.tap();
+      const dialog = page.getByRole('dialog', { name: 'Add arrangement' });
+      await dialog.waitFor();
+      const arrangement = intent(dialog, 'add-logistics');
       await arrangement.locator('[name=artistName]').selectOption('Lanterns');
       await arrangement.locator('[name=detail]').fill('Fixture airport pickup');
       await submit(arrangement);

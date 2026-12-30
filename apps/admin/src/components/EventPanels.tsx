@@ -2,7 +2,7 @@
 
 import { ArrowDown, ArrowUp, CalendarClock, Flag, GripVertical, Music2, Pencil, Plus } from 'lucide-react';
 import { unstable_rethrow } from 'next/navigation';
-import { type ReactNode, useEffect, useRef, useState, useTransition } from 'react';
+import { type ReactNode, useEffect, useId, useRef, useState, useTransition } from 'react';
 import type { Locale, Production } from 'tropical-nomads-shared';
 import { displayedCountryFlag } from '@web/artists/flag';
 import { CountryMark } from '@web/components/ui/CountryMark';
@@ -64,7 +64,7 @@ const lineupCopy = {
     firstStage: 'Add the first stage', firstStageHelp: 'Create a stage to start building its timeline.',
     b2b: 'B2B set', b2bArtist: 'Second artist', artistHelp: 'Choose a profile to bring in its genres, or type a guest name.',
     end: 'Closing time', endMissing: 'Closing time not set', stageClose: 'Stage override', eventClose: 'Uses event closing time',
-    eventCloseHelp: 'Leave blank to use the event closing time', clearCloseHelp: 'Leave blank if the stage closing time is not yet known.',
+    eventCloseHelp: 'Leave blank to use the event closing time', clearCloseHelp: 'Leave blank if the stage closing time is not yet known.', clearTime: 'Clear time',
     drag: 'Drag or use the up and down arrow keys to move', move: 'Move set', remove: 'Remove set', timeMissing: 'Time not set',
     invalid: 'Could not save this change. Check the stage, time and artist fields and try again.',
     conflict: 'The lineup changed. Reload to review the latest timeline before trying again.',
@@ -81,7 +81,7 @@ const lineupCopy = {
     firstStage: 'Adiciona o primeiro palco', firstStageHelp: 'Cria um palco para começar a definir os horários.',
     b2b: 'Set B2B', b2bArtist: 'Segundo artista', artistHelp: 'Escolhe um perfil para usar os seus estilos ou escreve o nome de um convidado.',
     end: 'Encerramento', endMissing: 'Horário de encerramento não definido', stageClose: 'Hora própria do palco', eventClose: 'Segue o encerramento do evento',
-    eventCloseHelp: 'Deixa em branco para usar o encerramento do evento', clearCloseHelp: 'Deixa em branco se ainda não souberes a hora de encerramento.',
+    eventCloseHelp: 'Deixa em branco para usar o encerramento do evento', clearCloseHelp: 'Deixa em branco se ainda não souberes a hora de encerramento.', clearTime: 'Limpar hora',
     drag: 'Arrasta ou usa as setas para cima e para baixo para mover', move: 'Mover set', remove: 'Remover set', timeMissing: 'Hora por definir',
     invalid: 'Não foi possível guardar. Confirma o palco, o horário e os artistas e tenta novamente.',
     conflict: 'O lineup foi alterado. Recarrega a página para rever os horários antes de tentares novamente.',
@@ -141,6 +141,28 @@ function LineupFormActions({ submit }: { submit: string }) {
       <button type="reset" disabled={pending} className={`${lineupControl} min-h-9 sm:border-transparent`}>{lineupCopy[language].cancel}</button>
       <MutationSubmit className={`${buttonClass} min-h-9 max-sm:min-h-11 max-sm:rounded-xl max-sm:px-2`}>{submit}</MutationSubmit>
     </footer>
+  );
+}
+
+function ClosingTimeField({ value, inherited }: { value: string; inherited: string }) {
+  const { language } = useLanguage();
+  const text = lineupCopy[language];
+  const input = useRef<HTMLInputElement>(null);
+  const help = useId();
+  const { pending } = useAdminSubmission();
+  return (
+    <div>
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="block min-w-0 flex-1 text-xs font-semibold text-ozora-cream/75 sm:max-w-48">
+          {text.end}
+          <input ref={input} name="endsAt" type="time" defaultValue={value} aria-describedby={help} className={`${fieldClass} [color-scheme:dark]`} />
+        </label>
+        <button type="button" className={lineupControl} disabled={pending} onClick={() => {
+          if (input.current) input.current.value = '';
+        }}>{text.clearTime}</button>
+      </div>
+      <p id={help} className="mt-1 text-xs text-ozora-cream/75">{inherited ? `${text.eventCloseHelp} (${inherited}).` : text.clearCloseHelp}</p>
+    </div>
   );
 }
 
@@ -457,11 +479,7 @@ export function LineupPanel({ production, returnTo, artists, closingTime = '', p
               <ProductionMutationForm key={production.version} className="grid gap-3 sm:gap-4">
                 <Hidden production={production} part="lineup" intent="set-stage-end" returnTo={returnTo} />
                 <input type="hidden" name="stageId" value={stage.id} />
-                <label className="text-xs font-semibold text-ozora-cream/75">
-                  {text.end}
-                  <input name="endsAt" type="time" defaultValue={stage.endsAt ?? ''} className={`${fieldClass} block max-w-48 [color-scheme:dark]`} />
-                  <span className="mt-1 block font-normal">{closingTime ? `${text.eventCloseHelp} (${closingTime}).` : text.clearCloseHelp}</span>
-                </label>
+                <ClosingTimeField value={stage.endsAt ?? ''} inherited={closingTime} />
                 <LineupFormActions submit={label.save} />
               </ProductionMutationForm>
             </LineupEditor>
