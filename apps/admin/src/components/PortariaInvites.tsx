@@ -88,32 +88,32 @@ export function PortariaInvites({
   }
 
   return (
-    <section aria-labelledby="door-staff" className="overflow-hidden rounded-[2rem] border border-ozora-turquoise/25 bg-ozora-navy/55">
-      <header className="flex flex-wrap items-start justify-between gap-4 border-b border-white/10 bg-ozora-turquoise/[0.05] p-5 md:px-6">
-        <div>
+    <section aria-labelledby="door-staff" className="min-w-0 overflow-hidden rounded-[2rem] border border-ozora-turquoise/25 bg-ozora-navy/55 max-md:rounded-2xl">
+      <header className="flex flex-wrap items-start justify-between gap-4 border-b border-white/10 bg-ozora-turquoise/[0.05] p-5 md:px-6 max-md:gap-3 max-md:p-3">
+        <div className="min-w-0">
           <p className="text-xs font-bold uppercase tracking-wider text-ozora-turquoise">{text.phase}</p>
           <h2 id="door-staff" className="mt-1 font-display text-xl font-bold text-ozora-cream">{text.title}</h2>
           <p className="mt-1 text-sm text-ozora-cream/70">{!published ? text.draft : enabled ? text.help : text.unavailable}</p>
         </div>
         {enabled ? (
-          <AdminLink href={`/check-in?event=${encodeURIComponent(partyId)}`} className="rounded-full border border-ozora-turquoise/40 px-4 py-2 text-sm font-bold text-ozora-turquoise hover:bg-ozora-turquoise/10">
+          <AdminLink href={`/check-in?event=${encodeURIComponent(partyId)}`} className="rounded-full border border-ozora-turquoise/40 px-4 py-2 text-sm font-bold text-ozora-turquoise hover:bg-ozora-turquoise/10 max-md:flex max-md:min-h-11 max-md:w-full max-md:items-center max-md:justify-center max-md:rounded-xl max-md:text-center">
             {text.checkIn}
           </AdminLink>
         ) : null}
       </header>
-      <div className="p-5 md:px-6">
+      <div className="p-5 md:px-6 max-md:p-3">
         <h3 className="text-sm font-bold text-ozora-cream">{text.access} <span className="text-ozora-cream/60">({invites.length})</span></h3>
         {invites.length ? (
           <ul className="mt-3 flex flex-col gap-2">
             {invites.map((invite) => (
-              <li key={invite.id} className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 px-4 py-3">
-                <span className="min-w-0 break-all text-sm text-ozora-cream">{invite.email}</span>
+              <li key={invite.id} className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 px-4 py-3 max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-1.5 max-md:rounded-xl max-md:px-2 max-md:py-1">
+                <span className="min-w-0 [overflow-wrap:anywhere] text-sm text-ozora-cream">{invite.email}</span>
                 <button
                   type="button"
                   disabled={pending}
                   onClick={() => void revoke(invite.id)}
                   aria-label={`${text.remove}: ${invite.email}`}
-                  className="shrink-0 rounded-full px-3 py-2 text-xs font-medium text-ozora-coral hover:bg-ozora-coral/10 disabled:opacity-50"
+                  className="shrink-0 rounded-full px-3 py-2 text-xs font-medium text-ozora-coral hover:bg-ozora-coral/10 disabled:opacity-50 max-md:min-h-11 max-md:rounded-xl max-md:px-2"
                 >
                   <PendingLabel pending={active === `revoke:${invite.id}`}>{text.remove}</PendingLabel>
                 </button>
@@ -141,7 +141,7 @@ export function PortariaInvites({
                 className="mt-1 block h-11 w-full rounded-xl border border-white/15 bg-ozora-navy px-3 text-base text-ozora-cream"
               />
             </label>
-            <button type="submit" disabled={pending} className="h-11 rounded-full bg-ozora-yellow px-5 text-sm font-bold text-ozora-ink disabled:opacity-50">
+            <button type="submit" disabled={pending} className="h-11 rounded-full bg-ozora-yellow px-5 text-sm font-bold text-ozora-ink disabled:opacity-50 max-md:h-auto max-md:min-h-11 max-md:rounded-xl max-md:py-2">
               <PendingLabel pending={active === 'invite'}>{text.add}</PendingLabel>
             </button>
           </form>

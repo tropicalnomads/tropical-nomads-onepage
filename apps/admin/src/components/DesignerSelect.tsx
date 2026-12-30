@@ -5,13 +5,14 @@ import type { SocialDesigner } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
 import { SelectField } from '@web/components/ui/Select';
 
-export function DesignerSelect({ label, name, designers, selectedId, retainedLabel, showRetainedHint = true }: {
+export function DesignerSelect({ label, name, designers, selectedId, retainedLabel, showRetainedHint = true, wrapOnMobile = false }: {
   label: string;
   name: string;
   designers: readonly SocialDesigner[];
   selectedId?: string | undefined;
   retainedLabel?: string | undefined;
   showRetainedHint?: boolean;
+  wrapOnMobile?: boolean;
 }) {
   const { language } = useLanguage();
   const pt = language === 'pt';
@@ -27,6 +28,7 @@ export function DesignerSelect({ label, name, designers, selectedId, retainedLab
         name={name}
         defaultValue={selected}
         ariaLabel={label}
+        wrapOnMobile={wrapOnMobile}
         options={[
           { value: '', label: kept || (pt ? 'Sem designer' : 'Unassigned') },
           ...designers.map((designer) => ({

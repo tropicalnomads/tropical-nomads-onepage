@@ -85,7 +85,7 @@ export function CampaignMonth({ month, byDay, days, firstWeekday, today, eventDa
       <section id="campaign-day-posts" aria-labelledby="campaign-day-heading" className={`${socialPanel} !p-3`}>
         <h3 id="campaign-day-heading" ref={agendaHeading} tabIndex={-1} className="scroll-mt-24 font-display font-bold text-ozora-cream first-letter:uppercase">{formatDay(selected)}{selected === eventDate ? ` · ${pt ? 'Dia do evento' : 'Event day'}` : ''}</h3>
         {selectedPosts.length ? <ul className="mt-1 divide-y divide-white/10">
-          {selectedPosts.map((post) => <li key={post.id}><CalendarMovePost post={post}><SocialPostMenu post={post} admin={admin === true}><CampaignPostLink post={post} today={today} /></SocialPostMenu></CalendarMovePost></li>)}
+          {selectedPosts.map((post) => <li key={post.id}><CalendarMovePost post={post} compactMobile><SocialPostMenu post={post} admin={admin === true} compactMobile><CampaignPostLink post={post} today={today} /></SocialPostMenu></CalendarMovePost></li>)}
         </ul> : <p className="mt-2 text-sm text-ozora-cream/65">{pt ? 'Sem posts neste dia.' : 'No posts on this day.'}</p>}
       </section>
     </>
@@ -94,15 +94,15 @@ export function CampaignMonth({ month, byDay, days, firstWeekday, today, eventDa
 
 export function CampaignPostLink({ post, today, showDate }: { post: SocialPost; today: string; showDate?: boolean }) {
   return (
-    <SocialPostLink postId={post.id} draggable={false} className={`flex min-h-11 items-center gap-2 rounded px-2 py-2 hover:bg-white/10 ${socialFocus}`}>
-      <span className="shrink-0 text-xs tabular-nums text-ozora-cream/70">
+    <SocialPostLink postId={post.id} draggable={false} className={`flex min-h-11 items-center gap-2 rounded px-2 py-2 hover:bg-white/10 max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)] max-sm:items-start max-sm:gap-y-1 ${socialFocus}`}>
+      <span className="shrink-0 text-xs tabular-nums text-ozora-cream/70 max-sm:max-w-20 max-sm:pt-0.5 max-sm:[overflow-wrap:anywhere]">
         {showDate ? <time className="block" dateTime={post.scheduledOn}>{post.scheduledOn}</time> : null}{post.hour}
       </span>
       <span className="min-w-0 flex-1 break-words text-sm font-bold text-ozora-cream">
         {post.name}
-        <span className="flex flex-wrap items-center gap-1 text-xs font-normal text-ozora-cream/70"><PostFormat post={post} />{post.designer ? ` · ${post.designer}` : ''}</span>
+        <span className="flex flex-wrap items-center gap-1 text-xs font-normal text-ozora-cream/70 max-sm:[overflow-wrap:anywhere]"><PostFormat post={post} />{post.designer ? ` · ${post.designer}` : ''}</span>
       </span>
-      <SocialStatus post={post} today={today} />
+      <div className="max-sm:col-start-2"><SocialStatus post={post} today={today} /></div>
     </SocialPostLink>
   );
 }

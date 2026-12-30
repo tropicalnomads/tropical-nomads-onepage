@@ -58,7 +58,7 @@ const copy = {
   },
 } as const;
 
-const fieldClass = 'mt-1 block w-full min-w-0 rounded-xl border border-white/15 bg-ozora-navy px-3 py-2 text-base text-ozora-cream focus-visible:outline focus-visible:outline-2 focus-visible:outline-ozora-yellow';
+const fieldClass = 'mt-1 block w-full min-w-0 rounded-xl border border-white/15 bg-ozora-navy px-3 py-2 text-base text-ozora-cream focus-visible:outline focus-visible:outline-2 focus-visible:outline-ozora-yellow max-md:min-h-11 max-md:max-w-full';
 const labelClass = 'min-w-0 text-xs font-semibold text-ozora-cream/75';
 
 interface DoorTakingsProps {
@@ -90,7 +90,7 @@ function SubmitButton({ label, className, descriptionId }: {
   return (
     <MutationSubmit
       aria-describedby={descriptionId}
-      className={`${className} rounded-lg px-3 py-2 font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ozora-yellow`}
+      className={`${className} rounded-lg px-3 py-2 font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ozora-yellow max-md:min-h-11`}
     >
       {label}
     </MutationSubmit>
@@ -108,14 +108,14 @@ export function DoorTakings({ production, base, notice, eventDate }: DoorTakings
   const feedback = notice === 'saved' || notice === 'invalid' || notice === 'conflict' ? t[notice] : undefined;
 
   return (
-    <section aria-labelledby={titleId} className="overflow-clip rounded-[2rem] border border-white/10 bg-ozora-navy/55">
-      <header className="flex flex-wrap items-start justify-between gap-3 p-5 md:px-6">
-        <div>
+    <section aria-labelledby={titleId} className="min-w-0 overflow-clip rounded-[2rem] border border-white/10 bg-ozora-navy/55 max-md:rounded-2xl">
+      <header className="flex flex-wrap items-start justify-between gap-3 p-5 md:px-6 max-md:p-3">
+        <div className="min-w-0">
           <p className="text-xs font-bold uppercase tracking-wider text-ozora-yellow">{t.phase}</p>
           <h2 id={titleId} className="mt-1 font-display text-xl font-bold text-ozora-cream">{t.title}</h2>
           <p className="mt-1 text-sm text-ozora-cream/65">{t.description}</p>
         </div>
-        <dl className="rounded-xl border border-ozora-turquoise/20 bg-ozora-turquoise/[0.07] px-3 py-2">
+        <dl className="min-w-0 rounded-xl border border-ozora-turquoise/20 bg-ozora-turquoise/[0.07] px-3 py-2 [overflow-wrap:anywhere] max-md:flex max-md:w-full max-md:flex-wrap max-md:items-baseline max-md:justify-between max-md:gap-x-2">
           <dt className="text-xs font-semibold text-ozora-cream/75">{t.total}</dt>
           <dd className="font-display text-xl font-bold tabular-nums text-ozora-turquoise">{formatMoney(total, production.currency)}</dd>
         </dl>
@@ -124,14 +124,14 @@ export function DoorTakings({ production, base, notice, eventDate }: DoorTakings
       {feedback ? (
         <p
           role={notice === 'saved' ? 'status' : 'alert'}
-          className={`mx-5 mb-4 rounded-xl border border-current/20 px-3 py-2 text-sm md:mx-6 ${notice === 'saved' ? 'text-ozora-turquoise' : 'text-ozora-coral'}`}
+          className={`mx-3 mb-4 rounded-xl border border-current/20 px-3 py-2 text-sm md:mx-6 ${notice === 'saved' ? 'text-ozora-turquoise' : 'text-ozora-coral'}`}
         >
           {feedback}
         </p>
       ) : null}
 
       {production.wallets.length ? (
-        <ProductionMutationForm aria-labelledby={titleId} className="grid items-end gap-3 px-5 pb-5 sm:grid-cols-2 md:px-6 xl:grid-cols-4">
+        <ProductionMutationForm aria-labelledby={titleId} className="grid grid-cols-1 items-end gap-3 px-3 pb-3 sm:grid-cols-2 md:px-6 md:pb-5 xl:grid-cols-4">
           <ActionFields production={production} base={base} intent="add-line" />
           <input type="hidden" name="kind" value="inflow" />
           <input type="hidden" name="description" value={doorTakingsDescription} />
@@ -150,22 +150,22 @@ export function DoorTakings({ production, base, notice, eventDate }: DoorTakings
           </label>
           <label className={labelClass}>
             {t.date}
-            <input name="at" type="date" defaultValue={eventDate} required className={fieldClass} />
+            <input name="at" type="date" defaultValue={eventDate} required className={`${fieldClass} max-md:[color-scheme:dark]`} />
           </label>
           <label className={labelClass}>
             {t.amount} ({production.currency})
             <input name="actual" inputMode="decimal" required className={fieldClass} />
           </label>
           <footer className="tn-form-actions col-span-full flex justify-end">
-            <SubmitButton label={t.add} className="bg-ozora-yellow text-sm text-ozora-navy hover:bg-ozora-yellow/90" />
+            <SubmitButton label={t.add} className="bg-ozora-yellow text-sm text-ozora-navy hover:bg-ozora-yellow/90 max-md:w-full max-md:rounded-xl" />
           </footer>
         </ProductionMutationForm>
       ) : (
-        <p className="px-5 pb-5 text-sm text-ozora-cream/75 md:px-6">{t.noWallets}</p>
+        <p className="px-3 pb-3 text-sm text-ozora-cream/75 md:px-6 md:pb-5">{t.noWallets}</p>
       )}
 
       {entries.length === 0 ? (
-        <p className="border-t border-white/10 px-5 py-4 text-sm text-ozora-cream/65 md:px-6">{t.empty}</p>
+        <p className="border-t border-white/10 px-3 py-3 text-sm text-ozora-cream/65 md:px-6 md:py-4">{t.empty}</p>
       ) : (
         <ul className="divide-y divide-white/10 border-t border-white/10">
           {entries.map((line, index) => {
@@ -173,8 +173,8 @@ export function DoorTakings({ production, base, notice, eventDate }: DoorTakings
             const parsedDate = /^\d{4}-\d{2}-\d{2}$/.test(day) ? Date.parse(`${day}T00:00:00Z`) : NaN;
             const entryId = `${titleId}-entry-${index}`;
             return (
-              <li key={line.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-3 md:px-6">
-                <div id={entryId} className="min-w-0 break-words">
+              <li key={line.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3 py-3 md:px-6 max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-x-2 max-md:py-2">
+                <div id={entryId} className="min-w-0 [overflow-wrap:anywhere]">
                   <p className="text-sm font-bold tabular-nums text-ozora-cream">
                     {line.actualCents === undefined ? t.noAmount : formatMoney(line.actualCents, production.currency)}
                   </p>

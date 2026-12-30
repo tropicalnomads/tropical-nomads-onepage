@@ -19,7 +19,12 @@ const copy = {
   pt: { open: 'Abrir post', move: 'Mudar data', delete: 'Apagar post', date: 'Nova data', cancel: 'Cancelar', save: 'Mover post', moving: 'A mover…', moved: 'Data guardada. A atualizar…', failed: 'Não foi possível confirmar a alteração da data. Verifica o post antes de tentar novamente.', external: 'Se o post estiver agendado numa rede social, atualiza-o lá também.' },
 } as const;
 
-export function SocialPostMenu({ post, admin, children }: { post: SocialPost; admin: boolean; children: ReactNode }) {
+export function SocialPostMenu({ post, admin, children, compactMobile = false }: {
+  post: SocialPost;
+  admin: boolean;
+  children: ReactNode;
+  compactMobile?: boolean;
+}) {
   const { language } = useLanguage();
   const text = copy[language];
   const router = useRouter();
@@ -80,7 +85,7 @@ export function SocialPostMenu({ post, admin, children }: { post: SocialPost; ad
           {items.map((item) => (
             <button key={item.id} type="button" role="menuitem"
               onClick={() => { setPoint(undefined); item.run(); }}
-              className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm font-semibold hover:bg-white/10 ${socialFocus} ${item.id === 'delete' ? 'text-ozora-coral' : 'text-ozora-cream'}`}>
+              className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm font-semibold hover:bg-white/10 ${socialFocus} ${item.id === 'delete' ? 'text-ozora-coral' : 'text-ozora-cream'} ${compactMobile ? 'max-sm:min-h-11' : ''}`}>
               <item.icon size={15} aria-hidden="true" />{item.label}
             </button>
           ))}

@@ -4,12 +4,13 @@ import type { Production } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
 import { MutationSubmit } from './AdminMutationForm';
 
-export const surface = 'min-w-0 rounded-[1.5rem] border border-white/10 bg-ozora-navy/55 p-4 sm:p-5';
+export const surface = 'min-w-0 rounded-[1.5rem] border border-white/10 bg-ozora-navy/55 p-4 sm:p-5 max-md:rounded-2xl max-md:p-3';
 export const heading = 'font-display text-xl font-bold text-ozora-cream';
 export const muted = 'text-sm text-ozora-cream/70';
 export const labelClass = 'grid min-w-0 gap-1 text-xs font-semibold text-ozora-cream/80';
 export const field = 'block w-full min-w-0 rounded-xl border border-white/15 bg-ozora-navy px-3 py-2 text-base text-ozora-cream [color-scheme:dark] focus-visible:outline focus-visible:outline-2 focus-visible:outline-ozora-yellow';
-export const disclosure = 'w-fit cursor-pointer rounded-full border border-white/15 px-4 py-2 text-sm font-bold text-ozora-cream hover:bg-white/10';
+export const operationField = `${field} max-md:min-h-11 max-md:max-w-full`;
+export const disclosure = 'w-fit cursor-pointer rounded-full border border-white/15 px-4 py-2 text-sm font-bold text-ozora-cream hover:bg-white/10 max-md:min-h-11 max-md:max-w-full max-md:rounded-xl max-md:px-3 max-md:py-3';
 
 export function OperationFields({ production, section, intent, returnTo }: {
   production: Production;
@@ -28,9 +29,13 @@ export function OperationFields({ production, section, intent, returnTo }: {
   );
 }
 
-export function OperationSubmit({ children, destructive = false }: { children: string; destructive?: boolean }) {
+export function OperationSubmit({ children, destructive = false, compactMobile = false }: {
+  children: string;
+  destructive?: boolean;
+  compactMobile?: boolean;
+}) {
   return (
-    <MutationSubmit className={`w-fit rounded-full px-4 py-2 text-sm font-bold ${destructive ? 'border border-ozora-coral/25 text-ozora-coral hover:bg-ozora-coral/10' : 'bg-ozora-yellow text-ozora-ink hover:bg-ozora-yellow/90'}`}>
+    <MutationSubmit className={`w-fit rounded-full px-4 py-2 text-sm font-bold ${compactMobile ? `max-md:min-h-11 max-md:max-w-full max-md:rounded-xl max-md:px-3 ${destructive ? '' : 'max-md:w-full'}` : ''} ${destructive ? 'border border-ozora-coral/25 text-ozora-coral hover:bg-ozora-coral/10' : 'bg-ozora-yellow text-ozora-ink hover:bg-ozora-yellow/90'}`}>
       {children}
     </MutationSubmit>
   );

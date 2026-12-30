@@ -3,7 +3,7 @@
 import { costCategories, formatMoney, taskStatuses, type Production } from 'tropical-nomads-shared';
 import { useLanguage } from '@web/i18n/provider';
 import { ProductionMutationForm } from './AdminMutationForm';
-import { disclosure, field, heading, labelClass, muted, OperationFields, OperationNotice, OperationSubmit, surface } from './OperationsFields';
+import { disclosure, operationField as field, heading, labelClass, muted, OperationFields, OperationNotice, OperationSubmit, surface } from './OperationsFields';
 import { NativeSelect } from '@web/components/ui/NativeSelect';
 import { AdminLink } from './AdminLink';
 
@@ -81,17 +81,22 @@ export function TasksPanel({ production, returnTo, notice }: { production: Produ
   const dateFormat = new Intl.DateTimeFormat(language === 'pt' ? 'pt-PT' : 'en-GB', { dateStyle: 'medium', timeZone: 'UTC' });
   const costsHref = `${returnTo}?part=costs#expense-records-title`;
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4 max-md:space-y-3">
       <header className={surface}>
         <h2 className={heading}>{t.title}</h2>
         <p className={`mt-1 ${muted}`}>{t.intro}</p>
-        <ul className="mt-3 flex flex-wrap gap-2 text-xs">
+        <ul className="mt-3 flex flex-wrap gap-2 text-xs max-md:grid max-md:grid-cols-2 max-md:gap-1.5">
           {taskStatuses.map((status) => (
-            <li key={status} className={`rounded-full px-3 py-1 font-semibold ${statusClass[status]}`}>
+            <li key={status} className={`rounded-full px-3 py-1 font-semibold max-md:rounded-lg max-md:px-2 ${statusClass[status]}`}>
               {t.statuses[status]} · {production.tasks.filter((task) => task.status === status).length}
             </li>
           ))}
         </ul>
+        {production.tasks.length > 0 && production.wallets.length > 0 ? (
+          <a href="#add-event-task" className="mt-3 flex min-h-11 items-center justify-center rounded-xl border border-ozora-turquoise/35 px-3 text-center text-sm font-bold text-ozora-turquoise hover:bg-ozora-turquoise/10 md:hidden">
+            {t.add}
+          </a>
+        ) : null}
       </header>
       <OperationNotice notice={notice} />
       {production.tasks.length ? <ul className="grid gap-3">
@@ -102,27 +107,27 @@ export function TasksPanel({ production, returnTo, notice }: { production: Produ
           return (
             <li key={`${task.id}:${production.version}`} className={surface}>
               <h3 className="break-words font-bold text-ozora-cream">{task.title}</h3>
-              <dl className="mt-3 grid grid-cols-2 gap-3 text-sm text-ozora-cream sm:grid-cols-4">
+              <dl className="mt-3 grid grid-cols-2 gap-3 text-sm text-ozora-cream md:grid-cols-4 max-md:gap-x-2 max-md:gap-y-2 max-md:[&_dt]:text-xs">
                 <div><dt className={muted}>{t.status}</dt><dd className={`mt-1 w-fit rounded-full px-2 py-0.5 text-xs font-bold ${statusClass[task.status]}`}>{t.statuses[task.status]}</dd></div>
                 <div className="min-w-0 break-words"><dt className={muted}>{t.owner}</dt><dd className="mt-1">{owner ?? (task.ownerWalletId ? `${t.missing} (${task.ownerWalletId})` : t.missing)}</dd></div>
                 <div className="min-w-0 break-words"><dt className={muted}>{t.due}</dt><dd className="mt-1">{due ? <time dateTime={task.dueOn}>{dateFormat.format(due)}</time> : (task.dueOn || t.noDate)}</dd></div>
                 <div className="min-w-0 break-words"><dt className={muted}>{t.expense}</dt><dd className="mt-1">
-                  {expense ? <>{expense.description || expense.id}{expense.actualCents === undefined ? '' : ` · ${formatMoney(expense.actualCents, production.currency)}`}<br /><AdminLink className="text-ozora-turquoise underline" href={costsHref}>{t.viewExpenses}</AdminLink></> : task.lineId !== undefined ? `${t.missingExpense} (${task.lineId})` : t.noExpense}
+                  {expense ? <>{expense.description || expense.id}{expense.actualCents === undefined ? '' : ` · ${formatMoney(expense.actualCents, production.currency)}`}<br /><AdminLink className="text-ozora-turquoise underline max-md:inline-flex max-md:min-h-11 max-md:items-center" href={costsHref}>{t.viewExpenses}</AdminLink></> : task.lineId !== undefined ? `${t.missingExpense} (${task.lineId})` : t.noExpense}
                 </dd></div>
               </dl>
               {task.notes ? <p className={`mt-3 whitespace-pre-wrap break-words ${muted}`}>{task.notes}</p> : null}
-              <details className="mt-4">
-                <summary className={disclosure}>{t.edit}</summary>
+              <details className="mt-4 max-md:mt-3">
+                <summary className={`${disclosure} max-md:w-full`}>{t.edit}</summary>
                 <ProductionMutationForm className="mt-3 grid gap-3 border-t border-white/10 pt-3 sm:grid-cols-2">
                   <OperationFields production={production} section="tasks" intent="set-task" returnTo={returnTo} />
                   <input type="hidden" name="taskId" value={task.id} />
                   <TaskFields task={task} wallets={production.wallets} />
-                  <footer className="tn-form-actions col-span-full flex justify-end"><OperationSubmit>{t.save}</OperationSubmit></footer>
+                  <footer className="tn-form-actions col-span-full flex justify-end"><OperationSubmit compactMobile>{t.save}</OperationSubmit></footer>
                 </ProductionMutationForm>
               </details>
               {task.status === 'to_pay' && task.lineId === undefined && owner !== undefined ? (
-                <details className="mt-3">
-                  <summary className={disclosure}>{t.pay}</summary>
+                <details className="mt-3 max-md:mt-2">
+                  <summary className={`${disclosure} max-md:w-full`}>{t.pay}</summary>
                   <ProductionMutationForm className="mt-3 grid gap-3 border-t border-white/10 pt-3 sm:grid-cols-2">
                     <OperationFields production={production} section="tasks" intent="launch-task" returnTo={returnTo} />
                     <input type="hidden" name="taskId" value={task.id} />
@@ -133,7 +138,7 @@ export function TasksPanel({ production, returnTo, notice }: { production: Produ
                       </NativeSelect>
                     </label>
                     <label className={labelClass}>{t.amount} ({production.currency})<input name="actual" inputMode="decimal" required className={field} /></label>
-                    <footer className="tn-form-actions col-span-full flex justify-end"><OperationSubmit>{t.pay}</OperationSubmit></footer>
+                    <footer className="tn-form-actions col-span-full flex justify-end"><OperationSubmit compactMobile>{t.pay}</OperationSubmit></footer>
                   </ProductionMutationForm>
                 </details>
               ) : null}
@@ -141,13 +146,13 @@ export function TasksPanel({ production, returnTo, notice }: { production: Produ
           );
         })}
       </ul> : <p className={`${surface} ${muted}`}>{t.empty}</p>}
-      <section className={surface}>
-        <h3 className={heading}>{t.add}</h3>
+      <section id="add-event-task" aria-labelledby="add-event-task-title" className={surface}>
+        <h3 id="add-event-task-title" className={heading}>{t.add}</h3>
         {production.wallets.length ? (
           <ProductionMutationForm className="mt-3 grid gap-3 sm:grid-cols-2">
             <OperationFields production={production} section="tasks" intent="add-task" returnTo={returnTo} />
             <TaskFields wallets={production.wallets} />
-            <footer className="tn-form-actions col-span-full flex justify-end"><OperationSubmit>{t.add}</OperationSubmit></footer>
+            <footer className="tn-form-actions col-span-full flex justify-end"><OperationSubmit compactMobile>{t.add}</OperationSubmit></footer>
           </ProductionMutationForm>
         ) : <p className={`mt-2 ${muted}`}>{t.noWallets}</p>}
       </section>
