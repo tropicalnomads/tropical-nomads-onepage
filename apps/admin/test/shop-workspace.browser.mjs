@@ -78,7 +78,11 @@ async function openPage(t, browser, { width = 320, language = 'en', role = 'admi
 async function goto(page, path, final = path) {
   const response = await page.goto(`${origin}${path}`, { timeout: 14_000 });
   assert.equal(response?.status(), 200, path);
-  await page.waitForURL(`${origin}${final}`);
+  await arrived(page, final);
+}
+
+async function arrived(page, path) {
+  await page.waitForURL(`${origin}${path}`);
   await page.locator('html[data-shop-qa-hydrated]').waitFor({ state: 'attached' });
 }
 
@@ -164,7 +168,7 @@ test('authenticated Shop workspace against production Next in WebKit', async (t)
       await inspectLayout(findings, page, `320px ${language} dashboard`);
 
       await link(main, `${orders}?type=shop&id=${unpaidId}`).click();
-      await page.waitForURL(`${origin}${orders}?type=shop&id=${unpaidId}`);
+      await arrived(page, `${orders}?type=shop&id=${unpaidId}`);
       await heading(main, longBuyer).waitFor();
       assert.equal(await main.getByRole('article').count(), 1);
       assert.equal(await card(main, longBuyer).locator('details').getAttribute('open'), '');
@@ -181,7 +185,7 @@ test('authenticated Shop workspace against production Next in WebKit', async (t)
       assert.equal(await page.getByRole('link', { name: text.switchArea, exact: true }).getAttribute('href'), '/');
       await button(page, text.signOut).waitFor();
       await link(nav, catalog).click();
-      await page.waitForURL(`${origin}${catalog}`);
+      await arrived(page, catalog);
       await heading(main, text.titles[1]).waitFor();
       await menu.click();
       assert.equal(await link(nav, catalog).getAttribute('aria-current'), 'page');
@@ -204,15 +208,15 @@ test('authenticated Shop workspace against production Next in WebKit', async (t)
       assert.equal(await main.getByRole('article').count(), 1);
 
       await link(main, create).click();
-      await page.waitForURL(`${origin}${create}`);
+      await arrived(page, create);
       await heading(main, text.titles[3]).waitFor();
       await main.getByText(text.noImage, { exact: true }).waitFor();
       assert.equal(await main.locator('input[name=name]').inputValue(), '');
       await inspectLayout(findings, page, `320px ${language} new product`);
       await link(main, catalog).click();
-      await page.waitForURL(`${origin}${catalog}`);
+      await arrived(page, catalog);
       await link(main, edit(lowId)).click();
-      await page.waitForURL(`${origin}${edit(lowId)}`);
+      await arrived(page, edit(lowId));
       await heading(main, text.titles[4]).waitFor();
       assert.equal(await main.locator('input[name=name]').inputValue(), longProduct);
       assert.equal(await main.locator('textarea[name=description]').inputValue(), longDescription);
@@ -258,7 +262,7 @@ test('authenticated Shop workspace against production Next in WebKit', async (t)
       await goto(page, edit('missing-fixture-product'));
       await heading(main, text.missing).waitFor();
       await main.getByRole('link', { name: language === 'en' ? 'Back to shop' : 'Voltar à loja' }).click();
-      await page.waitForURL(`${origin}${catalog}`);
+      await arrived(page, catalog);
     });
   }
 
@@ -266,10 +270,10 @@ test('authenticated Shop workspace against production Next in WebKit', async (t)
     const { page, main } = await openPage(t, browser, { width: 1440 });
     await goto(page, '/');
     await link(main, dashboard).click();
-    await page.waitForURL(`${origin}${dashboard}`);
+    await arrived(page, dashboard);
     const switchArea = page.getByRole('link', { name: copy.en.switchArea, exact: true });
     await switchArea.click();
-    await page.waitForURL(`${origin}/`);
+    await arrived(page, '/');
     for (const [index, path] of paths.entries()) {
       await goto(page, path);
       await heading(main, copy.en.titles[index]).waitFor();
@@ -356,9 +360,9 @@ test('authenticated Shop workspace against production Next in WebKit', async (t)
     assert.equal(stored.image, media(id));
     assert.equal(fixture.image(id).contentType, 'image/webp');
     await link(page.getByRole('dialog'), catalog).click();
-    await page.waitForURL(`${origin}${catalog}`);
+    await arrived(page, catalog);
     await link(card(main, stored.name), edit(id)).click();
-    await page.waitForURL(`${origin}${edit(id)}`);
+    await arrived(page, edit(id));
 
     await main.locator('input[name=stock-M]').fill('6');
     await main.getByRole('switch').click();
@@ -382,7 +386,7 @@ test('authenticated Shop workspace against production Next in WebKit', async (t)
     await deletion.getByRole('alert').waitFor();
     assert.equal(count(fixture, id, 'M'), 6);
     await button(deletion, 'Yes, delete product').click();
-    await page.waitForURL(`${origin}${catalog}`);
+    await arrived(page, catalog);
     assert.equal(fixture.product(id), undefined);
     assert.equal(await link(main, edit(id)).count(), 0);
     await goto(page, edit(id));
