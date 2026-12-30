@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { sessionCookieName } from 'tropical-nomads-account';
 import { languageStorageKey } from 'tropical-nomads-shared';
 import { eventParts } from '../src/event-parts.ts';
-import { base, emptyBase, looseBase, origin, promotedBase, sessions, startFixture } from './event-sections.fixture.mjs';
+import { base, emptyBase, looseBase, origin, promotedBase, sessions, startFixture, title } from './event-sections.fixture.mjs';
 
 // From the repo root, set API_BASE_URL=http://127.0.0.1:4981 and
 // ACCOUNT_SESSION_SECRET=synthetic-admin-events-overview-test-key for build and start:
@@ -262,6 +262,10 @@ test('individual event sections in production WebKit', async (t) => {
       assert.equal(await edit.locator('[name=b2bArtist]').inputValue(), 'Night Atlas');
       await edit.getByRole('button', { name: text.save, exact: true }).tap();
       await firstRow.getByRole('link', { name: 'Night Atlas', exact: true }).waitFor();
+      const savedSlot = fixture.readProduction().stages[0].slots.find((slot) => slot.id === before[0]);
+      assert.equal(savedSlot?.artistName, 'Lanterns b2b Night Atlas');
+      assert.equal(savedSlot?.startsAt, '21:15');
+      assert.equal(savedSlot?.kit, true);
 
       const drag = firstRow.getByRole('button', { name: /^Drag or use/ });
       await drag.press('ArrowDown');
@@ -273,7 +277,7 @@ test('individual event sections in production WebKit', async (t) => {
       await firstRow.getByRole('button', { name: /^Up: Lanterns/ }).tap();
       await page.waitForFunction((id) => document.querySelector('#lineup-stage-0 [data-slot-id]')?.getAttribute('data-slot-id') === id, before[0]);
 
-      await main.getByRole('button', { name: text.addStage, exact: true }).tap();
+      await main.locator('header').getByRole('button', { name: text.addStage, exact: true }).tap();
       const addStage = intent(main, 'add-stage');
       const addButton = addStage.getByRole('button', { name: text.addStage, exact: true });
       await addStage.locator('[name=name]').fill('Forest room');
@@ -300,6 +304,10 @@ test('individual event sections in production WebKit', async (t) => {
       await closing.locator('[name=endsAt]').fill('04:45');
       await closing.getByRole('button', { name: text.save, exact: true }).tap();
       await renamed.getByText('04:45', { exact: true }).waitFor();
+      await summary(renamed, text.close).tap();
+      await closing.locator('[name=endsAt]').fill('');
+      await closing.getByRole('button', { name: text.save, exact: true }).tap();
+      await renamed.getByText(text.closing, { exact: true }).waitFor();
       await summary(renamed, text.addSet).tap();
       const addSet = intent(renamed, 'add-slot');
       await addSet.locator('[name=startsAt]').fill('23:50');
@@ -389,7 +397,18 @@ test('individual event sections in production WebKit', async (t) => {
       assert.equal(commands('add-line').at(-1)?.line?.actualCents, 2735);
       await main.locator('#expense-records-title').waitFor();
       await main.getByRole('searchbox', { name: 'Search expenses' }).fill('Fixture lighting');
-      await main.getByRole('button', { name: /description: Fixture lighting/i }).waitFor();
+      const expense = main.getByRole('button', { name: /description: Fixture lighting/i });
+      await target(expense);
+      await expense.tap();
+      const description = main.getByRole('textbox', { name: 'Description', exact: true });
+      await description.fill('Unsaved cost description');
+      await description.press('Escape');
+      await expense.waitFor();
+      assert.ok(await expense.evaluate((element) => document.activeElement === element));
+      const removeCost = main.getByRole('button', { name: 'Remove: Fixture lighting' });
+      await removeCost.tap();
+      await main.getByRole('button', { name: 'Cancel', exact: true }).tap();
+      assert.equal(commands('remove-line').length, 0);
 
       await goto('balances');
       const transfer = main.getByRole('form', { name: 'Record a transfer' });
@@ -444,6 +463,25 @@ test('individual event sections in production WebKit', async (t) => {
       assert.equal(receipt?.kind, 'inflow');
       assert.equal(receipt.actualCents, 5120);
       assert.equal(receipt.channel, 'sumup');
+
+      const email = main.getByLabel('Staff email');
+      await email.fill('turnstile@example.test');
+      const invite = main.getByRole('button', { name: 'Send invite', exact: true });
+      await target(invite);
+      fixture.failNext('invite-door');
+      await invite.tap();
+      await main.getByRole('alert').filter({ hasText: 'The change was not saved.' }).waitFor();
+      assert.equal(await email.inputValue(), 'turnstile@example.test');
+      await invite.tap();
+      const revoke = main.getByRole('button', { name: 'Revoke access: turnstile@example.test' });
+      await target(revoke);
+      await revoke.tap();
+      await revoke.waitFor({ state: 'detached' });
+      assert.ok(fixture.readInvites().some((entry) => entry.email === 'turnstile@example.test' && entry.revoked));
+      const checkIn = main.getByRole('link', { name: 'Open check-in desk', exact: true });
+      await checkIn.tap();
+      await page.waitForURL(/\/check-in\?event=/);
+      await main.getByRole('heading', { name: title, exact: true }).waitFor();
     } finally {
       await context.close();
     }
