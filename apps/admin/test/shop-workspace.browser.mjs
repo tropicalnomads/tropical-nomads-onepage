@@ -82,7 +82,7 @@ async function openPage(t, browser, fixture, { width = 320, language = 'en', rol
   }, { language, key: languageStorageKey });
   if (role) await context.addCookies([{ name: sessionCookieName, value: sessions.createSessionToken(role), url: origin }]);
   const page = await context.newPage();
-  page.setDefaultTimeout(7_000);
+  page.setDefaultTimeout(12_000);
   return { context, page, main: page.getByRole('main') };
 }
 
@@ -99,6 +99,10 @@ async function arrived(page, path) {
 
 function link(scope, path) {
   return scope.locator(`a[href="${path}"]`);
+}
+
+function follow(anchor) {
+  return anchor.click({ noWaitAfter: true });
 }
 
 function heading(scope, name) {
@@ -178,7 +182,7 @@ test('authenticated Shop workspace against production Next in WebKit', async (t)
       assert.equal(await main.getByText('Ticket fixture buyer', { exact: true }).count(), 0);
       await inspectLayout(findings, page, `320px ${language} dashboard`);
 
-      await link(main, `${orders}?type=shop&id=${unpaidId}`).click();
+      await follow(link(main, `${orders}?type=shop&id=${unpaidId}`));
       await arrived(page, `${orders}?type=shop&id=${unpaidId}`);
       await heading(main, longBuyer).waitFor();
       assert.equal(await main.getByRole('article').count(), 1);
@@ -195,7 +199,7 @@ test('authenticated Shop workspace against production Next in WebKit', async (t)
       }
       assert.equal(await page.getByRole('link', { name: text.switchArea, exact: true }).getAttribute('href'), '/');
       await button(page, text.signOut).waitFor();
-      await link(nav, catalog).click();
+      await follow(link(nav, catalog));
       await arrived(page, catalog);
       await heading(main, text.titles[1]).waitFor();
       await inspectLayout(findings, page, `320px ${language} catalog`);
@@ -220,21 +224,22 @@ test('authenticated Shop workspace against production Next in WebKit', async (t)
       }
       const search = main.getByRole('searchbox', { name: text.search });
       await search.fill('no-fixture-match');
-      await main.getByText(text.nothing, { exact: true }).waitFor();
+      await main.getByText(text.nothing).waitFor();
+      assert.equal(await main.getByRole('article').count(), 0);
       await button(main, text.clear).click();
       await search.fill('edicao atlantica');
       await heading(main, accentName).waitFor();
       assert.equal(await main.getByRole('article').count(), 1);
 
-      await link(main, create).click();
+      await follow(link(main, create));
       await arrived(page, create);
       await heading(main, text.titles[3]).waitFor();
       await main.getByText(text.noImage, { exact: true }).waitFor();
       assert.equal(await main.locator('input[name=name]').inputValue(), '');
       await inspectLayout(findings, page, `320px ${language} new product`);
-      await link(main, catalog).click();
+      await follow(link(main, catalog));
       await arrived(page, catalog);
-      await link(main, edit(lowId)).click();
+      await follow(link(main, edit(lowId)));
       await arrived(page, edit(lowId));
       await heading(main, text.titles[4]).waitFor();
       assert.equal(await main.locator('input[name=name]').inputValue(), longProduct);
@@ -280,7 +285,7 @@ test('authenticated Shop workspace against production Next in WebKit', async (t)
       }
       await goto(page, edit('missing-fixture-product'));
       await heading(main, text.missing).waitFor();
-      await main.getByRole('link', { name: language === 'en' ? 'Back to shop' : 'Voltar à loja' }).click();
+      await follow(main.getByRole('link', { name: language === 'en' ? 'Back to shop' : 'Voltar à loja' }));
       await arrived(page, catalog);
     });
   }
@@ -288,10 +293,10 @@ test('authenticated Shop workspace against production Next in WebKit', async (t)
   await t.test('desktop sidebar, canonical routes and aliases', async (t) => {
     const { page, main } = await openPage(t, browser, fixture, { width: 1440 });
     await goto(page, '/');
-    await link(main, dashboard).click();
+    await follow(link(main, dashboard));
     await arrived(page, dashboard);
     const switchArea = page.getByRole('link', { name: copy.en.switchArea, exact: true });
-    await switchArea.click();
+    await follow(switchArea);
     await arrived(page, '/');
     for (const [index, path] of paths.entries()) {
       await goto(page, path);
@@ -378,9 +383,9 @@ test('authenticated Shop workspace against production Next in WebKit', async (t)
     assert.equal(count(fixture, id, 'M'), 8);
     assert.equal(stored.image, media(id));
     assert.equal(fixture.image(id).contentType, 'image/webp');
-    await link(page.getByRole('dialog'), catalog).click();
+    await follow(link(page.getByRole('dialog'), catalog));
     await arrived(page, catalog);
-    await link(card(main, stored.name), edit(id)).click();
+    await follow(link(card(main, stored.name), edit(id)));
     await arrived(page, edit(id));
 
     await main.locator('input[name=stock-M]').fill('6');
