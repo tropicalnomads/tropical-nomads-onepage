@@ -49,7 +49,7 @@ import {
 import { listAdminOrders, listOwnOrders } from './order-views.ts';
 import { placeShopOrder, readShopPurchase } from './shop-orders.ts';
 import { markOrderPaid } from './shop-stock.ts';
-import { harvestArtistPressKits, saveArtistPressKit, saveArtistProfile } from './artists.ts';
+import { createArtistProfile, harvestArtistPressKits, saveArtistPressKit, saveArtistProfile } from './artists.ts';
 import {
   acceptDesignerInvite,
   addManualSocialPost,
@@ -670,12 +670,20 @@ async function runAction(action: string, input: unknown, sessionSub: string | un
       await commitDeleteParty(caller, text(input.id, 'event'), await loadAccounts());
       return { deleted: true };
     }
+    case 'create-artist':
     case 'save-artist': {
       const sub = requireSignedIn(sessionSub);
       if (!isRecord(input)) {
         throw new Error('artist was not saved');
       }
       adminCaller(input.caller, sub);
+      if (action === 'create-artist') {
+        const profile = await loadProfile(sub);
+        if (profile?.role !== 'admin' || profile.status !== 'active') {
+          throw new Error('artist was not saved');
+        }
+        return createArtistProfile(input.artist);
+      }
       return saveArtistProfile(input.artist);
     }
     case 'save-venue': {

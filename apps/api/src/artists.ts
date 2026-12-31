@@ -13,7 +13,7 @@ import {
 import { usingDatabase } from './database.ts';
 import { publishedDataDirectory, readCatalog } from './published.ts';
 import { loadCatalogImages } from './s3-load.ts';
-import { queueDatabase, readStoredArtist, readStoredCatalog, upsertStoredArtist } from './sql-store.ts';
+import { insertStoredArtist, queueDatabase, readStoredArtist, readStoredCatalog, upsertStoredArtist } from './sql-store.ts';
 
 export interface ArtistSaveInput {
   id: string;
@@ -354,13 +354,27 @@ async function storePhoto(input: ArtistSaveInput, bytes?: Uint8Array): Promise<v
   }
 }
 
-export async function saveArtistProfile(value: unknown): Promise<{ id: string }> {
+async function artistWrite(value: unknown) {
   const input = readArtistSave(value);
   if (!usingDatabase() || !input.id) {
     throw new Error('artist was not saved');
   }
   const imageBase64 = isRecord(value) && typeof value.imageBase64 === 'string' ? value.imageBase64 : '';
   const bytes = imageBase64 === '' ? undefined : (await loadCatalogImages()).decodeCatalogImage(imageBase64);
+  return { input, bytes };
+}
+
+export async function createArtistProfile(value: unknown): Promise<{ id: string } | { exists: true }> {
+  if (!isRecord(value) || 'id' in value) {
+    throw new Error('artist was not saved');
+  }
+  const { input, bytes } = await artistWrite(value);
+  const inserted = await queueDatabase(() => insertStoredArtist(withProfile({}, input), () => storePhoto(input, bytes)));
+  return inserted ? { id: input.id } : { exists: true };
+}
+
+export async function saveArtistProfile(value: unknown): Promise<{ id: string }> {
+  const { input, bytes } = await artistWrite(value);
   await queueDatabase(async () => {
     const existing = await readStoredArtist(input.id ?? '');
     const document = withProfile(existing ?? {}, input);

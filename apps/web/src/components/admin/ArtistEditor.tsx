@@ -19,11 +19,13 @@ import { CountrySelect } from '../ui/CountrySelect';
 export function ArtistEditor({
   artist,
   open,
+  createOnly = false,
   onClose,
   onSaved,
 }: {
   artist?: ArtistProfile;
   open: boolean;
+  createOnly?: boolean;
   onClose: () => void;
   onSaved: (artist: ArtistProfile) => void;
 }) {
@@ -154,13 +156,17 @@ export function ArtistEditor({
     setPending(true);
     let saved: Awaited<ReturnType<typeof saveArtistAction>>;
     try {
-      saved = await saveArtistAction(data);
+      saved = await saveArtistAction(data, createOnly);
     } catch {
       setError(unconfirmedRequest(language));
       return;
     } finally {
       saving.current = false;
       setPending(false);
+    }
+    if (saved.notice === 'exists') {
+      setError(language === 'pt' ? 'Já existe um artista com esse nome no catálogo.' : 'An artist with that name already exists in the catalog.');
+      return;
     }
     if (saved.notice !== 'saved') {
       setError(adminText(language, 'artistInvalid'));
@@ -177,6 +183,8 @@ export function ArtistEditor({
       soundcloud: soundcloud.trim(),
       instagram: instagram.trim(),
       website: website.trim(),
+      ...(role.trim() ? { role: role.trim() } : {}),
+      ...(tier === 'roster' || tier === 'founder' ? { tier } : {}),
       ...(imageRemoved ? {} : { photo: imageFile ? `/artists/media/${saved.id}` : artist?.photo }),
     });
     onClose();
