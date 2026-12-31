@@ -809,21 +809,29 @@ export async function readStoredArtist(id: string): Promise<Record<string, unkno
 }
 
 export async function upsertStoredArtist(document: Record<string, unknown>): Promise<void> {
+  await writeStoredArtist(document);
+}
+
+export async function insertStoredArtist(document: Record<string, unknown>, afterInsert: () => Promise<void>): Promise<boolean> {
+  return writeStoredArtist(document, afterInsert);
+}
+
+async function writeStoredArtist(document: Record<string, unknown>, afterInsert?: () => Promise<void>): Promise<boolean> {
   const id = requiredText(document, 'id', 'artist');
   const name = requiredText(document, 'name', 'artist');
-  await withTransaction(async (client) => {
+  return withTransaction(async (client) => {
     const order = await client.query('select coalesce(max(source_order), 0) + 1 as next from artist');
     const sourceOrder = Number(order.rows[0]?.next ?? 1);
-    await client.query(
+    const result = await client.query(
       `insert into artist (id, name, country, iso_country, country_flag, genres, agencies, labels, stage, document, source_order)
        values ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8::jsonb, $9, $10::jsonb, $11)
-       on conflict (id) do update set
+       on conflict (id) ${afterInsert ? 'do nothing' : `do update set
          name = excluded.name,
          country = excluded.country,
          iso_country = excluded.iso_country,
          country_flag = excluded.country_flag,
          genres = excluded.genres,
-         document = excluded.document`,
+         document = excluded.document`}`,
       [
         id,
         name,
@@ -838,6 +846,9 @@ export async function upsertStoredArtist(document: Record<string, unknown>): Pro
         sourceOrder,
       ],
     );
+    if (result.rowCount === 0) return false;
+    await afterInsert?.();
+    return true;
   });
 }
 

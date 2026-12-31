@@ -15,6 +15,8 @@ import { languageStorageKey } from 'tropical-nomads-shared';
 //   node --test apps/admin/test/admin-mobile-bookings.browser.mjs
 // Optionally set BOOKINGS_SCREENSHOT to capture one 390px Portuguese view,
 // and BOOKINGS_SCREENSHOT_COPY to save that same image to a second location.
+// TOUR_ARTIST_SCREENSHOT (and optional TOUR_ARTIST_SCREENSHOT_COPY) captures the in-progress
+// Portuguese tour after the new artist has been selected.
 const { devices, webkit } = createRequire(import.meta.url)('playwright');
 const origin = 'http://127.0.0.1:4988';
 const sessions = createSessionTools(() => 'synthetic-admin-mobile-bookings-test-key');
@@ -25,6 +27,7 @@ const artist = { id: 'marea-bookings-fixture', name: 'Márea Azul', tier: 'roste
 const longArtist = { id: 'long-bookings-fixture', name: 'EchoCanopyIntercontinental'.repeat(2), country: 'France', isoCountry: 'FR', genres: ['IntercontinentalPsychedelicElectronica'.repeat(2)] };
 const guest = { id: 'guest-bookings-fixture', name: 'Guest Signals', genres: ['Ambient'] };
 const created = { id: 'new-bookings-fixture', name: 'Synthetic Bookings Artist', genres: [] };
+const tourArtist = { id: 'canonical-artist-id-from-store', name: 'Synthetic Tour Artist', genres: [] };
 const tour = { id: 'tour-bookings-fixture', artistId: artist.id, region: 'europe', precision: 'month', availability: 'open', startsOn: day('06-01'), endsOn: day('08-31') };
 const pastTour = { id: 'old-tour-bookings-fixture', artistId: longArtist.id, region: 'europe', precision: 'dates', availability: 'closed', startsOn: '2000-06-02', endsOn: '2000-06-08' };
 const email = `${'syntheticbooking'.repeat(3)}@organizer.example`;
@@ -85,6 +88,17 @@ const words = {
   },
 };
 
+const artistEditorWords = {
+  en: {
+    search: 'Search artist catalog', name: 'Name', save: 'Save artist', invalid: 'Check the artist and try again.',
+    exists: 'An artist with that name already exists in the catalog.', missing: /No artists match/,
+  },
+  pt: {
+    search: 'Buscar no catálogo de artistas', name: 'Nome', save: 'Salvar artista', invalid: 'Confira o artista e tente de novo.',
+    exists: 'Já existe um artista com esse nome no catálogo.', missing: /Nenhum artista encontrado/,
+  },
+};
+
 async function startFixture() {
   const scene = { parties: structuredClone([ours, imported, friend, missingContact]), outsideEurope: [],
     desk: { tours: structuredClone([tour, pastTour]), pitches: [pitch], notes: [], parties: [], contactLeads: [lead], version: 1 } };
@@ -93,6 +107,7 @@ async function startFixture() {
   const calls = [];
   const unexpected = [];
   const gates = new Map();
+  let role = 'admin';
   const bump = () => ++scene.desk.version;
 
   const server = createServer(async (req, res) => {
@@ -111,7 +126,8 @@ async function startFixture() {
       const { action, input } = sessions.openPayload(JSON.parse(raw).token) ?? {};
       const cookie = (req.headers.cookie ?? '').split('; ').find((value) => value.startsWith(`${sessionCookieName}=`));
       assert.equal(sessions.readSessionSub(decodeURIComponent(cookie?.split('=')[1] ?? '')), actorId);
-      if (action === 'session-profile') return reply({ sub: actorId, role: 'admin', status: 'active' });
+      if (action === 'session-profile') return reply({ sub: actorId, role, status: 'active' });
+      assert.equal(role, 'admin', 'Unauthorized clients must not reach a private mutation');
       assert.deepEqual(input?.caller, { role: 'admin', actorId });
       if (action === 'read-bookings') {
         calls.push({ action });
@@ -130,6 +146,13 @@ async function startFixture() {
       if (action === 'save-artist' && input.artist?.name === created.name && !input.artist.id) {
         catalog.push(created);
         return reply({ id: created.id });
+      }
+      if (action === 'create-artist') {
+        assert.ok(!('id' in input.artist));
+        if (catalog.some(({ name }) => name === input.artist.name)) return reply({ exists: true });
+        assert.equal(input.artist.name, tourArtist.name);
+        catalog.push(tourArtist);
+        return reply({ id: tourArtist.id });
       }
       if (action === 'send-booking-mail') {
         assert.ok([...input.to, ...input.cc].every((address) => /@(?:[\w.-]+\.example|example\.test)$/.test(address)));
@@ -188,6 +211,7 @@ async function startFixture() {
   });
   return {
     calls: (name) => calls.filter(({ action }) => action === name).map(({ input }) => input),
+    setRole(nextRole) { role = nextRole; },
     hold(name, context, error) {
       const gate = { arrived: Promise.withResolvers(), release: Promise.withResolvers(), error };
       assert.ok(!gates.has(name), name);
@@ -327,7 +351,7 @@ test('Bookings route geometry in authenticated production WebKit', { timeout: 12
         const routes = [
           ['/bookings', w.agenda, (main) => [link(main, '/bookings/tours'), link(main, '/bookings/tours/new')]],
           ['/bookings/tours', w.tours, (main) => [button(main, w.list), button(main, w.timeline), link(main, '/bookings/tours/new')]],
-          [`/bookings/tours/new?artist=${artist.id}`, w.newTour, (main) => [button(main, w.create), link(main, '/bookings/tours').last()]],
+          [`/bookings/tours/new?artist=${artist.id}`, w.newTour, (main) => [button(main, w.add), button(main, w.create), link(main, '/bookings/tours').last()]],
           [tourPath(tour), artist.name, (main) => [main.locator('summary'), button(main, w.delete)]],
           [partiesPath, w.parties, (main) => [button(main, w.hideImported), button(main, w.timeline), link(main, '/bookings/parties/new')]],
           ['/bookings/parties/new', w.newParty, (main) => [main.locator('button[type="submit"]')]],
@@ -373,6 +397,125 @@ test('Bookings route geometry in authenticated production WebKit', { timeout: 12
   }
   assert.deepEqual(api.unexpected, []);
 });
+
+for (const [width, height, language] of [[320, 568, 'en'], [320, 568, 'pt'], [1280, 900, 'en']]) {
+  test(`Create a missing tour artist in production WebKit (${width}px ${language})`, { timeout: 60_000 }, async (t) => {
+    const { browser, api } = await setup(t);
+    const page = await openPage(browser, t, width, height, language);
+    const w = words[language];
+    const editor = artistEditorWords[language];
+    const path = `/bookings/tours/new?artist=${artist.id}`;
+    const main = await visit(page, path, w.newTour);
+    const add = button(main, w.add);
+    const search = main.getByRole('textbox', { name: editor.search });
+    const select = namedField(main, 'artistId');
+    const dialog = page.getByRole('dialog');
+    const name = dialog.getByRole('textbox', { name: editor.name, exact: true });
+    const save = button(dialog, editor.save);
+    const cancelArtist = button(dialog, w.cancel);
+    const note = 'Synthetic logistics note';
+    await namedField(main, 'precision').filter({ visible: true }).last().check();
+    await namedField(main, 'startsOn').fill(day('02-11'));
+    await namedField(main, 'endsOn').fill(day('02-22'));
+    await namedField(main, 'availability').selectOption('closed');
+    await namedField(main, 'note').fill(note);
+    assert.equal(await select.inputValue(), artist.id);
+    await select.selectOption(guest.id);
+    await search.fill(tourArtist.name);
+    await main.getByRole('status').filter({ hasText: editor.missing }).waitFor();
+
+    async function draftIsIntact(selectedId) {
+      assert.equal(page.url(), origin + path);
+      assert.equal(await select.inputValue(), selectedId);
+      assert.equal(await main.locator('input[name="precision"]:checked').inputValue(), 'dates');
+      assert.equal(await namedField(main, 'startsOn').inputValue(), day('02-11'));
+      assert.equal(await namedField(main, 'endsOn').inputValue(), day('02-22'));
+      assert.equal(await namedField(main, 'availability').inputValue(), 'closed');
+      assert.equal(await namedField(main, 'note').inputValue(), note);
+      assert.deepEqual(api.calls('save-tour'), [], 'The artist dialog must never submit the tour');
+    }
+
+    if (width === 320) await pressAndCheckFocus(page, add);
+    else await add.focus();
+    await page.keyboard.press('Enter');
+    await geometry(page, dialog, width, cancelArtist, save);
+    assert.ok(await dialog.evaluate((node) => node.matches(':modal')));
+    assert.equal(await name.inputValue(), tourArtist.name, 'Prefill an unmatched search');
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'hidden' });
+    assert.ok(await add.evaluate((node) => node === document.activeElement));
+    assert.equal(await search.inputValue(), tourArtist.name);
+    await draftIsIntact(guest.id);
+    assert.deepEqual(api.calls('create-artist'), []);
+
+    await add.click();
+    await name.fill(guest.name);
+    await save.click();
+    await dialog.getByRole('alert').filter({ hasText: editor.exists }).waitFor();
+    assert.equal(await name.inputValue(), guest.name);
+    await geometry(page, dialog, width, cancelArtist, save);
+
+    // A user whose permissions change after opening the editor cannot reach the mutation.
+    api.setRole('designer');
+    try {
+      await name.fill(tourArtist.name);
+      await save.click();
+      await dialog.getByRole('alert').filter({ hasText: editor.invalid }).waitFor();
+      assert.equal(api.calls('create-artist').length, 1);
+    } finally {
+      api.setRole('admin');
+    }
+
+    const failed = api.hold('create-artist', t, 'Synthetic failure');
+    try {
+      await save.click();
+      assert.equal((await failed.arrived).artist.name, tourArtist.name);
+    } finally {
+      failed.release();
+    }
+    await dialog.getByRole('alert').filter({ hasText: editor.invalid }).waitFor();
+    assert.equal(await name.inputValue(), tourArtist.name);
+    await cancelArtist.click();
+    await dialog.waitFor({ state: 'hidden' });
+    await draftIsIntact(guest.id);
+
+    await add.click();
+    const saving = api.hold('create-artist', t);
+    try {
+      await save.click();
+      assert.equal((await saving.arrived).artist.name, tourArtist.name);
+      assert.ok(await save.isDisabled());
+      assert.ok(await cancelArtist.isDisabled());
+      await save.evaluate((node) => node.form.requestSubmit());
+      await page.keyboard.press('Escape');
+      assert.ok(await dialog.isVisible());
+    } finally {
+      saving.release();
+    }
+    await dialog.waitFor({ state: 'hidden' });
+    assert.equal(api.calls('create-artist').length, 3, 'One conflict, one failure and one successful submission');
+    await draftIsIntact(tourArtist.id);
+    assert.equal(await select.locator('option:checked').textContent(), tourArtist.name);
+    assert.equal(await select.locator(`option[value="${guest.id}"]`).textContent(), guest.name);
+    assert.equal(await select.locator(`option[value="${artist.id}"]`).textContent(), artist.name);
+    await select.selectOption(guest.id);
+    await select.selectOption(tourArtist.id);
+    if (language === 'pt' && process.env.TOUR_ARTIST_SCREENSHOT) {
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.screenshot({ path: process.env.TOUR_ARTIST_SCREENSHOT, fullPage: true, animations: 'disabled' });
+      if (process.env.TOUR_ARTIST_SCREENSHOT_COPY) await copyFile(process.env.TOUR_ARTIST_SCREENSHOT, process.env.TOUR_ARTIST_SCREENSHOT_COPY);
+    }
+
+    await button(main, w.create).click();
+    await page.waitForURL(`${origin}/bookings/tours/new-bookings-tour?notice=saved`);
+    await heading(main, tourArtist.name).waitFor();
+    assert.deepEqual(api.calls('save-tour').map(({ tour }) => tour), [{
+      artistId: tourArtist.id, startsOn: day('02-11'), endsOn: day('02-22'), precision: 'dates', availability: 'closed', note,
+    }]);
+    assert.equal(await button(main, w.add).count(), 0, 'Existing tours do not get an add-artist control');
+    assert.deepEqual(api.unexpected, []);
+  });
+}
 
 test('Bookings interactions in authenticated production WebKit', { timeout: 120_000 }, async (t) => {
   const { api, browser } = await setup(t);

@@ -1,11 +1,11 @@
 'use server';
 
-import { saveArtistProfile } from 'tropical-nomads-api/artists';
+import { createArtistProfile, saveArtistProfile } from 'tropical-nomads-api/artists';
 import { apiOrigin } from '../api-origin.ts';
 import { callPrivate, currentAccounts } from '../remote-store.ts';
 import { adminActor } from './actions.ts';
 
-export type ArtistFormResult = { notice: 'saved'; id: string } | { notice: 'denied' | 'invalid' };
+export type ArtistFormResult = { notice: 'saved'; id: string } | { notice: 'denied' | 'exists' | 'invalid' };
 
 function field(formData: FormData, name: string): string {
   const value = formData.get(name);
@@ -38,10 +38,13 @@ async function imagePayload(formData: FormData): Promise<{ imageAction: 'keep' |
   return { imageAction: field(formData, 'imageAction') === 'remove' ? 'remove' : 'keep' };
 }
 
-export async function saveArtistAction(formData: FormData): Promise<ArtistFormResult> {
+export async function saveArtistAction(formData: FormData, createOnly = false): Promise<ArtistFormResult> {
   const actor = await adminActor();
   if (!actor) {
     return { notice: 'denied' };
+  }
+  if (createOnly && formData.has('id')) {
+    return { notice: 'invalid' };
   }
   try {
     const image = await imagePayload(formData);
@@ -75,15 +78,19 @@ export async function saveArtistAction(formData: FormData): Promise<ArtistFormRe
       imageAction: image.imageAction,
       ...(image.imageBase64 ? { imageBase64: image.imageBase64 } : {}),
     };
-    if (!apiOrigin()) {
+    let saved: { id?: unknown; exists?: unknown };
+    if (apiOrigin()) {
+      saved = await callPrivate(createOnly ? 'create-artist' : 'save-artist', { caller: actor, artist });
+    } else {
       const accounts = await currentAccounts();
       if (!accounts.profiles.some((profile) => profile.sub === actor.actorId && profile.role === 'admin')) {
         return { notice: 'denied' };
       }
-      const saved = await saveArtistProfile(artist);
-      return { notice: 'saved', id: saved.id };
+      saved = createOnly ? await createArtistProfile(artist) : await saveArtistProfile(artist);
     }
-    const saved = await callPrivate<{ id?: unknown }>('save-artist', { caller: actor, artist });
+    if (saved.exists === true) {
+      return { notice: 'exists' };
+    }
     if (typeof saved.id !== 'string' || saved.id.trim() === '') {
       return { notice: 'invalid' };
     }

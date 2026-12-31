@@ -8,7 +8,7 @@ Julio asked for mobile UX across the Bookings workspace. The admin's `bookings.c
 | --- | --- |
 | `/bookings` | Gig agenda, counts, period and artist/country/year filters, search, gig and artist links |
 | `/bookings/tours` | Tour search, default timeline, list with current/past filter, create link |
-| `/bookings/tours/new` | Artist search and select, month/exact date entry, availability, notes |
+| `/bookings/tours/new` | Artist search and select, [in-context artist creation](bookings-tour-add-artist.md), month/exact date entry, availability, notes |
 | `/bookings/tours/[id]` | Itinerary, edit disclosure, suggestions and outreach filters, status and note forms, offers, delete confirmation |
 | `/bookings/parties` | Year, month, country, contact/type and list/timeline switches; Goabase import dates, fill/hunt and contact lead review |
 | `/bookings/parties/new` | Friend party form with dates, location and organizer contacts |
